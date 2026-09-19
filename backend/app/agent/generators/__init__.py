@@ -5,8 +5,9 @@ from __future__ import annotations
 from ...packs.loader import Profile
 from .animation import AnimationGenerator
 from .base import Artifact, GenContext, Generator
+from .codelab import CodelabGenerator
 
-_ALL: list[Generator] = [AnimationGenerator()]
+_ALL: list[Generator] = [AnimationGenerator(), CodelabGenerator()]
 _BY_NAME: dict[str, Generator] = {g.name: g for g in _ALL}
 
 

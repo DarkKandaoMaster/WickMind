@@ -79,3 +79,32 @@ def test_kickoff_has_no_tools(client, fake_llm):
     s = client.post("/api/sessions", json={"profile_id": pid}).json()
     client.post("/api/chat", json={"session_id": s["id"], "text": None})
     assert not fake_llm[-1].get("tools")
+
+
+def test_codelab_config_verified_by_running_solution():
+    from app.agent.generators import codelab
+
+    raw = '```json\n' + json.dumps({
+        "title": "求和",
+        "goal": "打印 1 到 10 的和",
+        "starterCode": "total = 0\n# TODO\nprint(total)",
+        "solution": "print(sum(range(1, 11)))",
+        "expectedOutput": "54",   # 模型算错了，应被真实运行结果 55 覆盖
+        "checkCode": "assert True",
+        "hints": ["用 for 循环"],
+    }, ensure_ascii=False) + '\n```'
+    cfg = codelab.verify_config(codelab.parse_config(raw))
+    assert cfg["expectedOutput"].strip() == "55" and cfg["_verified"]
+    html = codelab.render_html(cfg)
+    assert html.count("<!DOCTYPE") == 1 and 'id="widget-config"' in html and "pyodide" in html
+    assert "_verified" not in html and "求和" in html
+
+    bad = codelab.verify_config(codelab.parse_config('{"title":"x","goal":"y","starterCode":"z","solution":"print(1/0)"}'))
+    assert bad["_verified"] is False and bad["expectedOutput"] == ""
+
+
+def test_codelab_tool_only_for_codelab_profiles():
+    pack = get_active_pack()
+    for p in pack.profiles:
+        names = {t["name"] for t in generators.tools_for(p)}
+        assert ("create_codelab" in names) == ("codelab" in p.modalities)

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: #1f2937; background: #f8fafc; display: flex; flex-direction: column; }
+  header { padding: 12px 16px 8px; border-bottom: 1px solid #e5e7eb; background: #fff; }
+  header h1 { font-size: 17px; margin: 0 0 6px; }
+  header .goal { font-size: 14px; line-height: 1.6; color: #374151; white-space: pre-wrap; }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 16px; gap: 10px; overflow: auto; }
+  .editor-wrap { position: relative; border: 1px solid #d1d5db; border-radius: 8px; background: #0f172a; min-height: 200px; display: flex; }
+  .gutter { width: 40px; padding: 10px 6px; text-align: right; color: #64748b; font: 13px/1.6 ui-monospace, Consolas, "Courier New", monospace; user-select: none; white-space: pre; overflow: hidden; }
+  textarea { flex: 1; min-height: 200px; resize: vertical; border: 0; outline: 0; padding: 10px 10px 10px 0; background: transparent; color: #e2e8f0; font: 13px/1.6 ui-monospace, Consolas, "Courier New", monospace; tab-size: 4; white-space: pre; overflow: auto; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; font-size: 14px; cursor: pointer; touch-action: manipulation; }
+  button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  #status { font-size: 13px; color: #6b7280; margin-left: auto; }
+  #output { background: #111827; color: #d1fae5; border-radius: 8px; padding: 10px 12px; font: 13px/1.55 ui-monospace, Consolas, "Courier New", monospace; white-space: pre-wrap; min-height: 72px; max-height: 40vh; overflow: auto; }
+  #output.err { color: #fca5a5; }
+  .result { padding: 10px 12px; border-radius: 8px; font-size: 14px; display: none; }
+  .result.pass { display: block; background: #dcfce7; color: #166534; }
+  .result.fail { display: block; background: #fee2e2; color: #991b1b; }
+  .hints { display: flex; flex-direction: column; gap: 6px; }
+  .hint { background: #fef9c3; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+  #solution { display: none; background: #eef2ff; border-radius: 8px; padding: 10px 12px; }
+  #solution pre { margin: 6px 0 0; white-space: pre-wrap; font: 13px/1.55 ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="goal" id="goal"></div>
+</header>
+<main>
+  <div class="editor-wrap">
+    <div class="gutter" id="gutter">1</div>
+    <textarea id="code-input" spellcheck="false" aria-label="代码编辑区"></textarea>
+  </div>
+  <div class="bar">
+    <button class="primary" id="run-btn" disabled>▶ 运行</button>
+    <button id="check-btn" disabled>✓ 检查</button>
+    <button id="hint-btn">💡 提示</button>
+    <button id="reset-btn">重置代码</button>
+    <button id="solution-btn">看答案</button>
+    <span id="status">正在加载 Python 环境……</span>
+  </div>
+  <div id="output">（点"运行"后，输出会显示在这里）</div>
+  <div class="result" id="result"></div>
+  <div class="hints" id="hints"></div>
+  <div id="solution"><strong>参考答案</strong><pre id="solution-code"></pre></div>
+</main>
+<script type="application/json" id="widget-config">__CONFIG__</script>
+<script>
+(function () {
+  var cfg = JSON.parse(document.getElementById('widget-config').textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  var ta = $('code-input'), out = $('output'), result = $('result'), status = $('status');
+  var pyodide = null, hintIdx = 0, runs = 0;
+
+  $('title').textContent = cfg.title || '';
+  $('goal').textContent = cfg.goal || '';
+  ta.value = cfg.starterCode || '';
+  $('solution-code').textContent = cfg.solution || '';
+
+  function notify(event, extra) {
+    try { window.parent.postMessage(Object.assign({ type: 'WIDGET_EVENT', widget: 'codelab', event: event }, extra || {}), '*'); } catch (e) {}
+  }
+  function updateGutter() {
+    var n = ta.value.split('\n').length, s = '';
+    for (var i = 1; i <= n; i++) s += i + (i < n ? '\n' : '');
+    $('gutter').textContent = s;
+    $('gutter').scrollTop = ta.scrollTop;
+  }
+  ta.addEventListener('input', updateGutter);
+  ta.addEventListener('scroll', function () { $('gutter').scrollTop = ta.scrollTop; });
+  ta.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      var s = ta.selectionStart, t = ta.selectionEnd;
+      ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(t);
+      ta.selectionStart = ta.selectionEnd = s + 4;
+      updateGutter();
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runCode(); }
+  });
+  updateGutter();
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var el = document.createElement('script');
+      el.src = src; el.onload = resolve; el.onerror = function () { reject(new Error('无法下载 ' + src)); };
+      document.head.appendChild(el);
+    });
+  }
+
+  async function init() {
+    try {
+      await loadScript('https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js');
+      pyodide = await loadPyodide();
+      if (cfg.packages && cfg.packages.length) await pyodide.loadPackage(cfg.packages);
+      status.textContent = 'Python 已就绪（Ctrl+Enter 运行）';
+      $('run-btn').disabled = false;
+      $('check-btn').disabled = false;
+    } catch (e) {
+      status.textContent = 'Python 环境加载失败：' + e.message;
+    }
+  }
+  init();
+
+  async function execute(code, extraCode) {
+    await pyodide.runPythonAsync('import sys, io\nsys.stdout = io.StringIO()');
+    var ns = pyodide.globals.get('dict')();
+    var err = null;
+    try {
+      await pyodide.runPythonAsync(code, { globals: ns });
+      if (extraCode) await pyodide.runPythonAsync(extraCode, { globals: ns });
+    } catch (e) {
+      err = String(e.message || e);
+      var lines = err.trim().split('\n');
+      err = lines.slice(-1)[0] || err;
+      var m = err.match(/^AssertionError:\s*(.+)$/);
+      if (m) err = m[1];
+    }
+    var text = pyodide.runPython('sys.stdout.getvalue()');
+    ns.destroy();
+    return { stdout: text, error: err };
+  }
+
+  async function runCode() {
+    if (!pyodide) return;
+    result.className = 'result';
+    out.className = ''; out.textContent = '运行中……';
+    var r = await execute(ta.value, null);
+    runs++;
+    out.textContent = (r.stdout || '') + (r.error ? ('\n错误：' + r.error) : '') || '（没有输出——用 print() 把结果打印出来）';
+    if (r.error) out.className = 'err';
+    notify('code_run', { ok: !r.error, runs: runs });
+  }
+  window.runCode = runCode;
+
+  async function checkCode() {
+    if (!pyodide) return;
+    out.className = ''; out.textContent = '检查中……';
+    var r = await execute(ta.value, cfg.checkCode || null);
+    out.textContent = r.stdout || '';
+    var pass = !r.error;
+    var msg = '';
+    if (r.error) { msg = '还没通过：' + r.error; out.className = 'err'; out.textContent += '\n错误：' + r.error; }
+    else if (cfg.expectedOutput != null && cfg.expectedOutput !== '') {
+      pass = r.stdout.trim() === String(cfg.expectedOutput).trim();
+      msg = pass ? '' : '输出和期望的不一样。期望：\n' + cfg.expectedOutput;
+    }
+    result.className = 'result ' + (pass ? 'pass' : 'fail');
+    result.textContent = pass ? '🎉 通过了！' + (cfg.successMessage || '') : msg;
+    notify(pass ? 'check_passed' : 'check_failed', { runs: runs });
+  }
+
+  $('run-btn').addEventListener('click', runCode);
+  $('check-btn').addEventListener('click', checkCode);
+  $('reset-btn').addEventListener('click', function () { ta.value = cfg.starterCode || ''; updateGutter(); result.className = 'result'; });
+  $('hint-btn').addEventListener('click', function () {
+    var hints = cfg.hints || [];
+    if (hintIdx >= hints.length) { $('hint-btn').disabled = true; return; }
+    var d = document.createElement('div'); d.className = 'hint'; d.id = 'hint-' + (hintIdx + 1);
+    d.textContent = '提示 ' + (hintIdx + 1) + '：' + hints[hintIdx];
+    $('hints').appendChild(d); hintIdx++;
+    notify('hint_used', { n: hintIdx });
+    if (hintIdx >= hints.length) $('hint-btn').disabled = true;
+  });
+  $('solution-btn').addEventListener('click', function () {
+    $('solution').style.display = 'block'; notify('solution_viewed', {});
+  });
+
+  window.addEventListener('message', function (event) {
+    var d = event.data || {};
+    if (d.type === 'SET_WIDGET_STATE' && d.state) {
+      if (typeof d.state.code === 'string') { ta.value = d.state.code; updateGutter(); }
+      if (d.state.run) runCode();
+    } else if (d.type === 'HIGHLIGHT_ELEMENT' && d.target) {
+      var h = document.querySelector(d.target);
+      if (h) { h.style.outline = '3px solid rgba(139,92,246,.8)'; setTimeout(function () { h.style.outline = ''; }, 3000); }
+    } else if (d.type === 'REVEAL_ELEMENT' && d.target) {
+      var r = document.querySelector(d.target); if (r) r.style.display = 'block';
+    }
+  });
+})();
+</script>
+</body>
+</html>
