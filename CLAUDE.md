@@ -78,7 +78,7 @@ packs/k12-ai/
 ## 目录约定
 
 ```
-backend/   frontend/   packs/   scripts/ingest.py   config/settings.toml   config/.env(密钥与 DATABASE_URL, gitignore)   data/(运行产物, gitignore)   start.ps1
+backend/(app/ tests/ scripts/ingest.py)   frontend/   packs/   config/settings.toml   config/.env(密钥与 DATABASE_URL, gitignore)   data/(运行产物, gitignore)   start.ps1
 reference/ 参考项目与资料（gitignore）   通知/ 赛事文件   提示词.txt 用户历史提示词（gitignore）
 ```
 
