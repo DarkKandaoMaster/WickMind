@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { Bot, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Message } from "@/lib/api";
+import { Citations } from "./citations";
 import { Markdown } from "./markdown";
 
 interface Props {
@@ -52,7 +53,10 @@ function MessageBubble({ message, streaming, mascot }: { message: Message; strea
         {isUser ? (
           message.content
         ) : message.content ? (
-          <Markdown content={message.content} />
+          <>
+            <Markdown content={message.content} />
+            {!streaming && message.citations && <Citations citations={message.citations} />}
+          </>
         ) : streaming ? (
           <span className="inline-flex gap-1 py-2" aria-label="正在思考">
             <Dot delay="0ms" />

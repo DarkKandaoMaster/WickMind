@@ -1,0 +1,168 @@
+"""把课程包文档切成带元数据的块。
+
+markdown 约定（见 packs/<id>/docs/README.md）：
+  `# 标题` → 文档标题；`## <profile-id>` → 学段小节；`### 小标题` → 一个块。
+PDF 按页切，再按段落拼到 max_chars 以内，元数据带页码。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+_H1 = re.compile(r"^#\s+(.+?)\s*$", re.M)
+_H2 = re.compile(r"^##\s+(.+?)\s*$", re.M)
+_H3 = re.compile(r"^###\s+(.+?)\s*$", re.M)
+_PROFILE_ID = re.compile(r"^[\w\-]+$")
+
+
+@dataclass
+class Chunk:
+    id: str
+    source: str          # 相对 docs/ 的文件名
+    topic_id: str        # 文件名去掉后缀
+    title: str           # 文档标题
+    heading: str         # 块标题（### 或页码）
+    text: str
+    profile: str | None = None   # 学段小节；None = 所有学段
+    page: int | None = None      # PDF 页码（1 起）
+    extra: dict = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def _chunk_id(source: str, *parts: object) -> str:
+    return hashlib.sha1("|".join([source, *map(str, parts)]).encode("utf-8")).hexdigest()[:16]
+
+
+def _split_long(text: str, max_chars: int) -> list[str]:
+    """按段落合并到 max_chars；单段超长再按句号硬切。"""
+    if len(text) <= max_chars:
+        return [text]
+    paras = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
+    out: list[str] = []
+    buf = ""
+    for p in paras:
+        if len(p) > max_chars:
+            if buf:
+                out.append(buf)
+                buf = ""
+            sentences = re.split(r"(?<=[。！？；\n])", p)
+            cur = ""
+            for s in sentences:
+                if len(cur) + len(s) > max_chars and cur:
+                    out.append(cur.strip())
+                    cur = ""
+                cur += s
+            if cur.strip():
+                out.append(cur.strip())
+            continue
+        if len(buf) + len(p) + 2 > max_chars and buf:
+            out.append(buf)
+            buf = p
+        else:
+            buf = f"{buf}\n\n{p}" if buf else p
+    if buf:
+        out.append(buf)
+    return out
+
+
+def chunk_markdown(path: Path, docs_dir: Path, max_chars: int = 1200) -> list[Chunk]:
+    raw = path.read_text(encoding="utf-8")
+    source = path.relative_to(docs_dir).as_posix()
+    topic_id = path.stem
+    m = _H1.search(raw)
+    title = m.group(1) if m else topic_id
+    body = raw[m.end():] if m else raw
+
+    chunks: list[Chunk] = []
+    # 按 ## 切成学段小节；## 之前的内容属于所有学段
+    h2_positions = [(mm.start(), mm.end(), mm.group(1)) for mm in _H2.finditer(body)]
+    sections: list[tuple[str | None, str]] = []
+    if not h2_positions:
+        sections.append((None, body))
+    else:
+        head = body[: h2_positions[0][0]]
+        if head.strip():
+            sections.append((None, head))
+        for i, (start, end, name) in enumerate(h2_positions):
+            stop = h2_positions[i + 1][0] if i + 1 < len(h2_positions) else len(body)
+            profile = name.strip() if _PROFILE_ID.match(name.strip()) else None
+            sections.append((profile, body[end:stop]))
+
+    for profile, sec in sections:
+        h3s = [(mm.start(), mm.end(), mm.group(1)) for mm in _H3.finditer(sec)]
+        blocks: list[tuple[str, str]] = []
+        if not h3s:
+            if sec.strip():
+                blocks.append((title, sec))
+        else:
+            lead = sec[: h3s[0][0]]
+            if lead.strip():
+                blocks.append((title, lead))
+            for i, (start, end, name) in enumerate(h3s):
+                stop = h3s[i + 1][0] if i + 1 < len(h3s) else len(sec)
+                blocks.append((name.strip(), sec[end:stop]))
+        for heading, text in blocks:
+            text = text.strip()
+            if not text:
+                continue
+            for j, piece in enumerate(_split_long(text, max_chars)):
+                chunks.append(
+                    Chunk(
+                        id=_chunk_id(source, profile, heading, j),
+                        source=source,
+                        topic_id=topic_id,
+                        title=title,
+                        heading=heading,
+                        text=piece,
+                        profile=profile,
+                    )
+                )
+    return chunks
+
+
+def chunk_pdf(path: Path, docs_dir: Path, max_chars: int = 900) -> list[Chunk]:
+    from pypdf import PdfReader
+
+    source = path.relative_to(docs_dir).as_posix()
+    topic_id = path.stem
+    reader = PdfReader(str(path))
+    chunks: list[Chunk] = []
+    for page_no, page in enumerate(reader.pages, start=1):
+        text = (page.extract_text() or "").strip()
+        if not text:
+            continue
+        for j, piece in enumerate(_split_long(text, max_chars)):
+            chunks.append(
+                Chunk(
+                    id=_chunk_id(source, page_no, j),
+                    source=source,
+                    topic_id=topic_id,
+                    title=path.stem,
+                    heading=f"第 {page_no} 页",
+                    text=piece,
+                    page=page_no,
+                )
+            )
+    return chunks
+
+
+def chunk_file(path: Path, docs_dir: Path) -> list[Chunk]:
+    suffix = path.suffix.lower()
+    if suffix == ".md":
+        return chunk_markdown(path, docs_dir)
+    if suffix == ".pdf":
+        return chunk_pdf(path, docs_dir)
+    return []
+
+
+def iter_doc_files(docs_dir: Path) -> list[Path]:
+    files = []
+    for p in sorted(docs_dir.rglob("*")):
+        if p.is_file() and p.suffix.lower() in {".md", ".pdf"} and p.name.lower() != "readme.md":
+            files.append(p)
+    return files

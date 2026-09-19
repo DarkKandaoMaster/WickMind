@@ -34,7 +34,7 @@ export const useChat = create<ChatState>((set, get) => ({
   async load(sessionId) {
     const [pack, session] = await Promise.all([get().pack ?? api.pack(), api.getSession(sessionId)]);
     const profile = pack.profiles.find((p) => p.id === session.profile_id) ?? null;
-    const artifacts = session.messages.flatMap((m) => (m.artifacts ?? []) as Artifact[]);
+    const artifacts = session.messages.flatMap((m) => m.artifacts ?? []);
     set({
       pack,
       profile,

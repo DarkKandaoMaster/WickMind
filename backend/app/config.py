@@ -34,6 +34,11 @@ class ChatConfig(BaseModel):
     history_turns: int = 12
 
 
+class RagConfig(BaseModel):
+    top_k: int = 4
+    min_score: float = 0.35
+
+
 class ServerConfig(BaseModel):
     host: str = "127.0.0.1"
     port: int = 8000
@@ -43,6 +48,7 @@ class Settings(BaseModel):
     active_pack: str = "k12-ai"
     models: ModelsConfig = ModelsConfig()
     chat: ChatConfig = ChatConfig()
+    rag: RagConfig = RagConfig()
     server: ServerConfig = ServerConfig()
 
     # 来自 .env

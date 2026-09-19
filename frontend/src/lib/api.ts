@@ -32,8 +32,8 @@ export interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
-  artifacts?: unknown[] | null;
-  citations?: unknown[] | null;
+  artifacts?: Artifact[] | null;
+  citations?: Citation[] | null;
   created_at: string;
 }
 
@@ -66,11 +66,15 @@ export interface Artifact {
   data?: unknown;
 }
 
+/** 对应 backend/app/rag/retriever.py 的 to_citation */
 export interface Citation {
   source: string;
-  page?: number;
+  topic_id?: string;
+  title?: string;
   heading?: string;
+  page?: number | null;
   snippet?: string;
+  score?: number;
 }
 
 async function json<T>(res: Response): Promise<T> {

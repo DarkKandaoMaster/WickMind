@@ -1,4 +1,4 @@
-# WickMind 运行配置（可提交）。密钥与 DATABASE_URL 在 src/.env（不提交）。
+# WickMind 运行配置（可提交）。密钥与 DATABASE_URL 在 config/.env（不提交）。
 active_pack = "k12-ai"
 
 [models]
@@ -11,6 +11,10 @@ reasoning_effort = "low"
 
 [chat]
 history_turns = 12             # 送给模型的最近对话轮数
+
+[rag]
+top_k = 4                      # 每次问答注入的参考块数
+min_score = 0.35               # 余弦相似度阈值，低于它不引用
 
 [server]
 host = "127.0.0.1"
