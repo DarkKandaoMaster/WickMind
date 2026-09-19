@@ -56,7 +56,8 @@ export type ChatEvent =
   | { type: "done"; message_id: string; usage?: unknown }
   | { type: "error"; message: string }
   | { type: "artifact"; artifact: Artifact }
-  | { type: "citation"; citation: Citation };
+  | { type: "citation"; citation: Citation }
+  | { type: "status"; text: string };
 
 export interface Artifact {
   id: string;
@@ -64,6 +65,7 @@ export interface Artifact {
   title: string;
   html?: string;
   data?: unknown;
+  meta?: { generator?: string; topic_id?: string | null } & Record<string, unknown>;
 }
 
 /** 对应 backend/app/rag/retriever.py 的 to_citation */

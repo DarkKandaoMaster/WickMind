@@ -1,0 +1,25 @@
+"""生成器注册表：按学段开放的模态挑选可用工具。"""
+
+from __future__ import annotations
+
+from ...packs.loader import Profile
+from .animation import AnimationGenerator
+from .base import Artifact, GenContext, Generator
+
+_ALL: list[Generator] = [AnimationGenerator()]
+_BY_NAME: dict[str, Generator] = {g.name: g for g in _ALL}
+
+
+def generators_for(profile: Profile) -> list[Generator]:
+    return [g for g in _ALL if g.modality in profile.modalities]
+
+
+def tools_for(profile: Profile) -> list[dict]:
+    return [g.tool_spec() for g in generators_for(profile)]
+
+
+def get(name: str) -> Generator | None:
+    return _BY_NAME.get(name)
+
+
+__all__ = ["Artifact", "GenContext", "Generator", "generators_for", "tools_for", "get"]

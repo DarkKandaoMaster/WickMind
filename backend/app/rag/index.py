@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,6 +18,34 @@ from .chunker import Chunk
 
 def index_dir(pack_id: str) -> Path:
     return DATA_DIR / "index" / pack_id
+
+
+_CJK = re.compile(r"[一-鿿]+")
+_WORD = re.compile(r"[A-Za-z][A-Za-z0-9+#.\-]{1,}")
+# 问句里的功能词与"要什么形式"的词，对定位知识点没有帮助
+_STOP = set(
+    "能不 不能 可不 不可 可以 怎么 是怎 么样 什么 为什 一下 一个 这个 那个 如何 请你 帮我 给我 我想 想看 看看 "
+    "告诉 讲讲 讲解 讲一 一讲 教我 教教 解释 说说 说一 一说 介绍 演示 动画 游戏 练习 绘本 故事 做个 做一 "
+    "用动 画演 示一 是什 么意 意思 的呢 吗？ 呢？ 啊？ 到底 究竟 还是 或者 就是 这是 那是 我们 你们 他们".split()
+)
+
+
+def lexical_terms(text: str) -> set[str]:
+    """中文取 2-gram（去功能词），英文取整词（小写）。用于给向量分数做词法加权。"""
+    terms: set[str] = set()
+    for run in _CJK.findall(text):
+        terms.update(run[i : i + 2] for i in range(len(run) - 1))
+    terms.update(w.lower() for w in _WORD.findall(text))
+    return terms - _STOP
+
+
+def lexical_bonus(query_terms: set[str], chunk: Chunk) -> float:
+    """标题/小节命中每个 +0.08，正文命中每个 +0.02，合计封顶 0.3。"""
+    if not query_terms:
+        return 0.0
+    head = lexical_terms(f"{chunk.title} {chunk.heading}")
+    body = lexical_terms(chunk.text)
+    return min(0.3, 0.08 * len(query_terms & head) + 0.02 * len(query_terms & body))
 
 
 @dataclass
@@ -65,6 +94,7 @@ class VectorIndex:
         top_k: int = 4,
         min_score: float = 0.0,
         topic_ids: set[str] | None = None,
+        query_text: str | None = None,
     ) -> list[Hit]:
         if len(self.chunks) == 0:
             return []
@@ -75,11 +105,13 @@ class VectorIndex:
             mask &= np.array([c.topic_id in topic_ids for c in self.chunks])
         scores = self.vectors @ query_vec.astype(np.float32)
         scores = np.where(mask, scores, -1.0)
-        order = np.argsort(-scores)[: max(top_k * 3, top_k)]
+        qterms = lexical_terms(query_text) if query_text else set()
+        cand = np.argsort(-scores)[: (len(self.chunks) if qterms else max(top_k * 3, top_k))]
+        rescored = [(float(scores[i]) + lexical_bonus(qterms, self.chunks[i]), i) for i in cand if scores[i] > -1.0]
+        rescored.sort(key=lambda t: -t[0])
         hits: list[Hit] = []
         seen: set[tuple[str, str]] = set()
-        for i in order:
-            sc = float(scores[i])
+        for sc, i in rescored:
             if sc < min_score:
                 break
             c = self.chunks[i]

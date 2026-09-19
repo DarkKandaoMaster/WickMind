@@ -28,6 +28,7 @@ class ModelsConfig(BaseModel):
     image: str = "gpt-image-1-mini"
     tts: str = "gpt-4o-mini-tts"
     reasoning_effort: str = "low"
+    generator_reasoning_effort: str = "medium"
 
 
 class ChatConfig(BaseModel):

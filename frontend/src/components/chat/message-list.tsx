@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Bot, User } from "lucide-react";
+import { Bot, Loader2, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Message } from "@/lib/api";
 import { Citations } from "./citations";
@@ -10,10 +10,11 @@ import { Markdown } from "./markdown";
 interface Props {
   messages: Message[];
   streamingId: string | null;
+  status?: string | null;
   mascot?: string;
 }
 
-export function MessageList({ messages, streamingId, mascot }: Props) {
+export function MessageList({ messages, streamingId, status, mascot }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const lastContent = messages.at(-1)?.content;
 
@@ -24,14 +25,30 @@ export function MessageList({ messages, streamingId, mascot }: Props) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
       {messages.map((m) => (
-        <MessageBubble key={m.id} message={m} streaming={m.id === streamingId} mascot={mascot} />
+        <MessageBubble
+          key={m.id}
+          message={m}
+          streaming={m.id === streamingId}
+          status={m.id === streamingId ? status : null}
+          mascot={mascot}
+        />
       ))}
       <div ref={bottomRef} />
     </div>
   );
 }
 
-function MessageBubble({ message, streaming, mascot }: { message: Message; streaming: boolean; mascot?: string }) {
+function MessageBubble({
+  message,
+  streaming,
+  status,
+  mascot,
+}: {
+  message: Message;
+  streaming: boolean;
+  status?: string | null;
+  mascot?: string;
+}) {
   const isUser = message.role === "user";
   return (
     <div className={cn("flex gap-3", isUser && "flex-row-reverse")}>
@@ -55,8 +72,11 @@ function MessageBubble({ message, streaming, mascot }: { message: Message; strea
         ) : message.content ? (
           <>
             <Markdown content={message.content} />
+            {status && <StatusLine text={status} />}
             {!streaming && message.citations && <Citations citations={message.citations} />}
           </>
+        ) : streaming && status ? (
+          <StatusLine text={status} />
         ) : streaming ? (
           <span className="inline-flex gap-1 py-2" aria-label="正在思考">
             <Dot delay="0ms" />
@@ -66,6 +86,15 @@ function MessageBubble({ message, streaming, mascot }: { message: Message; strea
         ) : null}
       </div>
     </div>
+  );
+}
+
+function StatusLine({ text }: { text: string }) {
+  return (
+    <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+      <Loader2 className="size-4 animate-spin" aria-hidden />
+      {text}
+    </p>
   );
 }
 

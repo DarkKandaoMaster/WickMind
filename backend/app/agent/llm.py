@@ -27,17 +27,29 @@ def get_client() -> AsyncOpenAI:
 async def stream_text(
     *,
     model: str,
-    instructions: str,
+    instructions: str | None,
     input: list[dict[str, Any]] | str,
     reasoning_effort: str | None = None,
     max_output_tokens: int | None = None,
+    tools: list[dict[str, Any]] | None = None,
+    previous_response_id: str | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
-    """产出事件：{"type": "delta", "text"} / {"type": "done", "text", "usage"}。"""
-    kwargs: dict[str, Any] = {"model": model, "instructions": instructions, "input": input}
+    """产出事件：
+      {"type": "delta", "text"}
+      {"type": "tool_call", "call_id", "name", "arguments"}   （流结束时按顺序发出）
+      {"type": "done", "text", "usage", "response_id"}
+    """
+    kwargs: dict[str, Any] = {"model": model, "input": input}
+    if instructions:
+        kwargs["instructions"] = instructions
     if reasoning_effort:
         kwargs["reasoning"] = {"effort": reasoning_effort}
     if max_output_tokens:
         kwargs["max_output_tokens"] = max_output_tokens
+    if tools:
+        kwargs["tools"] = tools
+    if previous_response_id:
+        kwargs["previous_response_id"] = previous_response_id
 
     parts: list[str] = []
     async with get_client().responses.stream(**kwargs) as stream:
@@ -46,7 +58,30 @@ async def stream_text(
                 parts.append(event.delta)
                 yield {"type": "delta", "text": event.delta}
         final = await stream.get_final_response()
+    for item in final.output or []:
+        if getattr(item, "type", None) == "function_call":
+            yield {"type": "tool_call", "call_id": item.call_id, "name": item.name, "arguments": item.arguments}
     usage = None
     if final.usage:
         usage = {"input": final.usage.input_tokens, "output": final.usage.output_tokens}
-    yield {"type": "done", "text": "".join(parts), "usage": usage}
+    yield {"type": "done", "text": "".join(parts), "usage": usage, "response_id": final.id}
+
+
+async def generate_text(
+    *,
+    model: str,
+    instructions: str | None,
+    input: list[dict[str, Any]] | str,
+    reasoning_effort: str | None = None,
+    max_output_tokens: int | None = None,
+) -> str:
+    """非流式：一次拿到全文（生成器写 HTML / JSON 用）。"""
+    kwargs: dict[str, Any] = {"model": model, "input": input}
+    if instructions:
+        kwargs["instructions"] = instructions
+    if reasoning_effort:
+        kwargs["reasoning"] = {"effort": reasoning_effort}
+    if max_output_tokens:
+        kwargs["max_output_tokens"] = max_output_tokens
+    resp = await get_client().responses.create(**kwargs)
+    return resp.output_text or ""

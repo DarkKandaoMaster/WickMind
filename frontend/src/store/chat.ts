@@ -8,6 +8,8 @@ interface ChatState {
   messages: Message[];
   /** 正在流式生成的助手消息 id（messages 里最后一条），null 表示空闲 */
   streamingId: string | null;
+  /** 生成器工作中的提示（如"正在制作动画……"），空串/null 表示没有 */
+  status: string | null;
   error: string | null;
   artifacts: Artifact[];
   activeArtifactId: string | null;
@@ -27,6 +29,7 @@ export const useChat = create<ChatState>((set, get) => ({
   session: null,
   messages: [],
   streamingId: null,
+  status: null,
   error: null,
   artifacts: [],
   activeArtifactId: null,
@@ -80,6 +83,9 @@ export const useChat = create<ChatState>((set, get) => ({
           case "citation":
             patchAssistant((m) => ({ ...m, citations: [...(m.citations ?? []), ev.citation] }));
             break;
+          case "status":
+            set({ status: ev.text || null });
+            break;
           case "done":
             patchAssistant((m) => ({ ...m, id: ev.message_id }));
             break;
@@ -92,7 +98,7 @@ export const useChat = create<ChatState>((set, get) => ({
       if ((e as Error).name !== "AbortError") set({ error: (e as Error).message });
     } finally {
       abort = null;
-      set({ streamingId: null });
+      set({ streamingId: null, status: null });
     }
   },
 

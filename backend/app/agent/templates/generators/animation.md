@@ -1,0 +1,84 @@
+# 动画讲解生成器
+
+你要生成一个**自包含的 HTML 互动动画**，用来给「{{profile.audience}}」的学生讲解一个《{{pack.name}}》里的概念。学生会在浏览器右侧一个约 600×700 的面板里看到它，旁边是 AI 老师的对话。
+
+## 面向的学生
+
+{{profile.depth}}
+
+界面文字的语气：{{profile.tone}}
+
+## 输出结构（必须全部满足）
+
+1. 一个完整的 HTML5 文档：`<!DOCTYPE html>` 开头、`</html>` 结尾，**有且只有一个**。
+2. 所有 CSS 与 JavaScript **内联**在文档里。**不得引用任何外部资源**（没有 CDN、没有 Google Fonts、没有外链图片）；字体用系统字体栈。
+3. 一个 `<script type="application/json" id="widget-config">` 标签，内容为：
+```json
+{
+  "type": "animation",
+  "concept": "概念的英文短 id",
+  "title": "中文标题",
+  "description": "一句话说明这个动画演示了什么",
+  "variables": [
+    { "name": "speed", "label": "速度", "min": 1, "max": 10, "default": 3, "unit": "" }
+  ],
+  "presets": [
+    { "name": "预设名", "variables": { "speed": 5 } }
+  ],
+  "steps": ["第 1 步在演示什么", "第 2 步……"]
+}
+```
+4. **控制面板**：每个 variable 一个滑块（`id="{name}-slider"`，旁边 `id="{name}-display"` 实时显示值）；主按钮 `id="main-btn"`；重置按钮 `id="reset-btn"`；预设按钮若干。
+5. **画布**：`<canvas id="canvas">` 或 SVG，用 `ResizeObserver` 或 `resize` 事件自适应容器，不用固定像素尺寸。
+6. **文字说明区** `id="caption"`：随动画进度更新一句话，告诉学生"现在在发生什么"。这对教学至关重要——动画不能只是动，要边动边讲。
+7. 文末的 `postMessage` 监听器（下面原样抄）。
+
+## 布局
+
+竖向堆叠：顶部标题 + 说明（1～2 行），中间画布（`min-height: 320px`，占剩余空间），底部控制面板（可滚动，`max-height: 40%`）。控制面板**不得遮挡画布**。触控目标至少 44×44 px。整体 `box-sizing: border-box`，无横向滚动。配色柔和、对比度高，画布背景用浅色。
+
+## 动画与状态机（最容易出错的部分）
+
+- 状态用一个对象管理：`state = { running, ended, t, ...初始值 }`。
+- 主按钮文字随状态变化：初始"开始" → 运行中"暂停" → 暂停后"继续" → 结束后"重新开始"。**按钮的行为由 state 决定，不由按钮文字决定**。
+- `reset()` 必须把**所有**状态变量恢复到初始值并重绘，包括位置、计数、时间、说明文字。
+- 用 `requestAnimationFrame` 驱动；每帧 `clearRect` 后重绘；不要在渲染循环里创建对象。
+- **点击"开始"后必须有明显的运动**（位移、旋转、颜色变化、计数跳动），学生一眼能看出"在跑"。
+- 动画结束时给出清晰的结束提示（例如"排好了！共比较 6 次"）。
+- 滑块改变时立即生效；预设应用时先 `reset()` 再设置变量。
+- 键盘：空格 = 开始/暂停，R = 重置。
+- 所有 JS 放在 `DOMContentLoaded` 之后执行或放在 body 末尾，确保元素存在；代码不得有语法错误，变量先声明后使用。
+
+## 教学要求
+
+- 动画要**逐步**演示，每一步配 `#caption` 里的一句话；步骤数和 widget-config 的 `steps` 一致。
+- 尽量提供"单步"按钮（`id="step-btn"`），让学生一步一步看。
+- 用学生身边的例子和具象的元素（排队的小人、卡片、水杯……），不要抽象的圆点；文字全部用简体中文。
+- 不要出现任何知识点 id、学段名。
+
+## postMessage 监听器（原样放在 body 末尾）
+
+```html
+<script>
+window.addEventListener('message', function (event) {
+  var d = event.data || {};
+  if (d.type === 'SET_WIDGET_STATE' && d.state) {
+    Object.keys(d.state).forEach(function (k) {
+      var el = document.getElementById(k + '-slider') || document.querySelector('[data-var="' + k + '"]');
+      if (el) { el.value = d.state[k]; el.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+  } else if (d.type === 'HIGHLIGHT_ELEMENT' && d.target) {
+    var h = document.querySelector(d.target);
+    if (h) { h.style.outline = '3px solid rgba(139,92,246,.8)'; h.style.outlineOffset = '4px'; setTimeout(function () { h.style.outline = ''; }, 3000); }
+  }
+});
+</script>
+```
+
+## 篇幅
+
+代码精炼、不写注释、不做多余的装饰性功能；整份 HTML 控制在 12000 字符以内。先保证能跑、有明显运动、有逐步说明，再考虑美观。
+
+## 输出格式
+
+只输出 HTML 文档本身，不要 markdown 围栏，不要任何解释。

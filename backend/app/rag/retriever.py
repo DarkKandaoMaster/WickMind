@@ -47,6 +47,7 @@ async def retrieve(
         profile_id=profile_id,
         top_k=top_k if top_k is not None else s.top_k,
         min_score=min_score if min_score is not None else s.min_score,
+        query_text=query,
     )
 
 

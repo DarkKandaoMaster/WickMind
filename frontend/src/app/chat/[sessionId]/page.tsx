@@ -13,8 +13,20 @@ import { cn } from "@/lib/utils";
 
 export default function ChatPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = use(params);
-  const { profile, session, messages, streamingId, error, artifacts, activeArtifactId, load, send, stop, setActiveArtifact } =
-    useChat();
+  const {
+    profile,
+    session,
+    messages,
+    streamingId,
+    status,
+    error,
+    artifacts,
+    activeArtifactId,
+    load,
+    send,
+    stop,
+    setActiveArtifact,
+  } = useChat();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [workspaceOpen, setWorkspaceOpen] = useState(true);
 
@@ -57,7 +69,7 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
             {loadError ? (
               <p className="p-6 text-sm text-destructive">加载会话失败：{loadError}</p>
             ) : ready ? (
-              <MessageList messages={messages} streamingId={streamingId} mascot={mascot} />
+              <MessageList messages={messages} streamingId={streamingId} status={status} mascot={mascot} />
             ) : (
               <p className="p-6 text-sm text-muted-foreground">加载中……</p>
             )}

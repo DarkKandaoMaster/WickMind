@@ -8,6 +8,7 @@ embedding = "text-embedding-3-small"
 image = "gpt-image-1-mini"     # 绘本配图；定稿可换 gpt-image-2
 tts = "gpt-4o-mini-tts"
 reasoning_effort = "low"
+generator_reasoning_effort = "low"   # 生成器写 HTML 时的推理强度
 
 [chat]
 history_turns = 12             # 送给模型的最近对话轮数
