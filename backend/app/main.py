@@ -1,0 +1,41 @@
+"""FastAPI 入口。
+
+启动：在仓库根目录
+  D:/Programs/DevEnvironments/Anaconda/anaconda3/envs/myenv/python.exe -m uvicorn app.main:app --app-dir backend --reload --port 8000
+"""
+
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from .api.routes import router
+from .config import get_settings
+from .db.base import init_db
+from .packs.loader import get_active_pack
+
+log = logging.getLogger("wickmind")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = get_settings()
+    if not settings.openai_api_key:
+        log.warning("OPENAI_API_KEY 未设置（src/.env），对话接口会失败")
+    init_db()
+    pack = get_active_pack()
+    log.info("课程包 %s（%s）：%d 个学段，%d 个知识点", pack.id, pack.name, len(pack.profiles), sum(len(c.topics) for c in pack.chapters))
+    yield
+
+
+app = FastAPI(title="WickMind", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.include_router(router)

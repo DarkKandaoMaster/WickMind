@@ -1,0 +1,115 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+与用户交流请用简体中文。只考虑 Windows 环境。
+
+## 项目是什么
+
+**WickMind**（wick 灯芯 + mind）——为「中国移动杯·第二届浙江省大学生人工智能竞赛」揭榜挂帅赛 **JBGS-2026-02「多模态K12人工智能通识课教学助手对话智能体」** 从零编写的参赛作品。赛题细则、评分标准、匿名要求、截止时间已整理成纯文本放在 **`docs/赛题/`**（01 细则、02 评审标准、03 材料提交与匿名要求、04 截止时间延后通知），直接读它们；原始 docx/PDF 与报告/PPT 模板在 `通知/`。
+
+- **材料提交截止 2026-10-09 24:00**：报告 PDF + PPT + ≤5 分钟演示视频（各 <100 MB）；决赛现场演示。**不需要公网部署**，一切以"本机能跑出好看的演示"为准。
+- 评分权重：智能体设计合理性 25% / 多模态交互质量 25% / 教育适配性 20% / 用户体验 15% / 创新性 15%。
+- 提交材料必须匿名：不得出现学校、队伍、队员身份信息。
+- 赛后计划把它改成只服务大学《数据结构》课程的助教，所以**课程内容必须整体可替换**（见"课程包"）。
+
+**开发进度与下一步在 `docs/进度.md`，每次会话开始先读、结束前更新。**
+
+## 用户定下的硬约束
+
+- 不参考/魔改别人的项目整体，自己写；`reference/` 里的项目只当资料看（已 gitignore）。
+- **不做**资料上传、API 配置这类管理界面，全部本地配好，用户只管使用。
+- **不用 docker**。
+- **不要替用户运行项目**（不要主动 `next dev` / `uvicorn` 起服务）。
+- 密钥在 `src/.env`（gitignore）。**不要 cat/Read 这个文件**，用户不希望 key 进入对话上下文；需要改它就用 sed/追加，输出时脱敏。
+- 需要"删除"的文件移到某个目录让用户手动删，不要直接删。
+- Python 一律用 `D:/Programs/DevEnvironments/Anaconda/anaconda3/envs/myenv/python.exe`（含 openai、python-dotenv、python-docx、python-pptx、PIL、funasr；ffmpeg、poppler 在 `…\envs\myenv\Library\bin\`）。PDF 里有图的页用 `pdftoppm` 渲染后再看，不要跳过。
+- PowerShell 读写文件显式 UTF-8；Git Bash 里打印中文可先写到文件再 Read。
+- `笔记.txt` 是用户私人文件，权限里已 deny，不要读。
+
+## 架构（2026-09-20 定稿）
+
+**方案：FastAPI 是大脑，Next.js 只做 UI + 代理。** 两个进程，`start.ps1` 一起拉起。
+
+```
+浏览器 (Next.js :3000) ──rewrites /api/* ──▶ FastAPI (:8000, myenv) ──▶ OpenAI (Responses API)
+                                                 ├─ MySQL 8.0 (本机 :3306, 库 wickmind)  会话、消息、学习记录、知识点掌握度；SQLAlchemy 2.0，连接串 DATABASE_URL 在 src/.env
+                                                 ├─ 向量索引 data/index/       numpy 矩阵 + 元数据，进程内余弦检索
+                                                 └─ 课程包  packs/<pack>/      知识文档、学段配置、提示词、题库
+```
+
+### 后端 `backend/`（Python 3.12 + FastAPI）
+- `agent/orchestrator`：主对话循环。学段人设系统提示词 + function calling，决定直接回答 / 检索 / 调生成器 / 出练习。
+- `agent/generators/`：每种模态一个生成器，独立提示词与输出 schema：`animation`（动画讲解）、`quiz`（游戏化练习）、`codelab`（编程环境，Pyodide）、`storybook`（绘本）、`material`（PPT/Word）。动画/游戏/编程三种生成器的输出契约统一为 **自包含 HTML + `<script type="application/json" id="widget-config">`**，前端只需一个 iframe 渲染器。
+- `rag/`：`ingest.py` 把课程包文档切块、向量化、写索引，chunk 元数据必须带 **来源文件 + 页码**（数据结构版要靠它对齐教材页码）；`retriever.py` 检索。
+- `learner/`：学习画像，按知识点记掌握度，供编排器做"下一步建议"和主动发起对话（个性化学习路径）。
+- `packs/`：课程包加载器。`api/`：`/chat`（SSE 流式；事件流里除文字 token 外还有 `artifact` 事件驱动前端工作区）、`/session`、`/learner`、`/pack`。
+- 不引 LangChain 之类框架；不装 ES/Milvus/Redis。关系数据走本机 MySQL（启动时自动建库建表），向量索引不进 MySQL。
+
+### 前端 `frontend/`（Next.js 15 App Router + TypeScript + Tailwind v4 + shadcn/ui，pnpm）
+- 正常模式运行（不做静态导出）；`next.config.ts` 用 `rewrites` 把 `/api/*` 代理到 8000。Route Handlers 基本不用，逻辑不放 Node 侧。
+- 布局：左侧 ChatGPT 式对话流，**右侧"工作区"面板**承载动画 / 练习 / 代码沙盒 / 绘本（类似 Claude Artifacts）。首屏选学段 → 智能体主动打招呼并推荐学习点。
+- 库：zustand（状态）、原生 fetch + ReadableStream 读 SSE、react-markdown + remark-gfm + remark-math + rehype-katex、shiki（按需加载）、CodeMirror 6、Pyodide（CDN 懒加载）、motion、lucide-react。
+- 视觉走中性风格，学段切换只换主题色/吉祥物表情；样式细节留给之后的 `/design`。
+- 教训：上一版项目里 DOMPurify 把 `<stdio.h>` 当标签删掉了——代码块走 shiki 高亮，不走 HTML 注入。
+
+### 课程包 `packs/`
+```
+packs/k12-ai/
+  pack.yaml       # 名称、学段列表，每个学段的人设/语气/难度/开放哪些模态
+  syllabus.yaml   # 章节 → 知识点树（学习画像与路径推荐的坐标）
+  docs/           # 知识文档（md/pdf/pptx），ingest 时切块并记录页码
+  prompts/        # 该课程专属提示词片段
+  quiz_bank/      # 可选人工题库
+```
+代码里**不得出现"小学/初中/高中"字面量**，学段只是 `pack.yaml` 的 profile。将来的数据结构版 = 新增 `packs/data-structures/`（单一"大学本科"profile）+ 改 `config/settings.toml` 的 `active_pack`。
+
+### 多模态优先级
+1 对话问答（RAG + 学段自适应）→ 2 动画讲解 → 3 编程环境（Pyodide）→ 4 游戏化练习（保底四种）→ 5 绘本（已确认生图可用）→ 6 教学资料 PPT/Word（最后做）。低年级语音：ASR 用本地 funasr，TTS 用 `gpt-4o-mini-tts`。
+
+## 模型（2026-09-19 实测）
+
+- 只用 `OPENAI_API_KEY`（直连 api.openai.com，全功能）。**gpt-5.x 带工具必须走 Responses API**，`chat.completions` 里 `tools + reasoning_effort` 会 400。
+- 分工：编排器/日常问答 `gpt-5.4-mini`（流式首字 1.0 s）；写大段 HTML 的生成器 `gpt-5.4` 或 `gpt-5.5`；embedding `text-embedding-3-small`（1536 维）；绘本配图 `gpt-image-1-mini`（约 9 s/张，定稿可换 `gpt-image-2`）；TTS `gpt-4o-mini-tts`。
+- `ARK_API_KEY`（火山方舟）只开通了 Seedance 视频模型，豆包对话/embedding/生图全部 `ModelNotOpen`，**不要用它做对话**。
+
+## 目录约定
+
+```
+backend/   frontend/   packs/   scripts/ingest.py   config/settings.toml   src/.env(密钥与 DATABASE_URL, gitignore)   data/(运行产物, gitignore)   start.ps1
+reference/ 参考项目与资料（gitignore）   通知/ 赛事文件   提示词.txt 用户历史提示词（gitignore）
+```
+
+## `reference/` 里可搬用的东西
+
+- **OpenMAIC-1.0.3**（清华 THU-MAIC，MIT）：`packages/@openmaic/generation/templates/` 有 4.5k 行生成提示词——`simulation-content`→动画、`game-content`→游戏化练习（"GAMES, NOT QUIZZES"）、`code-content`→Pyodide 编程环境（含 stdout 捕获等坑）、`quiz-content`→题目 JSON schema、`slide-content`/`diagram-content`→教学资料。改写成中文 + 注入学段变量后直接当我们的生成器提示词。`lib/prompts/` 的 markdown 模板 + `{{变量}}` / `{{snippet:}}` / `{{#if}}` 加载器模式在 Python 里照搬。`lib/quiz/grading.ts`、`lib/rag/types.ts`（带 pageNumber 的定位器）作设计参考。
+- **NextChat-2.16.1**：`app/components/artifacts.tsx`（`srcdoc + sandbox` iframe 渲染 HTML）、`markdown.tsx`（KaTeX/mermaid/代码块）。
+- 不搬：LibreChat（多用户/多 provider 管理，太重）、open-notebook（绑 SurrealDB + LangChain）、两个 ragflow（旧方向，已放弃）。
+- `reference/数据结构资料/` 与两本《数据结构（C语言版）第3版》PDF 是将来数据结构课程包的素材。
+
+## 常用命令
+
+`PY` 指 `D:/Programs/DevEnvironments/Anaconda/anaconda3/envs/myenv/python.exe`。后端所有命令在 `backend/` 目录下执行，或用 `--app-dir backend`。
+
+```powershell
+# 后端测试（内存 SQLite + 假 LLM，不碰 MySQL / OpenAI）
+cd backend; & $PY -m pytest -q
+& $PY -m pytest -q tests/test_api.py::test_session_lifecycle_and_chat   # 单个用例
+
+# 后端开发服务（用户自己跑；启动时自动建库建表）
+& $PY -m uvicorn app.main:app --app-dir backend --reload --port 8000
+
+# 前端（frontend/ 建好后补充）
+```
+
+## 后端代码地图
+
+- `backend/app/config.py`：`ROOT/PACKS_DIR/DATA_DIR/ENV_FILE` 都从文件位置推算，不依赖 cwd；`get_settings()` 读 `config/settings.toml` + `src/.env`。
+- `db/base.py`：`DATABASE_URL` 为空时退回 `data/wickmind.db`（SQLite）；`reset_for_tests()` 供测试切内存库。
+- `packs/loader.py`：`Pack.topics_for(profile_id)` 按 `topic.profiles` 裁剪；`syllabus_outline()` 生成给模型看的清单；`prompt_snippet(name)` 读 `packs/<id>/prompts/<name>.md`。
+- `agent/prompts.py`：模板引擎（`{{var}}` / `{{a.b}}` / `{{snippet:x}}` / `{{#if x}}`），模板在 `agent/templates/`，片段在 `templates/snippets/`。
+- `agent/orchestrator.py`：`respond(db, session, pack, user_text)` 是唯一入口，`user_text=None` 表示主动开场（用 `packs/<id>/prompts/kickoff.md`）；开场时写入的 user 消息内容是 `KICKOFF_MARKER`，历史和接口输出都会过滤掉它。事件类型目前只有 `delta`/`done`/`error`，后续加 `artifact`/`citation`。
+- `api/routes.py`：`POST /api/chat` 返回 SSE（`data: {json}
+
+`），异常在流里以 `error` 事件发出。
+- 测试用 `fake_llm` fixture（`tests/conftest.py`）替换 `orchestrator.llm.stream_text`，并记录模型收到的 `instructions`/`input`，可以断言提示词内容。

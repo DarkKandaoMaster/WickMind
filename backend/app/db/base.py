@@ -1,0 +1,80 @@
+"""数据库连接与初始化。
+
+启动时自动建库（MySQL）和建表；DATABASE_URL 为空时退回 data/wickmind.db（SQLite），
+方便测试和没有 MySQL 的机器。
+"""
+
+from __future__ import annotations
+
+from collections.abc import Generator
+
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine, make_url
+from sqlalchemy.orm import Session, sessionmaker
+
+from ..config import DATA_DIR, get_settings
+from .models import Base
+
+_engine: Engine | None = None
+_SessionLocal: sessionmaker[Session] | None = None
+
+
+def _resolve_url() -> str:
+    url = get_settings().database_url
+    return url or f"sqlite:///{(DATA_DIR / 'wickmind.db').as_posix()}"
+
+
+def _ensure_mysql_database(url_str: str) -> None:
+    url = make_url(url_str)
+    if not url.drivername.startswith("mysql") or not url.database:
+        return
+    server = create_engine(url._replace(database=None))
+    with server.connect() as conn:
+        conn.execute(
+            text(f"CREATE DATABASE IF NOT EXISTS `{url.database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+        )
+        conn.commit()
+    server.dispose()
+
+
+def get_engine() -> Engine:
+    global _engine
+    if _engine is None:
+        url = _resolve_url()
+        _ensure_mysql_database(url)
+        kwargs = {"pool_pre_ping": True}
+        if url.startswith("sqlite"):
+            kwargs["connect_args"] = {"check_same_thread": False}
+        _engine = create_engine(url, **kwargs)
+    return _engine
+
+
+def init_db() -> None:
+    Base.metadata.create_all(get_engine())
+
+
+def get_session_factory() -> sessionmaker[Session]:
+    global _SessionLocal
+    if _SessionLocal is None:
+        _SessionLocal = sessionmaker(bind=get_engine(), expire_on_commit=False)
+    return _SessionLocal
+
+
+def get_db() -> Generator[Session, None, None]:
+    """FastAPI 依赖。"""
+    db = get_session_factory()()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def reset_for_tests(url: str) -> None:
+    """测试用：换成指定 URL（通常是 sqlite:///:memory:）并重建表。"""
+    global _engine, _SessionLocal
+    from sqlalchemy.pool import StaticPool
+
+    _engine = create_engine(url, connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    _SessionLocal = sessionmaker(bind=_engine, expire_on_commit=False)
+    Base.metadata.drop_all(_engine)
+    Base.metadata.create_all(_engine)

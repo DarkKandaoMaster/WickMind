@@ -1,0 +1,88 @@
+"""关系数据：会话、消息、学习事件、知识点掌握度。
+
+单机单用户，所以没有 user 表；学习画像按 (pack_id, topic_id) 记。
+向量索引不在这里（见 rag/），放 data/index/。
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _uuid() -> str:
+    return uuid.uuid4().hex
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class ChatSession(Base):
+    __tablename__ = "chat_sessions"
+    __table_args__ = {"mysql_charset": "utf8mb4"}
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    pack_id: Mapped[str] = mapped_column(String(64))
+    profile_id: Mapped[str] = mapped_column(String(64))
+    title: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now, onupdate=_now)
+
+    messages: Mapped[list["Message"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan", order_by="Message.seq"
+    )
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    __table_args__ = (Index("ix_messages_session_seq", "session_id", "seq"), {"mysql_charset": "utf8mb4"})
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    session_id: Mapped[str] = mapped_column(ForeignKey("chat_sessions.id", ondelete="CASCADE"))
+    seq: Mapped[int] = mapped_column(Integer)
+    role: Mapped[str] = mapped_column(String(16))  # user / assistant
+    content: Mapped[str] = mapped_column(Text)
+    # 工作区产物（动画/练习/代码/绘本）与引用，结构由 agent 决定
+    artifacts: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    citations: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+    session: Mapped[ChatSession] = relationship(back_populates="messages")
+
+
+class LearnerEvent(Base):
+    """学习过程事件：答题、完成动画、运行代码……learner/ 据此更新掌握度。"""
+
+    __tablename__ = "learner_events"
+    __table_args__ = {"mysql_charset": "utf8mb4"}
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    session_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    pack_id: Mapped[str] = mapped_column(String(64))
+    profile_id: Mapped[str] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(32))  # quiz_result / artifact_opened / code_run ...
+    topic_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    payload: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+class Mastery(Base):
+    """知识点掌握度，0~1。"""
+
+    __tablename__ = "mastery"
+    __table_args__ = (Index("ux_mastery_pack_topic", "pack_id", "topic_id", unique=True), {"mysql_charset": "utf8mb4"})
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    pack_id: Mapped[str] = mapped_column(String(64))
+    topic_id: Mapped[str] = mapped_column(String(64))
+    score: Mapped[float] = mapped_column(Float, default=0.0)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now, onupdate=_now)

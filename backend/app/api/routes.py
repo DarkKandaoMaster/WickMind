@@ -1,0 +1,115 @@
+from __future__ import annotations
+
+import json
+from collections.abc import AsyncIterator
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..agent import orchestrator
+from ..agent.orchestrator import KICKOFF_MARKER
+from ..db.base import get_db
+from ..db.models import ChatSession
+from ..packs.loader import Pack, get_active_pack
+from . import schemas
+
+router = APIRouter(prefix="/api")
+
+
+def _pack() -> Pack:
+    return get_active_pack()
+
+
+@router.get("/health")
+def health():
+    return {"ok": True}
+
+
+@router.get("/pack", response_model=schemas.PackOut)
+def get_pack(pack: Pack = Depends(_pack)):
+    return pack
+
+
+@router.get("/pack/syllabus/{profile_id}", response_model=list[schemas.ChapterOut])
+def get_syllabus(profile_id: str, pack: Pack = Depends(_pack)):
+    try:
+        pack.profile(profile_id)
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+    out = []
+    for ch in pack.chapters:
+        topics = [t for t in ch.topics if not t.profiles or profile_id in t.profiles]
+        if topics:
+            out.append(schemas.ChapterOut(id=ch.id, title=ch.title, topics=[schemas.TopicOut(**t.model_dump()) for t in topics]))
+    return out
+
+
+@router.post("/sessions", response_model=schemas.SessionOut)
+def create_session(body: schemas.SessionCreate, db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
+    try:
+        pack.profile(body.profile_id)
+    except KeyError as e:
+        raise HTTPException(400, str(e))
+    s = ChatSession(pack_id=pack.id, profile_id=body.profile_id)
+    db.add(s)
+    db.commit()
+    return s
+
+
+@router.get("/sessions", response_model=list[schemas.SessionOut])
+def list_sessions(db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
+    stmt = select(ChatSession).where(ChatSession.pack_id == pack.id).order_by(ChatSession.updated_at.desc()).limit(50)
+    return list(db.scalars(stmt))
+
+
+@router.get("/sessions/{session_id}", response_model=schemas.SessionDetail)
+def get_session(session_id: str, db: Session = Depends(get_db)):
+    s = db.get(ChatSession, session_id)
+    if not s:
+        raise HTTPException(404, "会话不存在")
+    data = schemas.SessionOut.model_validate(s, from_attributes=True).model_dump()
+    data["messages"] = [
+        schemas.MessageOut.model_validate(m, from_attributes=True) for m in s.messages if m.content != KICKOFF_MARKER
+    ]
+    return data
+
+
+@router.delete("/sessions/{session_id}")
+def delete_session(session_id: str, db: Session = Depends(get_db)):
+    s = db.get(ChatSession, session_id)
+    if not s:
+        raise HTTPException(404, "会话不存在")
+    db.delete(s)
+    db.commit()
+    return {"ok": True}
+
+
+def _sse(event: dict) -> str:
+    return f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+
+@router.post("/chat")
+async def chat(body: schemas.ChatIn, db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
+    session = db.get(ChatSession, body.session_id)
+    if not session:
+        raise HTTPException(404, "会话不存在")
+    if session.pack_id != pack.id:
+        raise HTTPException(400, "会话属于另一个课程包")
+    text = body.text.strip() if body.text else None
+    if body.text is not None and not text:
+        raise HTTPException(400, "消息不能为空")
+
+    async def gen() -> AsyncIterator[str]:
+        try:
+            async for ev in orchestrator.respond(db, session, pack, text):
+                yield _sse(ev)
+        except Exception as e:  # noqa: BLE001 —— 流已经开始，只能把错误当事件发出去
+            yield _sse({"type": "error", "message": f"{type(e).__name__}: {e}"})
+
+    return StreamingResponse(
+        gen(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

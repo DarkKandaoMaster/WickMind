@@ -1,0 +1,17 @@
+# WickMind 运行配置（可提交）。密钥与 DATABASE_URL 在 src/.env（不提交）。
+active_pack = "k12-ai"
+
+[models]
+chat = "gpt-5.4-mini"          # 编排器 / 日常问答
+generator = "gpt-5.4"          # 写大段 HTML 的生成器（动画 / 游戏 / 编程）
+embedding = "text-embedding-3-small"
+image = "gpt-image-1-mini"     # 绘本配图；定稿可换 gpt-image-2
+tts = "gpt-4o-mini-tts"
+reasoning_effort = "low"
+
+[chat]
+history_turns = 12             # 送给模型的最近对话轮数
+
+[server]
+host = "127.0.0.1"
+port = 8000
