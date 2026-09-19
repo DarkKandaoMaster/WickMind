@@ -1,0 +1,149 @@
+// 与 FastAPI 的契约（对应 backend/app/api/schemas.py）。所有请求走同源 /api，由 next.config.ts 代理到 8000。
+
+export interface Profile {
+  id: string;
+  name: string;
+  audience: string;
+  modalities: string[];
+  theme: string;
+}
+
+export interface Pack {
+  id: string;
+  name: string;
+  description: string;
+  default_profile: string;
+  profiles: Profile[];
+}
+
+export interface Topic {
+  id: string;
+  title: string;
+  summary: string;
+}
+
+export interface Chapter {
+  id: string;
+  title: string;
+  topics: Topic[];
+}
+
+export interface Message {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  artifacts?: unknown[] | null;
+  citations?: unknown[] | null;
+  created_at: string;
+}
+
+export interface SessionSummary {
+  id: string;
+  pack_id: string;
+  profile_id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SessionDetail extends SessionSummary {
+  messages: Message[];
+}
+
+/** 后端 SSE 事件。artifact / citation 是后续步骤要加的，先把形状定下来。 */
+export type ChatEvent =
+  | { type: "delta"; text: string }
+  | { type: "done"; message_id: string; usage?: unknown }
+  | { type: "error"; message: string }
+  | { type: "artifact"; artifact: Artifact }
+  | { type: "citation"; citation: Citation };
+
+export interface Artifact {
+  id: string;
+  kind: "html" | "quiz" | "storybook" | "material";
+  title: string;
+  html?: string;
+  data?: unknown;
+}
+
+export interface Citation {
+  source: string;
+  page?: number;
+  heading?: string;
+  snippet?: string;
+}
+
+async function json<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const body = await res.json();
+      detail = body.detail ?? JSON.stringify(body);
+    } catch {
+      /* 非 JSON 错误体 */
+    }
+    throw new Error(`${res.status} ${detail}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  pack: () => fetch("/api/pack").then(json<Pack>),
+  syllabus: (profileId: string) => fetch(`/api/pack/syllabus/${profileId}`).then(json<Chapter[]>),
+  listSessions: () => fetch("/api/sessions").then(json<SessionSummary[]>),
+  getSession: (id: string) => fetch(`/api/sessions/${id}`).then(json<SessionDetail>),
+  createSession: (profileId: string) =>
+    fetch("/api/sessions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ profile_id: profileId }),
+    }).then(json<SessionSummary>),
+  deleteSession: (id: string) => fetch(`/api/sessions/${id}`, { method: "DELETE" }).then(json<{ ok: boolean }>),
+};
+
+/**
+ * 发一条消息（text 为 null 表示让智能体主动开场），逐个 yield 后端 SSE 事件。
+ * 后端格式固定为 `data: {json}\n\n`，用 fetch + ReadableStream 手工解析，不用 EventSource（它不支持 POST）。
+ */
+export async function* streamChat(
+  sessionId: string,
+  text: string | null,
+  signal?: AbortSignal,
+): AsyncGenerator<ChatEvent> {
+  const res = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session_id: sessionId, text }),
+    signal,
+  });
+  if (!res.ok || !res.body) {
+    let detail = res.statusText;
+    try {
+      detail = (await res.json()).detail ?? detail;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(`${res.status} ${detail}`);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    // 事件之间以空行分隔
+    let idx: number;
+    while ((idx = buf.indexOf("\n\n")) >= 0) {
+      const chunk = buf.slice(0, idx);
+      buf = buf.slice(idx + 2);
+      for (const line of chunk.split("\n")) {
+        if (!line.startsWith("data:")) continue;
+        const payload = line.slice(5).trim();
+        if (!payload) continue;
+        yield JSON.parse(payload) as ChatEvent;
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-"""运行配置：config/settings.toml（可提交）+ src/.env（密钥，不提交）。
+"""运行配置：config/settings.toml（可提交）+ config/.env（密钥，不提交）。
 
 所有路径都从仓库根目录推算，后端不依赖当前工作目录。
 """
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DIR = ROOT / "config"
 PACKS_DIR = ROOT / "packs"
 DATA_DIR = ROOT / "data"
-ENV_FILE = ROOT / "src" / ".env"
+ENV_FILE = ROOT / "config" / ".env"
 TEMPLATES_DIR = Path(__file__).resolve().parent / "agent" / "templates"
 
 

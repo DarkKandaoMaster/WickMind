@@ -24,7 +24,7 @@ log = logging.getLogger("wickmind")
 async def lifespan(app: FastAPI):
     settings = get_settings()
     if not settings.openai_api_key:
-        log.warning("OPENAI_API_KEY 未设置（src/.env），对话接口会失败")
+        log.warning("OPENAI_API_KEY 未设置（config/.env），对话接口会失败")
     init_db()
     pack = get_active_pack()
     log.info("课程包 %s（%s）：%d 个学段，%d 个知识点", pack.id, pack.name, len(pack.profiles), sum(len(c.topics) for c in pack.chapters))

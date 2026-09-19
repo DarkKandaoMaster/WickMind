@@ -17,15 +17,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 用户定下的硬约束
 
+**环境与工作方式**
+- Python 一律用 `D:\Programs\DevEnvironments\Anaconda\anaconda3\envs\myenv\python.exe`（该 conda 环境里有 openai、python-dotenv、python-docx、python-pptx、PIL、funasr；ffmpeg、poppler 在 `…\envs\myenv\Library\bin\`）。`officecli` 可用。
+- PDF 里有图片的页用 `pdftoppm` 渲染对应页再看，不要忽略图片内容。
+- 允许联网查询、联网寻找 skill；必要时允许 computer-use。
+- 需要删除文件时，把文件移动到某个目录下，让用户手动删除，不要直接删。
+- 回答用简体中文。PowerShell 读写文件显式 UTF-8；Git Bash 里打印中文可先写到文件再 Read。
+
+**项目约束**
 - 不参考/魔改别人的项目整体，自己写；`reference/` 里的项目只当资料看（已 gitignore）。
 - **不做**资料上传、API 配置这类管理界面，全部本地配好，用户只管使用。
-- **不用 docker**。
-- **不要替用户运行项目**（不要主动 `next dev` / `uvicorn` 起服务）。
-- 密钥在 `src/.env`（gitignore）。**不要 cat/Read 这个文件**，用户不希望 key 进入对话上下文；需要改它就用 sed/追加，输出时脱敏。
-- 需要"删除"的文件移到某个目录让用户手动删，不要直接删。
-- Python 一律用 `D:/Programs/DevEnvironments/Anaconda/anaconda3/envs/myenv/python.exe`（含 openai、python-dotenv、python-docx、python-pptx、PIL、funasr；ffmpeg、poppler 在 `…\envs\myenv\Library\bin\`）。PDF 里有图的页用 `pdftoppm` 渲染后再看，不要跳过。
-- PowerShell 读写文件显式 UTF-8；Git Bash 里打印中文可先写到文件再 Read。
-- `笔记.txt` 是用户私人文件，权限里已 deny，不要读。
+- 密钥在 `config/.env`（gitignore）。**不要 cat/Read 这个文件**，用户不希望 key 进入对话上下文；需要改它就用 sed/追加，输出时脱敏。
 
 ## 架构（2026-09-20 定稿）
 
@@ -33,7 +35,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```
 浏览器 (Next.js :3000) ──rewrites /api/* ──▶ FastAPI (:8000, myenv) ──▶ OpenAI (Responses API)
-                                                 ├─ MySQL 8.0 (本机 :3306, 库 wickmind)  会话、消息、学习记录、知识点掌握度；SQLAlchemy 2.0，连接串 DATABASE_URL 在 src/.env
+                                                 ├─ MySQL 8.0 (本机 :3306, 库 wickmind)  会话、消息、学习记录、知识点掌握度；SQLAlchemy 2.0，连接串 DATABASE_URL 在 config/.env
                                                  ├─ 向量索引 data/index/       numpy 矩阵 + 元数据，进程内余弦检索
                                                  └─ 课程包  packs/<pack>/      知识文档、学段配置、提示词、题库
 ```
@@ -76,7 +78,7 @@ packs/k12-ai/
 ## 目录约定
 
 ```
-backend/   frontend/   packs/   scripts/ingest.py   config/settings.toml   src/.env(密钥与 DATABASE_URL, gitignore)   data/(运行产物, gitignore)   start.ps1
+backend/   frontend/   packs/   scripts/ingest.py   config/settings.toml   config/.env(密钥与 DATABASE_URL, gitignore)   data/(运行产物, gitignore)   start.ps1
 reference/ 参考项目与资料（gitignore）   通知/ 赛事文件   提示词.txt 用户历史提示词（gitignore）
 ```
 
@@ -96,15 +98,30 @@ reference/ 参考项目与资料（gitignore）   通知/ 赛事文件   提示�
 cd backend; & $PY -m pytest -q
 & $PY -m pytest -q tests/test_api.py::test_session_lifecycle_and_chat   # 单个用例
 
-# 后端开发服务（用户自己跑；启动时自动建库建表）
+# 后端开发服务（启动时自动建库建表）
 & $PY -m uvicorn app.main:app --app-dir backend --reload --port 8000
 
-# 前端（frontend/ 建好后补充）
+# 前端（frontend/ 目录下）
+pnpm dev                       # http://localhost:3000，/api/* 代理到 8000
+pnpm exec tsc --noEmit; pnpm lint
+
+# 一键起两个服务（各开一个窗口）
+.\start.ps1
 ```
+
+## 前端代码地图
+
+- `src/lib/api.ts`：与后端的类型契约 + `api.*` 请求封装 + `streamChat()`（fetch + ReadableStream 解析 `data: {json}\n\n`）。`ChatEvent` 里已预留 `artifact` / `citation` 形状。
+- `src/store/chat.ts`：zustand，`load(sessionId)`（会话没有消息时自动 `send(null)` 触发开场）、`send(text)`、`stop()`；artifact 事件同时进消息和右侧工作区。
+- `src/app/page.tsx` 选学段（读 `/api/pack`，列最近会话）；`src/app/chat/[sessionId]/page.tsx` 左对话流 + 右工作区，`data-theme={profile.theme}` 切主题色。
+- `src/app/api/chat/route.ts`：**唯一的 Route Handler**，只把 `/api/chat` 的 SSE 流原样管道到后端——rewrites 代理会把 SSE 整段缓冲（实测首字 = 全部生成完），其它接口仍走 `next.config.ts` rewrites。
+- `src/components/chat/`：`markdown.tsx`（react-markdown + gfm + math + katex，`skipHtml`）、`message-list.tsx`、`composer.tsx`（Enter 发送，IME 组合中不触发）。`src/components/workspace/workspace-panel.tsx`：artifact 标签页 + `srcDoc` sandbox iframe。
+- `src/lib/theme.ts` 主题名 → 吉祥物表情；主题色在 `globals.css` 的 `[data-theme=...]`。
+- shadcn 走 Base UI（`components.json` style `base-nova`）：Button 没有 `asChild`，用 `render={<Link/>}` + `nativeButton={false}`。字体用系统字体栈，不拉 Google Fonts。
 
 ## 后端代码地图
 
-- `backend/app/config.py`：`ROOT/PACKS_DIR/DATA_DIR/ENV_FILE` 都从文件位置推算，不依赖 cwd；`get_settings()` 读 `config/settings.toml` + `src/.env`。
+- `backend/app/config.py`：`ROOT/PACKS_DIR/DATA_DIR/ENV_FILE` 都从文件位置推算，不依赖 cwd；`get_settings()` 读 `config/settings.toml` + `config/.env`。
 - `db/base.py`：`DATABASE_URL` 为空时退回 `data/wickmind.db`（SQLite）；`reset_for_tests()` 供测试切内存库。
 - `packs/loader.py`：`Pack.topics_for(profile_id)` 按 `topic.profiles` 裁剪；`syllabus_outline()` 生成给模型看的清单；`prompt_snippet(name)` 读 `packs/<id>/prompts/<name>.md`。
 - `agent/prompts.py`：模板引擎（`{{var}}` / `{{a.b}}` / `{{snippet:x}}` / `{{#if x}}`），模板在 `agent/templates/`，片段在 `templates/snippets/`。
