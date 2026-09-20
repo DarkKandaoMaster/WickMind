@@ -18,6 +18,7 @@ const EVENT_KIND: Record<string, string> = {
   code_run: "code_run",
   hint_used: "hint_used",
   solution_viewed: "solution_viewed",
+  story_finished: "story_finished",
 };
 
 interface ChatState {

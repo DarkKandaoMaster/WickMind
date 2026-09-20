@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: #3b2f2f; background: #fff8ee; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; font-size: 15px; border-bottom: 1px solid #f1e3cf; background: #fffdf8; }
+  header .t { font-weight: 700; font-size: 18px; flex: 1; }
+  .pill { background: #ffe8c2; color: #7a4a00; border-radius: 999px; padding: 3px 10px; font-size: 13px; }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px; gap: 10px; overflow: auto; }
+  .pic { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: #f3e7d3; box-shadow: 0 4px 16px rgba(120, 80, 20, .12); }
+  .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pic .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #a58a5e; font-size: 14px; }
+  .text { font-size: 19px; line-height: 1.8; padding: 10px 14px; background: #fff; border-radius: 14px; border: 1px solid #f1e3cf; white-space: pre-wrap; min-height: 84px; }
+  .text.takeaway { background: #eefbea; border-color: #bfe6b4; color: #245b1a; }
+  .bar { display: flex; align-items: center; gap: 8px; }
+  button { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #e3d2b6; background: #fff; font-size: 15px; cursor: pointer; touch-action: manipulation; }
+  button.primary { background: #f59e0b; border-color: #f59e0b; color: #fff; font-weight: 600; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .dots { flex: 1; display: flex; justify-content: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #e3d2b6; }
+  .dot.on { background: #f59e0b; }
+  .dot.done { background: #fbbf24; }
+</style>
+</head>
+<body>
+<header>
+  <span class="t" id="title"></span>
+  <span class="pill" id="prog"></span>
+</header>
+<main>
+  <div class="pic"><img id="img" alt=""><div class="ph" id="ph">插图加载中……</div></div>
+  <div class="text" id="text"></div>
+  <div class="bar">
+    <button id="prev-btn">◀ 上一页</button>
+    <div class="dots" id="dots"></div>
+    <button id="read-btn">🔊 读给我听</button>
+    <button class="primary" id="next-btn">下一页 ▶</button>
+  </div>
+</main>
+<audio id="audio" preload="none"></audio>
+<script type="application/json" id="widget-config">__CONFIG__</script>
+<script>
+(function () {
+  var cfg = JSON.parse(document.getElementById('widget-config').textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  var pages = cfg.pages || [];
+  var i = 0, finished = false, audio = $('audio');
+  $('title').textContent = cfg.title || '';
+
+  function notify(event, extra) {
+    try { window.parent.postMessage(Object.assign({ type: 'WIDGET_EVENT', widget: 'storybook', event: event }, extra || {}), '*'); } catch (e) {}
+  }
+  function stopAudio() {
+    audio.pause(); audio.removeAttribute('src');
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    $('read-btn').textContent = '🔊 读给我听';
+  }
+  function render() {
+    stopAudio();
+    var p = pages[i];
+    var last = i === pages.length - 1;
+    $('prog').textContent = (i + 1) + ' / ' + pages.length;
+    $('ph').style.display = '';
+    $('img').style.visibility = 'hidden';
+    if (p.image) {
+      $('img').onload = function () { $('ph').style.display = 'none'; $('img').style.visibility = 'visible'; };
+      $('img').onerror = function () { $('ph').textContent = '这一页的插图没画出来'; };
+      $('img').src = p.image;
+    } else { $('ph').textContent = '这一页没有插图'; }
+    $('text').textContent = p.text + (last && cfg.takeaway ? '\n\n' + cfg.takeaway : '');
+    $('text').className = 'text' + (last ? ' takeaway' : '');
+    $('prev-btn').disabled = i === 0;
+    $('next-btn').textContent = last ? '再看一遍 ↺' : '下一页 ▶';
+    var dots = $('dots'); dots.innerHTML = '';
+    pages.forEach(function (_, k) { var d = document.createElement('span'); d.className = 'dot' + (k === i ? ' on' : k < i ? ' done' : ''); dots.appendChild(d); });
+    if (last && !finished) { finished = true; notify('story_finished', { topicId: cfg.topicId || null, pages: pages.length }); }
+  }
+  $('prev-btn').onclick = function () { if (i > 0) { i--; render(); } };
+  $('next-btn').onclick = function () { i = (i + 1) % pages.length; render(); };
+  $('read-btn').onclick = function () {
+    var p = pages[i];
+    if (!audio.paused && audio.src) { stopAudio(); return; }
+    if (p.audio) {
+      audio.src = p.audio; audio.play().then(function () { $('read-btn').textContent = '⏹ 停止'; }).catch(function () { speak(p.text); });
+      audio.onended = function () { $('read-btn').textContent = '🔊 读给我听'; };
+    } else { speak(p.text); }
+  };
+  function speak(text) {
+    if (!window.speechSynthesis) return;
+    var u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = 0.9;
+    u.onend = function () { $('read-btn').textContent = '🔊 读给我听'; };
+    window.speechSynthesis.speak(u); $('read-btn').textContent = '⏹ 停止';
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') $('next-btn').click();
+    if (e.key === 'ArrowLeft') $('prev-btn').click();
+  });
+  window.addEventListener('message', function (event) {
+    var d = event.data || {};
+    if (d.type === 'SET_WIDGET_STATE' && d.state && typeof d.state.page === 'number') { i = Math.max(0, Math.min(pages.length - 1, d.state.page)); render(); }
+  });
+  render();
+  // 预加载后面的插图
+  pages.forEach(function (p) { if (p.image) { var im = new Image(); im.src = p.image; } });
+})();
+</script>
+</body>
+</html>

@@ -108,3 +108,29 @@ def test_codelab_tool_only_for_codelab_profiles():
     for p in pack.profiles:
         names = {t["name"] for t in generators.tools_for(p)}
         assert ("create_codelab" in names) == ("codelab" in p.modalities)
+
+
+def test_storybook_config_and_media(tmp_path, monkeypatch):
+    import asyncio
+
+    from app.agent.generators import storybook
+
+    monkeypatch.setattr(storybook, "MEDIA_DIR", tmp_path)
+    raw = '{"title":"小灯找玩具","characters":"a small orange fox named Dandan","style":"watercolor","pages":[{"text":"第一页","scene":"fox in room"},{"text":"第二页","scene":"fox sorting toys"}],"takeaway":"排好序更好找"}'
+    cfg = storybook.parse_config(raw)
+    assert len(cfg["pages"]) == 2 and "Dandan" in storybook.image_prompt(cfg, cfg["pages"][0])
+
+    async def fake_img(prompt, out, **kw):
+        out.write_bytes(b"jpg")
+        return True
+
+    async def fake_tts(text, out, **kw):
+        return False  # 配音失败 → 页面无 audio，前端退回 speechSynthesis
+
+    monkeypatch.setattr(storybook, "_gen_image", fake_img)
+    monkeypatch.setattr(storybook, "_gen_tts", fake_tts)
+    cfg = asyncio.run(storybook.produce_media(cfg, "abc123", with_audio=True))
+    assert cfg["pages"][0]["image"] == "/api/media/abc123/page-1.jpg" and cfg["pages"][0]["audio"] is None
+    assert (tmp_path / "abc123" / "page-2.jpg").exists()
+    html = storybook.render_html(cfg)
+    assert "characters" not in html and "page-1.jpg" in html and html.count("<!DOCTYPE") == 1

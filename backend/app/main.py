@@ -11,9 +11,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .api.routes import router
-from .config import get_settings
+from .config import DATA_DIR, get_settings
 from .db.base import init_db
 from .packs.loader import get_active_pack
 
@@ -39,3 +40,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(router)
+# 生成器产出的图片/音频（绘本等）
+(DATA_DIR / "media").mkdir(parents=True, exist_ok=True)
+app.mount("/api/media", StaticFiles(directory=DATA_DIR / "media"), name="media")

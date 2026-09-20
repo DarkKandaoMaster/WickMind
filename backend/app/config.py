@@ -26,6 +26,7 @@ class ModelsConfig(BaseModel):
     generator: str = "gpt-5.4"
     embedding: str = "text-embedding-3-small"
     image: str = "gpt-image-1-mini"
+    image_quality: str = "low"
     tts: str = "gpt-4o-mini-tts"
     reasoning_effort: str = "low"
     generator_reasoning_effort: str = "medium"
