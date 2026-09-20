@@ -5,3 +5,4 @@ config/.env
 __pycache__
 data/
 通知/
+_待删除/
