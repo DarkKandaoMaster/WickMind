@@ -59,3 +59,43 @@ def test_learner_events_update_mastery(client):
     evs = client.get("/api/learner/events").json()
     assert len(evs) == 4 and evs[0]["kind"] == "quiz_result"
     assert client.post("/api/learner/events", json={"session_id": "x", "kind": "quiz_result"}).status_code == 404
+
+
+def test_learner_summary_reaches_prompt(client, fake_llm):
+    from app.learner import service
+    from app.packs.loader import get_active_pack
+
+    pack = get_active_pack()
+    pid = "p2"
+    s = client.post("/api/sessions", json={"profile_id": pid}).json()
+    # 没记录 → 摘要为空，提示词里没有学习记录段
+    client.post("/api/chat", json={"session_id": s["id"], "text": None})
+    assert "这位学生的学习记录" not in fake_llm[-1]["instructions"]
+
+    ev = lambda topic, c, t: client.post(
+        "/api/learner/events",
+        json={"session_id": s["id"], "kind": "quiz_result", "topic_id": topic, "payload": {"correct": c, "total": t}},
+    )
+    ev("what-is-algorithm", 4, 4)
+    ev("sorting", 1, 6)
+    client.post("/api/chat", json={"session_id": s["id"], "text": "接下来学什么？"})
+    ins = fake_llm[-1]["instructions"]
+    assert "这位学生的学习记录" in ins and "什么是算法：50" in ins and "排序算法：8" in ins
+    assert "需要巩固：排序算法" in ins
+    # what-is-algorithm 50 分未达 60，control-flow 还不能解锁；清单里第一个未掌握、无前置的知识点会被推荐
+    assert "可以往下学的：什么是人工智能" in ins
+
+    # 再练一次算法 → 75 分掌握 → 解锁"顺序、分支与循环"
+    ev("what-is-algorithm", 4, 4)
+    from app.db.base import get_session_factory
+
+    db = get_session_factory()()
+    try:
+        scores = {m.topic_id: m.score for m in service.all_mastery(db, pack.id)}
+        assert "control-flow" in service.next_topics(pack, pid, scores)
+        assert "what-is-algorithm" not in service.next_topics(pack, pid, scores)
+    finally:
+        db.close()
+
+    m = client.get("/api/learner/mastery").json()
+    assert {x["title"] for x in m} == {"什么是算法", "排序算法"}

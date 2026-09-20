@@ -9,10 +9,16 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db.models import LearnerEvent, Mastery
+from ..packs.loader import Pack
+
+MASTERED = 0.6   # 掌握度达到这个值视为"已掌握"，可以解锁后续知识点
+WEAK = 0.5       # 练过但低于这个值视为"薄弱"
 
 _RULES: dict[str, tuple[float | None, float]] = {
     "quiz_result": (None, 0.5),  # 观测取 payload 的答对率
@@ -75,3 +81,74 @@ def all_mastery(db: Session, pack_id: str) -> list[Mastery]:
 def recent_events(db: Session, pack_id: str, limit: int = 20) -> list[LearnerEvent]:
     stmt = select(LearnerEvent).where(LearnerEvent.pack_id == pack_id).order_by(LearnerEvent.created_at.desc()).limit(limit)
     return list(db.scalars(stmt))
+
+
+_KIND_LABEL = {
+    "quiz_result": "闯关练习",
+    "code_check_passed": "编程练习通过",
+    "code_check_failed": "编程练习未通过",
+    "code_run": "运行了代码",
+    "hint_used": "看了提示",
+    "solution_viewed": "看了参考答案",
+}
+
+
+def _ago(t: datetime) -> str:
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    mins = max(0, int((now - t.replace(tzinfo=None)).total_seconds() // 60))
+    if mins < 1:
+        return "刚刚"
+    if mins < 60:
+        return f"{mins} 分钟前"
+    if mins < 60 * 24:
+        return f"{mins // 60} 小时前"
+    return f"{mins // (60 * 24)} 天前"
+
+
+def next_topics(pack: Pack, profile_id: str, scores: dict[str, float]) -> list[str]:
+    """前置都已掌握、自身未掌握的知识点（最多 3 个）。
+
+    优先"顺着刚学会的往下走"（有前置且前置已掌握的），其次按知识点树顺序。
+    """
+    cands: list[tuple[int, int, str]] = []
+    for idx, (_ch, t) in enumerate(pack.topics_for(profile_id)):
+        if scores.get(t.id, 0.0) >= MASTERED:
+            continue
+        if all(scores.get(p, 0.0) >= MASTERED for p in t.prerequisites):
+            cands.append((0 if t.prerequisites else 1, idx, t.id))
+    cands.sort()
+    return [tid for _, _, tid in cands[:3]]
+
+
+def summary(db: Session, pack: Pack, profile_id: str) -> str:
+    """给模型看的学习记录摘要；没有任何记录时返回空串。"""
+    masteries = all_mastery(db, pack.id)
+    events = recent_events(db, pack.id, limit=6)
+    if not masteries and not events:
+        return ""
+    scores = {m.topic_id: m.score for m in masteries}
+    lines: list[str] = []
+    if masteries:
+        lines.append("知识点掌握度（0～100，60 以上算掌握）：")
+        for m in masteries:
+            t = pack.topic(m.topic_id)
+            if t is None:
+                continue
+            tag = "已掌握" if m.score >= MASTERED else ("薄弱" if m.score < WEAK else "接近掌握")
+            lines.append(f"- {t.title}：{round(m.score * 100)}（练过 {m.attempts} 次，{tag}）")
+    if events:
+        lines.append("最近的学习活动：")
+        for e in events:
+            t = pack.topic(e.topic_id) if e.topic_id else None
+            where = f"《{t.title}》" if t else ""
+            detail = ""
+            if e.kind == "quiz_result" and e.payload:
+                detail = f"，答对 {e.payload.get('correct', '?')}/{e.payload.get('total', '?')}"
+            lines.append(f"- {_ago(e.created_at)}{where}{_KIND_LABEL.get(e.kind, e.kind)}{detail}")
+    weak = [pack.topic(m.topic_id).title for m in masteries if m.score < WEAK and pack.topic(m.topic_id)]
+    if weak:
+        lines.append("需要巩固：" + "、".join(weak))
+    nxt = [pack.topic(tid).title for tid in next_topics(pack, profile_id, scores)]
+    if nxt:
+        lines.append("按知识点树可以往下学的：" + "、".join(nxt))
+    return "\n".join(lines)

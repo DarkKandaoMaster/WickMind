@@ -94,6 +94,7 @@ async function json<T>(res: Response): Promise<T> {
 }
 
 export interface Mastery {
+  title?: string;
   topic_id: string;
   score: number;
   attempts: number;

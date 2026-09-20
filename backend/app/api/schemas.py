@@ -1,8 +1,18 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_serializer
+
+
+class TimestampedOut(BaseModel):
+    """数据库里的时间是 naive UTC，输出时标上时区，前端才能按本地时间显示。"""
+
+    @field_serializer("created_at", "updated_at", check_fields=False)
+    def _utc(self, dt: datetime) -> str:
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.isoformat().replace("+00:00", "Z")
 
 
 class ProfileOut(BaseModel):
@@ -37,7 +47,7 @@ class SessionCreate(BaseModel):
     profile_id: str
 
 
-class MessageOut(BaseModel):
+class MessageOut(TimestampedOut):
     id: str
     role: str
     content: str
@@ -46,7 +56,7 @@ class MessageOut(BaseModel):
     created_at: datetime
 
 
-class SessionOut(BaseModel):
+class SessionOut(TimestampedOut):
     id: str
     pack_id: str
     profile_id: str
@@ -71,14 +81,15 @@ class LearnerEventIn(BaseModel):
     payload: dict | None = None
 
 
-class MasteryOut(BaseModel):
+class MasteryOut(TimestampedOut):
     topic_id: str
+    title: str = ""
     score: float
     attempts: int
     updated_at: datetime
 
 
-class LearnerEventOut(BaseModel):
+class LearnerEventOut(TimestampedOut):
     id: str
     kind: str
     topic_id: str | None

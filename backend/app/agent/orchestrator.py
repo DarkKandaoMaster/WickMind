@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db.models import ChatSession, Message
+from ..learner import service as learner
 from ..packs.loader import Pack, Profile
 from ..rag import retriever
 from . import generators, llm, prompts
@@ -108,7 +109,11 @@ async def respond(
                 yield {"type": "citation", "citation": c}
 
     # 3. 组装输入（开场不给工具，避免一上来就生成产物）
-    learner_summary = ""  # TODO(learner): 从 Mastery / LearnerEvent 生成
+    try:
+        learner_summary = learner.summary(db, pack, profile.id)
+    except Exception as e:  # noqa: BLE001
+        log.warning("学习记录摘要失败：%s", e)
+        learner_summary = ""
     gens = generators.generators_for(profile) if user_text else []
     tools = [g.tool_spec() for g in gens]
     instructions = build_system_prompt(pack, profile, learner_summary, references, [g.name for g in gens])

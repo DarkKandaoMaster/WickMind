@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2 } from "lucide-react";
-import { api, type Pack, type SessionSummary } from "@/lib/api";
+import { api, type Mastery, type Pack, type SessionSummary } from "@/lib/api";
 import { mascotFor } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -11,14 +11,16 @@ export default function Home() {
   const router = useRouter();
   const [pack, setPack] = useState<Pack | null>(null);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
+  const [mastery, setMastery] = useState<Mastery[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([api.pack(), api.listSessions()])
-      .then(([p, s]) => {
+    Promise.all([api.pack(), api.listSessions(), api.mastery().catch(() => [] as Mastery[])])
+      .then(([p, s, m]) => {
         setPack(p);
         setSessions(s);
+        setMastery(m);
       })
       .catch((e: Error) => setError(e.message));
   }, []);
@@ -80,6 +82,33 @@ export default function Home() {
           {!pack && !error && Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-muted" />)}
         </div>
       </section>
+
+      {mastery.length > 0 && (
+        <section className="mt-12">
+          <h2 className="mb-3 text-sm font-medium text-muted-foreground">我的学习记录（知识点掌握度）</h2>
+          <ul className="grid gap-x-8 gap-y-2 rounded-2xl border bg-card px-5 py-4 sm:grid-cols-2">
+            {mastery.map((m) => {
+              const pct = Math.round(m.score * 100);
+              return (
+                <li key={m.topic_id} className="text-sm">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate">{m.title || m.topic_id}</span>
+                    <span className="shrink-0 tabular-nums text-muted-foreground">
+                      {pct} · 练过 {m.attempts} 次
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                    <div
+                      className={cn("h-full rounded-full", pct >= 60 ? "bg-emerald-500" : pct >= 50 ? "bg-amber-400" : "bg-rose-400")}
+                      style={{ width: `${Math.max(4, pct)}%` }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {sessions.length > 0 && (
         <section className="mt-12">

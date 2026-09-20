@@ -105,13 +105,20 @@ def post_learner_event(body: schemas.LearnerEventIn, db: Session = Depends(get_d
     return {
         "ok": True,
         "event_id": ev.id,
-        "mastery": schemas.MasteryOut.model_validate(mastery, from_attributes=True) if mastery else None,
+        "mastery": _mastery_out(mastery, pack) if mastery else None,
     }
+
+
+def _mastery_out(m, pack: Pack) -> schemas.MasteryOut:
+    t = pack.topic(m.topic_id)
+    return schemas.MasteryOut(
+        topic_id=m.topic_id, title=t.title if t else m.topic_id, score=m.score, attempts=m.attempts, updated_at=m.updated_at
+    )
 
 
 @router.get("/learner/mastery", response_model=list[schemas.MasteryOut])
 def get_mastery(db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
-    return learner.all_mastery(db, pack.id)
+    return [_mastery_out(m, pack) for m in learner.all_mastery(db, pack.id)]
 
 
 @router.get("/learner/events", response_model=list[schemas.LearnerEventOut])
