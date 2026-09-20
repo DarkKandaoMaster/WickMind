@@ -93,6 +93,22 @@ async function json<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export interface Mastery {
+  topic_id: string;
+  score: number;
+  attempts: number;
+  updated_at: string;
+}
+
+/** 工作区 iframe 里的产物通过 postMessage 上报的事件（codelab / quiz 运行器约定） */
+export interface WidgetEvent {
+  type: "WIDGET_EVENT";
+  widget: "codelab" | "quiz" | string;
+  event: string;
+  topicId?: string | null;
+  [k: string]: unknown;
+}
+
 export const api = {
   pack: () => fetch("/api/pack").then(json<Pack>),
   syllabus: (profileId: string) => fetch(`/api/pack/syllabus/${profileId}`).then(json<Chapter[]>),
@@ -105,6 +121,13 @@ export const api = {
       body: JSON.stringify({ profile_id: profileId }),
     }).then(json<SessionSummary>),
   deleteSession: (id: string) => fetch(`/api/sessions/${id}`, { method: "DELETE" }).then(json<{ ok: boolean }>),
+  learnerEvent: (body: { session_id: string; kind: string; topic_id?: string | null; payload?: unknown }) =>
+    fetch("/api/learner/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).then(json<{ ok: boolean; mastery: Mastery | null }>),
+  mastery: () => fetch("/api/learner/mastery").then(json<Mastery[]>),
 };
 
 /**

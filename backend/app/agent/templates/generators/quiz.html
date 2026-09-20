@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: #1f2937; background: #f8fafc; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+  header .t { font-weight: 600; font-size: 16px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill { background: #eef2ff; color: #3730a3; border-radius: 999px; padding: 3px 10px; font-variant-numeric: tabular-nums; }
+  .pill.streak { background: #fff7ed; color: #9a3412; }
+  #bar { height: 6px; background: #e5e7eb; }
+  #bar > div { height: 100%; width: 0; background: #6366f1; transition: width .3s; }
+  main { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; max-width: 720px; margin: 0 auto; }
+  .q { font-size: 17px; line-height: 1.6; margin: 0 0 14px; white-space: pre-wrap; }
+  .tag { font-size: 12px; color: #6b7280; margin-bottom: 6px; }
+  .opts { display: grid; gap: 8px; }
+  .opt, button { min-height: 44px; border: 1px solid #d1d5db; background: #fff; border-radius: 10px; padding: 8px 14px; font-size: 15px; text-align: left; cursor: pointer; touch-action: manipulation; line-height: 1.5; }
+  .opt:hover { background: #f3f4f6; }
+  .opt.right { background: #dcfce7; border-color: #22c55e; }
+  .opt.wrong { background: #fee2e2; border-color: #ef4444; }
+  .opt.dim { opacity: .55; pointer-events: none; }
+  .opt.sel { border-color: #6366f1; background: #eef2ff; }
+  .tf { grid-template-columns: 1fr 1fr; }
+  .tf .opt { text-align: center; font-size: 18px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cols .opt { text-align: center; }
+  .opt.locked { background: #dcfce7; border-color: #22c55e; pointer-events: none; }
+  .seq { display: flex; flex-wrap: wrap; gap: 8px; min-height: 52px; border: 2px dashed #c7d2fe; border-radius: 10px; padding: 8px; margin-bottom: 10px; }
+  .seq .opt { background: #eef2ff; }
+  .seq .opt::before { content: attr(data-n) ". "; color: #6366f1; }
+  .fb { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.6; display: none; }
+  .fb.ok { display: block; background: #dcfce7; color: #166534; }
+  .fb.no { display: block; background: #fee2e2; color: #991b1b; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+  .primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+  .center { text-align: center; }
+  .big { font-size: 40px; margin: 8px 0; }
+  .stars { font-size: 32px; letter-spacing: 4px; color: #f59e0b; }
+  ul.review { list-style: none; padding: 0; margin: 12px 0 0; text-align: left; }
+  ul.review li { padding: 6px 0; border-top: 1px solid #f3f4f6; font-size: 14px; }
+  .pop { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: 28px; font-weight: 700; color: #4f46e5; pointer-events: none; animation: pop .9s ease-out forwards; }
+  @keyframes pop { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); } 30% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -90%) scale(1); } }
+</style>
+</head>
+<body>
+<header>
+  <span class="t" id="title"></span>
+  <span class="pill" id="score">0 分</span>
+  <span class="pill streak" id="streak" style="display:none">🔥 连对 0</span>
+  <span class="pill" id="prog">0 / 0</span>
+</header>
+<div id="bar"><div></div></div>
+<main><div class="card" id="card"></div></main>
+<script type="application/json" id="widget-config">__CONFIG__</script>
+<script>
+(function () {
+  var cfg = JSON.parse(document.getElementById('widget-config').textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  var card = $('card');
+  var items = cfg.items || [];
+  var state;
+
+  $('title').textContent = cfg.title || '练习';
+
+  function notify(event, extra) {
+    try { window.parent.postMessage(Object.assign({ type: 'WIDGET_EVENT', widget: 'quiz', event: event }, extra || {}), '*'); } catch (e) {}
+  }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function pop(text) { var p = el('div', 'pop', text); document.body.appendChild(p); setTimeout(function () { p.remove(); }, 900); }
+  function hud() {
+    $('score').textContent = state.score + ' 分';
+    $('prog').textContent = Math.min(state.i + 1, items.length) + ' / ' + items.length;
+    $('streak').style.display = state.streak >= 2 ? '' : 'none';
+    $('streak').textContent = '🔥 连对 ' + state.streak;
+    $('bar').firstElementChild.style.width = (state.i / items.length * 100) + '%';
+  }
+  function reset() {
+    state = { i: 0, score: 0, streak: 0, results: [], started: false };
+    hud();
+    card.innerHTML = '';
+    card.appendChild(el('h2', null, cfg.title || '练习'));
+    var p = el('p', 'q', cfg.intro || '准备好了吗？');
+    card.appendChild(p);
+    var b = el('button', 'primary', '开始挑战 ▶');
+    b.id = 'start-btn';
+    b.onclick = function () { state.started = true; show(); };
+    card.appendChild(el('div', 'actions')).appendChild(b);
+  }
+
+  function record(correct, mistakes) {
+    var it = items[state.i];
+    if (correct) { state.streak++; var gain = 100 + Math.min(state.streak - 1, 4) * 25; state.score += gain; pop('+' + gain + (state.streak >= 3 ? ' 🔥' : ' ✓')); }
+    else { state.streak = 0; }
+    state.results.push({ i: state.i, type: it.type, correct: !!correct, mistakes: mistakes || 0 });
+    hud();
+  }
+  function feedback(ok, text) {
+    var fb = $('fb'); fb.className = 'fb ' + (ok ? 'ok' : 'no');
+    fb.textContent = (ok ? '答对了！' : '再想想～') + (text ? ' ' + text : '');
+    var nb = $('next-btn'); nb.style.display = '';
+    nb.textContent = state.i + 1 < items.length ? '下一题 →' : '看结果 🏁';
+  }
+  function frame(it, tagText) {
+    card.innerHTML = '';
+    card.appendChild(el('div', 'tag', '第 ' + (state.i + 1) + ' 题 · ' + tagText));
+    card.appendChild(el('p', 'q', it.question || it.statement || it.prompt || ''));
+    var body = el('div'); body.id = 'body'; card.appendChild(body);
+    var fb = el('div', 'fb'); fb.id = 'fb'; card.appendChild(fb);
+    var act = el('div', 'actions'); card.appendChild(act);
+    var nb = el('button', 'primary', '下一题 →'); nb.id = 'next-btn'; nb.style.display = 'none';
+    nb.onclick = function () { state.i++; show(); };
+    act.appendChild(nb);
+    return { body: body, act: act };
+  }
+
+  function show() {
+    hud();
+    if (state.i >= items.length) return finish();
+    var it = items[state.i];
+    if (it.type === 'truefalse') return renderTF(it);
+    if (it.type === 'match') return renderMatch(it);
+    if (it.type === 'order') return renderOrder(it);
+    return renderChoice(it);
+  }
+
+  function renderChoice(it) {
+    var f = frame(it, '选一选');
+    var opts = el('div', 'opts'); f.body.appendChild(opts);
+    var done = false;
+    it.options.forEach(function (o, idx) {
+      var b = el('button', 'opt', String.fromCharCode(65 + idx) + '. ' + o);
+      b.onclick = function () {
+        if (done) return; done = true;
+        var ok = idx === it.answer;
+        b.classList.add(ok ? 'right' : 'wrong');
+        opts.children[it.answer].classList.add('right');
+        Array.prototype.forEach.call(opts.children, function (c) { if (!c.classList.contains('right') && !c.classList.contains('wrong')) c.classList.add('dim'); });
+        record(ok); feedback(ok, it.explanation);
+      };
+      opts.appendChild(b);
+    });
+  }
+
+  function renderTF(it) {
+    var f = frame(it, '判断对错');
+    var opts = el('div', 'opts tf'); f.body.appendChild(opts);
+    var done = false;
+    [['✔ 对', true], ['✘ 错', false]].forEach(function (pair) {
+      var b = el('button', 'opt', pair[0]);
+      b.onclick = function () {
+        if (done) return; done = true;
+        var ok = pair[1] === !!it.answer;
+        b.classList.add(ok ? 'right' : 'wrong');
+        record(ok); feedback(ok, it.explanation);
+      };
+      opts.appendChild(b);
+    });
+  }
+
+  function renderMatch(it) {
+    var f = frame(it, '连一连：先点左边，再点右边对应的项');
+    var cols = el('div', 'cols'); f.body.appendChild(cols);
+    var left = el('div', 'opts'), right = el('div', 'opts');
+    cols.appendChild(left); cols.appendChild(right);
+    var pairs = it.pairs, selected = null, matched = 0, mistakes = 0;
+    shuffle(pairs.map(function (p, i) { return i; })).forEach(function (i) {
+      var b = el('button', 'opt', pairs[i][0]); b.dataset.i = i;
+      b.onclick = function () {
+        if (selected) selected.classList.remove('sel');
+        selected = b; b.classList.add('sel');
+      };
+      left.appendChild(b);
+    });
+    shuffle(pairs.map(function (p, i) { return i; })).forEach(function (i) {
+      var b = el('button', 'opt', pairs[i][1]); b.dataset.i = i;
+      b.onclick = function () {
+        if (!selected) return;
+        if (selected.dataset.i === b.dataset.i) {
+          selected.classList.remove('sel'); selected.classList.add('locked'); b.classList.add('locked');
+          selected = null; matched++;
+          if (matched === pairs.length) { var ok = mistakes === 0; record(ok, mistakes); feedback(ok, (mistakes ? '连错了 ' + mistakes + ' 次。' : '') + (it.explanation || '')); }
+        } else {
+          mistakes++; b.classList.add('wrong'); selected.classList.add('wrong');
+          var s = selected; setTimeout(function () { b.classList.remove('wrong'); s.classList.remove('wrong'); }, 500);
+        }
+      };
+      right.appendChild(b);
+    });
+  }
+
+  function renderOrder(it) {
+    var f = frame(it, '排一排：按正确顺序依次点选，点已选的可以撤回');
+    var seq = el('div', 'seq'); f.body.appendChild(seq);
+    var pool = el('div', 'opts'); f.body.appendChild(pool);
+    var steps = it.steps, chosen = [], done = false;
+    function redraw() {
+      seq.innerHTML = ''; pool.innerHTML = '';
+      chosen.forEach(function (i, n) {
+        var b = el('button', 'opt', steps[i]); b.dataset.n = n + 1;
+        b.onclick = function () { if (done) return; chosen.splice(n, 1); redraw(); };
+        seq.appendChild(b);
+      });
+      order.forEach(function (i) {
+        if (chosen.indexOf(i) >= 0) return;
+        var b = el('button', 'opt', steps[i]);
+        b.onclick = function () { if (done) return; chosen.push(i); redraw(); };
+        pool.appendChild(b);
+      });
+      ok.disabled = chosen.length !== steps.length;
+    }
+    var order = shuffle(steps.map(function (s, i) { return i; }));
+    if (steps.length > 1 && order.every(function (v, i) { return v === i; })) order.reverse();
+    var ok = el('button', 'primary', '确认顺序'); ok.id = 'confirm-btn';
+    ok.onclick = function () {
+      if (done) return; done = true; ok.style.display = 'none';
+      var right = chosen.every(function (v, i) { return v === i; });
+      Array.prototype.forEach.call(seq.children, function (b, n) { b.classList.add(chosen[n] === n ? 'right' : 'wrong'); });
+      record(right); feedback(right, (right ? '' : '正确顺序：' + steps.join(' → ') + '。') + (it.explanation || ''));
+    };
+    f.act.insertBefore(ok, f.act.firstChild);
+    redraw();
+  }
+
+  function finish() {
+    $('bar').firstElementChild.style.width = '100%';
+    var correct = state.results.filter(function (r) { return r.correct; }).length;
+    var total = items.length, ratio = total ? correct / total : 0;
+    var stars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : correct > 0 ? 1 : 0;
+    card.innerHTML = '';
+    var box = el('div', 'center');
+    box.appendChild(el('div', 'big', stars === 3 ? '🏆' : stars === 2 ? '🎉' : '💪'));
+    box.appendChild(el('div', 'stars', '★★★'.slice(0, stars) + '☆☆☆'.slice(0, 3 - stars)));
+    box.appendChild(el('h2', null, state.score + ' 分 · 答对 ' + correct + ' / ' + total));
+    box.appendChild(el('p', null, stars === 3 ? (cfg.praise || '全部掌握，太棒了！') : stars === 2 ? '不错！再看看错的那几题。' : '没关系，回到对话里让老师再讲讲，然后再来一次。'));
+    var ul = el('ul', 'review');
+    state.results.forEach(function (r) {
+      var it = items[r.i];
+      ul.appendChild(el('li', null, (r.correct ? '✅ ' : '❌ ') + (it.question || it.statement || it.prompt || '')));
+    });
+    box.appendChild(ul);
+    var again = el('button', 'primary', '再玩一次'); again.id = 'again-btn';
+    again.onclick = function () { reset(); state.started = true; show(); };
+    box.appendChild(el('div', 'actions')).appendChild(again);
+    card.appendChild(box);
+    notify('quiz_result', { topicId: cfg.topicId || null, score: state.score, correct: correct, total: total, stars: stars, items: state.results });
+  }
+
+  window.addEventListener('message', function (event) {
+    var d = event.data || {};
+    if (d.type === 'SET_WIDGET_STATE' && d.state && d.state.restart) { reset(); state.started = true; show(); }
+    else if (d.type === 'HIGHLIGHT_ELEMENT' && d.target) {
+      var h = document.querySelector(d.target);
+      if (h) { h.style.outline = '3px solid rgba(139,92,246,.8)'; setTimeout(function () { h.style.outline = ''; }, 3000); }
+    }
+  });
+
+  reset();
+})();
+</script>
+</body>
+</html>

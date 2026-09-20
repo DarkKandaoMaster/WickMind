@@ -12,6 +12,7 @@ from ..agent import orchestrator
 from ..agent.orchestrator import KICKOFF_MARKER
 from ..db.base import get_db
 from ..db.models import ChatSession
+from ..learner import service as learner
 from ..packs.loader import Pack, get_active_pack
 from . import schemas
 
@@ -84,6 +85,38 @@ def delete_session(session_id: str, db: Session = Depends(get_db)):
     db.delete(s)
     db.commit()
     return {"ok": True}
+
+
+@router.post("/learner/events")
+def post_learner_event(body: schemas.LearnerEventIn, db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
+    session = db.get(ChatSession, body.session_id)
+    if not session:
+        raise HTTPException(404, "会话不存在")
+    topic_id = body.topic_id if body.topic_id and pack.topic(body.topic_id) else None
+    ev, mastery = learner.record_event(
+        db,
+        pack_id=pack.id,
+        profile_id=session.profile_id,
+        kind=body.kind,
+        topic_id=topic_id,
+        payload=body.payload,
+        session_id=session.id,
+    )
+    return {
+        "ok": True,
+        "event_id": ev.id,
+        "mastery": schemas.MasteryOut.model_validate(mastery, from_attributes=True) if mastery else None,
+    }
+
+
+@router.get("/learner/mastery", response_model=list[schemas.MasteryOut])
+def get_mastery(db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
+    return learner.all_mastery(db, pack.id)
+
+
+@router.get("/learner/events", response_model=list[schemas.LearnerEventOut])
+def get_learner_events(db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
+    return learner.recent_events(db, pack.id)
 
 
 def _sse(event: dict) -> str:

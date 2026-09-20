@@ -6,8 +6,9 @@ from ...packs.loader import Profile
 from .animation import AnimationGenerator
 from .base import Artifact, GenContext, Generator
 from .codelab import CodelabGenerator
+from .quiz import QuizGenerator
 
-_ALL: list[Generator] = [AnimationGenerator(), CodelabGenerator()]
+_ALL: list[Generator] = [AnimationGenerator(), CodelabGenerator(), QuizGenerator()]
 _BY_NAME: dict[str, Generator] = {g.name: g for g in _ALL}
 
 

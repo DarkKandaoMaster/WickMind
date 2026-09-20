@@ -1,5 +1,24 @@
 import { create } from "zustand";
-import { api, streamChat, type Artifact, type Message, type Pack, type Profile, type SessionDetail } from "@/lib/api";
+import {
+  api,
+  streamChat,
+  type Artifact,
+  type Message,
+  type Pack,
+  type Profile,
+  type SessionDetail,
+  type WidgetEvent,
+} from "@/lib/api";
+
+/** 运行器事件名 → 学习记录 kind（后端据此更新掌握度） */
+const EVENT_KIND: Record<string, string> = {
+  quiz_result: "quiz_result",
+  check_passed: "code_check_passed",
+  check_failed: "code_check_failed",
+  code_run: "code_run",
+  hint_used: "hint_used",
+  solution_viewed: "solution_viewed",
+};
 
 interface ChatState {
   pack: Pack | null;
@@ -18,6 +37,8 @@ interface ChatState {
   send: (text: string | null) => Promise<void>;
   stop: () => void;
   setActiveArtifact: (id: string | null) => void;
+  /** 工作区产物上报的事件 → 写学习记录 */
+  reportWidgetEvent: (artifact: Artifact, ev: WidgetEvent) => void;
 }
 
 let abort: AbortController | null = null;
@@ -108,5 +129,26 @@ export const useChat = create<ChatState>((set, get) => ({
 
   setActiveArtifact(id) {
     set({ activeArtifactId: id });
+  },
+
+  reportWidgetEvent(artifact, ev) {
+    const { session } = get();
+    const kind = EVENT_KIND[ev.event];
+    if (!session || !kind) return;
+    const { topicId, ...rest } = ev;
+    const payload: Record<string, unknown> = { ...rest };
+    delete payload.type;
+    delete payload.widget;
+    delete payload.event;
+    api
+      .learnerEvent({
+        session_id: session.id,
+        kind,
+        topic_id: topicId ?? artifact.meta?.topic_id ?? null,
+        payload: { widget: ev.widget, artifact_id: artifact.id, ...payload },
+      })
+      .catch(() => {
+        /* 学习记录写失败不影响使用 */
+      });
   },
 }));

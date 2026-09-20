@@ -1,22 +1,38 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { LayoutPanelTop } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Artifact } from "@/lib/api";
+import type { Artifact, WidgetEvent } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 
 interface Props {
   artifacts: Artifact[];
   activeId: string | null;
   onSelect: (id: string) => void;
+  /** 产物里的运行器（练习 / 代码）上报事件时回调；用于写学习记录 */
+  onWidgetEvent?: (artifact: Artifact, ev: WidgetEvent) => void;
 }
 
 /**
  * 右侧工作区：承载动画 / 练习 / 代码沙盒 / 绘本。
  * 现在只有 html 一种 artifact，用 sandbox iframe 渲染；其余类型的渲染器后续按生成器逐个接入。
  */
-export function WorkspacePanel({ artifacts, activeId, onSelect }: Props) {
+export function WorkspacePanel({ artifacts, activeId, onSelect, onWidgetEvent }: Props) {
   const active = artifacts.find((a) => a.id === activeId) ?? null;
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  // sandbox iframe 的 origin 是 "null"，只认来自当前 iframe 窗口的消息
+  useEffect(() => {
+    const handler = (e: MessageEvent) => {
+      const data = e.data as Partial<WidgetEvent> | null;
+      if (!data || data.type !== "WIDGET_EVENT" || !active) return;
+      if (e.source !== iframeRef.current?.contentWindow) return;
+      onWidgetEvent?.(active, data as WidgetEvent);
+    };
+    window.addEventListener("message", handler);
+    return () => window.removeEventListener("message", handler);
+  }, [active, onWidgetEvent]);
 
   if (artifacts.length === 0) {
     return (
@@ -47,15 +63,16 @@ export function WorkspacePanel({ artifacts, activeId, onSelect }: Props) {
           </button>
         ))}
       </div>
-      <div className="min-h-0 flex-1">{active && <ArtifactView artifact={active} />}</div>
+      <div className="min-h-0 flex-1">{active && <ArtifactView artifact={active} iframeRef={iframeRef} />}</div>
     </div>
   );
 }
 
-function ArtifactView({ artifact }: { artifact: Artifact }) {
+function ArtifactView({ artifact, iframeRef }: { artifact: Artifact; iframeRef: React.RefObject<HTMLIFrameElement | null> }) {
   if (artifact.kind === "html" && artifact.html) {
     return (
       <iframe
+        ref={iframeRef}
         key={artifact.id}
         title={artifact.title}
         srcDoc={artifact.html}

@@ -26,6 +26,7 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
     send,
     stop,
     setActiveArtifact,
+    reportWidgetEvent,
   } = useChat();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [workspaceOpen, setWorkspaceOpen] = useState(true);
@@ -87,7 +88,12 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
             workspaceOpen ? "w-[42%] min-w-[360px]" : "w-0 overflow-hidden border-l-0",
           )}
         >
-          <WorkspacePanel artifacts={artifacts} activeId={activeArtifactId} onSelect={setActiveArtifact} />
+          <WorkspacePanel
+            artifacts={artifacts}
+            activeId={activeArtifactId}
+            onSelect={setActiveArtifact}
+            onWidgetEvent={reportWidgetEvent}
+          />
         </aside>
       </div>
     </div>

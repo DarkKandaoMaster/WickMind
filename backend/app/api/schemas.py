@@ -62,3 +62,25 @@ class SessionDetail(SessionOut):
 class ChatIn(BaseModel):
     session_id: str
     text: str | None = None  # None = 让智能体主动开场
+
+
+class LearnerEventIn(BaseModel):
+    session_id: str
+    kind: str
+    topic_id: str | None = None
+    payload: dict | None = None
+
+
+class MasteryOut(BaseModel):
+    topic_id: str
+    score: float
+    attempts: int
+    updated_at: datetime
+
+
+class LearnerEventOut(BaseModel):
+    id: str
+    kind: str
+    topic_id: str | None
+    payload: dict | None
+    created_at: datetime
