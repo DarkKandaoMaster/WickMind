@@ -134,3 +134,29 @@ def test_storybook_config_and_media(tmp_path, monkeypatch):
     assert (tmp_path / "abc123" / "page-2.jpg").exists()
     html = storybook.render_html(cfg)
     assert "characters" not in html and "page-1.jpg" in html and html.count("<!DOCTYPE") == 1
+
+
+def test_material_builds_pptx_and_docx(tmp_path, monkeypatch):
+    from app.agent.generators import material
+
+    monkeypatch.setattr(material, "MEDIA_DIR", tmp_path)
+    raw = json.dumps({
+        "title": "排序算法：一节课",
+        "subtitle": "副标题",
+        "sections": [
+            {"heading": "学习目标", "bullets": ["知道什么是排序", "会冒泡排序"], "notes": "先提问"},
+            {"heading": "冒泡排序", "bullets": ["相邻比较", "大的往后"], "example": "排 3,1,2", "body": "展开说明"},
+            {"heading": ""},
+        ],
+    }, ensure_ascii=False)
+    cfg = material.parse_config(raw)
+    assert len(cfg["sections"]) == 2
+    url, name = material.build_file(cfg, "pptx", "m1")
+    assert url == "/api/media/m1/排序算法-一节课.pptx" and (tmp_path / "m1" / name).stat().st_size > 10000
+    from pptx import Presentation
+    prs = Presentation(str(tmp_path / "m1" / name))
+    assert len(prs.slides) == 3 and prs.slides[2].notes_slide.notes_text_frame.text.startswith("展开说明")
+    url2, name2 = material.build_file(cfg, "docx", "m2")
+    from docx import Document
+    doc = Document(str(tmp_path / "m2" / name2))
+    assert any(p.text == "冒泡排序" for p in doc.paragraphs)

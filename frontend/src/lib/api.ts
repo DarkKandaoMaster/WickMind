@@ -59,12 +59,21 @@ export type ChatEvent =
   | { type: "citation"; citation: Citation }
   | { type: "status"; text: string };
 
+export interface MaterialData {
+  format: "pptx" | "docx";
+  format_name: string;
+  url: string;
+  filename: string;
+  subtitle?: string;
+  sections: { heading: string; bullets: string[] }[];
+}
+
 export interface Artifact {
   id: string;
   kind: "html" | "quiz" | "storybook" | "material";
   title: string;
   html?: string;
-  data?: unknown;
+  data?: MaterialData | unknown;
   meta?: { generator?: string; topic_id?: string | null } & Record<string, unknown>;
 }
 

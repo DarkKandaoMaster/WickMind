@@ -7,9 +7,16 @@ from .animation import AnimationGenerator
 from .base import Artifact, GenContext, Generator
 from .codelab import CodelabGenerator
 from .quiz import QuizGenerator
+from .material import MaterialGenerator
 from .storybook import StorybookGenerator
 
-_ALL: list[Generator] = [AnimationGenerator(), CodelabGenerator(), QuizGenerator(), StorybookGenerator()]
+_ALL: list[Generator] = [
+    AnimationGenerator(),
+    CodelabGenerator(),
+    QuizGenerator(),
+    StorybookGenerator(),
+    MaterialGenerator(),
+]
 _BY_NAME: dict[str, Generator] = {g.name: g for g in _ALL}
 
 

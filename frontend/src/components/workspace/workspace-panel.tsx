@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { LayoutPanelTop } from "lucide-react";
+import { Download, FileText, LayoutPanelTop, Presentation } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Artifact, WidgetEvent } from "@/lib/api";
+import type { Artifact, MaterialData, WidgetEvent } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 
 interface Props {
@@ -81,12 +81,54 @@ function ArtifactView({ artifact, iframeRef }: { artifact: Artifact; iframeRef: 
       />
     );
   }
+  if (artifact.kind === "material" && artifact.data) {
+    return <MaterialView data={artifact.data as MaterialData} />;
+  }
   return (
     <div className="p-6 text-sm text-muted-foreground">
       <Badge variant="outline" className="mr-2">
         {artifact.kind}
       </Badge>
       该类型的渲染器尚未接入。
+    </div>
+  );
+}
+
+/** 教学资料：大纲预览 + 下载（文件由后端 /api/media 提供，经 Next rewrites 代理） */
+function MaterialView({ data }: { data: MaterialData }) {
+  const Icon = data.format === "pptx" ? Presentation : FileText;
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-3 border-b bg-card px-4 py-3">
+        <Icon className="size-5 text-primary" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-medium">{data.filename}</div>
+          {data.subtitle && <div className="truncate text-xs text-muted-foreground">{data.subtitle}</div>}
+        </div>
+        <a
+          href={data.url}
+          download={data.filename}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-sm text-primary-foreground hover:opacity-90"
+        >
+          <Download className="size-4" aria-hidden />
+          下载{data.format_name}
+        </a>
+      </div>
+      <ol className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+        {data.sections.map((sec, i) => (
+          <li key={i} className="rounded-lg border bg-card p-3">
+            <div className="mb-1 text-sm font-medium">
+              <span className="mr-2 text-muted-foreground">{i + 1}</span>
+              {sec.heading}
+            </div>
+            <ul className="list-disc space-y-0.5 pl-5 text-sm text-muted-foreground">
+              {sec.bullets.map((b, j) => (
+                <li key={j}>{b}</li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
