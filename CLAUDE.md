@@ -18,7 +18,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 用户定下的硬约束
 
 **环境与工作方式**
-- Python 一律用 `D:\Programs\DevEnvironments\Anaconda\anaconda3\envs\myenv\python.exe`（该 conda 环境里有 openai、python-dotenv、python-docx、python-pptx、PIL、funasr；ffmpeg、poppler 在 `…\envs\myenv\Library\bin\`）。`officecli` 可用。
+- Python 一律用 `D:\Programs\DevEnvironments\Anaconda\anaconda3\envs\myenv\python.exe`（该 conda 环境里有 openai、python-dotenv、python-docx、python-pptx（2026-09-20 补装）、pypdf、PIL、numpy、funasr；ffmpeg、poppler 在 `…\envs\myenv\Library\bin\`）。`officecli` 可用。
 - PDF 里有图片的页用 `pdftoppm` 渲染对应页再看，不要忽略图片内容。
 - 允许联网查询、联网寻找 skill；必要时允许 computer-use。
 - 需要删除文件时，把文件移动到某个目录下，让用户手动删除，不要直接删。
@@ -72,7 +72,7 @@ packs/k12-ai/
 ## 模型（2026-09-19 实测）
 
 - 只用 `OPENAI_API_KEY`（直连 api.openai.com，全功能）。**gpt-5.x 带工具必须走 Responses API**，`chat.completions` 里 `tools + reasoning_effort` 会 400。
-- 分工：编排器/日常问答 `gpt-5.4-mini`（流式首字 1.0 s）；写大段 HTML 的生成器 `gpt-5.4` 或 `gpt-5.5`；embedding `text-embedding-3-small`（1536 维）；绘本配图 `gpt-image-1-mini`（约 9 s/张，定稿可换 `gpt-image-2`）；TTS `gpt-4o-mini-tts`。
+- 分工：编排器/日常问答 `gpt-5.4-mini`（流式首字 1.0 s）；写大段 HTML 的生成器 `gpt-5.4`（**reasoning 必须 low**：medium 写一个动画 100～200 s，low 约 40 s）；embedding `text-embedding-3-small`（1536 维）；绘本配图 `gpt-image-1-mini`（quality=low 并行 5 张约 15 s，定稿可换 `gpt-image-2`）；TTS `gpt-4o-mini-tts`。
 - `ARK_API_KEY`（火山方舟）只开通了 Seedance 视频模型，豆包对话/embedding/生图全部 `ModelNotOpen`，**不要用它做对话**。
 
 ## 目录约定
@@ -115,7 +115,7 @@ pnpm exec tsc --noEmit; pnpm lint
 - `src/store/chat.ts`：zustand，`load(sessionId)`（会话没有消息时自动 `send(null)` 触发开场）、`send(text)`、`stop()`；artifact 事件同时进消息和右侧工作区。
 - `src/app/page.tsx` 选学段（读 `/api/pack`，列最近会话）；`src/app/chat/[sessionId]/page.tsx` 左对话流 + 右工作区，`data-theme={profile.theme}` 切主题色。
 - `src/app/api/chat/route.ts`：**唯一的 Route Handler**，只把 `/api/chat` 的 SSE 流原样管道到后端——rewrites 代理会把 SSE 整段缓冲（实测首字 = 全部生成完），其它接口仍走 `next.config.ts` rewrites。
-- `src/components/chat/`：`markdown.tsx`（react-markdown + gfm + math + katex，`skipHtml`）、`message-list.tsx`、`composer.tsx`（Enter 发送，IME 组合中不触发）。`src/components/workspace/workspace-panel.tsx`：artifact 标签页 + `srcDoc` sandbox iframe。
+- `src/components/chat/`：`markdown.tsx`（react-markdown + gfm + math + katex，`skipHtml`）、`message-list.tsx`（含 status 转圈行）、`citations.tsx`（引用胶囊）、`composer.tsx`（Enter 发送，IME 组合中不触发）。`src/components/workspace/workspace-panel.tsx`：artifact 标签页 + `srcDoc` sandbox iframe（html 类）/ `MaterialView`（material 类）；监听 iframe `message` 的 `WIDGET_EVENT` 并回调 `store.reportWidgetEvent` 写 `/api/learner/events`。
 - `src/lib/theme.ts` 主题名 → 吉祥物表情；主题色在 `globals.css` 的 `[data-theme=...]`。
 - shadcn 走 Base UI（`components.json` style `base-nova`）：Button 没有 `asChild`，用 `render={<Link/>}` + `nativeButton={false}`。字体用系统字体栈，不拉 Google Fonts。
 
@@ -125,7 +125,11 @@ pnpm exec tsc --noEmit; pnpm lint
 - `db/base.py`：`DATABASE_URL` 为空时退回 `data/wickmind.db`（SQLite）；`reset_for_tests()` 供测试切内存库。
 - `packs/loader.py`：`Pack.topics_for(profile_id)` 按 `topic.profiles` 裁剪；`syllabus_outline()` 生成给模型看的清单；`prompt_snippet(name)` 读 `packs/<id>/prompts/<name>.md`。
 - `agent/prompts.py`：模板引擎（`{{var}}` / `{{a.b}}` / `{{snippet:x}}` / `{{#if x}}`），模板在 `agent/templates/`，片段在 `templates/snippets/`。
-- `agent/orchestrator.py`：`respond(db, session, pack, user_text)` 是唯一入口，`user_text=None` 表示主动开场（用 `packs/<id>/prompts/kickoff.md`）；开场时写入的 user 消息内容是 `KICKOFF_MARKER`，历史和接口输出都会过滤掉它。事件类型目前只有 `delta`/`done`/`error`，后续加 `artifact`/`citation`。
+- `agent/orchestrator.py`：`respond(db, session, pack, user_text)` 是唯一入口，`user_text=None` 表示主动开场（用 `packs/<id>/prompts/kickoff.md`，不检索、不给工具）；开场时写入的 user 消息内容是 `KICKOFF_MARKER`，历史和接口输出都会过滤掉它。事件顺序：`citation*` → `delta*` → （`status` → `artifact` → `status""` → `delta*`）→ `done`；`error` 随时可能出现。工具调用走 Responses API：第一轮带 `tools`，有 `tool_call` 就跑生成器，再用 `previous_response_id` + `function_call_output` 让模型收尾。
+- `agent/generators/`：`base.Generator`（`tool_spec()` + `run(args, ctx) -> Artifact`），注册表 `generators_for(profile)` 按 `profile.modalities` 过滤。animation 由模型直接写 HTML；codelab / quiz / storybook 是**固定 HTML 模板 + 模型只写 JSON 配置**（`templates/generators/*.html`，`__CONFIG__` 占位）；material 产出 pptx/docx 文件。运行器通过 `postMessage` 发 `WIDGET_EVENT`，前端 `workspace-panel.tsx` 转成学习事件。
+- `rag/`：`chunker`（md 按 `## <profile>` / `###` 切块）、`index`（numpy 余弦 + 词法加权重排）、`retriever.retrieve(pack_id, query, profile_id)`；索引在 `data/index/<pack>/`，`cd backend; python -m scripts.ingest [--force] [--query 问题 --profile p2]`。
+- `learner/service.py`：`record_event` 更新 `mastery`（指数平滑），`summary()` 生成给模型的学习记录摘要（每轮注入系统提示）。
+- 生成器产出的文件（绘本图/音频、pptx/docx）在 `data/media/<artifact-id>/`，`main.py` 挂载为 `/api/media`。
 - `api/routes.py`：`POST /api/chat` 返回 SSE（`data: {json}
 
 `），异常在流里以 `error` 事件发出。
