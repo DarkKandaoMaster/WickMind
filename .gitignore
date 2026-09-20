@@ -4,3 +4,4 @@ config/.env
 笔记.txt
 __pycache__
 data/
+通知/
