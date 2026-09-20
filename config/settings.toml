@@ -18,6 +18,13 @@ history_turns = 12             # 送给模型的最近对话轮数
 top_k = 4                      # 每次问答注入的参考块数
 min_score = 0.35               # 余弦相似度阈值，低于它不引用
 
+[expected_seconds]            # 各模态生成器预计耗时（秒），前端等待态按它画进度；实际用最近 5 次中位数自适应
+animation = 40
+storybook = 25
+material = 20
+game = 15
+codelab = 12
+
 [server]
 host = "127.0.0.1"
 port = 8000

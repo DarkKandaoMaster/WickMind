@@ -5,21 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
 <style>
+  __THEME__
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: #1f2937; background: #f8fafc; display: flex; flex-direction: column; }
-  header { padding: 12px 16px 8px; border-bottom: 1px solid #e5e7eb; background: #fff; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--fg); background: var(--bg); display: flex; flex-direction: column; }
+  header { padding: 12px 16px 8px; border-bottom: 1px solid var(--border); background: #fff; }
   header h1 { font-size: 17px; margin: 0 0 6px; }
-  header .goal { font-size: 14px; line-height: 1.6; color: #374151; white-space: pre-wrap; }
+  header .goal { font-size: 14px; line-height: 1.6; color: var(--fg2); white-space: pre-wrap; }
   main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 16px; gap: 10px; overflow: auto; }
   .editor-wrap { position: relative; border: 1px solid #d1d5db; border-radius: 8px; background: #0f172a; min-height: 200px; display: flex; }
   .gutter { width: 40px; padding: 10px 6px; text-align: right; color: #64748b; font: 13px/1.6 ui-monospace, Consolas, "Courier New", monospace; user-select: none; white-space: pre; overflow: hidden; }
   textarea { flex: 1; min-height: 200px; resize: vertical; border: 0; outline: 0; padding: 10px 10px 10px 0; background: transparent; color: #e2e8f0; font: 13px/1.6 ui-monospace, Consolas, "Courier New", monospace; tab-size: 4; white-space: pre; overflow: auto; }
   .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   button { min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; font-size: 14px; cursor: pointer; touch-action: manipulation; }
-  button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
   button:disabled { opacity: .5; cursor: not-allowed; }
-  #status { font-size: 13px; color: #6b7280; margin-left: auto; }
+  #status { font-size: 13px; color: var(--fg3); margin-left: auto; }
   #output { background: #111827; color: #d1fae5; border-radius: 8px; padding: 10px 12px; font: 13px/1.55 ui-monospace, Consolas, "Courier New", monospace; white-space: pre-wrap; min-height: 72px; max-height: 40vh; overflow: auto; }
   #output.err { color: #fca5a5; }
   .result { padding: 10px 12px; border-radius: 8px; font-size: 14px; display: none; }
@@ -27,7 +28,7 @@
   .result.fail { display: block; background: #fee2e2; color: #991b1b; }
   .hints { display: flex; flex-direction: column; gap: 6px; }
   .hint { background: #fef9c3; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
-  #solution { display: none; background: #eef2ff; border-radius: 8px; padding: 10px 12px; }
+  #solution { display: none; background: var(--primary-soft); border-radius: 8px; padding: 10px 12px; }
   #solution pre { margin: 6px 0 0; white-space: pre-wrap; font: 13px/1.55 ui-monospace, Consolas, monospace; }
 </style>
 </head>

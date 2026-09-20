@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -22,6 +23,12 @@ class GenContext:
     topic: Topic | None = None
     references: str = ""       # RAG 命中的资料（可为空）
     session_id: str = ""
+    # 生成器汇报阶段进度：progress({"stage": 名称, "index": 第几段, "detail": "3 / 5"})；编排器把它转成 status 事件
+    progress: Callable[[dict], None] | None = None
+
+    def report(self, stage: str, index: int, detail: str | None = None) -> None:
+        if self.progress:
+            self.progress({"stage": stage, "index": index, "detail": detail})
 
 
 @dataclass
@@ -42,6 +49,42 @@ class Artifact:
         return d
 
 
+# 学段主题色（hex 与 frontend/src/app/globals.css 的 [data-theme] 变量一致，改一处要同步另一处）：固定模板与动画提示词都靠它跟前端同色
+THEME_COLORS: dict[str, dict[str, str]] = {
+    "sunrise": {"primary": "#eb7c33", "deep": "#943600", "soft": "#ffefe0"},
+    "meadow": {"primary": "#399d57", "deep": "#0b5d2a", "soft": "#e6fae9"},
+    "ocean": {"primary": "#0079b5", "deep": "#004d77", "soft": "#e5f6ff"},
+    "graphite": {"primary": "#3c4253", "deep": "#232838", "soft": "#eef0f6"},
+}
+_DEFAULT_COLORS = {"primary": "#e58212", "deep": "#5a544f", "soft": "#fff1d6"}
+GLOW = {"glow": "#f5ae39", "glow_deep": "#e58212", "glow_soft": "#fff1d6"}
+
+
+def theme_colors(profile: Profile) -> dict[str, str]:
+    return {**THEME_COLORS.get(profile.theme, _DEFAULT_COLORS), **GLOW}
+
+
+def theme_css(profile: Profile) -> str:
+    """注入固定模板 `<style>` 里的 `__THEME__`。"""
+    c = theme_colors(profile)
+    return (
+        f":root{{--primary:{c['primary']};--primary-deep:{c['deep']};--primary-soft:{c['soft']};"
+        f"--glow:{c['glow']};--glow-deep:{c['glow_deep']};--glow-soft:{c['glow_soft']};"
+        "--bg:#fcfaf6;--surface:#fff;--muted:#f5f3ef;--border:#e4e1db;--fg:#1f1915;--fg2:#5a544f;--fg3:#736d69;"
+        "--success:#399d57;--warn:#dfa635;--danger:#db4241}"
+    )
+
+
+def palette_brief(profile: Profile) -> str:
+    """给动画提示词的配色说明。"""
+    c = theme_colors(profile)
+    return (
+        f"主色 {c['primary']}（按钮、当前元素、进度），深色 {c['deep']}（强调文字），浅底 {c['soft']}（说明区、选中底）；"
+        f"暖光 {c['glow']} 只用于正在比较/正在变化的元素做高亮；页面底 #fcfaf6，画布/卡片底 #ffffff，描边 #e4e1db，正文 #1f1915，辅助文字 #736d69。"
+        "不要用紫色、靛蓝色或渐变背景。"
+    )
+
+
 class Generator:
     """子类填 name / modality / description / parameters，并实现 run()。"""
 
@@ -50,6 +93,8 @@ class Generator:
     description: str = ""
     parameters: dict = {}
     status_text: str = "正在生成…"
+    # 有明确阶段的生成器列出阶段名（顺序即进度）；没有的留空，前端只显示三点 + 时间
+    stages: list[str] = []
 
     def tool_spec(self) -> dict:
         return {

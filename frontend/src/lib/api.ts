@@ -57,7 +57,20 @@ export type ChatEvent =
   | { type: "error"; message: string }
   | { type: "artifact"; artifact: Artifact }
   | { type: "citation"; citation: Citation }
-  | { type: "status"; text: string };
+  | StatusEvent;
+
+/** 生成器工作中的提示。text 为空串表示清除；有 stages 的生成器会陆续发 stage / index / detail。 */
+export interface StatusEvent {
+  type: "status";
+  text: string;
+  modality?: string;
+  expected_seconds?: number | null;
+  stages?: string[];
+  stage?: string;
+  index?: number;
+  detail?: string | null;
+  failed?: boolean;
+}
 
 export interface MaterialData {
   format: "pptx" | "docx";
@@ -65,7 +78,9 @@ export interface MaterialData {
   url: string;
   filename: string;
   subtitle?: string;
-  sections: { heading: string; bullets: string[] }[];
+  pages?: number;
+  size_bytes?: number;
+  sections: { heading: string; bullets: string[]; notes?: string }[];
 }
 
 export interface Artifact {
@@ -138,6 +153,7 @@ export const api = {
       body: JSON.stringify(body),
     }).then(json<{ ok: boolean; mastery: Mastery | null }>),
   mastery: () => fetch("/api/learner/mastery").then(json<Mastery[]>),
+  resetMastery: () => fetch("/api/learner/mastery", { method: "DELETE" }).then(json<{ ok: boolean; deleted: number }>),
 };
 
 /**

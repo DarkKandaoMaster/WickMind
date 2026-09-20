@@ -7,8 +7,10 @@ import {
   type Pack,
   type Profile,
   type SessionDetail,
+  type StatusEvent,
   type WidgetEvent,
 } from "@/lib/api";
+import { expectedSeconds, recordDuration } from "@/lib/waiting";
 
 /** 运行器事件名 → 学习记录 kind（后端据此更新掌握度） */
 const EVENT_KIND: Record<string, string> = {
@@ -21,6 +23,22 @@ const EVENT_KIND: Record<string, string> = {
   story_finished: "story_finished",
 };
 
+export interface WaitingStatus {
+  text: string;
+  modality?: string;
+  /** 预计秒数（本机最近 5 次中位数，否则后端配置值） */
+  expected: number | null;
+  stages: string[];
+  /** 当前阶段下标（无阶段信息时 -1） */
+  stageIndex: number;
+  detail?: string | null;
+  startedAt: number;
+  /** 挂在哪条助手消息下面（流结束后 id 会换成后端的） */
+  messageId: string;
+  done?: boolean;
+  failed?: boolean;
+}
+
 interface ChatState {
   pack: Pack | null;
   profile: Profile | null;
@@ -28,8 +46,8 @@ interface ChatState {
   messages: Message[];
   /** 正在流式生成的助手消息 id（messages 里最后一条），null 表示空闲 */
   streamingId: string | null;
-  /** 生成器工作中的提示（如"正在制作动画……"），空串/null 表示没有 */
-  status: string | null;
+  /** 生成器工作中的等待态；null 表示没有。收到 artifact 后 done=true，300 ms 后清除 */
+  status: WaitingStatus | null;
   error: string | null;
   artifacts: Artifact[];
   activeArtifactId: string | null;
@@ -44,6 +62,30 @@ interface ChatState {
 
 let abort: AbortController | null = null;
 let tmpCounter = 0;
+
+/** 把后端 status 事件折叠进等待态：首个事件开始计时；阶段事件只更新阶段；空串 = 收起（成功时 300 ms 后） */
+function nextStatus(prev: WaitingStatus | null, ev: StatusEvent, messageId: string): WaitingStatus | null {
+  if (!ev.text) {
+    if (ev.failed) return prev ? { ...prev, done: true, failed: true } : null;
+    // 成功：artifact 已经把它标成 done（100%），卡片 300 ms 后由 send() 收起
+    return prev?.done ? prev : null;
+  }
+  const stages = ev.stages ?? prev?.stages ?? [];
+  const idx = typeof ev.index === "number" ? ev.index : prev?.stageIndex ?? -1;
+  if (prev && prev.modality === ev.modality && !prev.done) {
+    return { ...prev, text: ev.text, stages, stageIndex: idx, detail: ev.detail ?? prev.detail };
+  }
+  return {
+    text: ev.text,
+    modality: ev.modality,
+    expected: expectedSeconds(ev.modality, ev.expected_seconds),
+    stages,
+    stageIndex: idx,
+    detail: ev.detail,
+    startedAt: Date.now(),
+    messageId,
+  };
+}
 
 export const useChat = create<ChatState>((set, get) => ({
   pack: null,
@@ -86,7 +128,7 @@ export const useChat = create<ChatState>((set, get) => ({
     }
     const assistantId = `tmp-a-${++tmpCounter}`;
     pending.push({ id: assistantId, role: "assistant", content: "", created_at: now });
-    set((s) => ({ messages: [...s.messages, ...pending], streamingId: assistantId, error: null }));
+    set((s) => ({ messages: [...s.messages, ...pending], streamingId: assistantId, error: null, status: null }));
 
     abort = new AbortController();
     const patchAssistant = (fn: (m: Message) => Message) =>
@@ -98,18 +140,32 @@ export const useChat = create<ChatState>((set, get) => ({
           case "delta":
             patchAssistant((m) => ({ ...m, content: m.content + ev.text }));
             break;
-          case "artifact":
+          case "artifact": {
+            const st = get().status;
+            if (st && !st.done) {
+              if (st.modality) recordDuration(st.modality, (Date.now() - st.startedAt) / 1000);
+              set({ status: { ...st, done: true } });
+            }
             set((s) => ({ artifacts: [...s.artifacts, ev.artifact], activeArtifactId: ev.artifact.id }));
             patchAssistant((m) => ({ ...m, artifacts: [...(m.artifacts ?? []), ev.artifact] }));
             break;
+          }
           case "citation":
             patchAssistant((m) => ({ ...m, citations: [...(m.citations ?? []), ev.citation] }));
             break;
-          case "status":
-            set({ status: ev.text || null });
+          case "status": {
+            const st = nextStatus(get().status, ev, assistantId);
+            set({ status: st });
+            if (st?.done && !st.failed && !ev.text) {
+              setTimeout(() => {
+                if (get().status === st) set({ status: null });
+              }, 300);
+            }
             break;
+          }
           case "done":
             patchAssistant((m) => ({ ...m, id: ev.message_id }));
+            set((s) => (s.status?.messageId === assistantId ? { status: { ...s.status, messageId: ev.message_id } } : {}));
             break;
           case "error":
             set({ error: ev.message });
@@ -120,7 +176,8 @@ export const useChat = create<ChatState>((set, get) => ({
       if ((e as Error).name !== "AbortError") set({ error: (e as Error).message });
     } finally {
       abort = null;
-      set({ streamingId: null, status: null });
+      // 失败 / 超时的等待卡留着（上面有"再试一次"），下次发送时清
+      set((s) => ({ streamingId: null, status: s.status?.failed ? s.status : null }));
     }
   },
 

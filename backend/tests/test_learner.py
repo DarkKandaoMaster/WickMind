@@ -23,7 +23,12 @@ def test_quiz_config_parse_and_render():
     assert [i["type"] for i in cfg["items"]] == ["choice", "truefalse", "match", "order"]
     assert cfg["items"][2]["pairs"] == [["a", "A"], ["b", "B"]]
     cfg["topicId"] = "sorting"
-    html = quiz.render_html(cfg)
+    from app.agent.generators.base import theme_css
+    from app.packs.loader import get_active_pack
+
+    html = quiz.render_html(cfg, theme_css(get_active_pack().profile("p2")))
+    # 固定模板跟随学段主题色：靛蓝硬编码已换成变量，:root 里注入 meadow 主色
+    assert "--primary:#399d57" in html and "#6366f1" not in html and "__THEME__" not in html
     assert html.count("<!DOCTYPE") == 1 and '"topicId": "sorting"' in html and "排序闯关" in html
 
 
@@ -59,6 +64,10 @@ def test_learner_events_update_mastery(client):
     evs = client.get("/api/learner/events").json()
     assert len(evs) == 4 and evs[0]["kind"] == "quiz_result"
     assert client.post("/api/learner/events", json={"session_id": "x", "kind": "quiz_result"}).status_code == 404
+
+    # 重置学习记录
+    assert client.delete("/api/learner/mastery").json()["deleted"] == 5
+    assert client.get("/api/learner/mastery").json() == [] and client.get("/api/learner/events").json() == []
 
 
 def test_learner_summary_reaches_prompt(client, fake_llm):

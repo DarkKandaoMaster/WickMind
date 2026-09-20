@@ -31,7 +31,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 架构（2026-09-20 定稿）
 
-**方案：FastAPI 是大脑，Next.js 只做 UI + 代理。** 两个进程，`start.ps1` 一起拉起。
+**方案：FastAPI 是大脑，Next.js 只做 UI + 代理。** 两个进程，双击 `start.bat` 一起拉起。
 
 ```
 浏览器 (Next.js :3000) ──rewrites /api/* ──▶ FastAPI (:8000, myenv) ──▶ OpenAI (Responses API)
@@ -78,7 +78,7 @@ packs/k12-ai/
 ## 目录约定
 
 ```
-backend/(app/ tests/ scripts/ingest.py)   frontend/   packs/   config/settings.toml   config/.env(密钥与 DATABASE_URL, gitignore)   data/(运行产物, gitignore)   start.ps1
+backend/(app/ tests/ scripts/ingest.py)   frontend/   packs/   config/settings.toml   config/.env(密钥与 DATABASE_URL, gitignore)   data/(运行产物, gitignore)   start.bat   tools/(起停、截图、命令行对话、离线 mock)   _待删除/(待用户手动删除的文件, gitignore)
 reference/ 参考项目与资料（gitignore）   通知/ 赛事文件   提示词.txt 用户历史提示词（gitignore）
 ```
 
@@ -106,7 +106,7 @@ pnpm dev                       # http://localhost:3000，/api/* 代理到 8000
 pnpm exec tsc --noEmit; pnpm lint
 
 # 一键起两个服务（各开一个窗口）
-.\start.ps1
+.\start.bat
 ```
 
 ## 前端代码地图
@@ -116,7 +116,8 @@ pnpm exec tsc --noEmit; pnpm lint
 - `src/app/page.tsx` 选学段（读 `/api/pack`，列最近会话）；`src/app/chat/[sessionId]/page.tsx` 左对话流 + 右工作区，`data-theme={profile.theme}` 切主题色。
 - `src/app/api/chat/route.ts`：**唯一的 Route Handler**，只把 `/api/chat` 的 SSE 流原样管道到后端——rewrites 代理会把 SSE 整段缓冲（实测首字 = 全部生成完），其它接口仍走 `next.config.ts` rewrites。
 - `src/components/chat/`：`markdown.tsx`（react-markdown + gfm + math + katex，`skipHtml`）、`message-list.tsx`（含 status 转圈行）、`citations.tsx`（引用胶囊）、`composer.tsx`（Enter 发送，IME 组合中不触发）。`src/components/workspace/workspace-panel.tsx`：artifact 标签页 + `srcDoc` sandbox iframe（html 类）/ `MaterialView`（material 类）；监听 iframe `message` 的 `WIDGET_EVENT` 并回调 `store.reportWidgetEvent` 写 `/api/learner/events`。
-- `src/lib/theme.ts` 主题名 → 吉祥物表情；主题色在 `globals.css` 的 `[data-theme=...]`。
+- `src/components/mascot.tsx`：SVG 吉祥物「小灯」（`Mascot` / `AssistantAvatar`），不再用 emoji。`src/lib/theme.ts`：工作区模态的标签 / 图标 / 示例句 + 生成器名 → 模态对照。设计 token（中性色、暖光、四主题的主色 / 圆角 / 字号）**以 `globals.css` 为唯一事实来源**（原 `design/` 设计稿目录已删除），后端 `generators/base.py` 的 `THEME_COLORS` 是它的 hex 副本，两边要同步改；暖光只用 `glow-ring / glow-button` 等 utility，别手写阴影。
+- 等待态：`src/components/chat/status-card.tsx` + `src/lib/waiting.ts`（预计时长 = localStorage 最近 5 次中位数，否则后端 `expected_seconds`；进度封顶 90%；60 s 超时给重试）。store 里 `status` 是 `WaitingStatus` 对象，挂在 `messageId` 对应的助手消息下。
 - shadcn 走 Base UI（`components.json` style `base-nova`）：Button 没有 `asChild`，用 `render={<Link/>}` + `nativeButton={false}`。字体用系统字体栈，不拉 Google Fonts。
 
 ## 后端代码地图
@@ -126,11 +127,11 @@ pnpm exec tsc --noEmit; pnpm lint
 - `packs/loader.py`：`Pack.topics_for(profile_id)` 按 `topic.profiles` 裁剪；`syllabus_outline()` 生成给模型看的清单；`prompt_snippet(name)` 读 `packs/<id>/prompts/<name>.md`。
 - `agent/prompts.py`：模板引擎（`{{var}}` / `{{a.b}}` / `{{snippet:x}}` / `{{#if x}}`），模板在 `agent/templates/`，片段在 `templates/snippets/`。
 - `agent/orchestrator.py`：`respond(db, session, pack, user_text)` 是唯一入口，`user_text=None` 表示主动开场（用 `packs/<id>/prompts/kickoff.md`，不检索、不给工具）；开场时写入的 user 消息内容是 `KICKOFF_MARKER`，历史和接口输出都会过滤掉它。事件顺序：`citation*` → `delta*` → （`status` → `artifact` → `status""` → `delta*`）→ `done`；`error` 随时可能出现。工具调用走 Responses API：第一轮带 `tools`，有 `tool_call` 就跑生成器，再用 `previous_response_id` + `function_call_output` 让模型收尾。
-- `agent/generators/`：`base.Generator`（`tool_spec()` + `run(args, ctx) -> Artifact`），注册表 `generators_for(profile)` 按 `profile.modalities` 过滤。animation 由模型直接写 HTML；codelab / quiz / storybook 是**固定 HTML 模板 + 模型只写 JSON 配置**（`templates/generators/*.html`，`__CONFIG__` 占位）；material 产出 pptx/docx 文件。运行器通过 `postMessage` 发 `WIDGET_EVENT`，前端 `workspace-panel.tsx` 转成学习事件。
+- `agent/generators/`：`base.Generator`（`tool_spec()` + `run(args, ctx) -> Artifact`），注册表 `generators_for(profile)` 按 `profile.modalities` 过滤。animation 由模型直接写 HTML（提示词里用 `palette_brief(profile)` 约束配色）；codelab / quiz / storybook 是**固定 HTML 模板 + 模型只写 JSON 配置**（`templates/generators/*.html`，`__CONFIG__` 占位，`__THEME__` 由 `base.theme_css(profile)` 注入学段主色变量，模板里别再写死颜色）；material 产出 pptx/docx 文件。`base.THEME_COLORS` 的 hex 必须与 `frontend/src/app/globals.css` 的主题变量一致。运行器通过 `postMessage` 发 `WIDGET_EVENT`，前端 `workspace-panel.tsx` 转成学习事件。
 - `rag/`：`chunker`（md 按 `## <profile>` / `###` 切块）、`index`（numpy 余弦 + 词法加权重排）、`retriever.retrieve(pack_id, query, profile_id)`；索引在 `data/index/<pack>/`，`cd backend; python -m scripts.ingest [--force] [--query 问题 --profile p2]`。
 - `learner/service.py`：`record_event` 更新 `mastery`（指数平滑），`summary()` 生成给模型的学习记录摘要（每轮注入系统提示）。
 - 生成器产出的文件（绘本图/音频、pptx/docx）在 `data/media/<artifact-id>/`，`main.py` 挂载为 `/api/media`。
-- `api/routes.py`：`POST /api/chat` 返回 SSE（`data: {json}
-
-`），异常在流里以 `error` 事件发出。
+- `api/routes.py`：`POST /api/chat` 返回 SSE（`data: {json}` + 空行），异常在流里以 `error` 事件发出；`DELETE /api/learner/mastery` 清空学习记录。
+- 等待态：`status` 事件带 `modality / expected_seconds（config [expected_seconds]）/ stages`；生成器在后台任务里跑，`ctx.report(stage, index, detail)` 经队列转成带 `stage / index / detail` 的 status 事件（绘本已接：写故事 → 画插图 k/n → 配音 → 装订）；失败发 `status {text:"", failed:true}`。
+- **没有 API 额度 / 离线时**用 `python tools/mock_server.py [--fast]` 代替后端（真实 app + 假模型 + SQLite），关键词"动画 / 考 / 编程 / 故事 / PPT"触发对应生成器。
 - 测试用 `fake_llm` fixture（`tests/conftest.py`）替换 `orchestrator.llm.stream_text`，并记录模型收到的 `instructions`/`input`，可以断言提示词内容。

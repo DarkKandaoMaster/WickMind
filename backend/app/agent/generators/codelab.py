@@ -17,7 +17,7 @@ from pathlib import Path
 
 from ...config import TEMPLATES_DIR, get_settings
 from .. import llm, prompts
-from .base import Artifact, GenContext, Generator, topic_brief
+from .base import Artifact, GenContext, Generator, theme_css, topic_brief
 
 log = logging.getLogger("wickmind.codelab")
 
@@ -86,10 +86,10 @@ def verify_config(cfg: dict) -> dict:
     return cfg
 
 
-def render_html(cfg: dict) -> str:
+def render_html(cfg: dict, theme: str = "") -> str:
     public = {k: v for k, v in cfg.items() if not k.startswith("_")}
     payload = json.dumps(public, ensure_ascii=False).replace("</", "<\\/")
-    return _TEMPLATE.read_text(encoding="utf-8").replace("__CONFIG__", payload).replace("__TITLE__", public["title"])
+    return _TEMPLATE.read_text(encoding="utf-8").replace("__CONFIG__", payload).replace("__TITLE__", public["title"]).replace("__THEME__", theme)
 
 
 class CodelabGenerator(Generator):
@@ -133,7 +133,7 @@ class CodelabGenerator(Generator):
         return Artifact(
             kind="html",
             title=cfg["title"],
-            html=render_html(cfg),
+            html=render_html(cfg, theme_css(ctx.profile)),
             meta={
                 "generator": self.name,
                 "topic_id": args.get("topic_id") or (ctx.topic.id if ctx.topic else None),

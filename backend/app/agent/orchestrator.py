@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
@@ -75,7 +76,8 @@ async def respond(
     事件：
       {"type": "citation", "citation"}   检索命中的资料（在文字之前发出）
       {"type": "delta", "text"}
-      {"type": "status", "text"}         生成器工作中的提示（可为空串表示清除）
+      {"type": "status", "text", modality, expected_seconds, stages, stage?, index?, detail?}
+                                         生成器工作中的提示；text 为空串表示清除（failed=True 表示生成失败）
       {"type": "artifact", "artifact"}   工作区产物
       {"type": "done", "message_id", "usage"}
     """
@@ -155,18 +157,35 @@ async def respond(
             if gen is None:
                 outputs.append({"type": "function_call_output", "call_id": call["call_id"], "output": "未知工具"})
                 continue
-            yield {"type": "status", "text": gen.status_text}
+            status_base = {
+                "type": "status",
+                "text": gen.status_text,
+                "modality": gen.modality,
+                "expected_seconds": settings.expected_seconds.for_modality(gen.modality),
+                "stages": gen.stages,
+            }
+            yield status_base
             topic = pack.topic(args.get("topic_id", "")) if args.get("topic_id") else None
             if topic is None and hits:
                 topic = pack.topic(hits[0].chunk.topic_id)
-            ctx = generators.GenContext(pack=pack, profile=profile, topic=topic, references=references, session_id=session.id)
+            # 生成器在后台任务里跑；它汇报的阶段进度经队列转成 status 事件，随时可以 yield 给前端
+            progress: asyncio.Queue[dict | None] = asyncio.Queue()
+            ctx = generators.GenContext(
+                pack=pack, profile=profile, topic=topic, references=references, session_id=session.id,
+                progress=progress.put_nowait,
+            )
+            task = asyncio.create_task(gen.run(args, ctx))
+            task.add_done_callback(lambda _t: progress.put_nowait(None))
+            while (p := await progress.get()) is not None:
+                yield {**status_base, **p}
             try:
-                art = await gen.run(args, ctx)
+                art = task.result()
                 artifacts.append(art.to_dict())
                 yield {"type": "artifact", "artifact": art.to_dict()}
                 result = f"已生成并展示在工作区：《{art.title}》。请用一两句话告诉学生怎么操作、重点看什么，不要复述内容。"
             except Exception as e:  # noqa: BLE001
                 log.exception("生成器 %s 失败", gen.name)
+                yield {"type": "status", "text": "", "failed": True}
                 result = f"生成失败（{type(e).__name__}）。请告诉学生这次没做出来，改用文字讲解要点。"
             outputs.append({"type": "function_call_output", "call_id": call["call_id"], "output": result})
         yield {"type": "status", "text": ""}

@@ -46,12 +46,26 @@ class ServerConfig(BaseModel):
     port: int = 8000
 
 
+class ExpectedSecondsConfig(BaseModel):
+    """各模态生成器的预计耗时（秒），随 status 事件发给前端做等待态进度；键 = profile.modalities 里的模态名。"""
+
+    animation: int = 40
+    storybook: int = 25
+    material: int = 20
+    game: int = 15
+    codelab: int = 12
+
+    def for_modality(self, modality: str) -> int | None:
+        return getattr(self, modality, None)
+
+
 class Settings(BaseModel):
     active_pack: str = "k12-ai"
     models: ModelsConfig = ModelsConfig()
     chat: ChatConfig = ChatConfig()
     rag: RagConfig = RagConfig()
     server: ServerConfig = ServerConfig()
+    expected_seconds: ExpectedSecondsConfig = ExpectedSecondsConfig()
 
     # 来自 .env
     database_url: str = ""

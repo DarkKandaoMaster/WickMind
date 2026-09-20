@@ -93,17 +93,38 @@ async def _gen_tts(text: str, out_path, *, model: str) -> bool:
         return False
 
 
-async def produce_media(cfg: dict, artifact_id: str, *, with_audio: bool = True) -> dict:
-    """为每页生图（和配音），把 URL 写回 cfg['pages'][i]['image'/'audio']。"""
+async def produce_media(cfg: dict, artifact_id: str, *, with_audio: bool = True, ctx: GenContext | None = None) -> dict:
+    """为每页生图（和配音），把 URL 写回 cfg['pages'][i]['image'/'audio']。
+
+    图与音频并行；每完成一张图就通过 ctx.report 汇报"画插图 k / n"，图全部完成后进入"配音"阶段。
+    """
     s = get_settings()
     folder = MEDIA_DIR / artifact_id
     folder.mkdir(parents=True, exist_ok=True)
+    n = len(cfg["pages"])
+    done_images = 0
+
+    async def image_task(prompt: str, out_path) -> bool:
+        nonlocal done_images
+        ok = await _gen_image(prompt, out_path, model=s.models.image, quality=s.models.image_quality)
+        done_images += 1
+        if ctx:
+            if done_images < n:
+                ctx.report("画插图", 1, f"{done_images} / {n}")
+            elif with_audio:
+                ctx.report("配音", 2, f"{n} 段")
+        return ok
+
     tasks = []
     for i, p in enumerate(cfg["pages"], start=1):
-        tasks.append(_gen_image(image_prompt(cfg, p), folder / f"page-{i}.jpg", model=s.models.image, quality=s.models.image_quality))
+        tasks.append(image_task(image_prompt(cfg, p), folder / f"page-{i}.jpg"))
         if with_audio:
             tasks.append(_gen_tts(p["text"], folder / f"page-{i}.mp3", model=s.models.tts))
+    if ctx:
+        ctx.report("画插图", 1, f"0 / {n}")
     results = await asyncio.gather(*tasks)
+    if ctx:
+        ctx.report("装订", 3)
     step = 2 if with_audio else 1
     for i, p in enumerate(cfg["pages"], start=1):
         ok_img = results[(i - 1) * step]
@@ -123,6 +144,7 @@ class StorybookGenerator(Generator):
     name = "create_storybook"
     modality = "storybook"
     status_text = "正在画绘本（配图和朗读要一点时间）……"
+    stages = ["写故事", "画插图", "配音", "装订"]
     description = (
         "生成一本带插图和朗读的小绘本（4～6 页），用故事讲一个概念，显示在学生右侧的工作区。"
         "适用于：年龄小的学生、抽象概念需要故事化、学生说'讲个故事'。"
@@ -146,6 +168,7 @@ class StorybookGenerator(Generator):
         brief = f"请写绘本「{args['title']}」，共 {n} 页。\n\n{topic_brief(ctx)}\n\n## 要讲明白的\n{args['lesson']}\n"
         if ctx.references:
             brief += f"\n## 课程资料（知识以此为准）\n{ctx.references}\n"
+        ctx.report("写故事", 0)
         raw = await llm.generate_text(
             model=s.models.generator,
             instructions=instructions,
@@ -155,7 +178,7 @@ class StorybookGenerator(Generator):
         )
         cfg = parse_config(raw)
         artifact_id = uuid.uuid4().hex[:12]
-        cfg = await produce_media(cfg, artifact_id, with_audio="voice" in ctx.profile.modalities)
+        cfg = await produce_media(cfg, artifact_id, with_audio="voice" in ctx.profile.modalities, ctx=ctx)
         topic_id = args.get("topic_id") or (ctx.topic.id if ctx.topic else None)
         cfg["topicId"] = topic_id
         return Artifact(

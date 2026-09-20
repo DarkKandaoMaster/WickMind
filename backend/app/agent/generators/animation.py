@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ...config import get_settings
 from .. import llm, prompts
-from .base import Artifact, GenContext, Generator, clean_html, topic_brief
+from .base import Artifact, GenContext, Generator, clean_html, palette_brief, topic_brief
 
 
 class AnimationGenerator(Generator):
@@ -42,7 +42,9 @@ class AnimationGenerator(Generator):
 
     async def run(self, args: dict, ctx: GenContext) -> Artifact:
         s = get_settings()
-        instructions = prompts.build("generators/animation", {"pack": ctx.pack, "profile": ctx.profile})
+        instructions = prompts.build(
+            "generators/animation", {"pack": ctx.pack, "profile": ctx.profile, "palette": palette_brief(ctx.profile)}
+        )
         key_points = "\n".join(f"- {k}" for k in args.get("key_points", []))
         variables = "\n".join(f"- {v}" for v in args.get("variables", [])) or "- （由你决定 1～2 个最有教学价值的变量）"
         brief = (

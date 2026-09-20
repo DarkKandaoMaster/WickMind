@@ -121,6 +121,13 @@ def get_mastery(db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
     return [_mastery_out(m, pack) for m in learner.all_mastery(db, pack.id)]
 
 
+@router.delete("/learner/mastery")
+def reset_mastery(db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
+    """清空学习记录（掌握度 + 事件）。单机单用户，换学段演示前用。"""
+    n = learner.reset(db, pack.id)
+    return {"ok": True, "deleted": n}
+
+
 @router.get("/learner/events", response_model=list[schemas.LearnerEventOut])
 def get_learner_events(db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
     return learner.recent_events(db, pack.id)

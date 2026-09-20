@@ -1,36 +1,48 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Bot, Loader2, User } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Message } from "@/lib/api";
+import type { Artifact, Message } from "@/lib/api";
+import type { WaitingStatus } from "@/store/chat";
+import { MODALITY_META, modalityOf } from "@/lib/theme";
+import { AssistantAvatar } from "@/components/mascot";
 import { Citations } from "./citations";
 import { Markdown } from "./markdown";
+import { StatusCard } from "./status-card";
 
 interface Props {
   messages: Message[];
   streamingId: string | null;
-  status?: string | null;
-  mascot?: string;
+  status: WaitingStatus | null;
+  theme?: string | null;
+  activeArtifactId?: string | null;
+  onOpenArtifact?: (id: string) => void;
+  onRetry?: () => void;
+  onAlternative?: () => void;
 }
 
-export function MessageList({ messages, streamingId, status, mascot }: Props) {
+export function MessageList({ messages, streamingId, status, theme, activeArtifactId, onOpenArtifact, onRetry, onAlternative }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null);
   const lastContent = messages.at(-1)?.content;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length, lastContent]);
+  }, [messages.length, lastContent, status?.stageIndex, status?.done]);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
+    <div className="mx-auto flex w-full max-w-[860px] flex-col gap-[22px] px-4 pb-4 pt-7">
       {messages.map((m) => (
         <MessageBubble
           key={m.id}
           message={m}
           streaming={m.id === streamingId}
-          status={m.id === streamingId ? status : null}
-          mascot={mascot}
+          status={status?.messageId === m.id ? status : null}
+          theme={theme}
+          activeArtifactId={activeArtifactId}
+          onOpenArtifact={onOpenArtifact}
+          onRetry={onRetry}
+          onAlternative={onAlternative}
         />
       ))}
       <div ref={bottomRef} />
@@ -38,66 +50,94 @@ export function MessageList({ messages, streamingId, status, mascot }: Props) {
   );
 }
 
+/**
+ * 助手气泡：surface + border，靠头像一角收到 0.4r，最大宽 720；
+ * 用户气泡：primary-soft 底 + primary-deep 字，最大宽 560，不放用户头像。
+ */
 function MessageBubble({
   message,
   streaming,
   status,
-  mascot,
+  theme,
+  activeArtifactId,
+  onOpenArtifact,
+  onRetry,
+  onAlternative,
 }: {
   message: Message;
   streaming: boolean;
-  status?: string | null;
-  mascot?: string;
+  status: WaitingStatus | null;
+  theme?: string | null;
+  activeArtifactId?: string | null;
+  onOpenArtifact?: (id: string) => void;
+  onRetry?: () => void;
+  onAlternative?: () => void;
 }) {
-  const isUser = message.role === "user";
-  return (
-    <div className={cn("flex gap-3", isUser && "flex-row-reverse")}>
-      <div
-        className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-full text-sm",
-          isUser ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary",
-        )}
-        aria-hidden
-      >
-        {isUser ? <User className="size-4" /> : mascot ?? <Bot className="size-4" />}
+  if (message.role === "user") {
+    return (
+      <div className="flex justify-end">
+        <div className="max-w-[560px] whitespace-pre-wrap rounded-[calc(var(--radius)*1.5)] rounded-tr-[calc(var(--radius)*0.4)] bg-primary-soft px-4 py-3 text-base-theme text-primary-deep">
+          {message.content}
+        </div>
       </div>
-      <div
-        className={cn(
-          "min-w-0 max-w-[85%] rounded-2xl px-4 py-2.5 text-[15px] leading-7",
-          isUser ? "bg-primary text-primary-foreground whitespace-pre-wrap" : "bg-card border",
+    );
+  }
+
+  const generating = streaming && !!status && !status.done;
+  const thinking = streaming && !message.content && !status;
+  return (
+    <div className="flex items-start gap-3">
+      <AssistantAvatar theme={theme} size={32} pulsing={generating || thinking} />
+      <div className="min-w-0 max-w-[720px] rounded-[calc(var(--radius)*1.5)] rounded-tl-[calc(var(--radius)*0.4)] border bg-card px-[18px] py-3.5 text-base-theme">
+        {message.content ? <Markdown content={message.content} /> : thinking ? <Thinking /> : null}
+        {message.artifacts?.map((a) => (
+          <ArtifactCard key={a.id} artifact={a} active={a.id === activeArtifactId} onOpen={onOpenArtifact} />
+        ))}
+        {status && (
+          <StatusCard
+            status={status}
+            onRetry={() => onRetry?.()}
+            onAlternative={() => onAlternative?.()}
+            onOpenWorkspace={message.artifacts?.length ? () => onOpenArtifact?.(message.artifacts!.at(-1)!.id) : undefined}
+          />
         )}
-      >
-        {isUser ? (
-          message.content
-        ) : message.content ? (
-          <>
-            <Markdown content={message.content} />
-            {status && <StatusLine text={status} />}
-            {!streaming && message.citations && <Citations citations={message.citations} />}
-          </>
-        ) : streaming && status ? (
-          <StatusLine text={status} />
-        ) : streaming ? (
-          <span className="inline-flex gap-1 py-2" aria-label="正在思考">
-            <Dot delay="0ms" />
-            <Dot delay="150ms" />
-            <Dot delay="300ms" />
-          </span>
-        ) : null}
+        {!streaming && message.citations && <Citations citations={message.citations} />}
       </div>
     </div>
   );
 }
 
-function StatusLine({ text }: { text: string }) {
+/** 气泡里的产物卡：图标 soft 底 + 标题 + "已在工作区打开"，点击切到该产物 */
+function ArtifactCard({ artifact, active, onOpen }: { artifact: Artifact; active: boolean; onOpen?: (id: string) => void }) {
+  const meta = MODALITY_META[modalityOf(artifact)];
+  const Icon = meta.icon;
   return (
-    <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-      <Loader2 className="size-4 animate-spin" aria-hidden />
-      {text}
-    </p>
+    <button
+      onClick={() => onOpen?.(artifact.id)}
+      className={cn(
+        "mt-2.5 flex w-fit max-w-full items-center gap-2.5 rounded-[calc(var(--radius)*0.8)] border bg-background py-2 pl-2.5 pr-3 text-left text-[13.5px] leading-tight transition-colors",
+        "hover:border-glow hover:bg-glow-soft/50",
+        active && "border-glow/60",
+      )}
+    >
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-[8px] bg-glow-soft text-glow-deep">
+        <Icon className="size-4" aria-hidden />
+      </span>
+      <span className="min-w-0 truncate">
+        <b className="font-semibold">{artifact.title}</b>
+        <span className="ml-2 text-muted-foreground">{active ? "已在工作区打开" : `${meta.label} · 点击查看`}</span>
+      </span>
+      <ArrowRight className="size-[15px] shrink-0 text-glow-deep" aria-hidden />
+    </button>
   );
 }
 
-function Dot({ delay }: { delay: string }) {
-  return <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground" style={{ animationDelay: delay }} />;
+function Thinking() {
+  return (
+    <span className="glow-dots inline-flex py-1.5" aria-label="正在思考">
+      <span />
+      <span />
+      <span />
+    </span>
+  );
 }

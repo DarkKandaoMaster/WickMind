@@ -63,6 +63,9 @@ def test_chat_with_tool_call_emits_artifact(client, monkeypatch):
     evs = _events(r)
     types = [e["type"] for e in evs]
     assert types == ["delta", "status", "artifact", "status", "delta", "delta", "done"]
+    # 等待态：status 带模态 / 预计时长；动画没有阶段列表
+    assert evs[1]["modality"] == "animation" and evs[1]["expected_seconds"] == 40 and evs[1]["stages"] == []
+    assert evs[3]["text"] == ""
     art = evs[2]["artifact"]
     assert art["kind"] == "html" and art["title"] == "冒泡排序" and art["html"].startswith("<!DOCTYPE")
     assert art["meta"]["topic_id"] == "sorting"
@@ -129,7 +132,15 @@ def test_storybook_config_and_media(tmp_path, monkeypatch):
 
     monkeypatch.setattr(storybook, "_gen_image", fake_img)
     monkeypatch.setattr(storybook, "_gen_tts", fake_tts)
-    cfg = asyncio.run(storybook.produce_media(cfg, "abc123", with_audio=True))
+    from app.agent.generators.base import GenContext
+    from app.packs.loader import get_active_pack
+
+    pack = get_active_pack()
+    reports: list[dict] = []
+    ctx = GenContext(pack=pack, profile=pack.profile("p1"), progress=reports.append)
+    cfg = asyncio.run(storybook.produce_media(cfg, "abc123", with_audio=True, ctx=ctx))
+    # 阶段汇报：画插图 0/2 → 1/2 → 配音 → 装订
+    assert [(r["stage"], r["detail"]) for r in reports] == [("画插图", "0 / 2"), ("画插图", "1 / 2"), ("配音", "2 段"), ("装订", None)]
     assert cfg["pages"][0]["image"] == "/api/media/abc123/page-1.jpg" and cfg["pages"][0]["audio"] is None
     assert (tmp_path / "abc123" / "page-2.jpg").exists()
     html = storybook.render_html(cfg)

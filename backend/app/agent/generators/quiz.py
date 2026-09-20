@@ -8,7 +8,7 @@ import re
 
 from ...config import TEMPLATES_DIR, get_settings
 from .. import llm, prompts
-from .base import Artifact, GenContext, Generator, topic_brief
+from .base import Artifact, GenContext, Generator, theme_css, topic_brief
 
 log = logging.getLogger("wickmind.quiz")
 
@@ -60,9 +60,9 @@ def parse_config(raw: str) -> dict:
     return cfg
 
 
-def render_html(cfg: dict) -> str:
+def render_html(cfg: dict, theme: str = "") -> str:
     payload = json.dumps(cfg, ensure_ascii=False).replace("</", "<\\/")
-    return _TEMPLATE.read_text(encoding="utf-8").replace("__CONFIG__", payload).replace("__TITLE__", cfg["title"])
+    return _TEMPLATE.read_text(encoding="utf-8").replace("__CONFIG__", payload).replace("__TITLE__", cfg["title"]).replace("__THEME__", theme)
 
 
 class QuizGenerator(Generator):
@@ -109,6 +109,6 @@ class QuizGenerator(Generator):
         return Artifact(
             kind="html",
             title=cfg["title"],
-            html=render_html(cfg),
+            html=render_html(cfg, theme_css(ctx.profile)),
             meta={"generator": self.name, "topic_id": topic_id, "count": len(cfg["items"])},
         )

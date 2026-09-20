@@ -78,6 +78,17 @@ def all_mastery(db: Session, pack_id: str) -> list[Mastery]:
     return list(db.scalars(select(Mastery).where(Mastery.pack_id == pack_id).order_by(Mastery.updated_at.desc())))
 
 
+def reset(db: Session, pack_id: str) -> int:
+    """删除该课程包的全部掌握度与学习事件，返回删除的行数。"""
+    n = 0
+    for model in (Mastery, LearnerEvent):
+        for row in db.scalars(select(model).where(model.pack_id == pack_id)):
+            db.delete(row)
+            n += 1
+    db.commit()
+    return n
+
+
 def recent_events(db: Session, pack_id: str, limit: int = 20) -> list[LearnerEvent]:
     stmt = select(LearnerEvent).where(LearnerEvent.pack_id == pack_id).order_by(LearnerEvent.created_at.desc()).limit(limit)
     return list(db.scalars(stmt))

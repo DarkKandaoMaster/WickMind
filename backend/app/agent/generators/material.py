@@ -176,7 +176,9 @@ class MaterialGenerator(Generator):
                 "url": url,
                 "filename": filename,
                 "subtitle": cfg.get("subtitle", ""),
-                "sections": [{"heading": x["heading"], "bullets": x["bullets"]} for x in cfg["sections"]],
+                "pages": len(cfg["sections"]) + (1 if fmt == "pptx" else 0),
+                "size_bytes": (MEDIA_DIR / artifact_id / filename).stat().st_size,
+                "sections": [{"heading": x["heading"], "bullets": x["bullets"], "notes": x.get("notes", "")} for x in cfg["sections"]],
             },
             meta={"generator": self.name, "topic_id": topic_id, "format": fmt, "sections": len(cfg["sections"])},
         )
