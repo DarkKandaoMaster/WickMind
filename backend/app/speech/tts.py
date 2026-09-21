@@ -126,21 +126,30 @@ def _gc() -> None:
 
 
 async def _fetch_segment(seg: _Seg, text: str, sem: asyncio.Semaphore) -> None:
+    """一段的合成。本机网络偶发 APIConnectionError（SDK 自己已重试 2 次），这里在还没收到任何字节时再整段重试一次。"""
     s = get_settings()
     client = llm.get_client()
     try:
         async with sem:
-            async with client.audio.speech.with_streaming_response.create(
-                model=s.models.tts,
-                voice=s.speech.tts_voice,
-                input=text,
-                instructions=s.speech.tts_instructions,
-                response_format="mp3",
-            ) as resp:
-                async for chunk in resp.iter_bytes(8192):
-                    async with seg.cond:
-                        seg.chunks.append(chunk)
-                        seg.cond.notify_all()
+            for attempt in range(2):
+                try:
+                    async with client.audio.speech.with_streaming_response.create(
+                        model=s.models.tts,
+                        voice=s.speech.tts_voice,
+                        input=text,
+                        instructions=s.speech.tts_instructions,
+                        response_format="mp3",
+                    ) as resp:
+                        async for chunk in resp.iter_bytes(8192):
+                            async with seg.cond:
+                                seg.chunks.append(chunk)
+                                seg.cond.notify_all()
+                    break
+                except Exception as e:  # noqa: BLE001
+                    if attempt == 0 and not seg.chunks:
+                        log.warning("TTS 段失败，重试一次：%s", e)
+                        continue
+                    raise
     except Exception as e:  # noqa: BLE001
         seg.error = f"{type(e).__name__}: {e}"
         log.warning("TTS 段失败：%s", seg.error)
@@ -196,8 +205,7 @@ async def stream(job: Job) -> AsyncIterator[bytes]:
                 yield c
             if finished and i >= len(seg.chunks):
                 break
-        if seg.error:
-            return
+        # 某段失败：跳过它继续后面的段（缓存不会写，下次重新合成）
 
 
 async def synthesize(md: str, profile: Profile | None = None) -> dict:
