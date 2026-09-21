@@ -69,6 +69,11 @@ class SessionDetail(SessionOut):
     messages: list[MessageOut]
 
 
+class TtsIn(BaseModel):
+    text: str
+    profile_id: str | None = None
+
+
 class ChatIn(BaseModel):
     session_id: str
     text: str | None = None  # None = 让智能体主动开场

@@ -1,8 +1,10 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
-import { Mic, SendHorizontal, Square } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Loader2, Mic, SendHorizontal, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { api } from "@/lib/api";
+import { Recorder, canRecord, useSpeech } from "@/lib/speech";
 
 interface Props {
   disabled?: boolean;
@@ -10,9 +12,11 @@ interface Props {
   /** profile 开了 voice 才显示语音按钮 */
   voice?: boolean;
   placeholder?: string;
-  onSend: (text: string) => void;
+  onSend: (text: string, opts?: { voice?: boolean }) => void;
   onStop: () => void;
 }
+
+type VoiceState = "idle" | "recording" | "transcribing";
 
 /**
  * 输入框：surface + border，两行结构（文字 / 工具行）；focus 边框 primary + 3px soft 环；
@@ -21,6 +25,74 @@ interface Props {
 export function Composer({ disabled, streaming, voice, placeholder, onSend, onStop }: Props) {
   const [text, setText] = useState("");
   const ref = useRef<HTMLTextAreaElement>(null);
+  const [voiceState, setVoiceState] = useState<VoiceState>("idle");
+  const [seconds, setSeconds] = useState(0);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const recorder = useRef<Recorder | null>(null);
+  const asrReady = useSpeech((s) => s.status?.ready ?? false);
+  const fetchStatus = useSpeech((s) => s.fetchStatus);
+
+  // 开了 voice 的学段：进来先问一次 ASR 模型是否加载好（没好就每 3 s 再问）
+  useEffect(() => {
+    if (!voice) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let alive = true;
+    const poll = async () => {
+      const s = await fetchStatus();
+      if (alive && !s?.ready && !s?.error) timer = setTimeout(poll, 3000);
+    };
+    void poll();
+    return () => {
+      alive = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [voice, fetchStatus]);
+
+  useEffect(() => {
+    if (voiceState !== "recording") return;
+    setSeconds(0);
+    const t = setInterval(() => setSeconds((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [voiceState]);
+
+  // 点一下开始录，再点一下结束 → 识别 → 直接发送（对话式语音，不用再按发送）
+  const toggleVoice = async () => {
+    setVoiceError(null);
+    if (voiceState === "recording") {
+      setVoiceState("transcribing");
+      try {
+        const file = await recorder.current!.stop();
+        const r = await api.asr(file);
+        const t = r.text.trim();
+        if (t) onSend(t, { voice: true });
+        else setVoiceError("没听清，再说一次？");
+      } catch (e) {
+        setVoiceError((e as Error).message.includes("Permission") ? "没有麦克风权限" : "识别失败，再试一次");
+      } finally {
+        setVoiceState("idle");
+      }
+      return;
+    }
+    if (voiceState !== "idle" || streaming || disabled) return;
+    if (!canRecord()) {
+      setVoiceError("这个浏览器不支持录音");
+      return;
+    }
+    try {
+      recorder.current = new Recorder();
+      await recorder.current.start();
+      setVoiceState("recording");
+    } catch {
+      setVoiceError("打不开麦克风，检查一下权限");
+      recorder.current = null;
+    }
+  };
+
+  // 录音超过 60 s 自动结束
+  useEffect(() => {
+    if (voiceState === "recording" && seconds >= 60) void toggleVoice();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seconds, voiceState]);
 
   const submit = () => {
     const t = text.trim();
@@ -71,15 +143,44 @@ export function Composer({ disabled, streaming, voice, placeholder, onSend, onSt
           {voice && (
             <button
               type="button"
-              title="语音输入（即将支持）"
-              aria-label="语音输入"
-              disabled
-              className="inline-flex size-8 items-center justify-center rounded-[calc(var(--radius)*0.6)] text-muted-foreground opacity-70"
+              onClick={toggleVoice}
+              disabled={disabled || voiceState === "transcribing" || (voiceState === "idle" && (streaming || !asrReady))}
+              title={voiceState === "recording" ? "点击结束并发送" : asrReady ? "语音输入：点一下开始说话" : "语音识别准备中…"}
+              aria-label={voiceState === "recording" ? "结束录音" : "语音输入"}
+              aria-pressed={voiceState === "recording"}
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] transition-colors",
+                voiceState === "recording"
+                  ? "bg-danger/10 text-danger"
+                  : voiceState === "transcribing"
+                    ? "text-muted-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50",
+              )}
             >
-              <Mic className="size-[18px]" />
+              {voiceState === "transcribing" ? (
+                <Loader2 className="size-[18px] animate-spin" aria-hidden />
+              ) : (
+                <Mic className={cn("size-[18px]", voiceState === "recording" && "animate-pulse")} aria-hidden />
+              )}
+              {voiceState === "recording" && (
+                <span className="font-mono tabular-nums">
+                  {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+                </span>
+              )}
+              {voiceState === "transcribing" && <span>识别中…</span>}
             </button>
           )}
-          <span className="text-[12.5px] text-muted-foreground">Enter 发送 · Shift+Enter 换行</span>
+          <span className="text-[12.5px] text-muted-foreground">
+            {voiceError ? (
+              <span className="text-danger">{voiceError}</span>
+            ) : voiceState === "recording" ? (
+              "我在听……说完再点一下麦克风"
+            ) : voice && !asrReady ? (
+              "语音识别准备中…"
+            ) : (
+              "Enter 发送 · Shift+Enter 换行"
+            )}
+          </span>
           <span className="flex-1" />
           {streaming ? (
             <button

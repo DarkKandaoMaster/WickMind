@@ -11,6 +11,8 @@ def client(monkeypatch):
     """内存 SQLite + 假 LLM 的测试客户端。"""
     dbbase.reset_for_tests("sqlite://")
     monkeypatch.setattr("app.main.init_db", lambda: None)
+    # 测试里不加载本地 ASR 模型
+    monkeypatch.setattr("app.speech.asr.preload", lambda: None)
 
     from app.main import app
 

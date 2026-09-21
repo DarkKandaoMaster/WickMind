@@ -1,0 +1,95 @@
+import wave
+
+
+def test_tts_text_cleaning():
+    from app.speech.tts import to_speech_text
+
+    md = "## 什么是算法\n\n**算法**就是`一步一步`的做法：\n\n- 第一步\n- 第二步\n\n```python\nprint(1)\n```\n\n看[这里](http://x)。$x^2$ 完 |表| \n\n（已在工作区展示：动画）"
+    out = to_speech_text(md)
+    assert "**" not in out and "`" not in out and "#" not in out and "print(1)" not in out
+    assert "这里有一段代码" in out and "看这里。" in out and "已在工作区展示" not in out
+    assert out.startswith("什么是算法\n算法就是一步一步的做法：\n第一步\n第二步")
+
+
+def test_asr_clean_and_transcribe_endpoint(client, monkeypatch, tmp_path):
+    from app.speech import asr
+
+    assert asr.clean_text("<|zh|><|NEUTRAL|><|Speech|><|withitn|>你好  小灯。") == "你好 小灯。"
+
+    # 假模型：不下载 funasr，只验证 ffmpeg 转码 + 接口链路
+    class Fake:
+        def generate(self, **kw):
+            assert kw["input"].endswith(".wav")
+            return [{"text": "<|zh|><|HAPPY|>我想听一个故事"}]
+
+    monkeypatch.setattr(asr, "_model", Fake())
+    wav = tmp_path / "a.wav"
+    with wave.open(str(wav), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(b"\x00\x00" * 16000)  # 1 s 静音
+    r = client.post("/api/speech/asr", files={"file": ("a.wav", wav.read_bytes(), "audio/wav")})
+    assert r.status_code == 200, r.text
+    assert r.json() == {"text": "我想听一个故事", "duration": 1.0, "language": "zh"}
+    assert client.get("/api/speech/status").json()["ready"] is True
+    assert client.post("/api/speech/asr", files={"file": ("b.webm", b"xx", "audio/webm")}).status_code == 400
+
+
+def test_tts_split_segments():
+    from app.speech.tts import split_segments
+
+    text = "第一句。第二句很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长！第三句？第四句。"
+    segs = split_segments(text, 40)
+    assert segs[0] == "第一句。" and "".join(segs) == text
+    assert all(len(x) <= 60 for x in segs)  # 单句超长不切
+    assert split_segments("没有标点的一句话", 40) == ["没有标点的一句话"]
+
+
+def test_tts_stream_and_cache(client, monkeypatch, tmp_path):
+    from app.speech import tts
+
+    calls = []
+
+    class Resp:
+        def __init__(self, text):
+            self.text = text
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def iter_bytes(self, n):
+            yield f"[{self.text}]".encode()
+            yield b"#"
+
+    class Speech:
+        class with_streaming_response:
+            @staticmethod
+            def create(**kw):
+                calls.append(kw)
+                return Resp(kw["input"])
+
+    class Client:
+        class audio:
+            speech = Speech()
+
+    monkeypatch.setattr(tts.llm, "get_client", lambda: Client())
+    monkeypatch.setattr(tts, "TTS_DIR", tmp_path / "tts")
+    monkeypatch.setattr(tts, "_jobs", {})
+    body = {"text": "**你好**，我是小灯。今天我们一起学排序，把书从矮到高排成一排，就像小朋友按个子高矮排队一样，是不是很好玩！好不好？", "profile_id": "p1"}
+    r1 = client.post("/api/speech/tts", json=body).json()
+    assert r1["cached"] is False and r1["url"].startswith("/api/speech/tts/") and r1["segments"] >= 2
+    audio = client.get(r1["url"]).content
+    # 各段按顺序拼接，内容 = 洗过 markdown 的口语文本
+    assert audio == b"[\xe4\xbd\xa0\xe5\xa5\xbd\xef\xbc\x8c\xe6\x88\x91\xe6\x98\xaf\xe5\xb0\x8f\xe7\x81\xaf\xe3\x80\x82]#" + b"".join(f"[{c['input']}]#".encode() for c in calls[1:])
+    assert "".join(c["input"] for c in calls) == "你好，我是小灯。今天我们一起学排序，把书从矮到高排成一排，就像小朋友按个子高矮排队一样，是不是很好玩！好不好？"
+    assert all("**" not in c["input"] for c in calls) and calls[0]["voice"] == "nova"
+    # 落盘后同样文本命中缓存 → 静态 URL
+    r2 = client.post("/api/speech/tts", json=body).json()
+    assert r2["cached"] is True and r2["url"].startswith("/api/media/tts/") and r2["url"].endswith(".mp3")
+    assert (tmp_path / "tts" / r2["url"].rsplit("/", 1)[-1]).read_bytes() == audio
+    assert client.post("/api/speech/tts", json={"text": "   "}).status_code == 400
+    assert client.get("/api/speech/tts/nope.mp3").status_code == 404

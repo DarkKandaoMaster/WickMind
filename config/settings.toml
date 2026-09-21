@@ -25,6 +25,18 @@ material = 20
 game = 15
 codelab = 12
 
+[speech]                      # 语音输入 = 本地 funasr（离线、免费），朗读 = OpenAI TTS
+asr_model = "iic/SenseVoiceSmall"   # 首次使用自动从 ModelScope 下载（约 900 MB）到 ~/.cache/modelscope
+asr_device = "auto"           # auto：有 CUDA 用 GPU，否则 CPU
+asr_language = "auto"
+asr_preload = true            # 后端启动时后台加载，省掉第一句话的 10 s 等待
+tts_engine = "openai"         # openai：gpt-4o-mini-tts 服务端合成（分段流式）；browser：浏览器自带 speechSynthesis（即时、免费、质量一般）
+tts_voice = "nova"
+tts_instructions = "用亲切、清晰、稍慢的普通话给小学生朗读，语气自然，不要念出符号。"
+tts_max_chars = 1500
+tts_chunk_chars = 80          # 按句切成 ≤80 字的段并行合成（3 路），边生成边播
+tts_fallback_seconds = 10     # 服务端合成超过这么久还没出声，前端自动改用浏览器朗读
+
 [server]
 host = "127.0.0.1"
 port = 8000

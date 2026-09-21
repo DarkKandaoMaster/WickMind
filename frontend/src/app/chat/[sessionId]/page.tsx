@@ -107,6 +107,8 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
                 streamingId={streamingId}
                 status={status}
                 theme={profile?.theme}
+                voice={profile?.modalities.includes("voice")}
+                profileId={profile?.id}
                 activeArtifactId={activeArtifactId}
                 onOpenArtifact={openArtifact}
                 onRetry={retry}
@@ -128,7 +130,7 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
             disabled={!ready}
             streaming={!!streamingId}
             voice={profile?.modalities.includes("voice")}
-            onSend={(t) => send(t)}
+            onSend={(t, o) => send(t, o)}
             onStop={stop}
           />
         </section>

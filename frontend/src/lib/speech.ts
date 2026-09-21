@@ -1,0 +1,188 @@
+// 语音：录音（MediaRecorder → /api/speech/asr）与朗读（服务端流式 mp3，超时/失败退回浏览器 speechSynthesis）。
+// 只在 profile 开了 voice 模态时使用；状态用 zustand 存，供输入框的麦克风与消息里的"读给我听"共用。
+
+import { create } from "zustand";
+import { api, type SpeechStatus } from "@/lib/api";
+
+// ---------------------------------------------------------------- 录音
+
+export const canRecord = () => typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia && "MediaRecorder" in window;
+
+function pickMime(): string | undefined {
+  for (const m of ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"]) {
+    if (MediaRecorder.isTypeSupported(m)) return m;
+  }
+  return undefined;
+}
+
+export class Recorder {
+  private rec: MediaRecorder | null = null;
+  private chunks: Blob[] = [];
+  private stream: MediaStream | null = null;
+
+  async start(): Promise<void> {
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const mimeType = pickMime();
+    this.rec = new MediaRecorder(this.stream, mimeType ? { mimeType } : undefined);
+    this.chunks = [];
+    this.rec.ondataavailable = (e) => e.data.size > 0 && this.chunks.push(e.data);
+    this.rec.start(250);
+  }
+
+  /** 停止并返回录音文件（扩展名跟 mime 走，后端按它转码） */
+  stop(): Promise<File> {
+    return new Promise((resolve, reject) => {
+      const rec = this.rec;
+      if (!rec) return reject(new Error("没有在录音"));
+      rec.onstop = () => {
+        this.stream?.getTracks().forEach((t) => t.stop());
+        const type = rec.mimeType || "audio/webm";
+        const ext = type.includes("ogg") ? "ogg" : type.includes("mp4") ? "m4a" : "webm";
+        resolve(new File(this.chunks, `voice.${ext}`, { type }));
+        this.rec = null;
+      };
+      rec.stop();
+    });
+  }
+
+  cancel() {
+    this.rec?.stop();
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.rec = null;
+  }
+}
+
+// ---------------------------------------------------------------- 朗读
+
+interface SpeechState {
+  status: SpeechStatus | null;
+  /** 正在朗读的消息 id（加载中也算） */
+  speakingId: string | null;
+  loading: boolean;
+  /** 用了浏览器朗读兜底 */
+  fallback: boolean;
+  fetchStatus: () => Promise<SpeechStatus | null>;
+  speak: (id: string, text: string, profileId?: string | null) => Promise<void>;
+  stop: () => void;
+}
+
+let audio: HTMLAudioElement | null = null;
+let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+let token = 0;
+
+function stopAll() {
+  token++;
+  if (fallbackTimer) clearTimeout(fallbackTimer);
+  fallbackTimer = null;
+  if (audio) {
+    audio.onplaying = audio.onended = audio.onerror = null;
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+    audio = null;
+  }
+  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+}
+
+/** 浏览器自带朗读：挑一个中文声音（优先在线的自然音），说完/失败都回调 */
+function speakInBrowser(text: string, onEnd: () => void): boolean {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
+  const synth = window.speechSynthesis;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "zh-CN";
+  u.rate = 0.95;
+  const voices = synth.getVoices().filter((v) => v.lang.replace("_", "-").toLowerCase().startsWith("zh-cn"));
+  const pick = voices.find((v) => !v.localService && /natural|online|xiaoxiao|google/i.test(v.name)) ?? voices.find((v) => /xiaoxiao|huihui|yaoyao/i.test(v.name)) ?? voices[0];
+  if (pick) u.voice = pick;
+  u.onend = onEnd;
+  u.onerror = onEnd;
+  synth.speak(u);
+  return true;
+}
+
+/** 洗掉 markdown 记号给 speechSynthesis 用（服务端有同样一份 to_speech_text） */
+export function plainForSpeech(md: string): string {
+  return md
+    .replace(/```[\s\S]*?```/g, "（这里有一段代码，看屏幕。）")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/\$\$[\s\S]*?\$\$|\$[^$\n]*\$/g, "")
+    .replace(/（已在工作区展示：[^）]*）/g, "")
+    .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+    .replace(/^\s*(?:[-*+]|\d+[.、)])\s+/gm, "")
+    .replace(/(\*\*|__|\*|_|~~)/g, "")
+    .replace(/\|/g, "，")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{2,}/g, "\n")
+    .trim();
+}
+
+export const useSpeech = create<SpeechState>((set, get) => ({
+  status: null,
+  speakingId: null,
+  loading: false,
+  fallback: false,
+
+  async fetchStatus() {
+    try {
+      const s = await api.speechStatus();
+      set({ status: s });
+      return s;
+    } catch {
+      return null;
+    }
+  },
+
+  async speak(id, text, profileId) {
+    stopAll();
+    const my = ++token;
+    const status = get().status ?? (await get().fetchStatus());
+    if (my !== token) return;
+    set({ speakingId: id, loading: true, fallback: false });
+    const finish = () => {
+      if (my === token) set({ speakingId: null, loading: false });
+    };
+    const fallbackToBrowser = () => {
+      if (my !== token) return;
+      if (audio) {
+        audio.onplaying = audio.onended = audio.onerror = null;
+        audio.pause();
+        audio = null;
+      }
+      set({ fallback: true, loading: false });
+      if (!speakInBrowser(plainForSpeech(text), finish)) finish();
+    };
+
+    if (status?.tts_engine === "browser") {
+      fallbackToBrowser();
+      return;
+    }
+    try {
+      const { url } = await api.tts(text, profileId ?? undefined);
+      if (my !== token) return;
+      const el = new Audio();
+      audio = el;
+      el.preload = "auto";
+      el.onplaying = () => {
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+        if (my === token) set({ loading: false });
+      };
+      el.onended = finish;
+      el.onerror = fallbackToBrowser;
+      // 服务端合成太慢（本机网络首字节可能 6～19 s）就改用浏览器朗读
+      fallbackTimer = setTimeout(fallbackToBrowser, (status?.tts_fallback_seconds ?? 10) * 1000);
+      el.src = url;
+      await el.play();
+    } catch {
+      fallbackToBrowser();
+    }
+  },
+
+  stop() {
+    stopAll();
+    set({ speakingId: null, loading: false });
+  },
+}));

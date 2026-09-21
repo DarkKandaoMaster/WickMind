@@ -59,6 +59,21 @@ class ExpectedSecondsConfig(BaseModel):
         return getattr(self, modality, None)
 
 
+class SpeechConfig(BaseModel):
+    """语音输入（本地 funasr）与朗读（OpenAI TTS）。"""
+
+    asr_model: str = "iic/SenseVoiceSmall"
+    asr_device: str = "auto"          # auto / cuda:0 / cpu
+    asr_language: str = "auto"        # auto / zh / en
+    asr_preload: bool = True          # 服务启动时后台加载模型（首次要下载约 900 MB）
+    tts_engine: str = "openai"        # openai：服务端合成（质量好但本机网络首字节 6～19 s）；browser：浏览器 speechSynthesis（即时）
+    tts_voice: str = "nova"
+    tts_instructions: str = "用亲切、清晰、稍慢的普通话给小学生朗读，语气自然，不要念出符号。"
+    tts_max_chars: int = 1500
+    tts_chunk_chars: int = 80         # 按句切段并行合成，首段更短，声音更早出来
+    tts_fallback_seconds: int = 10    # 服务端这么久还没出声，前端改用浏览器 speechSynthesis
+
+
 class Settings(BaseModel):
     active_pack: str = "k12-ai"
     models: ModelsConfig = ModelsConfig()
@@ -66,6 +81,7 @@ class Settings(BaseModel):
     rag: RagConfig = RagConfig()
     server: ServerConfig = ServerConfig()
     expected_seconds: ExpectedSecondsConfig = ExpectedSecondsConfig()
+    speech: SpeechConfig = SpeechConfig()
 
     # 来自 .env
     database_url: str = ""

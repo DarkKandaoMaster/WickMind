@@ -3,17 +3,19 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..agent import orchestrator
+from ..config import get_settings
 from ..agent.orchestrator import KICKOFF_MARKER
 from ..db.base import get_db
 from ..db.models import ChatSession
 from ..learner import service as learner
 from ..packs.loader import Pack, get_active_pack
+from ..speech import asr, tts
 from . import schemas
 
 router = APIRouter(prefix="/api")
@@ -137,6 +139,61 @@ def reset_mastery(profile_id: str | None = None, db: Session = Depends(get_db), 
 @router.get("/learner/events", response_model=list[schemas.LearnerEventOut])
 def get_learner_events(profile_id: str | None = None, db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
     return learner.recent_events(db, pack.id, profile_id)
+
+
+# ---------------------------------------------------------------- 语音
+@router.get("/speech/status")
+def speech_status():
+    """ASR 模型是否已加载（前端据此把麦克风按钮标成"准备中"）+ 朗读引擎配置。"""
+    sp = get_settings().speech
+    return {**asr.status(), "tts_engine": sp.tts_engine, "tts_fallback_seconds": sp.tts_fallback_seconds}
+
+
+@router.post("/speech/asr")
+async def speech_asr(file: UploadFile = File(...)):
+    """浏览器录音（webm/ogg/mp4/wav）→ 文字。"""
+    audio = await file.read()
+    if len(audio) < 200:
+        raise HTTPException(400, "录音太短")
+    suffix = ""
+    if file.filename and "." in file.filename:
+        suffix = "." + file.filename.rsplit(".", 1)[-1].lower()[:5]
+    elif file.content_type:
+        suffix = {"audio/webm": ".webm", "audio/ogg": ".ogg", "audio/mp4": ".m4a", "audio/wav": ".wav"}.get(
+            file.content_type.split(";")[0], ".webm"
+        )
+    try:
+        return await asr.transcribe(audio, suffix)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(500, f"识别失败：{type(e).__name__}: {e}")
+
+
+@router.post("/speech/tts")
+async def speech_tts(body: schemas.TtsIn, pack: Pack = Depends(_pack)):
+    """开始朗读一段回答：缓存命中给静态 mp3 URL，否则起后台合成任务、给流式 URL。"""
+    profile = None
+    if body.profile_id:
+        try:
+            profile = pack.profile(body.profile_id)
+        except KeyError:
+            profile = None
+    try:
+        return tts.start(body.text, profile)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.get("/speech/tts/{job_id}.mp3")
+async def speech_tts_stream(job_id: str):
+    """边合成边发的 mp3（chunked）。前端走 app/api/speech/tts 的透传 route，rewrites 会整段缓冲。"""
+    job = tts.get_job(job_id)
+    if job is None:
+        raise HTTPException(404, "朗读任务不存在或已过期")
+    return StreamingResponse(
+        tts.stream(job),
+        media_type="audio/mpeg",
+        headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", "Accept-Ranges": "none"},
+    )
 
 
 def _sse(event: dict) -> str:

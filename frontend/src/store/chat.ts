@@ -11,6 +11,7 @@ import {
   type WidgetEvent,
 } from "@/lib/api";
 import { expectedSeconds, recordDuration } from "@/lib/waiting";
+import { useSpeech } from "@/lib/speech";
 
 /** 运行器事件名 → 学习记录 kind（后端据此更新掌握度） */
 const EVENT_KIND: Record<string, string> = {
@@ -53,7 +54,8 @@ interface ChatState {
   activeArtifactId: string | null;
 
   load: (sessionId: string) => Promise<void>;
-  send: (text: string | null) => Promise<void>;
+  /** opts.voice：这句是语音输入的，回答完自动读出来 */
+  send: (text: string | null, opts?: { voice?: boolean }) => Promise<void>;
   stop: () => void;
   setActiveArtifact: (id: string | null) => void;
   /** 工作区产物上报的事件 → 写学习记录 */
@@ -117,9 +119,10 @@ export const useChat = create<ChatState>((set, get) => ({
     }
   },
 
-  async send(text) {
+  async send(text, opts) {
     const { session, streamingId } = get();
     if (!session || streamingId) return;
+    useSpeech.getState().stop();
 
     const now = new Date().toISOString();
     const pending: Message[] = [];
@@ -163,10 +166,16 @@ export const useChat = create<ChatState>((set, get) => ({
             }
             break;
           }
-          case "done":
+          case "done": {
             patchAssistant((m) => ({ ...m, id: ev.message_id }));
             set((s) => (s.status?.messageId === assistantId ? { status: { ...s.status, messageId: ev.message_id } } : {}));
+            // 语音提问 → 语音回答（只在开了 voice 的学段会走到这里）
+            const reply = get().messages.find((m) => m.id === ev.message_id);
+            if (opts?.voice && reply?.content && get().profile?.modalities.includes("voice")) {
+              void useSpeech.getState().speak(ev.message_id, reply.content, get().profile?.id);
+            }
             break;
+          }
           case "error":
             set({ error: ev.message });
             break;

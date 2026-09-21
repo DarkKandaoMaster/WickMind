@@ -238,6 +238,50 @@ async def fake_tts(text, out, **kw):
 storybook._gen_image = fake_img
 storybook._gen_tts = fake_tts
 
+# ---------------------------------------------------------------- 语音：不加载 funasr、不调 OpenAI TTS
+from app.speech import asr, tts  # noqa: E402
+
+asr.preload = lambda: None
+asr._model = object()  # status 显示 ready
+
+
+async def fake_transcribe(audio, suffix=".webm"):
+    await asyncio.sleep(0.8 * SLOW)
+    return {"text": "我想听一个关于排序的故事", "duration": 3.2, "language": "zh"}
+
+
+asr.transcribe = fake_transcribe
+
+
+async def fake_segment(seg, text, sem):
+    """用 ffmpeg 合成一段 0.4 s/字的 440 Hz 提示音当假语音（没有 ffmpeg 就发空字节）。"""
+    import subprocess
+
+    await asyncio.sleep(1.5 * SLOW)
+    dur = max(0.5, min(len(text) * 0.25, 20))
+    try:
+        proc = subprocess.run(
+            [asr.ffmpeg_path(), "-loglevel", "error", "-f", "lavfi", "-i", f"sine=frequency=440:duration={dur}", "-f", "mp3", "-"],
+            capture_output=True, timeout=30,
+        )
+        data = proc.stdout if proc.returncode == 0 else b""
+    except Exception:  # noqa: BLE001
+        data = b""
+    for i in range(0, len(data), 8192):
+        async with seg.cond:
+            seg.chunks.append(data[i : i + 8192])
+            seg.cond.notify_all()
+        await asyncio.sleep(0.05)
+    async with seg.cond:
+        seg.done = True
+        seg.cond.notify_all()
+
+
+tts._fetch_segment = fake_segment
+# 假语音单独缓存，别污染真实的 data/media/tts（按文本内容做键）
+tts.TTS_DIR = tts.TTS_DIR.parent / "tts-mock"
+tts.TTS_URL = "/api/media/tts-mock"
+
 if __name__ == "__main__":
     import uvicorn
 

@@ -136,6 +136,15 @@ export interface WidgetEvent {
   [k: string]: unknown;
 }
 
+/** GET /api/speech/status */
+export interface SpeechStatus {
+  ready: boolean;
+  error: string | null;
+  device: string;
+  tts_engine: "openai" | "browser" | string;
+  tts_fallback_seconds: number;
+}
+
 export const api = {
   pack: () => fetch("/api/pack").then(json<Pack>),
   syllabus: (profileId: string) => fetch(`/api/pack/syllabus/${profileId}`).then(json<Chapter[]>),
@@ -155,6 +164,20 @@ export const api = {
       body: JSON.stringify(body),
     }).then(json<{ ok: boolean; mastery: Mastery | null }>),
   /** 不传 profileId 返回全部学段的记录（每条带 profile_id） */
+  speechStatus: () => fetch("/api/speech/status").then(json<SpeechStatus>),
+  /** 录音 → 文字（本地 funasr） */
+  asr: (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file, file.name);
+    return fetch("/api/speech/asr", { method: "POST", body: fd }).then(json<{ text: string; duration: number; language: string | null }>);
+  },
+  /** 开始朗读：返回 mp3 URL（缓存命中是静态文件，否则是边合成边发的流） */
+  tts: (text: string, profileId?: string) =>
+    fetch("/api/speech/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, profile_id: profileId ?? null }),
+    }).then(json<{ url: string; cached: boolean; chars: number; segments: number }>),
   mastery: (profileId?: string) =>
     fetch(`/api/learner/mastery${profileId ? `?profile_id=${encodeURIComponent(profileId)}` : ""}`).then(json<Mastery[]>),
   resetMastery: (profileId?: string) =>
