@@ -92,3 +92,25 @@ def test_chat_emits_citations(client, fake_llm, monkeypatch):
     assert "参考资料" in fake_llm[-1]["instructions"] and "相邻两两比较" in fake_llm[-1]["instructions"]
     detail = client.get(f"/api/sessions/{s['id']}").json()
     assert detail["messages"][-1]["citations"][0]["heading"] == "冒泡排序"
+
+
+def test_followup_query_carries_context(client, fake_llm, monkeypatch):
+    """追问带上最近的用户话与上一轮引用标题；独立问题原样检索。"""
+    pid = client.get("/api/pack").json()["default_profile"]
+    s = client.post("/api/sessions", json={"profile_id": pid}).json()
+    from app.rag.chunker import Chunk
+    from app.rag.index import Hit
+
+    queries = []
+
+    async def fake_retrieve(pack, query, **kw):
+        queries.append(query)
+        return [Hit(Chunk(id="x", source="sorting.md", topic_id="sorting", title="排序算法", heading="冒泡排序", text="相邻两两比较", profile=pid), 0.8)]
+
+    monkeypatch.setattr(retriever, "retrieve", fake_retrieve)
+    client.post("/api/chat", json={"session_id": s["id"], "text": "冒泡排序是怎么把数字排好的？"})
+    client.post("/api/chat", json={"session_id": s["id"], "text": "那它为什么慢？"})
+    client.post("/api/chat", json={"session_id": s["id"], "text": "人工智能和机器学习有什么关系"})
+    assert queries[0] == "冒泡排序是怎么把数字排好的？"
+    assert queries[1] == "排序算法 冒泡排序是怎么把数字排好的？ 那它为什么慢？"
+    assert queries[2] == "人工智能和机器学习有什么关系"

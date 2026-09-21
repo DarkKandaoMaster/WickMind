@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -65,6 +66,33 @@ def _next_seq(session: ChatSession) -> int:
     return (session.messages[-1].seq + 1) if session.messages else 0
 
 
+_FOLLOWUP = re.compile(r"它|他们|这个|那个|这些|那些|这种|那种|这样|那样|上面|刚才|刚刚|前面|还有|再|另外|也|呢|为什么|怎么|举个|例子|详细|具体|简单点|再讲|继续|然后")
+
+
+def retrieval_query(session: ChatSession, user_text: str, max_prev: int = 2) -> str:
+    """追问（"那它呢""为什么"这类短句 / 带指代）单独检索命中不了，拼上最近几句用户话和上一轮引用的标题。
+
+    只在问题短或含指代词时拼；独立完整的问题原样检索，避免旧话题干扰。
+    """
+    text = user_text.strip()
+    followup = len(text) <= 12 or bool(_FOLLOWUP.search(text))
+    if not followup:
+        return text
+    prev_users: list[str] = []
+    topics: list[str] = []
+    for m in reversed(session.messages[:-1]):  # 最后一条是刚写入的当前提问
+        if m.content == KICKOFF_MARKER:
+            continue
+        if m.role == "user" and len(prev_users) < max_prev:
+            prev_users.append(m.content.strip()[:80])
+        elif m.role == "assistant" and not topics and m.citations:
+            topics = [c.get("title", "") for c in m.citations if c.get("title")][:2]
+        if len(prev_users) >= max_prev and topics:
+            break
+    parts = [t for t in [" ".join(topics), *reversed(prev_users)] if t]
+    return " ".join([*parts, text]) if parts else text
+
+
 async def respond(
     db: Session,
     session: ChatSession,
@@ -101,7 +129,7 @@ async def respond(
     hits = []
     if user_text:
         try:
-            hits = await retriever.retrieve(pack.id, user_text, profile_id=profile.id)
+            hits = await retriever.retrieve(pack.id, retrieval_query(session, user_text), profile_id=profile.id)
         except Exception as e:  # noqa: BLE001 —— 检索失败不应影响回答
             log.warning("检索失败：%s", e)
         if hits:
