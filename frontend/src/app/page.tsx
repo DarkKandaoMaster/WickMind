@@ -100,7 +100,7 @@ export default function Home() {
                       className="group flex w-full items-center gap-3 px-4 py-3 text-left text-[14.5px] transition-colors hover:bg-glow-soft/60"
                     >
                       <Mascot theme={profile?.theme} size={24} />
-                      <span className="min-w-0 flex-1 truncate">{s.title || "未命名会话"}</span>
+                      <span className="min-w-0 flex-1 truncate">{s.title || "刚打过招呼，还没开始聊"}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">
                         {profile?.name} · {formatTime(s.updated_at)}
                       </span>
