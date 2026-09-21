@@ -1,6 +1,6 @@
 # 开发小工具（无人值守验证用）
 
-- `dev-up.ps1`：与 `start.bat` 相同的两条命令（uvicorn :8000 + pnpm dev :3000），但隐藏窗口、等健康检查通过；日志与 PID 在 `%TEMP%\wickmind-dev\`。
+- `dev-up.ps1`：与 `start.bat` 相同的两条命令（uvicorn :8000 + pnpm dev :3000），但隐藏窗口、等健康检查通过；`-Mock [-Fast]` 用 mock_server.py 代替真后端；日志与 PID 在 `%TEMP%\wickmind-dev\`。
 - `dev-down.ps1`：按端口 8000/3000 杀进程树。
 - `shot.ps1 -Url ... -Out x.png [-Budget 20000 -W 1600 -H 1000]`：Edge 无头截图（`--virtual-time-budget`，注意 CDN 脚本在虚拟时间里可能不执行）。
 - `mock_server.py [--port 8000] [--fast]`：离线 mock 后端——复用真实 app，只把模型 / 检索 / 生图配音换成假的，数据在 `data/wickmind-mock.db`。没有 API 额度或没网时用它起 8000，再 `pnpm dev`。

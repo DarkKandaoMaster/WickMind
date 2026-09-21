@@ -1,9 +1,11 @@
+param([switch]$Mock, [switch]$Fast)
 $ErrorActionPreference = "Stop"
 $root = "D:\Release\WickMind"
 $py = "D:\Programs\DevEnvironments\Anaconda\anaconda3\envs\myenv\python.exe"
 $sp = Join-Path $env:TEMP "wickmind-dev"; New-Item -ItemType Directory -Force $sp | Out-Null
 $env:PYTHONIOENCODING = "utf-8"
-$b = Start-Process -FilePath $py -ArgumentList @("-m","uvicorn","app.main:app","--app-dir","backend","--port","8000") -WorkingDirectory $root -WindowStyle Hidden -PassThru -RedirectStandardOutput "$sp\backend.out.log" -RedirectStandardError "$sp\backend.err.log"
+$args8000 = if ($Mock) { @("tools\mock_server.py","--port","8000") + $(if ($Fast) { @("--fast") } else { @() }) } else { @("-m","uvicorn","app.main:app","--app-dir","backend","--port","8000") }
+$b = Start-Process -FilePath $py -ArgumentList $args8000 -WorkingDirectory $root -WindowStyle Hidden -PassThru -RedirectStandardOutput "$sp\backend.out.log" -RedirectStandardError "$sp\backend.err.log"
 $f = Start-Process -FilePath "cmd.exe" -ArgumentList @("/c","pnpm dev > `"$sp\frontend.log`" 2>&1") -WorkingDirectory "$root\frontend" -WindowStyle Hidden -PassThru
 "$($b.Id) $($f.Id)" | Set-Content "$sp\pids.txt"
 $ok = $false

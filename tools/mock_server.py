@@ -49,6 +49,33 @@ ANSWER = (
     "### 怎么做\n1. 从头开始，**相邻两个数**比较\n2. 如果前面比后面大，就**交换**\n3. 一整轮下来，最大的数会跑到最后\n4. 再重复几轮，直到排好\n\n"
     "例子 `[5, 2, 4, 1]` 第一轮后变成 `[2, 4, 1, 5]`，你会发现 5 已经到最后了。"
 )
+# 含围栏代码块的回复（关键词"代码"，验证 shiki 高亮用）
+CODE_ANSWER = (
+    "用 Python 写冒泡排序是这样的：\n\n"
+    "```python\n"
+    "def bubble_sort(nums):\n"
+    "    n = len(nums)\n"
+    "    for i in range(n - 1):          # 一共 n-1 轮\n"
+    "        for j in range(n - 1 - i):  # 每轮相邻比较\n"
+    "            if nums[j] > nums[j + 1]:\n"
+    "                nums[j], nums[j + 1] = nums[j + 1], nums[j]\n"
+    "    return nums\n\n"
+    "print(bubble_sort([5, 2, 4, 1]))  # [1, 2, 4, 5]\n"
+    "```\n\n"
+    "C 语言里要自己写交换：\n\n"
+    "```c\n"
+    "#include <stdio.h>\n"
+    "int main(void) {\n"
+    "    int a[4] = {5, 2, 4, 1};\n"
+    "    for (int i = 0; i < 3; i++)\n"
+    "        for (int j = 0; j < 3 - i; j++)\n"
+    "            if (a[j] > a[j + 1]) { int t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; }\n"
+    "    printf(\"%d %d %d %d\\n\", a[0], a[1], a[2], a[3]);\n"
+    "    return 0;\n"
+    "}\n"
+    "```\n\n"
+    "注意 `range(n - 1 - i)`：每轮结束后最后一个已经排好，不用再比。"
+)
 
 
 async def fake_stream(**kw):
@@ -62,6 +89,8 @@ async def fake_stream(**kw):
     last = kw["input"][-1]["content"] if kw["input"] else ""
     tools = {t["name"] for t in (kw.get("tools") or [])}
     text, call = KICKOFF if not tools else ANSWER, None
+    if tools and "代码" in last and "编程" not in last:
+        text = CODE_ANSWER
     for key, tool, reply, args in REPLIES:
         if key in last and tool in tools:
             text, call = reply, (tool, args)

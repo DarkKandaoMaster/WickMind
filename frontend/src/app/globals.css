@@ -222,6 +222,9 @@
 .prose-chat code { font-family: var(--font-mono); font-size: 0.875em; background: var(--muted); padding: 0.15em 0.4em; border-radius: 0.3em; }
 .prose-chat pre { margin: 0.6em 0; padding: 0.75em 1em; border-radius: calc(var(--radius) * 0.6); background: oklch(0.24 0.012 60); color: oklch(0.95 0.005 85); overflow-x: auto; }
 .prose-chat pre code { background: transparent; padding: 0; font-size: 0.85em; }
+/* shiki 输出的 pre.shiki 自带主题背景，统一压成我们的深色底；语言条在 code-block.tsx 里 */
+.prose-chat .code-block pre { margin: 0; border-radius: 0; background: oklch(0.24 0.012 60) !important; }
+.prose-chat .code-block pre code { display: block; font-size: 0.85em; line-height: 1.55; }
 .prose-chat blockquote { margin: 0.5em 0; padding-left: 0.9em; border-left: 3px solid var(--border); color: var(--muted-foreground); }
 .prose-chat table { border-collapse: collapse; margin: 0.6em 0; font-size: 0.9em; }
 .prose-chat th, .prose-chat td { border: 1px solid var(--border); padding: 0.3em 0.6em; }
