@@ -120,6 +120,8 @@ async function json<T>(res: Response): Promise<T> {
 export interface Mastery {
   title?: string;
   topic_id: string;
+  /** 掌握度按学段隔离 */
+  profile_id: string;
   score: number;
   attempts: number;
   updated_at: string;
@@ -152,8 +154,13 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }).then(json<{ ok: boolean; mastery: Mastery | null }>),
-  mastery: () => fetch("/api/learner/mastery").then(json<Mastery[]>),
-  resetMastery: () => fetch("/api/learner/mastery", { method: "DELETE" }).then(json<{ ok: boolean; deleted: number }>),
+  /** 不传 profileId 返回全部学段的记录（每条带 profile_id） */
+  mastery: (profileId?: string) =>
+    fetch(`/api/learner/mastery${profileId ? `?profile_id=${encodeURIComponent(profileId)}` : ""}`).then(json<Mastery[]>),
+  resetMastery: (profileId?: string) =>
+    fetch(`/api/learner/mastery${profileId ? `?profile_id=${encodeURIComponent(profileId)}` : ""}`, { method: "DELETE" }).then(
+      json<{ ok: boolean; deleted: number }>,
+    ),
 };
 
 /**

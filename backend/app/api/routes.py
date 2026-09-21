@@ -112,25 +112,31 @@ def post_learner_event(body: schemas.LearnerEventIn, db: Session = Depends(get_d
 def _mastery_out(m, pack: Pack) -> schemas.MasteryOut:
     t = pack.topic(m.topic_id)
     return schemas.MasteryOut(
-        topic_id=m.topic_id, title=t.title if t else m.topic_id, score=m.score, attempts=m.attempts, updated_at=m.updated_at
+        topic_id=m.topic_id,
+        profile_id=m.profile_id,
+        title=t.title if t else m.topic_id,
+        score=m.score,
+        attempts=m.attempts,
+        updated_at=m.updated_at,
     )
 
 
 @router.get("/learner/mastery", response_model=list[schemas.MasteryOut])
-def get_mastery(db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
-    return [_mastery_out(m, pack) for m in learner.all_mastery(db, pack.id)]
+def get_mastery(profile_id: str | None = None, db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
+    """掌握度按学段隔离；不传 profile_id 返回全部学段（每条带 profile_id）。"""
+    return [_mastery_out(m, pack) for m in learner.all_mastery(db, pack.id, profile_id)]
 
 
 @router.delete("/learner/mastery")
-def reset_mastery(db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
-    """清空学习记录（掌握度 + 事件）。单机单用户，换学段演示前用。"""
-    n = learner.reset(db, pack.id)
+def reset_mastery(profile_id: str | None = None, db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
+    """清空学习记录（掌握度 + 事件），可只清某个学段。"""
+    n = learner.reset(db, pack.id, profile_id)
     return {"ok": True, "deleted": n}
 
 
 @router.get("/learner/events", response_model=list[schemas.LearnerEventOut])
-def get_learner_events(db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
-    return learner.recent_events(db, pack.id)
+def get_learner_events(profile_id: str | None = None, db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
+    return learner.recent_events(db, pack.id, profile_id)
 
 
 def _sse(event: dict) -> str:

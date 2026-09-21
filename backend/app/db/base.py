@@ -50,7 +50,41 @@ def get_engine() -> Engine:
 
 
 def init_db() -> None:
-    Base.metadata.create_all(get_engine())
+    engine = get_engine()
+    Base.metadata.create_all(engine)
+    _migrate(engine)
+
+
+def _migrate(engine: Engine) -> None:
+    """极简迁移：老库的 mastery 表没有 profile_id（2026-09-21 之前按课程包共享）。
+
+    补列后把旧记录归到最近一次相关学习事件的学段，唯一索引换成 (pack, profile, topic)。
+    """
+    from sqlalchemy import inspect
+
+    insp = inspect(engine)
+    if "mastery" not in insp.get_table_names():
+        return
+    cols = {c["name"] for c in insp.get_columns("mastery")}
+    if "profile_id" in cols:
+        return
+    old_index = any(ix["name"] == "ux_mastery_pack_topic" for ix in insp.get_indexes("mastery"))
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE mastery ADD COLUMN profile_id VARCHAR(64) NOT NULL DEFAULT ''"))
+        rows = conn.execute(text("SELECT id, pack_id, topic_id FROM mastery")).all()
+        for mid, pack_id, topic_id in rows:
+            prof = conn.execute(
+                text(
+                    "SELECT profile_id FROM learner_events WHERE pack_id=:p AND topic_id=:t "
+                    "ORDER BY created_at DESC LIMIT 1"
+                ),
+                {"p": pack_id, "t": topic_id},
+            ).scalar()
+            conn.execute(text("UPDATE mastery SET profile_id=:pr WHERE id=:id"), {"pr": prof or "", "id": mid})
+        if old_index:
+            drop = "DROP INDEX ux_mastery_pack_topic ON mastery" if engine.dialect.name == "mysql" else "DROP INDEX ux_mastery_pack_topic"
+            conn.execute(text(drop))
+        conn.execute(text("CREATE UNIQUE INDEX ux_mastery_pack_profile_topic ON mastery (pack_id, profile_id, topic_id)"))
 
 
 def get_session_factory() -> sessionmaker[Session]:

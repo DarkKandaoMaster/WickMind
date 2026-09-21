@@ -1,6 +1,6 @@
 """关系数据：会话、消息、学习事件、知识点掌握度。
 
-单机单用户，所以没有 user 表；学习画像按 (pack_id, topic_id) 记。
+单机单用户，所以没有 user 表；学习画像按 (pack_id, profile_id, topic_id) 记——换学段互不干扰。
 向量索引不在这里（见 rag/），放 data/index/。
 """
 
@@ -75,13 +75,17 @@ class LearnerEvent(Base):
 
 
 class Mastery(Base):
-    """知识点掌握度，0~1。"""
+    """知识点掌握度，0~1，按学段隔离。"""
 
     __tablename__ = "mastery"
-    __table_args__ = (Index("ux_mastery_pack_topic", "pack_id", "topic_id", unique=True), {"mysql_charset": "utf8mb4"})
+    __table_args__ = (
+        Index("ux_mastery_pack_profile_topic", "pack_id", "profile_id", "topic_id", unique=True),
+        {"mysql_charset": "utf8mb4"},
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     pack_id: Mapped[str] = mapped_column(String(64))
+    profile_id: Mapped[str] = mapped_column(String(64), default="")
     topic_id: Mapped[str] = mapped_column(String(64))
     score: Mapped[float] = mapped_column(Float, default=0.0)
     attempts: Mapped[int] = mapped_column(Integer, default=0)

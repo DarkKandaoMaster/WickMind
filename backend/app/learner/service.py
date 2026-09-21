@@ -64,9 +64,11 @@ def record_event(
     obs = _observation(kind, payload or {})
     if topic_id and obs is not None:
         value, alpha = obs
-        mastery = db.scalar(select(Mastery).where(Mastery.pack_id == pack_id, Mastery.topic_id == topic_id))
+        mastery = db.scalar(
+            select(Mastery).where(Mastery.pack_id == pack_id, Mastery.profile_id == profile_id, Mastery.topic_id == topic_id)
+        )
         if mastery is None:
-            mastery = Mastery(pack_id=pack_id, topic_id=topic_id, score=0.0, attempts=0)
+            mastery = Mastery(pack_id=pack_id, profile_id=profile_id, topic_id=topic_id, score=0.0, attempts=0)
             db.add(mastery)
         mastery.score = round(mastery.score + alpha * (value - mastery.score), 4)
         mastery.attempts += 1
@@ -74,24 +76,33 @@ def record_event(
     return ev, mastery
 
 
-def all_mastery(db: Session, pack_id: str) -> list[Mastery]:
-    return list(db.scalars(select(Mastery).where(Mastery.pack_id == pack_id).order_by(Mastery.updated_at.desc())))
+def all_mastery(db: Session, pack_id: str, profile_id: str | None = None) -> list[Mastery]:
+    """profile_id 为 None 时返回课程包下所有学段的记录。"""
+    stmt = select(Mastery).where(Mastery.pack_id == pack_id)
+    if profile_id:
+        stmt = stmt.where(Mastery.profile_id == profile_id)
+    return list(db.scalars(stmt.order_by(Mastery.updated_at.desc())))
 
 
-def reset(db: Session, pack_id: str) -> int:
-    """删除该课程包的全部掌握度与学习事件，返回删除的行数。"""
+def reset(db: Session, pack_id: str, profile_id: str | None = None) -> int:
+    """删除掌握度与学习事件（可只删某个学段），返回删除的行数。"""
     n = 0
     for model in (Mastery, LearnerEvent):
-        for row in db.scalars(select(model).where(model.pack_id == pack_id)):
+        stmt = select(model).where(model.pack_id == pack_id)
+        if profile_id:
+            stmt = stmt.where(model.profile_id == profile_id)
+        for row in db.scalars(stmt):
             db.delete(row)
             n += 1
     db.commit()
     return n
 
 
-def recent_events(db: Session, pack_id: str, limit: int = 20) -> list[LearnerEvent]:
-    stmt = select(LearnerEvent).where(LearnerEvent.pack_id == pack_id).order_by(LearnerEvent.created_at.desc()).limit(limit)
-    return list(db.scalars(stmt))
+def recent_events(db: Session, pack_id: str, profile_id: str | None = None, limit: int = 20) -> list[LearnerEvent]:
+    stmt = select(LearnerEvent).where(LearnerEvent.pack_id == pack_id)
+    if profile_id:
+        stmt = stmt.where(LearnerEvent.profile_id == profile_id)
+    return list(db.scalars(stmt.order_by(LearnerEvent.created_at.desc()).limit(limit)))
 
 
 _KIND_LABEL = {
@@ -133,8 +144,8 @@ def next_topics(pack: Pack, profile_id: str, scores: dict[str, float]) -> list[s
 
 def summary(db: Session, pack: Pack, profile_id: str) -> str:
     """给模型看的学习记录摘要；没有任何记录时返回空串。"""
-    masteries = all_mastery(db, pack.id)
-    events = recent_events(db, pack.id, limit=6)
+    masteries = all_mastery(db, pack.id, profile_id)
+    events = recent_events(db, pack.id, profile_id, limit=6)
     if not masteries and not events:
         return ""
     scores = {m.topic_id: m.score for m in masteries}

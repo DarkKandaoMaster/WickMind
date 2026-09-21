@@ -108,3 +108,59 @@ def test_learner_summary_reaches_prompt(client, fake_llm):
 
     m = client.get("/api/learner/mastery").json()
     assert {x["title"] for x in m} == {"什么是算法", "排序算法"}
+
+
+def test_mastery_isolated_by_profile(client, fake_llm):
+    """同一知识点在不同学段各记各的；摘要、查询、重置都只看当前学段。"""
+    s2 = client.post("/api/sessions", json={"profile_id": "p2"}).json()
+    s3 = client.post("/api/sessions", json={"profile_id": "p3"}).json()
+    ev = lambda sid, c, t: client.post(
+        "/api/learner/events",
+        json={"session_id": sid, "kind": "quiz_result", "topic_id": "sorting", "payload": {"correct": c, "total": t}},
+    ).json()
+    assert ev(s2["id"], 1, 4)["mastery"]["score"] == 0.125
+    # p3 从零开始，不受 p2 影响
+    assert ev(s3["id"], 4, 4)["mastery"]["score"] == 0.5
+
+    allm = client.get("/api/learner/mastery").json()
+    assert {(m["profile_id"], m["score"]) for m in allm} == {("p2", 0.125), ("p3", 0.5)}
+    assert [m["score"] for m in client.get("/api/learner/mastery", params={"profile_id": "p3"}).json()] == [0.5]
+    assert len(client.get("/api/learner/events", params={"profile_id": "p2"}).json()) == 1
+
+    # p3 会话的系统提示只含 p3 的记录
+    client.post("/api/chat", json={"session_id": s3["id"], "text": "接下来学什么？"})
+    ins = fake_llm[-1]["instructions"]
+    assert "排序算法：50" in ins and "排序算法：13" not in ins
+
+    # 只重置 p2
+    assert client.delete("/api/learner/mastery", params={"profile_id": "p2"}).json()["deleted"] == 2
+    left = client.get("/api/learner/mastery").json()
+    assert len(left) == 1 and left[0]["profile_id"] == "p3"
+
+
+def test_migrate_adds_profile_id_to_old_mastery_table(tmp_path):
+    """老库（mastery 没有 profile_id）启动时自动补列，并按学习事件归到对应学段。"""
+    from sqlalchemy import create_engine, text
+
+    from app.db import base
+
+    url = f"sqlite:///{(tmp_path / 'old.db').as_posix()}"
+    eng = create_engine(url)
+    with eng.begin() as c:
+        c.execute(text("CREATE TABLE mastery (id INTEGER PRIMARY KEY, pack_id VARCHAR(64), topic_id VARCHAR(64), score FLOAT, attempts INTEGER, updated_at DATETIME)"))
+        c.execute(text("CREATE UNIQUE INDEX ux_mastery_pack_topic ON mastery (pack_id, topic_id)"))
+        c.execute(text("CREATE TABLE learner_events (id VARCHAR(32) PRIMARY KEY, session_id VARCHAR(32), pack_id VARCHAR(64), profile_id VARCHAR(64), kind VARCHAR(32), topic_id VARCHAR(64), payload JSON, created_at DATETIME)"))
+        c.execute(text("INSERT INTO mastery VALUES (1, 'k12-ai', 'sorting', 0.4, 2, '2026-09-20 00:00:00')"))
+        c.execute(text("INSERT INTO mastery VALUES (2, 'k12-ai', 'llm', 0.7, 1, '2026-09-20 00:00:00')"))
+        c.execute(text("INSERT INTO learner_events VALUES ('e1', NULL, 'k12-ai', 'p2', 'quiz_result', 'sorting', NULL, '2026-09-20 00:00:00')"))
+        c.execute(text("INSERT INTO learner_events VALUES ('e2', NULL, 'k12-ai', 'p3', 'quiz_result', 'sorting', NULL, '2026-09-20 01:00:00')"))
+    eng.dispose()
+
+    eng = create_engine(url)
+    base.Base.metadata.create_all(eng)
+    base._migrate(eng)
+    base._migrate(eng)  # 幂等
+    with eng.connect() as c:
+        rows = c.execute(text("SELECT topic_id, profile_id FROM mastery ORDER BY id")).all()
+    assert rows == [("sorting", "p3"), ("llm", "")]
+    eng.dispose()

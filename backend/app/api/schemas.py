@@ -83,6 +83,7 @@ class LearnerEventIn(BaseModel):
 
 class MasteryOut(TimestampedOut):
     topic_id: str
+    profile_id: str = ""
     title: str = ""
     score: float
     attempts: int
@@ -91,6 +92,7 @@ class MasteryOut(TimestampedOut):
 
 class LearnerEventOut(TimestampedOut):
     id: str
+    profile_id: str = ""
     kind: str
     topic_id: str | None
     payload: dict | None

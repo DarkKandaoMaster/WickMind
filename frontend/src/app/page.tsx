@@ -13,6 +13,8 @@ export default function Home() {
   const [pack, setPack] = useState<Pack | null>(null);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [mastery, setMastery] = useState<Mastery[]>([]);
+  /** 掌握度按学段隔离：面板一次只看一个学段 */
+  const [masteryProfile, setMasteryProfile] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState<string | null>(null);
 
@@ -38,11 +40,18 @@ export default function Home() {
     }
   };
 
+  // 有记录的学段（按课程包里的顺序），当前查看的学段默认取第一个
+  const masteryProfiles = (pack?.profiles ?? []).filter((p) => mastery.some((m) => m.profile_id === p.id));
+  const currentProfile = masteryProfiles.find((p) => p.id === masteryProfile) ?? masteryProfiles[0] ?? null;
+  const currentMastery = currentProfile ? mastery.filter((m) => m.profile_id === currentProfile.id) : [];
+
   const reset = async () => {
-    if (!window.confirm("清空全部学习记录（掌握度和练习事件）？")) return;
+    if (!currentProfile) return;
+    if (!window.confirm(`清空「${currentProfile.name}」的学习记录（掌握度和练习事件）？`)) return;
     try {
-      await api.resetMastery();
-      setMastery([]);
+      await api.resetMastery(currentProfile.id);
+      setMastery((ms) => ms.filter((m) => m.profile_id !== currentProfile.id));
+      setMasteryProfile(null);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -113,17 +122,39 @@ export default function Home() {
             <h2 className="text-[17px] font-semibold">我的学习记录</h2>
             <span className="text-[13px] text-muted-foreground">知识点掌握度</span>
             <span className="flex-1" />
-            {mastery.length > 0 && (
+            {currentProfile && (
               <button onClick={reset} className="inline-flex items-center gap-1 text-[12.5px] text-muted-foreground hover:text-foreground">
                 <Eraser className="size-3.5" aria-hidden />
-                重置记录
+                重置{masteryProfiles.length > 1 ? currentProfile.name : ""}记录
               </button>
             )}
           </div>
-          {mastery.length > 0 ? (
+          {currentProfile ? (
             <>
-              <MasteryPanel mastery={mastery} />
-              <Suggestion mastery={mastery} />
+              {masteryProfiles.length > 1 && (
+                <div className="mb-2.5 flex flex-wrap gap-1.5" role="tablist" aria-label="按学段查看">
+                  {masteryProfiles.map((p) => {
+                    const on = p.id === currentProfile.id;
+                    return (
+                      <button
+                        key={p.id}
+                        role="tab"
+                        aria-selected={on}
+                        data-theme={p.theme}
+                        onClick={() => setMasteryProfile(p.id)}
+                        className={cn(
+                          "rounded-full border px-3 py-1 text-[12.5px] transition-colors",
+                          on ? "border-primary bg-primary-soft text-primary-deep" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                        )}
+                      >
+                        {p.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <MasteryPanel mastery={currentMastery} />
+              <Suggestion mastery={currentMastery} />
             </>
           ) : (
             <p className="rounded-[var(--radius)] border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
