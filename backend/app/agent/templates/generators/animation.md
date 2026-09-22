@@ -32,6 +32,7 @@
 5. **画布**：`<canvas id="canvas">` 或 SVG，用 `ResizeObserver` 或 `resize` 事件自适应容器，不用固定像素尺寸。
 6. **文字说明区** `id="caption"`：随动画进度更新一句话，告诉学生"现在在发生什么"。这对教学至关重要——动画不能只是动，要边动边讲。
 7. 文末的 `postMessage` 监听器（下面原样抄）。
+8. **学习事件**（用于记录学习记录，必须实现，见下面"学习事件"一节）：学生第一次点"开始"或"单步"时发一次 `animation_started`；演示走到最后一步 / 播放完成时发一次 `animation_finished`。
 
 ## 布局
 
@@ -55,6 +56,26 @@
 - 尽量提供"单步"按钮（`id="step-btn"`），让学生一步一步看。
 - 用学生身边的例子和具象的元素（排队的小人、卡片、水杯……），不要抽象的圆点；文字全部用简体中文。
 - 不要出现任何知识点 id、学段名。
+
+## 学习事件（必须实现）
+
+本动画对应的知识点 id 是 `{{topic_id}}`，下面代码里的 topicId 原样照抄，不要改。
+
+在脚本里放这个函数：
+
+```js
+var reported = { started: false, finished: false };
+function report(event) {
+  if (reported[event]) return;
+  reported[event] = true;
+  try { parent.postMessage({ type: 'WIDGET_EVENT', event: 'animation_' + event, topicId: '{{topic_id}}' }, '*'); } catch (e) {}
+}
+```
+
+- 学生**第一次**点主按钮"开始"或"单步"按钮时调用 `report('started')`（之后再点不会重复发）。
+- 演示**走到最后一步 / 播放完成**（也就是显示结束提示的那一刻）调用 `report('finished')`；无论是自动播放还是单步走完都要调用。
+- `reset()` 里把 `reported.finished = false`，这样重置后重新播完可以再发一次 `animation_finished`；`reported.started` 不用重置。
+- 这些事件只发给父页面，界面上不要显示任何东西。
 
 ## postMessage 监听器（原样放在 body 末尾）
 

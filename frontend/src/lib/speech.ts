@@ -15,39 +15,81 @@ function pickMime(): string | undefined {
   return undefined;
 }
 
+const stopTracks = (stream: MediaStream | null) => stream?.getTracks().forEach((t) => t.stop());
+
+/**
+ * 一次性录音器：start → stop / cancel，用完即弃。
+ * 快速 start/stop 也不会漏掉麦克风：getUserMedia 还没回来就被 cancel/stop 时，拿到的流立刻 stop；
+ * stop / cancel / 出错后所有 track 都会 stop()。
+ */
 export class Recorder {
   private rec: MediaRecorder | null = null;
   private chunks: Blob[] = [];
   private stream: MediaStream | null = null;
+  private disposed = false;
+  private startedAt = 0;
 
   async start(): Promise<void> {
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    const mimeType = pickMime();
-    this.rec = new MediaRecorder(this.stream, mimeType ? { mimeType } : undefined);
-    this.chunks = [];
-    this.rec.ondataavailable = (e) => e.data.size > 0 && this.chunks.push(e.data);
-    this.rec.start(250);
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    if (this.disposed) {
+      stopTracks(stream);
+      throw new Error("录音已取消");
+    }
+    this.stream = stream;
+    try {
+      const mimeType = pickMime();
+      this.rec = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      this.chunks = [];
+      this.rec.ondataavailable = (e) => e.data.size > 0 && this.chunks.push(e.data);
+      this.rec.start(250);
+      this.startedAt = performance.now();
+    } catch (e) {
+      this.release();
+      throw e;
+    }
+  }
+
+  /** 真正开始录音后经过的毫秒数；还没开始为 0 */
+  get elapsed(): number {
+    return this.startedAt && this.rec ? performance.now() - this.startedAt : 0;
   }
 
   /** 停止并返回录音文件（扩展名跟 mime 走，后端按它转码） */
   stop(): Promise<File> {
-    return new Promise((resolve, reject) => {
-      const rec = this.rec;
-      if (!rec) return reject(new Error("没有在录音"));
-      rec.onstop = () => {
-        this.stream?.getTracks().forEach((t) => t.stop());
+    this.disposed = true;
+    const rec = this.rec;
+    if (!rec) {
+      this.release();
+      return Promise.reject(new Error("没有在录音"));
+    }
+    return new Promise((resolve) => {
+      const finish = () => {
+        rec.onstop = null;
+        this.release();
         const type = rec.mimeType || "audio/webm";
         const ext = type.includes("ogg") ? "ogg" : type.includes("mp4") ? "m4a" : "webm";
         resolve(new File(this.chunks, `voice.${ext}`, { type }));
-        this.rec = null;
       };
+      if (rec.state === "inactive") return finish();
+      rec.onstop = finish;
       rec.stop();
     });
   }
 
+  /** 丢弃录音（也可以在 start 还没完成时调用） */
   cancel() {
-    this.rec?.stop();
-    this.stream?.getTracks().forEach((t) => t.stop());
+    this.disposed = true;
+    const rec = this.rec;
+    if (rec) {
+      rec.onstop = rec.ondataavailable = null;
+      if (rec.state !== "inactive") rec.stop();
+    }
+    this.release();
+  }
+
+  private release() {
+    stopTracks(this.stream);
+    this.stream = null;
     this.rec = null;
   }
 }

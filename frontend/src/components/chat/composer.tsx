@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { Loader2, Mic, SendHorizontal, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
@@ -19,7 +19,13 @@ interface Props {
   onStop?: () => void;
 }
 
-type VoiceState = "idle" | "recording" | "transcribing";
+type VoiceState = "idle" | "starting" | "recording" | "transcribing";
+
+/** 按住不到这么久就松开 = "点一下"（切换模式：点一下开始，再点一下停止） */
+const TAP_MS = 300;
+/** 录音短于这个时长直接丢弃，不发 ASR */
+const MIN_RECORD_MS = 500;
+const MAX_RECORD_SECONDS = 60;
 
 /**
  * 输入框：surface + border，两行结构（文字 / 工具行）；focus 边框 primary + 3px soft 环；
@@ -59,44 +65,128 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
     return () => clearInterval(t);
   }, [voiceState]);
 
-  // 点一下开始录，再点一下结束 → 识别 → 直接发送（对话式语音，不用再按发送）
-  const toggleVoice = async () => {
+  // 麦克风两种手势：按住说话（松开就识别发送）/ 点一下开始、再点一下停止。
+  // hold = 当前这次按压；holding = 界面上显示"松开发送"；live = 录音真的开始了（getUserMedia 已返回）
+  const hold = useRef<{ at: number } | null>(null);
+  const live = useRef(false);
+  const [holding, setHolding] = useState(false);
+
+  // 卸载时别把麦克风留着
+  useEffect(() => () => recorder.current?.cancel(), []);
+
+  const beginRecording = async () => {
     setVoiceError(null);
-    if (voiceState === "recording") {
-      setVoiceState("transcribing");
-      try {
-        const file = await recorder.current!.stop();
-        const r = await api.asr(file);
-        const t = r.text.trim();
-        if (t) onSend(t, { voice: true });
-        else setVoiceError("没听清，再说一次？");
-      } catch (e) {
-        setVoiceError((e as Error).message.includes("Permission") ? "没有麦克风权限" : "识别失败，再试一次");
-      } finally {
-        setVoiceState("idle");
-      }
-      return;
-    }
-    if (voiceState !== "idle" || streaming || disabled) return;
     if (!canRecord()) {
       setVoiceError("这个浏览器不支持录音");
+      hold.current = null;
+      setHolding(false);
       return;
     }
+    const r = new Recorder();
+    recorder.current = r;
+    live.current = false;
+    setVoiceState("starting");
     try {
-      recorder.current = new Recorder();
-      await recorder.current.start();
+      await r.start();
+      if (recorder.current !== r) return; // 期间被取消了
+      live.current = true;
       setVoiceState("recording");
     } catch {
-      setVoiceError("打不开麦克风，检查一下权限");
+      if (recorder.current !== r) return;
       recorder.current = null;
+      hold.current = null;
+      setHolding(false);
+      setVoiceState("idle");
+      setVoiceError("打不开麦克风，检查一下权限");
     }
+  };
+
+  // 结束录音 → 识别 → 直接发送（对话式语音，不用再按发送）
+  const finishRecording = async () => {
+    const r = recorder.current;
+    if (!r || !live.current) return;
+    recorder.current = null;
+    live.current = false;
+    hold.current = null;
+    setHolding(false);
+    if (r.elapsed < MIN_RECORD_MS) {
+      r.cancel();
+      setVoiceState("idle");
+      setVoiceError("说话时间太短");
+      return;
+    }
+    setVoiceState("transcribing");
+    try {
+      const file = await r.stop();
+      const res = await api.asr(file);
+      const t = res.text.trim();
+      if (t) onSend(t, { voice: true });
+      else setVoiceError("没听清，再说一次？");
+    } catch (e) {
+      setVoiceError((e as Error).message.includes("Permission") ? "没有麦克风权限" : "识别失败，再试一次");
+    } finally {
+      setVoiceState("idle");
+    }
+  };
+
+  const canStart = voiceState === "idle" && !streaming && !disabled && asrReady;
+
+  const onMicPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    // 点按模式录音中：再点一下 = 停止
+    if (voiceState === "recording" && !hold.current) {
+      void finishRecording();
+      return;
+    }
+    if (!canStart) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId); // 拖出按钮也能收到 pointerup
+    } catch {
+      /* 个别环境不支持也没关系，pointerleave 兜底 */
+    }
+    hold.current = { at: performance.now() };
+    setHolding(true);
+    void beginRecording();
+  };
+
+  // pointerup / pointercancel / 指针离开按钮都走这里；只处理一次
+  const onMicRelease = () => {
+    const h = hold.current;
+    if (!h) return;
+    hold.current = null;
+    setHolding(false);
+    // 按得很短，或者麦克风还没打开（比如正弹权限框）→ 当作"点一下"，继续录，等下一次点击停止
+    if (performance.now() - h.at < TAP_MS || !live.current) return;
+    void finishRecording();
+  };
+
+  // 键盘（Enter / 空格触发的 click，detail = 0）保持点按切换；指针的 click 已经在 pointerdown/up 里处理过
+  const onMicClick = (e: MouseEvent<HTMLButtonElement>) => {
+    if (e.detail !== 0) return;
+    if (voiceState === "recording") void finishRecording();
+    else if (canStart) void beginRecording();
   };
 
   // 录音超过 60 s 自动结束
   useEffect(() => {
-    if (voiceState === "recording" && seconds >= 60) void toggleVoice();
+    if (voiceState === "recording" && seconds >= MAX_RECORD_SECONDS) void finishRecording();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seconds, voiceState]);
+
+  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const holdToTalk = holding && (voiceState === "starting" || voiceState === "recording");
+  const micLabel = holdToTalk
+    ? "松开发送"
+    : voiceState === "recording"
+      ? "点一下停止"
+      : voiceState === "starting"
+        ? "正在打开麦克风…"
+        : voiceState === "transcribing"
+          ? "识别中…"
+          : asrReady
+            ? "按住说话，或点一下开始录音"
+            : "语音识别准备中…";
 
   const submit = () => {
     const t = text.trim();
@@ -122,13 +212,15 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
   const ready = !!text.trim() && !disabled;
   const hint = voiceError ? (
     <span className="text-danger">{voiceError}</span>
+  ) : holdToTalk ? (
+    "我在听……松开就发送"
   ) : voiceState === "recording" ? (
     <>
       我在听……说完再点一下麦克风
-      <span className="ml-1.5 font-mono tabular-nums">
-        {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-      </span>
+      <span className="ml-1.5 font-mono tabular-nums">{clock}</span>
     </>
+  ) : voiceState === "starting" ? (
+    "正在打开麦克风…"
   ) : voiceState === "transcribing" ? (
     "识别中…"
   ) : voice && !asrReady ? (
@@ -167,14 +259,21 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
         {voice && (
           <button
             type="button"
-            onClick={toggleVoice}
+            onPointerDown={onMicPointerDown}
+            onPointerUp={onMicRelease}
+            onPointerCancel={onMicRelease}
+            onPointerLeave={onMicRelease}
+            onClick={onMicClick}
+            onContextMenu={(e) => e.preventDefault()}
             disabled={disabled || voiceState === "transcribing" || (voiceState === "idle" && (streaming || !asrReady))}
-            title={voiceState === "recording" ? "点击结束并发送" : asrReady ? "语音输入：点一下开始说话" : "语音识别准备中…"}
-            aria-label={voiceState === "recording" ? "结束录音" : "语音输入"}
-            aria-pressed={voiceState === "recording"}
+            title={micLabel}
+            aria-label={micLabel}
+            aria-pressed={voiceState === "recording" || voiceState === "starting"}
+            data-voice-state={voiceState}
             className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors",
-              voiceState === "recording"
+              "flex h-9 shrink-0 touch-none select-none items-center justify-center gap-1.5 rounded-lg border transition-colors [-webkit-touch-callout:none]",
+              holdToTalk ? "px-3" : "w-9",
+              voiceState === "recording" || voiceState === "starting"
                 ? "border-danger/40 bg-danger/10 text-danger"
                 : "bg-card text-foreground-2 hover:bg-muted hover:text-foreground disabled:opacity-50",
             )}
@@ -183,6 +282,12 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
               <Loader2 className="size-[17px] animate-spin" aria-hidden />
             ) : (
               <Mic className={cn("size-[17px]", voiceState === "recording" && "animate-pulse")} aria-hidden />
+            )}
+            {holdToTalk && (
+              <span className="text-[13px] font-medium" aria-hidden>
+                松开发送
+                <span className="ml-1.5 font-mono tabular-nums">{voiceState === "recording" ? clock : "0:00"}</span>
+              </span>
             )}
           </button>
         )}

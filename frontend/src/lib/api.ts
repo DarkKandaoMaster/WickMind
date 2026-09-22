@@ -133,10 +133,11 @@ export interface Mastery {
   updated_at: string;
 }
 
-/** 工作区 iframe 里的产物通过 postMessage 上报的事件（codelab / quiz 运行器约定） */
+/** 工作区 iframe 里的产物通过 postMessage 上报的事件（codelab / quiz / storybook 运行器与动画 HTML 约定；topicId 缺失时用 artifact.meta.topic_id） */
 export interface WidgetEvent {
   type: "WIDGET_EVENT";
-  widget: "codelab" | "quiz" | string;
+  /** 动画是模型写的 HTML，不带 widget 字段 */
+  widget?: "codelab" | "quiz" | "storybook" | string;
   event: string;
   topicId?: string | null;
   [k: string]: unknown;

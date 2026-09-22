@@ -164,3 +164,47 @@ def test_migrate_adds_profile_id_to_old_mastery_table(tmp_path):
         rows = c.execute(text("SELECT topic_id, profile_id FROM mastery ORDER BY id")).all()
     assert rows == [("sorting", "p3"), ("llm", "")]
     eng.dispose()
+
+
+def test_animation_events_only_raise_mastery(client):
+    pid = client.get("/api/pack").json()["default_profile"]
+    s = client.post("/api/sessions", json={"profile_id": pid}).json()
+
+    def post(kind, topic="sorting", payload=None):
+        return client.post(
+            "/api/learner/events",
+            json={"session_id": s["id"], "kind": kind, "topic_id": topic, "payload": payload or {}},
+        ).json()
+
+    # animation_started 只记录
+    assert post("animation_started")["mastery"] is None
+    # animation_finished：观测 0.5、α=0.15，从 0 起 → 0.075
+    r = post("animation_finished")
+    assert abs(r["mastery"]["score"] - 0.075) < 1e-6 and r["mastery"]["attempts"] == 1
+    r = post("animation_finished")
+    assert abs(r["mastery"]["score"] - (0.075 + 0.15 * (0.5 - 0.075))) < 1e-4  # 分数存 4 位小数
+    # 反复看动画也不会超过 0.5
+    for _ in range(60):
+        r = post("animation_finished")
+    assert r["mastery"]["score"] <= 0.5
+
+    # 已经 ≥ 0.5 时看动画不降低
+    post("quiz_result", "control-flow", {"correct": 4, "total": 4})  # 0 → 0.5
+    post("quiz_result", "control-flow", {"correct": 4, "total": 4})  # 0.5 → 0.75
+    before = next(m for m in client.get("/api/learner/mastery").json() if m["topic_id"] == "control-flow")
+    r = post("animation_finished", "control-flow")
+    assert r["mastery"]["score"] == before["score"] == 0.75 and r["mastery"]["attempts"] == before["attempts"]
+
+
+def test_summary_describes_animation_events(client):
+    from app.db.base import get_session_factory
+    from app.learner import service
+    from app.packs.loader import get_active_pack
+
+    pid = client.get("/api/pack").json()["default_profile"]
+    s = client.post("/api/sessions", json={"profile_id": pid}).json()
+    for kind in ("animation_started", "animation_finished"):
+        client.post("/api/learner/events", json={"session_id": s["id"], "kind": kind, "topic_id": "sorting"})
+    with get_session_factory()() as db:
+        text = service.summary(db, get_active_pack(), pid)
+    assert "开始看动画讲解" in text and "看完了动画讲解" in text and "animation_" not in text

@@ -24,6 +24,8 @@ const EVENT_KIND: Record<string, string> = {
   hint_used: "hint_used",
   solution_viewed: "solution_viewed",
   story_finished: "story_finished",
+  animation_started: "animation_started",
+  animation_finished: "animation_finished",
 };
 
 export interface WaitingStatus {
@@ -258,8 +260,9 @@ export const useChat = create<ChatState>((set, get) => ({
       .learnerEvent({
         session_id: session.id,
         kind,
-        topic_id: topicId ?? artifact.meta?.topic_id ?? null,
-        payload: { widget: ev.widget, artifact_id: artifact.id, ...payload },
+        // 模型写的动画可能给出空串 topicId，一律回退到生成器记在 meta 里的 topic_id
+        topic_id: (typeof topicId === "string" && topicId) || artifact.meta?.topic_id || null,
+        payload: { widget: ev.widget ?? (kind.startsWith("animation_") ? "animation" : undefined), artifact_id: artifact.id, ...payload },
       })
       .catch(() => {
         /* 学习记录写失败不影响使用 */

@@ -19,7 +19,7 @@ class AnimationGenerator(Generator):
     parameters = {
         "type": "object",
         "properties": {
-            "topic_id": {"type": "string", "description": "知识点清单里对应的 id"},
+            "topic_id": {"type": "string", "description": "知识点清单里对应的 id（用于记录学习记录，务必填）"},
             "title": {"type": "string", "description": "动画标题，中文，10 字以内"},
             "concept_overview": {"type": "string", "description": "用 2～4 句话说明要讲的概念和动画的目标"},
             "key_points": {
@@ -37,13 +37,15 @@ class AnimationGenerator(Generator):
                 "description": "画面设计：用什么具象元素、分几步演示、每步动什么。要具体。",
             },
         },
-        "required": ["title", "concept_overview", "key_points", "design_idea"],
+        "required": ["topic_id", "title", "concept_overview", "key_points", "design_idea"],
     }
 
     async def run(self, args: dict, ctx: GenContext) -> Artifact:
         s = get_settings()
+        topic_id = args.get("topic_id") or (ctx.topic.id if ctx.topic else None)
         instructions = prompts.build(
-            "generators/animation", {"pack": ctx.pack, "profile": ctx.profile, "palette": palette_brief(ctx.profile)}
+            "generators/animation",
+            {"pack": ctx.pack, "profile": ctx.profile, "palette": palette_brief(ctx.profile), "topic_id": topic_id or ""},
         )
         key_points = "\n".join(f"- {k}" for k in args.get("key_points", []))
         variables = "\n".join(f"- {v}" for v in args.get("variables", [])) or "- （由你决定 1～2 个最有教学价值的变量）"
@@ -69,5 +71,5 @@ class AnimationGenerator(Generator):
             kind="html",
             title=args["title"],
             html=html,
-            meta={"generator": self.name, "topic_id": args.get("topic_id") or (ctx.topic.id if ctx.topic else None)},
+            meta={"generator": self.name, "topic_id": topic_id},
         )

@@ -3,6 +3,7 @@
 markdown 约定（见 packs/<id>/docs/README.md）：
   `# 标题` → 文档标题；`## <profile-id>` → 学段小节；`### 小标题` → 一个块。
 PDF 按页切，再按段落拼到 max_chars 以内，元数据带页码。
+PPTX 按幻灯片切，标题占位符 + 正文文本框/表格 + 讲者备注拼成正文，元数据带页码（= 幻灯片序号）。
 """
 
 from __future__ import annotations
@@ -151,18 +152,80 @@ def chunk_pdf(path: Path, docs_dir: Path, max_chars: int = 900) -> list[Chunk]:
     return chunks
 
 
+def _pptx_slide_text(slide) -> str:
+    """一张幻灯片的正文：标题占位符 + 其余文本框/表格（按 shape 原始顺序）+ 讲者备注。"""
+    title_shape = slide.shapes.title
+    title_id = title_shape.shape_id if title_shape is not None else None
+    title_text = (title_shape.text or "").strip() if title_shape is not None else ""
+
+    parts: list[str] = []
+    if title_text:
+        parts.append(title_text)
+
+    for shape in slide.shapes:
+        if title_id is not None and shape.shape_id == title_id:
+            continue
+        if shape.has_text_frame:
+            t = "\n".join(p.text for p in shape.text_frame.paragraphs if p.text.strip())
+            t = t.strip()
+            if t:
+                parts.append(t)
+        elif shape.has_table:
+            for row in shape.table.rows:
+                cells = [c.text.strip() for c in row.cells]
+                row_text = " | ".join(c for c in cells if c)
+                if row_text:
+                    parts.append(row_text)
+
+    if slide.has_notes_slide:
+        notes_tf = slide.notes_slide.notes_text_frame
+        notes = (notes_tf.text or "").strip() if notes_tf is not None else ""
+        if notes:
+            parts.append(f"讲者备注：{notes}")
+
+    return "\n\n".join(parts).strip()
+
+
+def chunk_pptx(path: Path, docs_dir: Path, max_chars: int = 900) -> list[Chunk]:
+    from pptx import Presentation
+
+    source = path.relative_to(docs_dir).as_posix()
+    topic_id = path.stem
+    prs = Presentation(str(path))
+    chunks: list[Chunk] = []
+    for slide_no, slide in enumerate(prs.slides, start=1):
+        text = _pptx_slide_text(slide)
+        if not text:
+            continue
+        for j, piece in enumerate(_split_long(text, max_chars)):
+            chunks.append(
+                Chunk(
+                    id=_chunk_id(source, slide_no, j),
+                    source=source,
+                    topic_id=topic_id,
+                    title=path.stem,
+                    heading=f"第 {slide_no} 页",
+                    text=piece,
+                    page=slide_no,
+                )
+            )
+    return chunks
+
+
 def chunk_file(path: Path, docs_dir: Path) -> list[Chunk]:
     suffix = path.suffix.lower()
     if suffix == ".md":
         return chunk_markdown(path, docs_dir)
     if suffix == ".pdf":
         return chunk_pdf(path, docs_dir)
+    if suffix == ".pptx":
+        return chunk_pptx(path, docs_dir)
     return []
 
 
 def iter_doc_files(docs_dir: Path) -> list[Path]:
     files = []
     for p in sorted(docs_dir.rglob("*")):
-        if p.is_file() and p.suffix.lower() in {".md", ".pdf"} and p.name.lower() != "readme.md":
+        if p.is_file() and p.suffix.lower() in {".md", ".pdf", ".pptx"} and p.name.lower() != "readme.md":
             files.append(p)
     return files

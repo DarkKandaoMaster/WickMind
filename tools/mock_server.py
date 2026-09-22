@@ -148,14 +148,16 @@ button{height:34px;padding:0 14px;border-radius:10px;border:1px solid #e4e1db;ba
 <button id="main-btn">开始</button><button id="step-btn">单步</button><button id="reset-btn">重置</button>
 <script type="application/json" id="widget-config">{"topicId":"sorting"}</script>
 <script>
-let a,i,j,timer;const bars=document.getElementById('bars'),cap=document.getElementById('caption');
-function reset(){clearInterval(timer);timer=null;a=[5,2,4,1,3];i=0;j=0;document.getElementById('main-btn').textContent='开始';draw(-1);cap.textContent='点“开始”或“单步”，看最大的数怎么冒到最后。'}
+let a,i,j,timer;const reported={started:false,finished:false};
+function report(ev){if(reported[ev])return;reported[ev]=true;try{parent.postMessage({type:'WIDGET_EVENT',event:'animation_'+ev,topicId:'sorting'},'*')}catch(e){}}
+const bars=document.getElementById('bars'),cap=document.getElementById('caption');
+function reset(){clearInterval(timer);timer=null;reported.finished=false;a=[5,2,4,1,3];i=0;j=0;document.getElementById('main-btn').textContent='开始';draw(-1);cap.textContent='点“开始”或“单步”，看最大的数怎么冒到最后。'}
 function draw(k){bars.innerHTML='';a.forEach((v,idx)=>{const d=document.createElement('div');d.className='bar'+(idx===k||idx===k+1?' on':'');d.style.height=(v*44)+'px';d.innerHTML='<span>'+v+'</span>';bars.appendChild(d)})}
-function step(){if(i>=a.length-1){cap.textContent='排好啦：'+a.join(', ');clearInterval(timer);timer=null;document.getElementById('main-btn').textContent='开始';return}
+function step(){if(i>=a.length-1){cap.textContent='排好啦：'+a.join(', ');report('finished');clearInterval(timer);timer=null;document.getElementById('main-btn').textContent='开始';return}
 if(a[j]>a[j+1]){[a[j],a[j+1]]=[a[j+1],a[j]];cap.textContent='比较 '+a[j+1]+' 和 '+a[j]+'：前面大，交换！'}else{cap.textContent='比较 '+a[j]+' 和 '+a[j+1]+'：不用换。'}
 draw(j);j++;if(j>=a.length-1-i){j=0;i++}}
-document.getElementById('step-btn').onclick=step;document.getElementById('reset-btn').onclick=reset;
-document.getElementById('main-btn').onclick=function(){if(timer){clearInterval(timer);timer=null;this.textContent='开始'}else{timer=setInterval(step,700);this.textContent='暂停'}};
+document.getElementById('step-btn').onclick=function(){report('started');step()};document.getElementById('reset-btn').onclick=reset;
+document.getElementById('main-btn').onclick=function(){report('started');if(timer){clearInterval(timer);timer=null;this.textContent='开始'}else{timer=setInterval(step,700);this.textContent='暂停'}};
 reset();</script></body></html>"""
 
 QUIZ_JSON = json.dumps({

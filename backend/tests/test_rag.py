@@ -2,9 +2,9 @@ import json
 
 import numpy as np
 
-from app.packs.loader import get_active_pack
+from app.packs.loader import Pack, Profile, get_active_pack
 from app.rag import retriever
-from app.rag.chunker import chunk_markdown, iter_doc_files
+from app.rag.chunker import chunk_file, chunk_markdown, chunk_pptx, iter_doc_files
 from app.rag.index import VectorIndex
 from app.rag.ingest import build_index
 
@@ -114,3 +114,93 @@ def test_followup_query_carries_context(client, fake_llm, monkeypatch):
     assert queries[0] == "冒泡排序是怎么把数字排好的？"
     assert queries[1] == "排序算法 冒泡排序是怎么把数字排好的？ 那它为什么慢？"
     assert queries[2] == "人工智能和机器学习有什么关系"
+
+
+def _make_test_pptx(path):
+    """现场生成一个 3 页小 pptx：第 1 页标题+正文+备注；第 2 页标题+表格；第 3 页空白。"""
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    prs = Presentation()
+
+    # 第 1 页：标题 + 正文文本框 + 讲者备注
+    slide1 = prs.slides.add_slide(prs.slide_layouts[1])  # 标题 + 内容
+    slide1.shapes.title.text = "第一页标题"
+    slide1.placeholders[1].text_frame.text = "第一页正文内容"
+    slide1.notes_slide.notes_text_frame.text = "这是讲者备注文字"
+
+    # 第 2 页：标题 + 表格
+    slide2 = prs.slides.add_slide(prs.slide_layouts[5])  # 仅标题
+    slide2.shapes.title.text = "第二页标题"
+    table_shape = slide2.shapes.add_table(2, 2, Inches(1), Inches(2), Inches(4), Inches(1))
+    table = table_shape.table
+    table.cell(0, 0).text = "表头A"
+    table.cell(0, 1).text = "表头B"
+    table.cell(1, 0).text = "数据1"
+    table.cell(1, 1).text = "数据2"
+
+    # 第 3 页：完全空白
+    prs.slides.add_slide(prs.slide_layouts[6])  # 空白版式
+
+    prs.save(str(path))
+    return path
+
+
+def test_chunk_pptx_slides(tmp_path):
+    pptx_path = _make_test_pptx(tmp_path / "slides.pptx")
+    chunks = chunk_pptx(pptx_path, tmp_path)
+
+    assert len(chunks) == 2  # 第 3 页空白被跳过
+
+    c1, c2 = chunks
+    assert c1.page == 1 and c1.heading == "第 1 页"
+    assert c2.page == 2 and c2.heading == "第 2 页"
+
+    assert "第一页标题" in c1.text
+    assert "第一页正文内容" in c1.text
+    assert "这是讲者备注文字" in c1.text
+
+    assert "表头A" in c2.text and "数据1" in c2.text
+
+    assert c1.profile is None and c2.profile is None
+    assert c1.id != c2.id
+
+
+def test_chunk_file_dispatches_pptx(tmp_path):
+    pptx_path = _make_test_pptx(tmp_path / "slides.pptx")
+    chunks = chunk_file(pptx_path, tmp_path)
+    assert len(chunks) == 2
+    assert all(c.source == "slides.pptx" for c in chunks)
+
+
+def test_build_index_with_pptx_chunks(tmp_path, monkeypatch):
+    """独立的临时课程包（md + pptx 混合），验证假 embed 建索引后 pptx 块能被检索到，且页码正确。"""
+    monkeypatch.setattr("app.rag.index.DATA_DIR", tmp_path / "data")
+
+    docs_dir = tmp_path / "pack" / "docs"
+    docs_dir.mkdir(parents=True)
+    (docs_dir / "note.md").write_text(
+        "# 测试笔记\n\n### 小节\n这是一段用于测试的知识点正文。\n", encoding="utf-8"
+    )
+    _make_test_pptx(docs_dir / "slides.pptx")
+
+    pack = Pack(
+        id="tmp-test-pack",
+        name="临时测试课程包",
+        default_profile="p1",
+        profiles=[Profile(id="p1", name="测试学段")],
+        dir=tmp_path / "pack",
+    )
+
+    embed, one = _fake_embed()
+    idx = build_index(pack, force=True, embed=embed)
+
+    pptx_chunks = [c for c in idx.chunks if c.source == "slides.pptx"]
+    assert len(pptx_chunks) == 2
+
+    target = next(c for c in pptx_chunks if c.page == 1)
+    q = one(f"{target.title}｜{target.heading}\n{target.text}")
+    hits = idx.search(q, profile_id="p1", top_k=3)
+    assert hits and hits[0].chunk.id == target.id
+    assert hits[0].chunk.page == 1
+    assert hits[0].chunk.source == "slides.pptx"

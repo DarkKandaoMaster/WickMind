@@ -171,3 +171,34 @@ def test_material_builds_pptx_and_docx(tmp_path, monkeypatch):
     from docx import Document
     doc = Document(str(tmp_path / "m2" / name2))
     assert any(p.text == "冒泡排序" for p in doc.paragraphs)
+
+
+def test_animation_prompt_has_widget_event_contract(monkeypatch):
+    import asyncio
+
+    from app.agent.generators import animation
+    from app.agent.generators.base import GenContext
+
+    spec = animation.AnimationGenerator().tool_spec()
+    params = spec["parameters"]
+    assert "topic_id" in params["properties"] and "topic_id" in params["required"]
+
+    seen = {}
+
+    async def fake_generate(**kw):
+        seen.update(kw)
+        return "<!DOCTYPE html><html><body></body></html>"
+
+    monkeypatch.setattr("app.agent.generators.animation.llm.generate_text", fake_generate)
+    pack = get_active_pack()
+    profile = next(p for p in pack.profiles if "animation" in p.modalities)
+    ctx = GenContext(pack=pack, profile=profile, topic=pack.topic("sorting"), references="")
+    art = asyncio.run(
+        animation.AnimationGenerator().run(
+            {"topic_id": "sorting", "title": "冒泡排序", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}, ctx
+        )
+    )
+    ins = seen["instructions"]
+    assert "parent.postMessage({ type: 'WIDGET_EVENT', event: 'animation_' + event, topicId: 'sorting' }, '*')" in ins
+    assert "animation_started" in ins and "animation_finished" in ins and "{{topic_id}}" not in ins
+    assert art.meta["topic_id"] == "sorting"

@@ -4,7 +4,9 @@
   quiz_result        观测 = 答对率，α = 0.5
   code_check_passed  观测 = 1，α = 0.4
   solution_viewed    观测 = 0.3，α = 0.2（看了答案说明还没掌握）
-其余事件只记录不更新。
+  animation_finished 观测 = 0.5，α = 0.15，且只升不降（看完动画只算"接触过"，
+                     不能把掌握度抬太高；已经 ≥ 0.5 的不因为看动画被拉低）
+其余事件（含 animation_started）只记录不更新。
 """
 
 from __future__ import annotations
@@ -24,7 +26,10 @@ _RULES: dict[str, tuple[float | None, float]] = {
     "quiz_result": (None, 0.5),  # 观测取 payload 的答对率
     "code_check_passed": (1.0, 0.4),
     "solution_viewed": (0.3, 0.2),
+    "animation_finished": (0.5, 0.15),
 }
+# 这些事件只在会提高掌握度时才更新（观测值低于当前分数就不动）
+_ONLY_RAISE = {"animation_finished"}
 
 
 def _observation(kind: str, payload: dict) -> tuple[float, float] | None:
@@ -70,8 +75,11 @@ def record_event(
         if mastery is None:
             mastery = Mastery(pack_id=pack_id, profile_id=profile_id, topic_id=topic_id, score=0.0, attempts=0)
             db.add(mastery)
-        mastery.score = round(mastery.score + alpha * (value - mastery.score), 4)
-        mastery.attempts += 1
+        if kind in _ONLY_RAISE and value <= mastery.score:
+            pass  # 不降低；也不算一次练习
+        else:
+            mastery.score = round(mastery.score + alpha * (value - mastery.score), 4)
+            mastery.attempts += 1
     db.commit()
     return ev, mastery
 
@@ -112,6 +120,9 @@ _KIND_LABEL = {
     "code_run": "运行了代码",
     "hint_used": "看了提示",
     "solution_viewed": "看了参考答案",
+    "animation_started": "开始看动画讲解",
+    "animation_finished": "看完了动画讲解",
+    "story_finished": "读完了绘本",
 }
 
 
