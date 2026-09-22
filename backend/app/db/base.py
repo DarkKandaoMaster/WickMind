@@ -60,6 +60,7 @@ def _migrate(engine: Engine) -> None:
 
     1. mastery.profile_id（2026-09-21 之前掌握度按课程包共享）。
     2. chat_sessions / learner_events / mastery 的 user_id：为将来的登录留的口子，现在全空。
+    3. messages.voice：标记是不是语音输入，老数据一律当 False。
     """
     from sqlalchemy import inspect
 
@@ -77,6 +78,10 @@ def _migrate(engine: Engine) -> None:
             with engine.begin() as conn:
                 # SQLite 与 MySQL 语法一致
                 conn.execute(text(f"ALTER TABLE {table} ADD COLUMN user_id VARCHAR(64) NULL"))
+
+    if "messages" in tables and "voice" not in {c["name"] for c in insp.get_columns("messages")}:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE messages ADD COLUMN voice BOOLEAN NULL DEFAULT 0"))
 
 
 def _migrate_mastery_profile(engine: Engine, insp) -> None:

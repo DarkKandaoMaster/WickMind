@@ -39,6 +39,27 @@ def test_session_lifecycle_and_chat(client, fake_llm):
     assert [m["role"] for m in detail["messages"]] == ["assistant", "user", "assistant"]
     assert detail["title"] == "什么是排序？"
 
+
+def test_voice_flag_marks_user_message(client, fake_llm):
+    """带 voice: true 发消息后，历史消息里该 user 消息 voice 为 true，助手消息不是。"""
+    pid = client.get("/api/pack").json()["default_profile"]
+    s = client.post("/api/sessions", json={"profile_id": pid}).json()
+
+    r = client.post("/api/chat", json={"session_id": s["id"], "text": "什么是队列？", "voice": True})
+    assert _events(r)[-1]["type"] == "done"
+
+    detail = client.get(f"/api/sessions/{s['id']}").json()
+    by_role = {m["role"]: m for m in detail["messages"]}
+    assert by_role["user"]["voice"] is True
+    assert by_role["assistant"]["voice"] in (False, None)
+
+    # 不传 voice 时默认为 False
+    r2 = client.post("/api/chat", json={"session_id": s["id"], "text": "继续"})
+    assert _events(r2)[-1]["type"] == "done"
+    detail2 = client.get(f"/api/sessions/{s['id']}").json()
+    last_user = [m for m in detail2["messages"] if m["role"] == "user"][-1]
+    assert last_user["voice"] in (False, None)
+
     listed = client.get("/api/sessions").json()
     assert listed["items"][0]["id"] == s["id"] and listed["next_cursor"] is None
     assert client.delete(f"/api/sessions/{s['id']}").json()["ok"]

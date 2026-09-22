@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ArrowRight, Loader2, Square, Volume2 } from "lucide-react";
+import { ArrowRight, Loader2, Mic, Square, Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Artifact, Message } from "@/lib/api";
 import type { WaitingStatus } from "@/store/chat";
@@ -85,10 +85,16 @@ function MessageBubble({
 }) {
   if (message.role === "user") {
     return (
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end gap-1">
         <div className="max-w-[78%] whitespace-pre-wrap rounded-2xl bg-muted px-3.5 py-2.5 text-[15px] leading-[1.6] text-foreground">
           {message.content}
         </div>
+        {message.voice && (
+          <span className="inline-flex items-center gap-1 pr-1 text-[12px] text-muted-foreground">
+            <Mic className="size-3" aria-hidden />
+            语音
+          </span>
+        )}
       </div>
     );
   }

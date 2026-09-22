@@ -53,6 +53,7 @@ class MessageOut(TimestampedOut):
     content: str
     artifacts: list | None = None
     citations: list | None = None
+    voice: bool | None = None
     created_at: datetime
 
 
@@ -88,6 +89,7 @@ class TtsIn(BaseModel):
 class ChatIn(BaseModel):
     session_id: str
     text: str | None = None  # None = 让智能体主动开场
+    voice: bool = False  # 这条消息是不是语音输入（用户按麦克风说出来的）
 
 
 class LearnerEventIn(BaseModel):

@@ -154,7 +154,7 @@ export const useChat = create<ChatState>((set, get) => ({
     const now = new Date().toISOString();
     const pending: Message[] = [];
     if (text !== null) {
-      pending.push({ id: `tmp-u-${++tmpCounter}`, role: "user", content: text, created_at: now });
+      pending.push({ id: `tmp-u-${++tmpCounter}`, role: "user", content: text, voice: !!opts?.voice, created_at: now });
     }
     const assistantId = `tmp-a-${++tmpCounter}`;
     pending.push({ id: assistantId, role: "assistant", content: "", created_at: now });
@@ -168,7 +168,7 @@ export const useChat = create<ChatState>((set, get) => ({
       set((s) => (s.session?.id === session.id ? { messages: s.messages.map((m) => (m.id === assistantId ? fn(m) : m)) } : {}));
 
     try {
-      for await (const ev of streamChat(session.id, text, ctl.signal)) {
+      for await (const ev of streamChat(session.id, text, ctl.signal, opts?.voice)) {
         // 用户已经切到别的会话：停掉这轮，别把产物 / 文字写到新会话上
         if (!mine()) {
           ctl.abort();

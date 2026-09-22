@@ -34,6 +34,8 @@ export interface Message {
   content: string;
   artifacts?: Artifact[] | null;
   citations?: Citation[] | null;
+  /** 这条消息是不是语音输入（只有 user 消息有意义） */
+  voice?: boolean | null;
   created_at: string;
 }
 
@@ -214,11 +216,12 @@ export async function* streamChat(
   sessionId: string,
   text: string | null,
   signal?: AbortSignal,
+  voice?: boolean,
 ): AsyncGenerator<ChatEvent> {
   const res = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ session_id: sessionId, text }),
+    body: JSON.stringify({ session_id: sessionId, text, voice: !!voice }),
     signal,
   });
   if (!res.ok || !res.body) {

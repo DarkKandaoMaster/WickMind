@@ -178,3 +178,33 @@ def test_migrate_adds_user_id(tmp_path):
     dbbase._migrate(engine)  # 幂等：再跑一次不报错
     assert "user_id" in cols("mastery")
     engine.dispose()
+
+
+def test_migrate_adds_voice_to_old_messages_table(tmp_path):
+    """老结构（messages 没有 voice 列）跑 _migrate 后能补上，且可重复跑。"""
+    engine = create_engine(f"sqlite:///{(tmp_path / 'old_voice.db').as_posix()}")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE chat_sessions (id VARCHAR(32) PRIMARY KEY, pack_id VARCHAR(64))"))
+        conn.execute(
+            text(
+                "CREATE TABLE messages (id VARCHAR(32) PRIMARY KEY, session_id VARCHAR(32), seq INTEGER, "
+                "role VARCHAR(16), content TEXT, created_at DATETIME)"
+            )
+        )
+        conn.execute(
+            text("INSERT INTO messages (id, session_id, seq, role, content) VALUES ('m1', 's1', 0, 'user', 'hi')")
+        )
+
+    def cols(table: str) -> set[str]:
+        with engine.connect() as conn:
+            return {r[1] for r in conn.execute(text(f"PRAGMA table_info({table})"))}
+
+    assert "voice" not in cols("messages")
+    dbbase._migrate(engine)
+    assert "voice" in cols("messages")
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT voice FROM messages WHERE id='m1'")).scalar() in (None, 0)
+
+    dbbase._migrate(engine)  # 幂等：再跑一次不报错
+    assert "voice" in cols("messages")
+    engine.dispose()

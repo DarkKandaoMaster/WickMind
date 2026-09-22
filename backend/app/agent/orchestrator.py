@@ -98,8 +98,9 @@ async def respond(
     session: ChatSession,
     pack: Pack,
     user_text: str | None,
+    voice: bool = False,
 ) -> AsyncIterator[dict[str, Any]]:
-    """user_text 为 None 表示由智能体主动开场。
+    """user_text 为 None 表示由智能体主动开场。voice 表示这条用户消息是不是语音输入。
 
     事件：
       {"type": "citation", "citation"}   检索命中的资料（在文字之前发出）
@@ -118,6 +119,7 @@ async def respond(
         seq=_next_seq(session),
         role="user",
         content=user_text if user_text is not None else KICKOFF_MARKER,
+        voice=bool(voice) if user_text is not None else False,
     )
     db.add(user_msg)
     session.messages.append(user_msg)
