@@ -1,0 +1,1050 @@
+"""自动录制演示视频：按 docs/演示视频脚本.md 的流程驱动无头 Edge，CDP 录屏，ffmpeg 合成 mp4。
+
+    python tools/record_demo.py                      # 离线 mock（自己拉起 dev-up -Mock -Fast，录完 dev-down）
+    python tools/record_demo.py --backend real       # 真实后端（先 start.bat 或 dev-up；产物慢，等待上限自动放大）
+    python tools/record_demo.py --list               # 只打印步骤表
+    python tools/record_demo.py --only-scene s3      # 调试：只跑某一幕（前面的幕跳过，结果不保证连贯）
+
+产物：docs/视频/demo-<backend>.mp4（1920×1080 / 30 fps / H.264 yuv420p / faststart）+ 同名 .srt 字幕
+（每一幕的旁白要点，时间 = 实际录制时该幕开始时刻，不烧进画面）。
+
+做法：
+- Edge `--headless=new`，CSS 视口 1536×864 × `--force-device-scale-factor=1.25` = 1920×1080 物理像素
+  （按 125% 缩放录，字比 100% 的 1920 宽大，视频里好认）；
+- `Page.startScreencast` 收 jpeg 帧（画面不变时浏览器不发帧），帧 + 时间戳落临时目录，
+  结束后按时间戳把"每个 1/30 s 时刻最新的一帧"硬链接成恒定 30 fps 序列，再交给 ffmpeg；
+- 鼠标：`Input.dispatchMouseEvent` 插值移动；无头看不到系统光标，页面里画一个跟随的小圆点
+  （由脚本直接设位置，所以移到 iframe 上方也跟得上），点击时有涟漪；
+- sandbox iframe（产物）跨域：新版 Edge 把它放进独立进程（OOPIF），用 `Target.setAutoAttach(flatten)`
+  拿到它的 session 执行 JS 定位元素；同进程时退回 `Page.createIsolatedWorld`；
+- 流程是 `STEPS` 列表里的数据，每步可带 `wait`（超时给出清楚的报错；`optional` 的步骤失败只警告）。
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import math
+import os
+import queue
+import random
+import shutil
+import socket
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+import websocket  # type: ignore
+
+ROOT = Path(__file__).resolve().parents[1]
+EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+_MYENV_FFMPEG = r"D:\Programs\DevEnvironments\Anaconda\anaconda3\envs\myenv\Library\bin\ffmpeg.exe"
+FFMPEG = _MYENV_FFMPEG if os.path.exists(_MYENV_FFMPEG) else (shutil.which("ffmpeg") or "ffmpeg")
+FRONT = "http://localhost:3000"
+BACK = "http://127.0.0.1:8000"
+MOCK_DB = ROOT / "data" / "wickmind-mock.db"
+
+CSS_W, CSS_H, SCALE = 1536, 864, 1.25  # → 1920×1080 物理像素
+OUT_W, OUT_H, FPS = 1920, 1080, 30
+
+
+# ====================================================================== 演示流程（数据）
+# 目标写法：{"text": "新对话"}（可见文本，优先完全相等的按钮/链接）、{"css": "...", "has_text": "...", "nth": -1}、
+#           {"xy": [x, y]}；加 "frame": True 表示在右侧工作区的产物 iframe 里找。
+# wait：{"js": "主页面里的布尔表达式"} / {"text": "..."} / {"css": "..."} / {"frame_css": "..."} / {"frame_js": "..."} / {"idle": True}
+# timeout 是 mock 下的秒数；real 下乘 --real-factor（或用 real_timeout 单独指定）。
+COMPOSER = {"css": 'textarea[aria-label="输入消息"]'}
+SEND = {"css": 'button[aria-label="发送"]'}
+IDLE = {"idle": True}  # 回答流式结束（没有"停止"按钮、发送按钮回来了）
+
+
+def S(scene, title, narration):
+    return {"op": "scene", "id": scene, "title": title, "narration": narration}
+
+
+STEPS: list[dict] = [
+    # ---------------------------------------------------------------- 0:00 首页
+    S("s1", "首页", "WickMind：多模态 K12 人工智能通识课教学助手「小灯」。学生先选学段，系统自动匹配知识库、语气、难度和可用模态。"),
+    {"op": "goto", "path": "/"},
+    {"op": "wait", "until": {"css": 'textarea[aria-label="输入消息"]'}, "timeout": 30},
+    {"op": "pause", "ms": 2500},
+    {"op": "move", "to": {"xy": [140, 60]}},
+    {"op": "pause", "ms": 1500},
+    {"op": "move", "to": {"css": "main h1, main h2", "nth": 0}, "optional": True},
+    {"op": "pause", "ms": 2500},
+    {"op": "move", "to": COMPOSER},
+    {"op": "pause", "ms": 2000},
+    {"op": "move", "to": {"css": "main .grid > button", "nth": 0}, "optional": True},
+    {"op": "pause", "ms": 2500},
+    # ---------------------------------------------------------------- 选 p2
+    S("s2", "选学段", "侧边栏切换学段：选「小学高年级」，主题色随之变化，首页示例按该学段开放的模态生成；学段是用户属性，下次打开还在。"),
+    {"op": "click", "to": {"css": 'button[aria-haspopup="listbox"]'}},
+    {"op": "pause", "ms": 900},
+    {"op": "hover", "to": {"css": '[role="option"]', "nth": 0}, "ms": 700},
+    {"op": "hover", "to": {"css": '[role="option"]', "nth": 2}, "ms": 700},
+    {"op": "hover", "to": {"css": '[role="option"]', "nth": 3}, "ms": 700},
+    {"op": "click", "to": {"css": '[role="option"]', "has_text": "小学高年级"}},
+    {"op": "pause", "ms": 3500},
+    {"op": "move", "to": {"css": "main .grid > button", "nth": 3}, "optional": True},
+    {"op": "pause", "ms": 3000},
+    # ---------------------------------------------------------------- 动画
+    S("s3", "动画讲解", "输入问题，编排器决定调用动画生成器；等待态显示阶段与预计时长。动画是自包含 HTML，配色随学段，可以开始、暂停、单步。"),
+    {"op": "type", "to": COMPOSER, "text": "用动画演示机器是怎么从例子里学会分类的"},
+    {"op": "pause", "ms": 600},
+    {"op": "click", "to": SEND},
+    {"op": "wait", "until": {"frame_css": "#main-btn"}, "timeout": 60, "real_timeout": 360},
+    {"op": "wait", "until": IDLE, "timeout": 60, "real_timeout": 180},
+    {"op": "pause", "ms": 2000},
+    {"op": "click", "to": {"css": "#main-btn", "frame": True}},
+    {"op": "pause", "ms": 6000},
+    {"op": "click", "to": {"css": "#main-btn", "frame": True}},
+    {"op": "pause", "ms": 1200},
+    {"op": "click", "to": {"css": "#step-btn", "frame": True}, "optional": True},
+    {"op": "pause", "ms": 1500},
+    {"op": "click", "to": {"css": "#step-btn", "frame": True}, "optional": True},
+    {"op": "pause", "ms": 1500},
+    {"op": "slide", "to": {"css": 'input[type="range"]', "frame": True}, "optional": True},
+    {"op": "pause", "ms": 1500},
+    S("s3b", "资料引用", "回答下方是课程知识库的引用胶囊，悬停就能看到原文摘录和出处，数据结构版这里显示教材页码。"),
+    {"op": "hover", "to": {"css": 'span[tabindex="0"] > span.rounded-full', "nth": -1}, "ms": 4500, "optional": True},
+    {"op": "move", "to": COMPOSER},
+    {"op": "pause", "ms": 800},
+    # ---------------------------------------------------------------- 游戏化练习
+    S("s4", "游戏化练习", "“考考我”生成游戏化练习：选择、判断、连线、排序四种题型，连击加分、即时解析；故意答错一题看解析，结算给星级并写入掌握度。"),
+    {"op": "type", "to": COMPOSER, "text": "考考我：AI 能做什么、不能做什么"},
+    {"op": "pause", "ms": 500},
+    {"op": "click", "to": SEND},
+    {"op": "wait", "until": {"frame_css": "#start-btn"}, "timeout": 60, "real_timeout": 240},
+    {"op": "wait", "until": IDLE, "timeout": 60, "real_timeout": 120},
+    {"op": "pause", "ms": 1500},
+    {"op": "click", "to": {"css": "#start-btn", "frame": True}},
+    {"op": "pause", "ms": 1200},
+    {"op": "quiz", "wrong": [1], "max_items": 4, "gap_ms": 1400},
+    {"op": "pause", "ms": 4500},
+    # ---------------------------------------------------------------- 学习记录
+    S("s5", "学习记录", "学习记录按学段、按知识点记掌握度；“小灯的建议”挑最薄弱的知识点推荐下一步，点一下就开新会话——自适应学习闭环。"),
+    {"op": "click", "to": {"css": "button[aria-expanded]", "has_text": "学习记录"}},
+    {"op": "pause", "ms": 3000},
+    {"op": "hover", "to": {"text": "小灯的建议"}, "ms": 2500, "optional": True},
+    {"op": "pause", "ms": 3000},
+    {"op": "click", "to": {"css": 'button[aria-label="关闭"]'}, "optional": True},
+    {"op": "pause", "ms": 800},
+    # ---------------------------------------------------------------- p1 绘本（语音）
+    S("s6", "低年级：语音 + 绘本", "换到小学低年级：按住麦克风说话，识别在本地完成，文字直接发出；回答自动朗读，并生成一本配图绘本，可以翻页、读给我听。"),
+    {"op": "click", "to": {"text": "新对话"}},
+    {"op": "pause", "ms": 1200},
+    {"op": "click", "to": {"css": 'button[aria-haspopup="listbox"]'}},
+    {"op": "pause", "ms": 700},
+    {"op": "click", "to": {"css": '[role="option"]', "has_text": "小学低年级"}},
+    {"op": "pause", "ms": 2500},
+    {"op": "voice", "text": "讲一个机器人学认水果的故事", "hold_ms": 3000},
+    {"op": "wait", "until": {"frame_css": "#next-btn"}, "timeout": 60, "real_timeout": 300},
+    {"op": "wait", "until": IDLE, "timeout": 60, "real_timeout": 120},
+    {"op": "wait", "until": {"frame_js": "!!document.querySelector('#img') && document.querySelector('#img').complete && document.querySelector('#img').naturalWidth > 0"},
+     "timeout": 20, "real_timeout": 120, "optional": True},
+    {"op": "pause", "ms": 2500},
+    {"op": "click", "to": {"css": "#next-btn", "frame": True}},
+    {"op": "pause", "ms": 2600},
+    {"op": "click", "to": {"css": "#next-btn", "frame": True}},
+    {"op": "pause", "ms": 2600},
+    {"op": "click", "to": {"css": "#next-btn", "frame": True}},
+    {"op": "pause", "ms": 2600},
+    {"op": "move", "to": {"css": "#read-btn", "frame": True}, "optional": True},
+    {"op": "pause", "ms": 2000},
+    # ---------------------------------------------------------------- p4 编程
+    S("s7", "高中：编程实践", "高中学段：浏览器里的 Python 编程环境（Pyodide），改代码、运行、检查，卡住了可以看提示；参考答案在服务端实跑校验过。"),
+    {"op": "click", "to": {"text": "新对话"}},
+    {"op": "pause", "ms": 1200},
+    {"op": "click", "to": {"css": 'button[aria-haspopup="listbox"]'}},
+    {"op": "pause", "ms": 700},
+    {"op": "click", "to": {"css": '[role="option"]', "has_text": "高中"}},
+    {"op": "pause", "ms": 2000},
+    # mock 里"编程"触发 codelab，只有"代码"不触发，所以句子里带上"编程"
+    {"op": "type", "to": COMPOSER, "text": "给我一道编程题：用代码算神经元的加权求和"},
+    {"op": "pause", "ms": 500},
+    {"op": "click", "to": SEND},
+    {"op": "wait", "until": {"frame_css": "#run-btn"}, "timeout": 60, "real_timeout": 300},
+    {"op": "wait", "until": IDLE, "timeout": 60, "real_timeout": 120},
+    {"op": "wait", "until": {"frame_js": "(document.getElementById('status')||{}).textContent.indexOf('就绪') >= 0"},
+     "timeout": 90, "optional": True},
+    {"op": "pause", "ms": 1500},
+    {"op": "code_fix"},
+    {"op": "pause", "ms": 1000},
+    {"op": "click", "to": {"css": "#run-btn", "frame": True}},
+    {"op": "wait", "until": {"frame_js": "(document.getElementById('output')||{}).textContent.trim().length > 0"}, "timeout": 30, "optional": True},
+    {"op": "pause", "ms": 2500},
+    {"op": "click", "to": {"css": "#check-btn", "frame": True}},
+    {"op": "wait", "until": {"frame_css": "#result.pass"}, "timeout": 30, "optional": True},
+    {"op": "pause", "ms": 2500},
+    {"op": "click", "to": {"css": "#hint-btn", "frame": True}, "optional": True},
+    {"op": "pause", "ms": 3000},
+    # ---------------------------------------------------------------- p3 PPT
+    S("s8", "教学资料", "初中学段也服务老师备课：一句话把知识点整理成 PPT 课件，右侧预览大纲与讲者备注，可以直接下载 pptx。"),
+    {"op": "click", "to": {"text": "新对话"}},
+    {"op": "pause", "ms": 1200},
+    {"op": "click", "to": {"css": 'button[aria-haspopup="listbox"]'}},
+    {"op": "pause", "ms": 700},
+    {"op": "click", "to": {"css": '[role="option"]', "has_text": "初中"}},
+    {"op": "pause", "ms": 2000},
+    {"op": "type", "to": COMPOSER, "text": "把神经网络是怎么工作的整理成 PPT"},
+    {"op": "pause", "ms": 500},
+    {"op": "click", "to": SEND},
+    {"op": "wait", "until": {"css": "a[download]"}, "timeout": 60, "real_timeout": 300},
+    {"op": "wait", "until": IDLE, "timeout": 60, "real_timeout": 120},
+    {"op": "pause", "ms": 2000},
+    {"op": "hover", "to": {"css": "a[download]"}, "ms": 2500},
+    {"op": "scroll", "to": {"css": "ol li", "nth": 0}, "dy": 360, "optional": True},
+    {"op": "pause", "ms": 3500},
+    # ---------------------------------------------------------------- 结尾
+    S("s9", "结尾", "FastAPI 编排 + 课程包驱动：代码里没有学段字面量，换一个课程包就能迁移到其它课程。WickMind，点亮每一次提问。"),
+    {"op": "click", "to": {"css": "button[aria-expanded]", "has_text": "学习记录"}},
+    {"op": "pause", "ms": 1500},
+    # 抽屉默认显示当前学段（初中，没练过）；切到做过练习的小学高年级看掌握度
+    {"op": "click", "to": {"css": '[aria-label="学习记录"]:not(button) button', "has_text": "小学高年级"}, "optional": True},
+    {"op": "pause", "ms": 5000},
+]
+
+
+# ====================================================================== CDP
+class CDP:
+    """一条 websocket，后台线程收消息：带 id 的是响应，带 method 的是事件（按 method 分发）。"""
+
+    def __init__(self, ws_url: str) -> None:
+        self.ws = websocket.create_connection(ws_url)
+        self.ws.settimeout(None)
+        self.lock = threading.Lock()
+        self.seq = 0
+        self.pending: dict[int, list] = {}
+        self.handlers: dict[str, list] = {}
+        self.alive = True
+        threading.Thread(target=self._reader, daemon=True).start()
+
+    def _reader(self) -> None:
+        while self.alive:
+            try:
+                raw = self.ws.recv()
+            except Exception:  # noqa: BLE001
+                self.alive = False
+                break
+            if not raw:
+                continue
+            msg = json.loads(raw)
+            if "id" in msg and msg["id"] in self.pending:
+                slot = self.pending[msg["id"]]
+                slot[1] = msg
+                slot[0].set()
+            elif "method" in msg:
+                for fn in self.handlers.get(msg["method"], []):
+                    try:
+                        fn(msg.get("params", {}), msg.get("sessionId"))
+                    except Exception as e:  # noqa: BLE001
+                        print(f"  [handler {msg['method']}] {e}", flush=True)
+
+    def _post(self, method: str, params: dict, session: str | None) -> int:
+        with self.lock:
+            self.seq += 1
+            mid = self.seq
+            body = {"id": mid, "method": method, "params": params}
+            if session:
+                body["sessionId"] = session
+            self.pending[mid] = [threading.Event(), None]
+            self.ws.send(json.dumps(body))
+        return mid
+
+    def send(self, method: str, session: str | None = None, timeout: float = 60, **params):
+        mid = self._post(method, params, session)
+        slot = self.pending[mid]
+        if not slot[0].wait(timeout):
+            self.pending.pop(mid, None)
+            raise TimeoutError(f"{method} 超时")
+        self.pending.pop(mid, None)
+        msg = slot[1]
+        if "error" in msg:
+            raise RuntimeError(f"{method}: {msg['error']}")
+        return msg.get("result", {})
+
+    def send_nowait(self, method: str, session: str | None = None, **params) -> None:
+        mid = self._post(method, params, session)
+        self.pending.pop(mid, None)  # 不关心响应
+
+    def on(self, method: str, fn) -> None:
+        self.handlers.setdefault(method, []).append(fn)
+
+    def evaluate(self, expr: str, session: str | None = None, context_id: int | None = None):
+        kw = {"expression": expr, "returnByValue": True, "awaitPromise": True}
+        if context_id is not None:
+            kw["contextId"] = context_id
+        r = self.send("Runtime.evaluate", session=session, **kw)
+        if r.get("exceptionDetails"):
+            d = r["exceptionDetails"]
+            raise RuntimeError((d.get("exception") or {}).get("description") or d.get("text"))
+        return r["result"].get("value")
+
+
+# ====================================================================== 页面注入
+PAGE_JS = r"""
+(() => {
+  if (window.top !== window || window.__recMove) return;
+  function ensure() {
+    if (!document.getElementById('__rec_style')) {
+      const s = document.createElement('style'); s.id = '__rec_style';
+      s.textContent = 'nextjs-portal,[data-nextjs-dev-tools-button],[data-nextjs-toast]{display:none!important}' +
+        '@keyframes __recRip{from{transform:scale(.4);opacity:.7}to{transform:scale(2.4);opacity:0}}';
+      document.documentElement.appendChild(s);
+    }
+    let c = document.getElementById('__rec_cursor');
+    if (!c) {
+      c = document.createElement('div'); c.id = '__rec_cursor';
+      c.style.cssText = 'position:fixed;left:-50px;top:-50px;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;' +
+        'border:2px solid rgba(255,255,255,.95);box-shadow:0 1px 6px rgba(0,0,0,.35);pointer-events:none;z-index:2147483647;' +
+        'transition:transform .12s ease;';
+      document.documentElement.appendChild(c);
+    }
+    const t = document.querySelector('[data-theme]');
+    const p = t ? getComputedStyle(t).getPropertyValue('--primary').trim() : '';
+    c.style.background = p ? `color-mix(in srgb, ${p} 60%, transparent)` : 'rgba(40,40,40,.4)';
+    return c;
+  }
+  window.__recMove = (x, y) => { const c = ensure(); c.style.left = x + 'px'; c.style.top = y + 'px'; };
+  window.__recDown = (down) => { const c = ensure(); c.style.transform = down ? 'scale(.75)' : ''; };
+  window.__recRipple = (x, y) => {
+    ensure();
+    const r = document.createElement('div');
+    r.style.cssText = `position:fixed;left:${x - 18}px;top:${y - 18}px;width:36px;height:36px;border-radius:50%;` +
+      'border:2px solid rgba(255,255,255,.9);background:rgba(0,0,0,.12);pointer-events:none;z-index:2147483646;' +
+      'animation:__recRip .5s ease-out forwards';
+    document.documentElement.appendChild(r); setTimeout(() => r.remove(), 600);
+  };
+})();
+"""
+
+FIND_JS = r"""
+(function (q) {
+  function vis(e) {
+    const r = e.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) return false;
+    const st = getComputedStyle(e); return st.visibility !== 'hidden' && st.display !== 'none' && st.opacity !== '0';
+  }
+  function pick(list, nth) { if (!list.length) return null; const i = nth == null ? 0 : (nth < 0 ? list.length + nth : nth); return list[i] || null; }
+  let el = null;
+  if (q.text != null) {
+    const all = [...document.querySelectorAll('body *')].filter(e => e.id !== '__rec_cursor' && vis(e));
+    const t = q.text;
+    const exact = all.filter(e => e.textContent.trim() === t);
+    const inter = exact.filter(e => e.matches('button,a,[role=option],[role=button],input,textarea,label'));
+    if (inter.length) el = pick(inter, q.nth);
+    else if (exact.length) el = pick(exact.filter(e => !exact.some(o => o !== e && e.contains(o))), q.nth);
+    else {
+      const hits = all.filter(e => e.textContent.includes(t));
+      el = pick(hits.filter(e => !hits.some(o => o !== e && e.contains(o))), q.nth == null ? -1 : q.nth);
+    }
+  } else {
+    let list = [...document.querySelectorAll(q.css)].filter(vis);
+    if (q.has_text) list = list.filter(e => e.textContent.includes(q.has_text));
+    el = pick(list, q.nth);
+  }
+  if (!el) return null;
+  let r = el.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > innerHeight) { el.scrollIntoView({block: 'center'}); r = el.getBoundingClientRect(); }
+  return {x: r.x, y: r.y, w: r.width, h: r.height, tag: el.tagName, disabled: !!el.disabled};
+})(%s)
+"""
+
+IFRAME_RECT_JS = r"""
+(() => { const f = [...document.querySelectorAll('iframe[sandbox]')].filter(e => e.getBoundingClientRect().width > 0).pop();
+  if (!f) return null; const r = f.getBoundingClientRect(); return {x: r.x, y: r.y, w: r.width, h: r.height}; })()
+"""
+
+IDLE_JS = r"""
+(() => !![...document.querySelectorAll('button[aria-label="发送"]')].length &&
+        ![...document.querySelectorAll('button')].some(b => b.textContent.trim() === '停止'))()
+"""
+
+
+# ====================================================================== 录制器
+class Recorder:
+    def __init__(self, cdp: CDP, frames_dir: Path, quality: int) -> None:
+        self.cdp, self.dir, self.quality = cdp, frames_dir, quality
+        self.frames: list[tuple[float, Path]] = []
+        self.q: queue.Queue = queue.Queue()
+        self.running = False
+        self.size = None
+        cdp.on("Page.screencastFrame", self._on_frame)
+        threading.Thread(target=self._writer, daemon=True).start()
+
+    def _on_frame(self, p: dict, session) -> None:
+        if session:  # 只要主页面的帧
+            return
+        self.cdp.send_nowait("Page.screencastFrameAck", sessionId=p["sessionId"])
+        if not self.running:
+            return
+        ts = p["metadata"].get("timestamp") or time.time()
+        self.size = (p["metadata"].get("deviceWidth"), p["metadata"].get("deviceHeight"))
+        self.q.put((ts, p["data"]))
+
+    def _writer(self) -> None:
+        n = 0
+        while True:
+            ts, data = self.q.get()
+            n += 1
+            path = self.dir / f"f{n:06d}.jpg"
+            path.write_bytes(base64.b64decode(data))
+            self.frames.append((ts, path))
+            self.q.task_done()
+
+    def start(self) -> float:
+        self.running = True
+        self.cdp.send("Page.startScreencast", format="jpeg", quality=self.quality,
+                      maxWidth=OUT_W, maxHeight=OUT_H, everyNthFrame=1)
+        self.t0 = time.time()
+        return self.t0
+
+    def stop(self) -> float:
+        self.t_end = time.time()
+        self.cdp.send("Page.stopScreencast")
+        self.running = False
+        self.q.join()
+        return self.t_end
+
+    def encode(self, out: Path, t0: float) -> None:
+        frames = sorted(self.frames)
+        if not frames:
+            raise SystemExit("一帧也没收到，录制失败")
+        # 恒定帧率序列：第 k 个输出帧（时刻 t0 + k/FPS）取当时最新的一张截帧，用硬链接铺成 %06d.jpg。
+        # （concat demuxer 的 duration 对 <0.04 s 的图片会被抬高，时长会越拼越长，所以不用它。）
+        seq = self.dir / "seq"
+        seq.mkdir(exist_ok=True)
+        total = int((self.t_end - t0) * FPS)
+        j = 0
+        for k in range(total):
+            t = t0 + k / FPS
+            while j + 1 < len(frames) and frames[j + 1][0] <= t:
+                j += 1
+            dst = seq / f"{k:06d}.jpg"
+            try:
+                os.link(frames[j][1], dst)
+            except OSError:
+                shutil.copyfile(frames[j][1], dst)
+        (self.dir / "frames.json").write_text(json.dumps({"t0": t0, "t_end": self.t_end, "frames": [[ts, p.name] for ts, p in frames]}),
+                                              encoding="utf-8")
+        # 帧可能差一两个像素（125% 缩放下视口 1537.6 宽），直接拉到 1920×1080，比例误差 <0.1%；
+        # jpeg 是全范围 YUV，转成 TV 范围的 yuv420p（yuvj420p 在部分播放器里颜色会发灰或打不开）
+        vf = f"scale={OUT_W}:{OUT_H}:flags=lanczos:in_range=full:out_range=tv,format=yuv420p"
+        cmd = [FFMPEG, "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", str(seq / "%06d.jpg"),
+               "-vf", vf, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-profile:v", "high",
+               "-level", "4.1", "-pix_fmt", "yuv420p", "-color_range", "tv", "-movflags", "+faststart", "-an", str(out)]
+        print(f"ffmpeg 合成 {len(frames)} 张截帧 → {total} 帧 @{FPS}fps → {out}", flush=True)
+        subprocess.run(cmd, check=True)
+
+
+# ====================================================================== 驱动
+class StepFailed(RuntimeError):
+    pass
+
+
+class Driver:
+    def __init__(self, cdp: CDP, factor: float, real: bool, voice: bool, speed: float) -> None:
+        self.cdp, self.factor, self.real, self.use_voice, self.speed = cdp, factor, real, voice, speed
+        self.pos = (CSS_W * 0.6, CSS_H * 0.5)
+        self.iframe_sessions: list[str] = []
+        cdp.on("Target.attachedToTarget", self._attached)
+        cdp.on("Target.detachedFromTarget", self._detached)
+
+    # ---------------------------------------------------------- iframe
+    def _attached(self, p, _session) -> None:
+        if p.get("targetInfo", {}).get("type") == "iframe":
+            self.iframe_sessions.append(p["sessionId"])
+
+    def _detached(self, p, _session) -> None:
+        sid = p.get("sessionId")
+        if sid in self.iframe_sessions:
+            self.iframe_sessions.remove(sid)
+
+    def frame_eval(self, expr: str):
+        """在产物 iframe（带 #widget-config 的那个）里求值；返回 (找到了?, 值)。"""
+        wrapped = f"(document.getElementById('widget-config') ? {{ok: 1, v: ({expr})}} : null)"
+        for sid in reversed(list(self.iframe_sessions)):
+            try:
+                r = self.cdp.evaluate(wrapped, session=sid)
+            except Exception:  # noqa: BLE001
+                continue
+            if r:
+                return True, r.get("v")
+        try:
+            tree = self.cdp.send("Page.getFrameTree")["frameTree"]
+        except Exception:  # noqa: BLE001
+            return False, None
+        for child in reversed(tree.get("childFrames", [])):
+            fid = child["frame"]["id"]
+            try:
+                ctx = self.cdp.send("Page.createIsolatedWorld", frameId=fid, worldName="rec",
+                                    grantUniveralAccess=True)["executionContextId"]
+                r = self.cdp.evaluate(wrapped, context_id=ctx)
+            except Exception:  # noqa: BLE001
+                continue
+            if r:
+                return True, r.get("v")
+        return False, None
+
+    # ---------------------------------------------------------- 定位
+    def locate(self, t: dict) -> tuple[float, float, dict]:
+        if "xy" in t:
+            return t["xy"][0], t["xy"][1], {}
+        q = {k: v for k, v in t.items() if k in ("text", "css", "has_text", "nth")}
+        js = FIND_JS % json.dumps(q, ensure_ascii=False)
+        if t.get("frame"):
+            ok, r = self.frame_eval(js)
+            if not ok:
+                raise StepFailed("右侧工作区没有产物 iframe")
+            if not r:
+                raise StepFailed(f"iframe 里找不到元素: {q}")
+            fr = self.cdp.evaluate(IFRAME_RECT_JS)
+            if not fr:
+                raise StepFailed("主页面里找不到 iframe")
+            return fr["x"] + r["x"] + r["w"] / 2, fr["y"] + r["y"] + r["h"] / 2, r
+        r = self.cdp.evaluate(js)
+        if not r:
+            raise StepFailed(f"找不到元素: {q}")
+        return r["x"] + r["w"] / 2, r["y"] + r["h"] / 2, r
+
+    # ---------------------------------------------------------- 鼠标 / 键盘
+    def _mouse(self, kind: str, x: float, y: float, buttons: int = 0) -> None:
+        kw = {"type": kind, "x": x, "y": y, "button": "none" if kind == "mouseMoved" else "left",
+              "buttons": buttons, "clickCount": 0 if kind == "mouseMoved" else 1, "pointerType": "mouse"}
+        self.cdp.send("Input.dispatchMouseEvent", **kw)
+
+    def cursor(self, x: float, y: float) -> None:
+        try:
+            self.cdp.evaluate(f"window.__recMove && window.__recMove({x:.1f},{y:.1f})")
+        except Exception:  # noqa: BLE001
+            pass
+
+    def move_to(self, x: float, y: float, buttons: int = 0) -> None:
+        x0, y0 = self.pos
+        dist = math.hypot(x - x0, y - y0)
+        if dist < 1:
+            self._mouse("mouseMoved", x, y, buttons)
+            self.cursor(x, y)
+            return
+        dur = min(0.95, max(0.3, 0.25 + dist / 1600)) / self.speed
+        n = max(6, int(dur * 50))
+        # 轻微弧线：垂直方向偏一点
+        nx, ny = -(y - y0) / dist, (x - x0) / dist
+        bow = random.uniform(-0.06, 0.06) * dist
+        t_start = time.time()
+        for i in range(1, n + 1):
+            u = i / n
+            e = u * u * (3 - 2 * u)
+            off = math.sin(math.pi * u) * bow
+            px, py = x0 + (x - x0) * e + nx * off, y0 + (y - y0) * e + ny * off
+            self._mouse("mouseMoved", px, py, buttons)
+            self.cursor(px, py)
+            lag = t_start + dur * u - time.time()
+            if lag > 0:
+                time.sleep(lag)
+        self.pos = (x, y)
+
+    def click_xy(self, x: float, y: float) -> None:
+        self.move_to(x, y)
+        time.sleep(0.12)
+        self.cdp.evaluate("window.__recDown && (window.__recDown(true), window.__recRipple(%f,%f))" % (x, y))
+        self._mouse("mousePressed", x, y, 1)
+        time.sleep(0.07)
+        self._mouse("mouseReleased", x, y, 0)
+        self.cdp.evaluate("window.__recDown && window.__recDown(false)")
+
+    def type_text(self, text: str) -> None:
+        for ch in text:
+            self.cdp.send("Input.insertText", text=ch)
+            time.sleep(random.uniform(0.045, 0.085) / self.speed)
+
+    # ---------------------------------------------------------- 等待
+    def check(self, until: dict) -> bool:
+        if until.get("idle"):
+            return bool(self.cdp.evaluate(IDLE_JS))
+        if "js" in until:
+            return bool(self.cdp.evaluate(until["js"]))
+        if "text" in until:
+            return bool(self.cdp.evaluate(f"document.body.innerText.includes({json.dumps(until['text'], ensure_ascii=False)})"))
+        if "css" in until:
+            return bool(self.cdp.evaluate(f"!!document.querySelector({json.dumps(until['css'])})"))
+        if "frame_css" in until:
+            ok, v = self.frame_eval(f"!!document.querySelector({json.dumps(until['frame_css'])})")
+            return ok and bool(v)
+        if "frame_js" in until:
+            ok, v = self.frame_eval(until["frame_js"])
+            return ok and bool(v)
+        raise StepFailed(f"不认识的 wait: {until}")
+
+    def wait(self, step: dict) -> float:
+        timeout = step.get("real_timeout") if self.real and "real_timeout" in step else step.get("timeout", 30) * (self.factor if self.real else 1)
+        t = time.time()
+        while time.time() - t < timeout:
+            try:
+                if self.check(step["until"]):
+                    return time.time() - t
+            except StepFailed:
+                raise
+            except Exception:  # noqa: BLE001 —— 页面在跳转时求值会失败，下一轮再试
+                pass
+            time.sleep(0.25)
+        # 超时时把页面上的报错带出来，方便看是哪里卡住
+        hint = ""
+        try:
+            hint = self.cdp.evaluate("(document.querySelector('[role=alert]')||{}).innerText || ''") or ""
+        except Exception:  # noqa: BLE001
+            pass
+        raise StepFailed(f"等待超时 {timeout:.0f}s: {step['until']}" + (f"（页面提示：{hint[:120]}）" if hint else ""))
+
+    # ---------------------------------------------------------- 复合动作
+    def quiz(self, step: dict) -> None:
+        """读 iframe 里的 widget-config，按题型答题；wrong 里的题号（0 起）故意答错。"""
+        ok, cfg = self.frame_eval("JSON.parse(document.getElementById('widget-config').textContent)")
+        if not ok or not cfg:
+            raise StepFailed("读不到练习配置")
+        items = cfg.get("items", [])[: step.get("max_items", 99)]
+        gap = step.get("gap_ms", 1200) / 1000
+        wrong = set(step.get("wrong", []))
+        for i, it in enumerate(items):
+            typ = it.get("type")
+            bad = i in wrong
+            print(f"    第 {i + 1} 题 {typ}{'（故意答错）' if bad else ''}", flush=True)
+            if typ == "truefalse":
+                ans = bool(it.get("answer")) != bad
+                self.click({"css": ".opts.tf .opt", "nth": 0 if ans else 1, "frame": True})
+            elif typ == "match":
+                pairs = it.get("pairs", [])
+                if bad and len(pairs) >= 2:  # 先连错一次再连对
+                    self.click({"css": ".cols .opts:first-child .opt", "has_text": pairs[0][0], "frame": True})
+                    time.sleep(0.4)
+                    self.click({"css": ".cols .opts:last-child .opt", "has_text": pairs[1][1], "frame": True})
+                    time.sleep(0.7)
+                for a, b in pairs:
+                    self.click({"css": ".cols .opts:first-child .opt", "has_text": a, "frame": True})
+                    time.sleep(0.35)
+                    self.click({"css": ".cols .opts:last-child .opt", "has_text": b, "frame": True})
+                    time.sleep(0.45)
+            elif typ == "order":
+                steps = list(it.get("steps", []))
+                if bad and len(steps) >= 2:
+                    steps[0], steps[1] = steps[1], steps[0]
+                for s in steps:
+                    self.click({"css": "#body > .opts .opt", "has_text": s, "frame": True})
+                    time.sleep(0.4)
+                self.click({"css": "#confirm-btn", "frame": True})
+            else:  # choice
+                n = len(it.get("options", []))
+                idx = int(it.get("answer", 0))
+                if bad:
+                    idx = (idx + 1) % max(n, 1)
+                self.click({"css": ".opts .opt", "nth": idx, "frame": True})
+            time.sleep(gap * (1.8 if bad else 1))
+            self.click({"css": "#next-btn", "frame": True})
+            time.sleep(0.9)
+
+    def code_fix(self) -> None:
+        """把起始代码改成参考答案：只改前后缀以外的中间一段，像人在补空。"""
+        ok, cfg = self.frame_eval("JSON.parse(document.getElementById('widget-config').textContent)")
+        if not ok or not cfg:
+            raise StepFailed("读不到编程题配置")
+        ok, cur = self.frame_eval("document.getElementById('code-input').value")
+        sol = cfg.get("solution") or ""
+        cur = cur or ""
+        if not sol or cur.strip() == sol.strip():
+            return
+        import difflib
+
+        ops = [o for o in difflib.SequenceMatcher(None, cur, sol, autojunk=False).get_opcodes() if o[0] != "equal"]
+        # 起始代码里多出来的整行注释（"# 把下面补完整"）留着，不删
+        def only_comments(txt: str) -> bool:
+            return all(not ln.strip() or ln.strip().startswith("#") for ln in txt.splitlines())
+        ops = [o for o in ops if not (o[0] == "delete" and only_comments(cur[o[1]:o[2]]))]
+        if len(ops) > 8:  # 差得太多：整段替换第一处到最后一处差异
+            ops = [("replace", ops[0][1], ops[-1][2], ops[0][3], ops[-1][4])]
+        x, y, _ = self.locate({"css": "#code-input", "frame": True})
+        self.click_xy(x, y)
+        time.sleep(0.3)
+        ta = "var t=document.getElementById('code-input');"
+        for _tag, a, b, j1, j2 in reversed(ops):  # 从后往前改，前面的下标不受影响
+            self.frame_eval(f"(function(){{{ta}t.focus();t.setSelectionRange({a},{b});return 1}})()")
+            time.sleep(0.6 if b > a else 0.2)
+            if b > a:
+                self.frame_eval(f"(function(){{{ta}t.setRangeText('',{a},{b},'end');t.dispatchEvent(new Event('input'));return 1}})()")
+                time.sleep(0.25)
+            for ch in sol[j1:j2]:
+                self.frame_eval(f"(function(){{{ta}t.setRangeText(%s,t.selectionStart,t.selectionEnd,'end');"
+                                "t.dispatchEvent(new Event('input'));return 1})()" % json.dumps(ch))
+                time.sleep(random.uniform(0.06, 0.11) / self.speed)
+            time.sleep(0.3)
+
+    def click(self, t: dict) -> None:
+        x, y, r = self.locate(t)
+        self.click_xy(x, y)
+
+    def voice(self, step: dict) -> None:
+        mic = {"css": "button[data-voice-state]"}
+        if self.use_voice:
+            try:
+                x, y, r = self.locate(mic)
+                if not r.get("disabled"):
+                    self.move_to(x, y)
+                    time.sleep(0.3)
+                    self.cdp.evaluate("window.__recDown && (window.__recDown(true), window.__recRipple(%f,%f))" % (x, y))
+                    self._mouse("mousePressed", x, y, 1)
+                    time.sleep(step.get("hold_ms", 2500) / 1000)
+                    self._mouse("mouseReleased", x, y, 0)
+                    self.cdp.evaluate("window.__recDown && window.__recDown(false)")
+                    return
+                print("    麦克风不可用，改用文字输入", flush=True)
+            except StepFailed:
+                print("    没有麦克风按钮，改用文字输入", flush=True)
+        self.do({"op": "type", "to": COMPOSER, "text": step["text"]})
+        time.sleep(0.5)
+        self.click(SEND)
+
+    # ---------------------------------------------------------- 分发
+    def do(self, step: dict) -> None:
+        op = step["op"]
+        if op == "goto":
+            self.cdp.send("Page.navigate", url=FRONT + step["path"])
+            time.sleep(1.5)
+            self.wait({"until": {"js": "document.readyState === 'complete'"}, "timeout": 60})
+            time.sleep(0.5)
+            self.cursor(*self.pos)
+        elif op == "pause":
+            time.sleep(step["ms"] / 1000 / self.speed)
+        elif op == "move":
+            x, y, _ = self.locate(step["to"])
+            self.move_to(x, y)
+        elif op == "hover":
+            x, y, _ = self.locate(step["to"])
+            self.move_to(x, y)
+            time.sleep(step.get("ms", 800) / 1000 / self.speed)
+        elif op == "click":
+            self.click(step["to"])
+        elif op == "type":
+            self.click(step["to"])
+            time.sleep(0.3)
+            self.type_text(step["text"])
+        elif op == "wait":
+            took = self.wait(step)
+            print(f"    等到了（{took:.1f}s）", flush=True)
+        elif op == "slide":
+            x, y, r = self.locate(step["to"])
+            w = r.get("w", 100)
+            x1, x2 = x - w * 0.2, x + w * 0.3
+            self.move_to(x1, y)
+            self._mouse("mousePressed", x1, y, 1)
+            self.move_to(x2, y, buttons=1)
+            self._mouse("mouseReleased", x2, y, 0)
+        elif op == "scroll":
+            x, y, _ = self.locate(step["to"])
+            self.move_to(x, y)
+            for _ in range(6):
+                self.cdp.send("Input.dispatchMouseEvent", type="mouseWheel", x=x, y=y, deltaX=0,
+                              deltaY=step.get("dy", 300) / 6)
+                time.sleep(0.08)
+        elif op == "quiz":
+            self.quiz(step)
+        elif op == "code_fix":
+            self.code_fix()
+        elif op == "voice":
+            self.voice(step)
+        elif op == "eval":
+            self.cdp.evaluate(step["js"])
+        else:
+            raise StepFailed(f"未知步骤 {op}")
+
+
+# ====================================================================== 服务 / 数据
+def port_open(port: int) -> bool:
+    with socket.socket() as s:
+        s.settimeout(0.5)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def http(method: str, url: str, body=None, timeout=30):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, method=method, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def ps(script: str, *args: str) -> str:
+    # 不能用管道收输出：dev-up 用 Start-Process 拉起的子进程会继承管道句柄，管道永远等不到 EOF
+    with tempfile.TemporaryFile() as f:
+        subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "tools" / script), *args],
+                       stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+        f.seek(0)
+        return f.read().decode("utf-8", "replace").strip()
+
+
+def reset_mock_db() -> None:
+    if not MOCK_DB.exists():
+        return
+    bak = MOCK_DB.with_name(f"wickmind-mock.db.bak-{time.strftime('%Y%m%d-%H%M%S')}")
+    shutil.copy2(MOCK_DB, bak)
+    con = sqlite3.connect(MOCK_DB)
+    try:
+        tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        for t in ("messages", "learner_events", "mastery", "chat_sessions"):
+            if t in tables:
+                con.execute(f"DELETE FROM {t}")
+        con.commit()
+    finally:
+        con.close()
+    print(f"mock 库已清空（备份 {bak.name}）", flush=True)
+
+
+def reset_mastery() -> None:
+    try:
+        pack = json.loads(http("GET", f"{BACK}/api/pack"))
+        for p in pack["profiles"]:
+            http("DELETE", f"{BACK}/api/learner/mastery?profile_id={p['id']}")
+        print("各学段学习记录已重置", flush=True)
+    except Exception as e:  # noqa: BLE001
+        print(f"重置学习记录失败：{e}", flush=True)
+
+
+def warmup() -> None:
+    """dev 模式首次访问会现编译：先把首页、会话页、/api/chat 这条 Route Handler 编译好。"""
+    t = time.time()
+    for path in ("/", "/chat/warmup"):
+        try:
+            http("GET", FRONT + path, timeout=180)
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        s = json.loads(http("POST", f"{FRONT}/api/sessions", {"profile_id": "p2"}, timeout=60))
+        try:
+            http("POST", f"{FRONT}/api/chat", {"session_id": s["id"], "text": "你好"}, timeout=180)
+        finally:
+            http("DELETE", f"{FRONT}/api/sessions/{s['id']}", timeout=30)
+    except Exception as e:  # noqa: BLE001
+        print(f"  预热 /api/chat 失败（不影响录制）：{e}", flush=True)
+    print(f"前端预热完成（{time.time() - t:.0f}s）", flush=True)
+
+
+def free_port() -> int:
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    p = s.getsockname()[1]
+    s.close()
+    return p
+
+
+def launch_edge(headed: bool):
+    port = free_port()
+    prof = tempfile.mkdtemp(prefix="edge-rec-")
+    args = [EDGE, "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
+            f"--user-data-dir={prof}", f"--remote-debugging-port={port}", "--remote-allow-origins=*",
+            f"--force-device-scale-factor={SCALE}", f"--window-size={CSS_W},{CSS_H}",
+            "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream",
+            "--autoplay-policy=no-user-gesture-required", "--mute-audio",
+            "--disable-features=Translate,msEdgeTranslate,EdgeCollections", "--lang=zh-CN", "about:blank"]
+    if not headed:
+        args.insert(1, "--headless=new")
+    proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(60):
+        time.sleep(0.5)
+        try:
+            tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json"))
+            page = [t for t in tabs if t["type"] == "page"]
+            if page:
+                return proc, prof, page[0]["webSocketDebuggerUrl"]
+        except Exception:  # noqa: BLE001
+            pass
+    proc.kill()
+    raise SystemExit("连不上 Edge 的 CDP")
+
+
+def fmt_srt(t: float) -> str:
+    ms = int(round(t * 1000))
+    return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+
+
+def fmt_mmss(t: float) -> str:
+    return f"{int(t // 60)}:{t % 60:04.1f}"
+
+
+# ====================================================================== main
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--backend", choices=["mock", "real"], default="mock")
+    ap.add_argument("--out", help="输出 mp4，默认 docs/视频/demo-<backend>.mp4")
+    ap.add_argument("--keep-db", action="store_true", help="不清空 mock 库 / 不重置学习记录")
+    ap.add_argument("--keep-servers", action="store_true", help="录完不关自己拉起的服务")
+    ap.add_argument("--no-start", action="store_true", help="不自动拉起服务（服务没起就报错）")
+    ap.add_argument("--headed", action="store_true", help="有头窗口（能看着它录；注意窗口别被遮挡/最小化）")
+    ap.add_argument("--voice", choices=["auto", "on", "off"], default="auto",
+                    help="p1 用按住说话还是打字；auto = mock 下用假麦克风，real 下打字（假设备只有嘀声，识别不出字）")
+    ap.add_argument("--real-factor", type=float, default=5.0, help="real 下等待上限相对 mock 的倍数（没写 real_timeout 的步骤）")
+    ap.add_argument("--speed", type=float, default=1.0, help=">1 更快（停顿、鼠标、打字都按比例缩短）")
+    ap.add_argument("--quality", type=int, default=88, help="录屏 jpeg 质量")
+    ap.add_argument("--keep-frames", action="store_true", help="保留原始帧目录")
+    ap.add_argument("--only-scene", help="调试：只跑这一幕")
+    ap.add_argument("--list", action="store_true", help="只打印步骤表")
+    a = ap.parse_args()
+
+    if a.list:
+        for i, s in enumerate(STEPS):
+            if s["op"] == "scene":
+                print(f"\n[{s['id']}] {s['title']}：{s['narration']}")
+            else:
+                print(f"  {i:3d} " + json.dumps({k: v for k, v in s.items()}, ensure_ascii=False))
+        return 0
+
+    real = a.backend == "real"
+    voice = a.voice == "on" or (a.voice == "auto" and not real)
+    out = Path(a.out) if a.out else ROOT / "docs" / "视频" / f"demo-{a.backend}.mp4"
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    # ------------------------------------------------ 服务
+    started = False
+    if not a.keep_db and not real:
+        reset_mock_db()
+    if not (port_open(8000) and port_open(3000)):
+        if a.no_start:
+            raise SystemExit("8000 / 3000 没起，先 start.bat 或 tools/dev-up.ps1")
+        if port_open(8000) or port_open(3000):
+            print("只有一个端口在监听，先 dev-down 再重新拉起", flush=True)
+            print(ps("dev-down.ps1"))
+        print("拉起服务…", flush=True)
+        r = ps("dev-up.ps1", *(["-Mock", "-Fast"] if not real else []))
+        print(r, flush=True)
+        if "UP" not in r:
+            raise SystemExit("服务没起来，日志在 %TEMP%\\wickmind-dev\\")
+        started = True
+    else:
+        print("8000 / 3000 已在运行，直接用（请确认后端类型与 --backend 一致）", flush=True)
+    try:
+        health = json.loads(http("GET", f"{BACK}/api/health"))
+        assert health.get("ok")
+    except Exception as e:  # noqa: BLE001
+        raise SystemExit(f"后端不健康：{e}")
+    if not a.keep_db:
+        reset_mastery()
+    warmup()
+
+    # ------------------------------------------------ 浏览器
+    proc, prof, ws_url = launch_edge(a.headed)
+    frames_dir = Path(tempfile.mkdtemp(prefix="wickmind-rec-"))
+    marks: list[tuple[float, dict]] = []
+    problems: list[str] = []
+    rec = None
+    try:
+        cdp = CDP(ws_url)
+        cdp.send("Page.enable")
+        cdp.send("Runtime.enable")
+        cdp.send("Target.setAutoAttach", autoAttach=True, waitForDebuggerOnStart=False, flatten=True)
+        win = None
+        for _ in range(20):  # 刚起的无头 Edge 偶尔还没有"窗口"（Browser window not found），等一下再要
+            try:
+                win = cdp.send("Browser.getWindowForTarget")["windowId"]
+                break
+            except RuntimeError:
+                time.sleep(0.5)
+        for _ in range(3 if win is not None else 0):  # 让 CSS 视口正好是 CSS_W × CSS_H
+            iw, ih = cdp.evaluate("[innerWidth, innerHeight]")
+            if abs(iw - CSS_W) <= 2 and abs(ih - CSS_H) <= 2:  # 125% 下可能差 1～2 px，够了
+                break
+            b = cdp.send("Browser.getWindowBounds", windowId=win)["bounds"]
+            cdp.send("Browser.setWindowBounds", windowId=win,
+                     bounds={"width": b["width"] + CSS_W - iw, "height": b["height"] + CSS_H - ih})
+            time.sleep(0.3)
+        print(f"视口 {cdp.evaluate('[innerWidth, innerHeight, devicePixelRatio]')}", flush=True)
+        cdp.send("Page.addScriptToEvaluateOnNewDocument", source=PAGE_JS)
+        # 起始学段设成初中，这样"选小学高年级"时能看到主题色变化
+        cdp.send("Page.navigate", url=FRONT + "/")
+        time.sleep(2)
+        cdp.evaluate("localStorage.setItem('wickmind.profile','p3'); localStorage.removeItem('wickmind.durations'); 1")
+        cdp.send("Page.navigate", url=FRONT + "/")
+        time.sleep(3)
+
+        drv = Driver(cdp, a.real_factor, real, voice, a.speed)
+        rec = Recorder(cdp, frames_dir, a.quality)
+        t0 = rec.start()
+        print(f"开始录制（{a.backend}，语音={'按住说话' if voice else '打字'}）", flush=True)
+
+        skipping = bool(a.only_scene)
+        for i, step in enumerate(STEPS):
+            if step["op"] == "scene":
+                skipping = bool(a.only_scene) and step["id"] != a.only_scene
+                if not skipping:
+                    marks.append((time.time() - t0, step))
+                    print(f"[{fmt_mmss(time.time() - t0)}] {step['id']} {step['title']}", flush=True)
+                continue
+            if skipping:
+                continue
+            desc = step["op"] + " " + json.dumps(step.get("to") or step.get("until") or step.get("text") or "", ensure_ascii=False)[:70]
+            print(f"  {i:3d} {desc}", flush=True)
+            try:
+                drv.do(step)
+            except Exception as e:  # noqa: BLE001 —— 单步出错不中断整段录制
+                msg = f"步骤 {i}（{desc}）失败：{e}"
+                if step.get("optional"):
+                    print("    [可选步骤跳过] " + str(e), flush=True)
+                    continue
+                problems.append(msg)
+                print("    [失败] " + msg, flush=True)
+                if step["op"] == "wait" or step["op"] == "quiz":
+                    continue  # 等待超时 / 答题出错：记下来继续，后面的步骤多半还能跑
+                continue
+        t_end = rec.stop()
+        dur = t_end - t0
+        print(f"录制结束：{fmt_mmss(dur)}，{len(rec.frames)} 帧，帧尺寸 {rec.size}", flush=True)
+
+        # ------------------------------------------------ 合成
+        rec.encode(out, t0)
+        srt = out.with_suffix(".srt")
+        lines = []
+        for k, (ts, s) in enumerate(marks):
+            end = marks[k + 1][0] if k + 1 < len(marks) else dur
+            text = s["narration"]
+            if k == 0 and not real:
+                text = "（离线演示：回答为固定文案，绘本为占位图）" + text
+            lines.append(f"{k + 1}\n{fmt_srt(ts)} --> {fmt_srt(max(ts + 1, end - 0.05))}\n{text}\n")
+        srt.write_text("\n".join(lines), encoding="utf-8-sig")
+        print(f"字幕 {srt}", flush=True)
+        print("\n各幕开始时间：")
+        for ts, s in marks:
+            print(f"  {fmt_mmss(ts):>7}  {s['id']} {s['title']}")
+        size = out.stat().st_size / 1024 / 1024
+        print(f"\n视频 {out}  {fmt_mmss(dur)}  {size:.1f} MB")
+        if dur > 300:
+            problems.append(f"总时长 {fmt_mmss(dur)} 超过 5 分钟，需要剪辑或用 --speed 调快")
+        if size >= 100:
+            problems.append(f"文件 {size:.1f} MB ≥ 100 MB")
+    finally:
+        if rec and rec.running:
+            try:
+                rec.stop()
+            except Exception:  # noqa: BLE001
+                pass
+        proc.terminate()
+        try:
+            proc.wait(timeout=10)
+        except Exception:  # noqa: BLE001
+            proc.kill()
+        shutil.rmtree(prof, ignore_errors=True)
+        if a.keep_frames:
+            print(f"帧目录保留：{frames_dir}")
+        else:
+            shutil.rmtree(frames_dir, ignore_errors=True)
+        if started and not a.keep_servers:
+            print(ps("dev-down.ps1"))
+    if problems:
+        print("\n问题：")
+        for p in problems:
+            print("  - " + p)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    raise SystemExit(main())
