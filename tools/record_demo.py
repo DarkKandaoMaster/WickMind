@@ -44,7 +44,8 @@ import websocket  # type: ignore
 ROOT = Path(__file__).resolve().parents[1]
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 _MYENV_FFMPEG = r"D:\Programs\DevEnvironments\Anaconda\anaconda3\envs\myenv\Library\bin\ffmpeg.exe"
-FFMPEG = _MYENV_FFMPEG if os.path.exists(_MYENV_FFMPEG) else (shutil.which("ffmpeg") or "ffmpeg")
+# 环境变量 WICKMIND_FFMPEG 可指定别的 ffmpeg（例如 winget 装的新版）
+FFMPEG = os.environ.get("WICKMIND_FFMPEG") or (_MYENV_FFMPEG if os.path.exists(_MYENV_FFMPEG) else (shutil.which("ffmpeg") or "ffmpeg"))
 FRONT = "http://localhost:3000"
 BACK = "http://127.0.0.1:8000"
 MOCK_DB = ROOT / "data" / "wickmind-mock.db"
@@ -124,7 +125,7 @@ STEPS: list[dict] = [
     {"op": "pause", "ms": 1500},
     {"op": "click", "to": {"css": "#start-btn", "frame": True}},
     {"op": "pause", "ms": 1200},
-    {"op": "quiz", "wrong": [1], "max_items": 4, "gap_ms": 1400},
+    {"op": "quiz", "wrong": [1], "max_items": 99, "gap_ms": 1400},  # 做完全部题才会结算、写入掌握度（真实模型常出 5～6 题）
     {"op": "pause", "ms": 4500},
     # ---------------------------------------------------------------- 学习记录
     S("s5", "学习记录", "学习记录按学段、按知识点记掌握度；“小灯的建议”挑最薄弱的知识点推荐下一步，点一下就开新会话——自适应学习闭环。"),
@@ -344,7 +345,10 @@ FIND_JS = r"""
     }
   } else {
     let list = [...document.querySelectorAll(q.css)].filter(vis);
-    if (q.has_text) list = list.filter(e => e.textContent.includes(q.has_text));
+    if (q.has_text) {  // 优先完全相等（"AI 容易错" 不该命中 "AI 容易错过"）
+      const eq = list.filter(e => e.textContent.trim() === q.has_text);
+      list = eq.length ? eq : list.filter(e => e.textContent.includes(q.has_text));
+    }
     el = pick(list, q.nth);
   }
   if (!el) return null;
@@ -359,9 +363,33 @@ IFRAME_RECT_JS = r"""
   if (!f) return null; const r = f.getBoundingClientRect(); return {x: r.x, y: r.y, w: r.width, h: r.height}; })()
 """
 
+# 输入框的"停止"（生成中）会替换掉发送按钮；"读给我听"朗读中也显示"停止"，但它不算生成中，要排除
 IDLE_JS = r"""
 (() => !![...document.querySelectorAll('button[aria-label="发送"]')].length &&
-        ![...document.querySelectorAll('button')].some(b => b.textContent.trim() === '停止'))()
+        ![...document.querySelectorAll('button')].some(b => b.textContent.trim() === '停止' && b.getAttribute('aria-label') !== '停止朗读'))()
+"""
+
+# --mic-wav：把 getUserMedia 换成"播放一段 wav 的音频流"，让真实 ASR 能识别出字。
+# wav 放在 data/media/ 下，经后端 /api/media/ 取；每次 getUserMedia 都从头播一遍。
+MIC_JS = r"""
+(() => {
+  if (window.top !== window || !navigator.mediaDevices) return;
+  const url = %s;
+  let buf = null;
+  navigator.mediaDevices.getUserMedia = async () => {
+    const ctx = new AudioContext();
+    if (!buf) buf = await (await fetch(url)).arrayBuffer();
+    const audio = await ctx.decodeAudioData(buf.slice(0));
+    const src = ctx.createBufferSource(); src.buffer = audio;
+    const dest = ctx.createMediaStreamDestination();
+    src.connect(dest); src.start(ctx.currentTime + 0.15);
+    const stream = dest.stream;
+    const tr = stream.getAudioTracks()[0]; const stop0 = tr.stop.bind(tr);
+    tr.stop = () => { stop0(); try { src.stop(); ctx.close(); } catch (e) {} };
+    window.__recMicStarted = Date.now();
+    return stream;
+  };
+})();
 """
 
 
@@ -447,8 +475,9 @@ class StepFailed(RuntimeError):
 
 
 class Driver:
-    def __init__(self, cdp: CDP, factor: float, real: bool, voice: bool, speed: float) -> None:
+    def __init__(self, cdp: CDP, factor: float, real: bool, voice: bool, speed: float, mic_seconds: float = 0) -> None:
         self.cdp, self.factor, self.real, self.use_voice, self.speed = cdp, factor, real, voice, speed
+        self.mic_seconds = mic_seconds  # --mic-wav 的时长：按住到音频播完再松开
         self.pos = (CSS_W * 0.6, CSS_H * 0.5)
         self.iframe_sessions: list[str] = []
         cdp.on("Target.attachedToTarget", self._attached)
@@ -624,9 +653,9 @@ class Driver:
                     self.click({"css": ".cols .opts:last-child .opt", "has_text": pairs[1][1], "frame": True})
                     time.sleep(0.7)
                 for a, b in pairs:
-                    self.click({"css": ".cols .opts:first-child .opt", "has_text": a, "frame": True})
+                    self.click({"css": ".cols .opts:first-child .opt:not(.locked)", "has_text": a, "frame": True})
                     time.sleep(0.35)
-                    self.click({"css": ".cols .opts:last-child .opt", "has_text": b, "frame": True})
+                    self.click({"css": ".cols .opts:last-child .opt:not(.locked)", "has_text": b, "frame": True})
                     time.sleep(0.45)
             elif typ == "order":
                 steps = list(it.get("steps", []))
@@ -662,7 +691,20 @@ class Driver:
         # 起始代码里多出来的整行注释（"# 把下面补完整"）留着，不删
         def only_comments(txt: str) -> bool:
             return all(not ln.strip() or ln.strip().startswith("#") for ln in txt.splitlines())
+        all_ops = ops
         ops = [o for o in ops if not (o[0] == "delete" and only_comments(cur[o[1]:o[2]]))]
+
+        def apply(opl):
+            txt = cur
+            for _t, a, b, j1, j2 in reversed(opl):
+                txt = txt[:a] + sol[j1:j2] + txt[b:]
+            return txt
+
+        def code_only(txt: str) -> str:
+            return "\n".join(ln.rstrip() for ln in txt.splitlines() if ln.strip() and not ln.strip().startswith("#"))
+        # 留注释只在不改变代码时才行（真实题目里 "# TODO: 用 for ..." 可能正是要替换成代码的那一行）
+        if code_only(apply(ops)) != code_only(sol):
+            ops = all_ops
         if len(ops) > 8:  # 差得太多：整段替换第一处到最后一处差异
             ops = [("replace", ops[0][1], ops[-1][2], ops[0][3], ops[-1][4])]
         x, y, _ = self.locate({"css": "#code-input", "frame": True})
@@ -695,7 +737,10 @@ class Driver:
                     time.sleep(0.3)
                     self.cdp.evaluate("window.__recDown && (window.__recDown(true), window.__recRipple(%f,%f))" % (x, y))
                     self._mouse("mousePressed", x, y, 1)
-                    time.sleep(step.get("hold_ms", 2500) / 1000)
+                    hold = step.get("hold_ms", 2500) / 1000
+                    if self.mic_seconds:
+                        hold = max(hold, self.mic_seconds + 1.0)
+                    time.sleep(hold)
                     self._mouse("mouseReleased", x, y, 0)
                     self.cdp.evaluate("window.__recDown && window.__recDown(false)")
                     return
@@ -882,12 +927,14 @@ def main() -> int:
     ap.add_argument("--headed", action="store_true", help="有头窗口（能看着它录；注意窗口别被遮挡/最小化）")
     ap.add_argument("--voice", choices=["auto", "on", "off"], default="auto",
                     help="p1 用按住说话还是打字；auto = mock 下用假麦克风，real 下打字（假设备只有嘀声，识别不出字）")
+    ap.add_argument("--mic-wav", help="p1 按住说话时麦克风里播这段 wav（须在 data/media/ 下，经 /api/media/ 取；隐含 --voice on）")
     ap.add_argument("--real-factor", type=float, default=5.0, help="real 下等待上限相对 mock 的倍数（没写 real_timeout 的步骤）")
     ap.add_argument("--speed", type=float, default=1.0, help=">1 更快（停顿、鼠标、打字都按比例缩短）")
     ap.add_argument("--quality", type=int, default=88, help="录屏 jpeg 质量")
     ap.add_argument("--keep-frames", action="store_true", help="保留原始帧目录")
     ap.add_argument("--only-scene", help="调试：只跑这一幕")
     ap.add_argument("--list", action="store_true", help="只打印步骤表")
+    ap.add_argument("--timeline", help="把每一步的开始/结束时刻（相对录制开始，秒）写成 JSON，剪辑等待段用")
     a = ap.parse_args()
 
     if a.list:
@@ -899,7 +946,19 @@ def main() -> int:
         return 0
 
     real = a.backend == "real"
-    voice = a.voice == "on" or (a.voice == "auto" and not real)
+    voice = a.voice == "on" or (a.voice == "auto" and not real) or bool(a.mic_wav)
+    mic_url, mic_seconds = None, 0.0
+    if a.mic_wav:
+        import wave
+
+        wav = Path(a.mic_wav).resolve()
+        media = (ROOT / "data" / "media").resolve()
+        if not wav.exists() or media not in wav.parents:
+            raise SystemExit(f"--mic-wav 必须是 data/media/ 下已存在的文件：{wav}")
+        with wave.open(str(wav)) as w:
+            mic_seconds = w.getnframes() / w.getframerate()
+        mic_url = "/api/media/" + wav.relative_to(media).as_posix()
+        print(f"假麦克风：{mic_url}（{mic_seconds:.1f}s）", flush=True)
     out = Path(a.out) if a.out else ROOT / "docs" / "视频" / f"demo-{a.backend}.mp4"
     out.parent.mkdir(parents=True, exist_ok=True)
 
@@ -934,6 +993,7 @@ def main() -> int:
     proc, prof, ws_url = launch_edge(a.headed)
     frames_dir = Path(tempfile.mkdtemp(prefix="wickmind-rec-"))
     marks: list[tuple[float, dict]] = []
+    timeline: list[dict] = []
     problems: list[str] = []
     rec = None
     try:
@@ -958,6 +1018,8 @@ def main() -> int:
             time.sleep(0.3)
         print(f"视口 {cdp.evaluate('[innerWidth, innerHeight, devicePixelRatio]')}", flush=True)
         cdp.send("Page.addScriptToEvaluateOnNewDocument", source=PAGE_JS)
+        if mic_url:
+            cdp.send("Page.addScriptToEvaluateOnNewDocument", source=MIC_JS % json.dumps(mic_url))
         # 起始学段设成初中，这样"选小学高年级"时能看到主题色变化
         cdp.send("Page.navigate", url=FRONT + "/")
         time.sleep(2)
@@ -965,7 +1027,7 @@ def main() -> int:
         cdp.send("Page.navigate", url=FRONT + "/")
         time.sleep(3)
 
-        drv = Driver(cdp, a.real_factor, real, voice, a.speed)
+        drv = Driver(cdp, a.real_factor, real, voice, a.speed, mic_seconds)
         rec = Recorder(cdp, frames_dir, a.quality)
         t0 = rec.start()
         print(f"开始录制（{a.backend}，语音={'按住说话' if voice else '打字'}）", flush=True)
@@ -982,9 +1044,13 @@ def main() -> int:
                 continue
             desc = step["op"] + " " + json.dumps(step.get("to") or step.get("until") or step.get("text") or "", ensure_ascii=False)[:70]
             print(f"  {i:3d} {desc}", flush=True)
+            ev = {"i": i, "op": step["op"], "desc": desc, "t0": round(time.time() - t0, 3)}
+            timeline.append(ev)
             try:
                 drv.do(step)
+                ev["t1"] = round(time.time() - t0, 3)
             except Exception as e:  # noqa: BLE001 —— 单步出错不中断整段录制
+                ev["t1"], ev["error"] = round(time.time() - t0, 3), str(e)
                 msg = f"步骤 {i}（{desc}）失败：{e}"
                 if step.get("optional"):
                     print("    [可选步骤跳过] " + str(e), flush=True)
@@ -999,6 +1065,10 @@ def main() -> int:
         print(f"录制结束：{fmt_mmss(dur)}，{len(rec.frames)} 帧，帧尺寸 {rec.size}", flush=True)
 
         # ------------------------------------------------ 合成
+        if a.timeline:
+            Path(a.timeline).write_text(json.dumps({"scenes": [{"id": s["id"], "title": s["title"], "t": round(ts, 3)} for ts, s in marks],
+                                                    "steps": timeline, "duration": round(dur, 3)}, ensure_ascii=False, indent=1),
+                                        encoding="utf-8")
         rec.encode(out, t0)
         srt = out.with_suffix(".srt")
         lines = []
