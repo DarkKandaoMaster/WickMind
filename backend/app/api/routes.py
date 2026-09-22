@@ -1,18 +1,20 @@
 from __future__ import annotations
 
+import base64
 import json
 from collections.abc import AsyncIterator
+from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select
+from sqlalchemy import and_, delete as sa_delete, exists, or_, select, update as sa_update
 from sqlalchemy.orm import Session
 
 from ..agent import orchestrator
 from ..config import get_settings
 from ..agent.orchestrator import KICKOFF_MARKER
 from ..db.base import get_db
-from ..db.models import ChatSession
+from ..db.models import ChatSession, Message
 from ..learner import service as learner
 from ..packs.loader import Pack, get_active_pack
 from ..speech import asr, tts
@@ -61,10 +63,58 @@ def create_session(body: schemas.SessionCreate, db: Session = Depends(get_db), p
     return s
 
 
-@router.get("/sessions", response_model=list[schemas.SessionOut])
-def list_sessions(db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
-    stmt = select(ChatSession).where(ChatSession.pack_id == pack.id).order_by(ChatSession.updated_at.desc()).limit(50)
-    return list(db.scalars(stmt))
+def _naive_utc(dt: datetime) -> datetime:
+    """库里的时间列是 naive UTC；游标两端统一成 naive 再比较。"""
+    return dt.astimezone(timezone.utc).replace(tzinfo=None) if dt.tzinfo else dt
+
+
+def _encode_cursor(s: ChatSession) -> str:
+    raw = f"{_naive_utc(s.updated_at).isoformat()}|{s.id}"
+    return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
+
+
+def _decode_cursor(cursor: str) -> tuple[datetime, str]:
+    try:
+        raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)).decode()
+        at_str, sep, sid = raw.rpartition("|")
+        if not sep or not sid:
+            raise ValueError("游标格式不对")
+        return _naive_utc(datetime.fromisoformat(at_str)), sid
+    except Exception:  # noqa: BLE001 —— 任何解析失败都当成坏游标
+        raise HTTPException(400, "游标无效")
+
+
+@router.get("/sessions", response_model=schemas.SessionList)
+def list_sessions(
+    limit: int = Query(30),
+    cursor: str | None = Query(None),
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+):
+    """游标分页（updated_at DESC, id DESC）。只有开场、没有真正用户消息的会话不进列表。"""
+    limit = max(1, min(limit, 100))
+    has_user_msg = (
+        exists()
+        .where(Message.session_id == ChatSession.id)
+        .where(Message.role == "user")
+        .where(Message.content != KICKOFF_MARKER)
+    )
+    stmt = select(ChatSession).where(ChatSession.pack_id == pack.id, has_user_msg)
+    if cursor:
+        c_at, c_id = _decode_cursor(cursor)
+        stmt = stmt.where(
+            or_(
+                ChatSession.updated_at < c_at,
+                and_(ChatSession.updated_at == c_at, ChatSession.id < c_id),
+            )
+        )
+    stmt = stmt.order_by(ChatSession.updated_at.desc(), ChatSession.id.desc()).limit(limit + 1)
+    rows = list(db.scalars(stmt))
+    next_cursor = _encode_cursor(rows[limit - 1]) if len(rows) > limit else None
+    return schemas.SessionList(
+        items=[schemas.SessionOut.model_validate(s, from_attributes=True) for s in rows[:limit]],
+        next_cursor=next_cursor,
+    )
 
 
 @router.get("/sessions/{session_id}", response_model=schemas.SessionDetail)
@@ -79,12 +129,43 @@ def get_session(session_id: str, db: Session = Depends(get_db)):
     return data
 
 
-@router.delete("/sessions/{session_id}")
-def delete_session(session_id: str, db: Session = Depends(get_db)):
+@router.patch("/sessions/{session_id}", response_model=schemas.SessionOut)
+def rename_session(session_id: str, body: schemas.SessionPatch, db: Session = Depends(get_db)):
+    """改标题。刻意不动 updated_at——改名不该把会话顶到列表最前。
+
+    updated_at 有 onupdate，Core update 会自动给它塞新值，所以显式把原值写回去。
+    """
     s = db.get(ChatSession, session_id)
     if not s:
         raise HTTPException(404, "会话不存在")
-    db.delete(s)
+    title = (body.title or "").strip()[:200]
+    if not title:
+        raise HTTPException(400, "标题不能为空")
+    db.execute(
+        sa_update(ChatSession)
+        .where(ChatSession.id == session_id)
+        .values(title=title, updated_at=s.updated_at)
+        .execution_options(synchronize_session=False)
+    )
+    db.commit()
+    db.refresh(s)
+    return s
+
+
+@router.delete("/sessions/{session_id}")
+def delete_session(session_id: str, db: Session = Depends(get_db)):
+    """删会话 + 该会话的消息。
+
+    SQLite 默认不开外键约束，MySQL 的 ON DELETE CASCADE 也只在有外键时生效，
+    所以显式先删 messages，不依赖数据库级联。
+    learner_events.session_id 保留不动（只是指向一个已删除的会话），
+    学习记录按 (pack, profile, topic) 统计，不靠 session_id 关联。
+    """
+    s = db.get(ChatSession, session_id)
+    if not s:
+        raise HTTPException(404, "会话不存在")
+    db.execute(sa_delete(Message).where(Message.session_id == session_id))
+    db.execute(sa_delete(ChatSession).where(ChatSession.id == session_id))
     db.commit()
     return {"ok": True}
 

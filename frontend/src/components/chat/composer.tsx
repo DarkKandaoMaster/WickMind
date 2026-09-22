@@ -8,12 +8,15 @@ import { Recorder, canRecord, useSpeech } from "@/lib/speech";
 
 interface Props {
   disabled?: boolean;
-  streaming: boolean;
+  streaming?: boolean;
   /** profile 开了 voice 才显示语音按钮 */
   voice?: boolean;
   placeholder?: string;
+  /** home = 首页空态里那只大输入框（自己不带外边距、两行高、进来就聚焦） */
+  variant?: "chat" | "home";
+  autoFocus?: boolean;
   onSend: (text: string, opts?: { voice?: boolean }) => void;
-  onStop: () => void;
+  onStop?: () => void;
 }
 
 type VoiceState = "idle" | "recording" | "transcribing";
@@ -22,7 +25,8 @@ type VoiceState = "idle" | "recording" | "transcribing";
  * 输入框：surface + border，两行结构（文字 / 工具行）；focus 边框 primary + 3px soft 环；
  * 发送按钮 38px 圆、暖光底，空输入时熄灭；生成中右侧换成"停止"，输入框不禁用（可以先打字）。
  */
-export function Composer({ disabled, streaming, voice, placeholder, onSend, onStop }: Props) {
+export function Composer({ disabled, streaming, voice, placeholder, variant = "chat", autoFocus, onSend, onStop }: Props) {
+  const home = variant === "home";
   const [text, setText] = useState("");
   const ref = useRef<HTMLTextAreaElement>(null);
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
@@ -116,97 +120,100 @@ export function Composer({ disabled, streaming, voice, placeholder, onSend, onSt
   };
 
   const ready = !!text.trim() && !disabled;
+  const hint = voiceError ? (
+    <span className="text-danger">{voiceError}</span>
+  ) : voiceState === "recording" ? (
+    <>
+      我在听……说完再点一下麦克风
+      <span className="ml-1.5 font-mono tabular-nums">
+        {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+      </span>
+    </>
+  ) : voiceState === "transcribing" ? (
+    "识别中…"
+  ) : voice && !asrReady ? (
+    "语音识别准备中…"
+  ) : home ? null : (
+    "Enter 发送 · Shift+Enter 换行"
+  );
 
-  return (
-    <div className="mx-auto w-full max-w-[860px] px-4 pb-5 pt-2">
-      <div
+  const box = (
+    <div
+      className={cn(
+        "rounded-2xl border bg-card shadow-card transition-[border-color,box-shadow]",
+        "focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary-soft",
+        home ? "px-4 pb-3 pt-3.5" : "py-3 pl-4 pr-3",
+      )}
+    >
+      <textarea
+        ref={ref}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          autosize(e.target);
+        }}
+        onKeyDown={onKeyDown}
+        placeholder={placeholder ?? "问我任何关于人工智能的问题…"}
+        rows={home ? 2 : 1}
+        disabled={disabled}
+        autoFocus={autoFocus}
+        aria-label="输入消息"
         className={cn(
-          "rounded-[calc(var(--radius)*1.4)] border bg-card py-3 pl-4 pr-3 shadow-card transition-[border-color,box-shadow]",
-          "focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary-soft",
+          "block max-h-[200px] w-full resize-none bg-transparent text-base-theme text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60",
+          home ? "min-h-[56px]" : "min-h-[26px]",
         )}
-      >
-        <textarea
-          ref={ref}
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            autosize(e.target);
-          }}
-          onKeyDown={onKeyDown}
-          placeholder={placeholder ?? "问我任何关于人工智能的问题……"}
-          rows={1}
-          disabled={disabled}
-          aria-label="输入消息"
-          className="block max-h-[200px] min-h-[26px] w-full resize-none bg-transparent text-base-theme text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
-        />
-        <div className="mt-2 flex items-center gap-2">
-          {voice && (
-            <button
-              type="button"
-              onClick={toggleVoice}
-              disabled={disabled || voiceState === "transcribing" || (voiceState === "idle" && (streaming || !asrReady))}
-              title={voiceState === "recording" ? "点击结束并发送" : asrReady ? "语音输入：点一下开始说话" : "语音识别准备中…"}
-              aria-label={voiceState === "recording" ? "结束录音" : "语音输入"}
-              aria-pressed={voiceState === "recording"}
-              className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] transition-colors",
-                voiceState === "recording"
-                  ? "bg-danger/10 text-danger"
-                  : voiceState === "transcribing"
-                    ? "text-muted-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50",
-              )}
-            >
-              {voiceState === "transcribing" ? (
-                <Loader2 className="size-[18px] animate-spin" aria-hidden />
-              ) : (
-                <Mic className={cn("size-[18px]", voiceState === "recording" && "animate-pulse")} aria-hidden />
-              )}
-              {voiceState === "recording" && (
-                <span className="font-mono tabular-nums">
-                  {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-                </span>
-              )}
-              {voiceState === "transcribing" && <span>识别中…</span>}
-            </button>
-          )}
-          <span className="text-[12.5px] text-muted-foreground">
-            {voiceError ? (
-              <span className="text-danger">{voiceError}</span>
-            ) : voiceState === "recording" ? (
-              "我在听……说完再点一下麦克风"
-            ) : voice && !asrReady ? (
-              "语音识别准备中…"
-            ) : (
-              "Enter 发送 · Shift+Enter 换行"
+      />
+      <div className="mt-2 flex items-center gap-2">
+        {voice && (
+          <button
+            type="button"
+            onClick={toggleVoice}
+            disabled={disabled || voiceState === "transcribing" || (voiceState === "idle" && (streaming || !asrReady))}
+            title={voiceState === "recording" ? "点击结束并发送" : asrReady ? "语音输入：点一下开始说话" : "语音识别准备中…"}
+            aria-label={voiceState === "recording" ? "结束录音" : "语音输入"}
+            aria-pressed={voiceState === "recording"}
+            className={cn(
+              "flex size-9 shrink-0 items-center justify-center rounded-lg border transition-colors",
+              voiceState === "recording"
+                ? "border-danger/40 bg-danger/10 text-danger"
+                : "bg-card text-foreground-2 hover:bg-muted hover:text-foreground disabled:opacity-50",
             )}
-          </span>
-          <span className="flex-1" />
-          {streaming ? (
-            <button
-              type="button"
-              onClick={onStop}
-              className="inline-flex h-[30px] items-center gap-1.5 rounded-[calc(var(--radius)*0.8)] border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
-            >
-              <Square className="size-3.5" aria-hidden />
-              停止
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={submit}
-              disabled={!ready}
-              aria-label="发送"
-              className={cn(
-                "inline-flex size-[38px] items-center justify-center rounded-full transition-all",
-                ready ? "glow-button hover:brightness-105 active:translate-y-px" : "bg-muted text-muted-foreground",
-              )}
-            >
-              <SendHorizontal className="size-[18px]" />
-            </button>
-          )}
-        </div>
+          >
+            {voiceState === "transcribing" ? (
+              <Loader2 className="size-[17px] animate-spin" aria-hidden />
+            ) : (
+              <Mic className={cn("size-[17px]", voiceState === "recording" && "animate-pulse")} aria-hidden />
+            )}
+          </button>
+        )}
+        {hint && <span className="text-[12.5px] text-muted-foreground">{hint}</span>}
+        <span className="flex-1" />
+        {streaming ? (
+          <button
+            type="button"
+            onClick={onStop}
+            className="inline-flex h-[30px] items-center gap-1.5 rounded-lg border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
+          >
+            <Square className="size-3.5" aria-hidden />
+            停止
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={submit}
+            disabled={!ready}
+            aria-label="发送"
+            className={cn(
+              "flex size-9 shrink-0 items-center justify-center rounded-full transition-all",
+              ready ? "glow-button hover:brightness-105 active:translate-y-px" : "bg-muted text-muted-foreground",
+            )}
+          >
+            <SendHorizontal className="size-[18px]" />
+          </button>
+        )}
       </div>
     </div>
   );
+
+  return home ? box : <div className="mx-auto w-full max-w-[860px] px-4 pb-5 pt-2">{box}</div>;
 }

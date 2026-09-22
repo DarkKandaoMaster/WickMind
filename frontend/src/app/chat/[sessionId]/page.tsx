@@ -1,12 +1,15 @@
 "use client";
 
+// 会话页主区：52px 顶栏 + 左对话流 + 右工作区。外壳（侧边栏 / data-theme）在 AppShell 里，
+// 这里不再有返回按钮和学段 UI。
+
 import { use, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { ChevronLeft, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { PanelRightClose, PanelRightOpen } from "lucide-react";
 import { Composer } from "@/components/chat/composer";
 import { MessageList } from "@/components/chat/message-list";
 import { WorkspacePanel } from "@/components/workspace/workspace-panel";
-import { Mascot } from "@/components/mascot";
+import { useShell } from "@/store/shell";
+import { MODALITY_META, modalityOf } from "@/lib/theme";
 import { useChat } from "@/store/chat";
 import { cn } from "@/lib/utils";
 
@@ -29,8 +32,10 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
   } = useChat();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [workspaceOpen, setWorkspaceOpen] = useState(true);
+  const sidebarCollapsed = useShell((s) => s.collapsed);
 
   useEffect(() => {
+    setLoadError(null); // 换会话要把上一个会话的加载错误清掉，否则一直显示"未连接"
     load(sessionId).catch((e: Error) => setLoadError(e.message));
   }, [sessionId, load]);
 
@@ -67,31 +72,31 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
   );
 
   return (
-    <div data-theme={profile?.theme} className="flex h-dvh flex-col bg-background text-foreground">
-      <header className="flex h-14 shrink-0 items-center gap-2.5 border-b bg-card px-4">
-        <Link
-          href="/"
-          aria-label="返回首页"
-          className="inline-flex size-9 items-center justify-center rounded-[calc(var(--radius)*0.8)] text-foreground-2 hover:bg-muted hover:text-foreground"
-        >
-          <ChevronLeft className="size-5" />
-        </Link>
-        <Mascot theme={profile?.theme} size={28} />
-        <span className="text-[16px] font-semibold">小灯</span>
-        {profile && <span className="text-[13.5px] text-muted-foreground">· {profile.name}</span>}
+    <>
+      <header
+        className={cn(
+          "flex h-[52px] shrink-0 items-center gap-3 border-b bg-card pl-6 pr-3.5",
+          // 侧边栏收起时给外壳那颗展开按钮让位
+          sidebarCollapsed && "pl-12",
+        )}
+      >
+        <span className="min-w-0 truncate text-[15px] font-semibold">{session?.title || "新对话"}</span>
         <span className="flex-1" />
-        {active && <span className="hidden truncate text-[14px] text-foreground-2 md:block">{active.title}</span>}
-        <span className="flex-1" />
-        <span className="mr-1.5 hidden items-center gap-1.5 text-[12.5px] text-muted-foreground sm:inline-flex">
-          <i className={cn("size-[7px] rounded-full", loadError ? "bg-danger" : ready ? "bg-primary" : "bg-warn")} aria-hidden />
+        {active && (
+          <span className="hidden max-w-[340px] truncate text-[13px] text-foreground-2 md:block">
+            {active.title} · {MODALITY_META[modalityOf(active)].label}
+          </span>
+        )}
+        <span className="hidden items-center gap-1.5 text-[12px] text-muted-foreground sm:inline-flex">
+          <i className={cn("size-2 rounded-full", loadError ? "bg-danger" : ready ? "bg-primary" : "bg-warn")} aria-hidden />
           {loadError ? "未连接" : ready ? "已连接" : "连接中"}
         </span>
         <button
           aria-label={workspaceOpen ? "收起工作区" : "展开工作区"}
           onClick={() => setWorkspaceOpen((v) => !v)}
-          className="inline-flex size-9 items-center justify-center rounded-[calc(var(--radius)*0.8)] text-foreground-2 hover:bg-muted hover:text-foreground"
+          className="flex size-[30px] shrink-0 items-center justify-center rounded-md text-foreground-2 transition-colors hover:bg-muted hover:text-foreground"
         >
-          {workspaceOpen ? <PanelRightClose className="size-5" /> : <PanelRightOpen className="size-5" />}
+          {workspaceOpen ? <PanelRightClose className="size-[17px]" /> : <PanelRightOpen className="size-[17px]" />}
         </button>
       </header>
 
@@ -116,8 +121,8 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
               />
             ) : (
               <div className="mx-auto flex w-full max-w-[860px] flex-col gap-4 px-4 pt-7">
-                <div className="h-16 w-2/3 rounded-[calc(var(--radius)*1.5)] shimmer" />
-                <div className="h-10 w-1/3 self-end rounded-[calc(var(--radius)*1.5)] shimmer" />
+                <div className="h-16 w-2/3 rounded-2xl shimmer" />
+                <div className="h-10 w-1/3 self-end rounded-2xl shimmer" />
               </div>
             )}
           </div>
@@ -130,6 +135,7 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
             disabled={!ready}
             streaming={!!streamingId}
             voice={profile?.modalities.includes("voice")}
+            placeholder="继续问小灯…"
             onSend={(t, o) => send(t, o)}
             onStop={stop}
           />
@@ -154,6 +160,6 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
           />
         </aside>
       </div>
-    </div>
+    </>
   );
 }

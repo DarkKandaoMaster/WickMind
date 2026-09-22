@@ -69,6 +69,17 @@ class SessionDetail(SessionOut):
     messages: list[MessageOut]
 
 
+class SessionList(BaseModel):
+    """游标分页：next_cursor 为 null 表示没有更多。"""
+
+    items: list[SessionOut]
+    next_cursor: str | None = None
+
+
+class SessionPatch(BaseModel):
+    title: str
+
+
 class TtsIn(BaseModel):
     text: str
     profile_id: str | None = None

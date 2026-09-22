@@ -28,12 +28,12 @@ export function StatusCard({ status, onRetry, onAlternative, onOpenWorkspace }: 
 
   if (status.failed || timedOut) {
     return (
-      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-[calc(var(--radius)*0.8)] border border-danger/40 bg-danger/5 px-4 py-2.5 text-[14px]">
+      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-danger/40 bg-danger/5 px-4 py-2.5 text-[14px]">
         <AlertTriangle className="size-4 shrink-0 text-danger" aria-hidden />
         <span className="flex-1">{status.failed ? "这次没做出来" : `等了 ${TIMEOUT_SECONDS} s 还没有结果`}</span>
         <button
           onClick={onRetry}
-          className="inline-flex h-[30px] items-center gap-1.5 rounded-[calc(var(--radius)*0.8)] border bg-card px-3 text-[13px] font-medium hover:bg-muted"
+          className="inline-flex h-[30px] items-center gap-1.5 rounded-lg border bg-card px-3 text-[13px] font-medium hover:bg-muted"
         >
           <RotateCcw className="size-3.5" aria-hidden />
           再试一次
@@ -47,7 +47,7 @@ export function StatusCard({ status, onRetry, onAlternative, onOpenWorkspace }: 
 
   if (status.done) {
     return (
-      <div className="mt-3 flex items-center gap-2.5 rounded-[calc(var(--radius)*0.8)] bg-glow-soft px-4 py-2.5 text-[14px]">
+      <div className="mt-3 flex items-center gap-2.5 rounded-lg bg-glow-soft px-4 py-2.5 text-[14px]">
         <span className="flex size-5 items-center justify-center rounded-full bg-glow-deep text-white">
           <Check className="size-3" aria-hidden />
         </span>
@@ -75,7 +75,7 @@ export function StatusCard({ status, onRetry, onAlternative, onOpenWorkspace }: 
 
   const pct = expected ? Math.min(90, Math.round((elapsed / expected) * 100)) : null;
   return (
-    <div className="mt-3 rounded-[calc(var(--radius)*0.8)] border bg-background px-4 py-3 text-[14px]">
+    <div className="mt-3 rounded-lg border bg-background px-4 py-3 text-[14px]">
       <div className="flex items-center gap-2.5">
         <Dots />
         <span className="flex-1 font-medium">

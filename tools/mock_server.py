@@ -80,7 +80,7 @@ CODE_ANSWER = (
 
 async def fake_stream(**kw):
     if kw.get("previous_response_id"):
-        text = "你可以点**单步**，一步一步看。看完告诉我：一共交换了几次？"
+        text = "右边已经做好了，你先看看。**看完告诉我**哪里还不太懂。"
         for ch in text:
             yield {"type": "delta", "text": ch}
             await asyncio.sleep(0.02)

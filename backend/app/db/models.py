@@ -30,6 +30,8 @@ class ChatSession(Base):
     __table_args__ = {"mysql_charset": "utf8mb4"}
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    # 为将来的登录留的口子：现在全部为空，不读不写（见 db/base._migrate）
+    user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     pack_id: Mapped[str] = mapped_column(String(64))
     profile_id: Mapped[str] = mapped_column(String(64))
     title: Mapped[str] = mapped_column(String(200), default="")
@@ -65,6 +67,7 @@ class LearnerEvent(Base):
     __table_args__ = {"mysql_charset": "utf8mb4"}
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # 预留，暂不使用
     session_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     pack_id: Mapped[str] = mapped_column(String(64))
     profile_id: Mapped[str] = mapped_column(String(64))
@@ -79,11 +82,13 @@ class Mastery(Base):
 
     __tablename__ = "mastery"
     __table_args__ = (
+        # 将来接入登录后改为 (user_id, pack_id, profile_id, topic_id)
         Index("ux_mastery_pack_profile_topic", "pack_id", "profile_id", "topic_id", unique=True),
         {"mysql_charset": "utf8mb4"},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # 预留，暂不使用
     pack_id: Mapped[str] = mapped_column(String(64))
     profile_id: Mapped[str] = mapped_column(String(64), default="")
     topic_id: Mapped[str] = mapped_column(String(64))

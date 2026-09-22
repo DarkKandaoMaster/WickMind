@@ -16,7 +16,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
-from ..db.models import ChatSession, Message
+from ..db.models import ChatSession, Message, _now
 from ..learner import service as learner
 from ..packs.loader import Pack, Profile
 from ..rag import retriever
@@ -121,6 +121,9 @@ async def respond(
     )
     db.add(user_msg)
     session.messages.append(user_msg)
+    # 只往 messages 追加子行不会触发 ChatSession.onupdate，显式刷新最近活动时间，
+    # 否则侧边栏的排序 / 日期分组 / 游标分页都会停在会话创建那一刻。
+    session.updated_at = _now()
     db.commit()
 
     # 2. 检索（开场不检索）
@@ -250,6 +253,7 @@ async def respond(
     session.messages.append(assistant_msg)
     if not session.title and user_text:
         session.title = user_text[:40]
+    session.updated_at = _now()
     db.commit()
 
     yield {"type": "done", "message_id": assistant_msg.id, "usage": usage}

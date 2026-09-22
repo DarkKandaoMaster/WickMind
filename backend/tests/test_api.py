@@ -39,7 +39,8 @@ def test_session_lifecycle_and_chat(client, fake_llm):
     assert [m["role"] for m in detail["messages"]] == ["assistant", "user", "assistant"]
     assert detail["title"] == "什么是排序？"
 
-    assert client.get("/api/sessions").json()[0]["id"] == s["id"]
+    listed = client.get("/api/sessions").json()
+    assert listed["items"][0]["id"] == s["id"] and listed["next_cursor"] is None
     assert client.delete(f"/api/sessions/{s['id']}").json()["ok"]
     assert client.get(f"/api/sessions/{s['id']}").status_code == 404
 

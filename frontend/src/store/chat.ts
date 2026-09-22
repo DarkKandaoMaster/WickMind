@@ -12,6 +12,8 @@ import {
 } from "@/lib/api";
 import { expectedSeconds, recordDuration } from "@/lib/waiting";
 import { useSpeech } from "@/lib/speech";
+import { useProfile } from "@/store/profile";
+import { useSessions } from "@/store/sessions";
 
 /** 运行器事件名 → 学习记录 kind（后端据此更新掌握度） */
 const EVENT_KIND: Record<string, string> = {
@@ -64,6 +66,8 @@ interface ChatState {
 
 let abort: AbortController | null = null;
 let tmpCounter = 0;
+/** 正在 load 的会话 id：effect 被 StrictMode 调两次时，第二次不能把刚发出的消息覆盖掉 */
+let loadingId: string | null = null;
 
 /** 把后端 status 事件折叠进等待态：首个事件开始计时；阶段事件只更新阶段；空串 = 收起（成功时 300 ms 后） */
 function nextStatus(prev: WaitingStatus | null, ev: StatusEvent, messageId: string): WaitingStatus | null {
@@ -101,21 +105,42 @@ export const useChat = create<ChatState>((set, get) => ({
   activeArtifactId: null,
 
   async load(sessionId) {
-    const [pack, session] = await Promise.all([get().pack ?? api.pack(), api.getSession(sessionId)]);
-    const profile = pack.profiles.find((p) => p.id === session.profile_id) ?? null;
-    const artifacts = session.messages.flatMap((m) => m.artifacts ?? []);
-    set({
-      pack,
-      profile,
-      session,
-      messages: session.messages,
-      artifacts,
-      activeArtifactId: artifacts.at(-1)?.id ?? null,
-      error: null,
-    });
-    // 新会话（没有任何消息）→ 让智能体主动开场
-    if (session.messages.length === 0) {
-      await get().send(null);
+    // 已经加载过 / 正在加载同一个会话就别重来（重来会把乐观插入的消息冲掉）
+    if (loadingId === sessionId || get().session?.id === sessionId) return;
+    // 换会话：先把上一个会话还在跑的流掐掉并清掉它的流式状态，
+    // 否则旧流的 artifact / delta 会写到新会话头上，新会话也会因 streamingId 非空而不开场
+    if (get().session || get().streamingId) {
+      get().stop();
+      set({ streamingId: null, status: null, error: null });
+    }
+    loadingId = sessionId;
+    try {
+      // 课程包全局只拉一次（外壳已经在拉了）
+      const [pack, session] = await Promise.all([
+        get().pack ?? useProfile.getState().pack ?? useProfile.getState().load().then((p) => p ?? api.pack()),
+        api.getSession(sessionId),
+      ]);
+      const profile = pack.profiles.find((p) => p.id === session.profile_id) ?? null;
+      const artifacts = session.messages.flatMap((m) => m.artifacts ?? []);
+      set({
+        pack,
+        profile,
+        session,
+        messages: session.messages,
+        artifacts,
+        activeArtifactId: artifacts.at(-1)?.id ?? null,
+        error: null,
+      });
+      // 空会话：首页带过来的首条消息优先（消费掉 pending），否则让智能体主动开场。
+      // pending 必须是给这个会话的，不然是上一次没用掉的残留，丢弃
+      if (session.messages.length === 0) {
+        const p = useSessions.getState().pending;
+        const text = p?.sessionId === sessionId ? p.text : null;
+        if (p) useSessions.getState().setPending(null);
+        await get().send(text);
+      }
+    } finally {
+      if (loadingId === sessionId) loadingId = null;
     }
   },
 
@@ -133,12 +158,20 @@ export const useChat = create<ChatState>((set, get) => ({
     pending.push({ id: assistantId, role: "assistant", content: "", created_at: now });
     set((s) => ({ messages: [...s.messages, ...pending], streamingId: assistantId, error: null, status: null }));
 
-    abort = new AbortController();
+    const ctl = new AbortController();
+    abort = ctl;
+    /** 这轮流还属于当前会话吗？切走了就不能再往 store 里写 */
+    const mine = () => get().session?.id === session.id;
     const patchAssistant = (fn: (m: Message) => Message) =>
-      set((s) => ({ messages: s.messages.map((m) => (m.id === assistantId ? fn(m) : m)) }));
+      set((s) => (s.session?.id === session.id ? { messages: s.messages.map((m) => (m.id === assistantId ? fn(m) : m)) } : {}));
 
     try {
-      for await (const ev of streamChat(session.id, text, abort.signal)) {
+      for await (const ev of streamChat(session.id, text, ctl.signal)) {
+        // 用户已经切到别的会话：停掉这轮，别把产物 / 文字写到新会话上
+        if (!mine()) {
+          ctl.abort();
+          break;
+        }
         switch (ev.type) {
           case "delta":
             patchAssistant((m) => ({ ...m, content: m.content + ev.text }));
@@ -174,19 +207,33 @@ export const useChat = create<ChatState>((set, get) => ({
             if (opts?.voice && reply?.content && get().profile?.modalities.includes("voice")) {
               void useSpeech.getState().speak(ev.message_id, reply.content, get().profile?.id);
             }
+            // 标题由后端按首条用户消息生成 → 回读摘要，顶栏与侧边栏一起同步
+            if (text !== null) {
+              void useSessions
+                .getState()
+                .refresh(session.id)
+                .then((s) => {
+                  if (s) set((st) => (st.session?.id === s.id ? { session: { ...st.session, ...s } } : {}));
+                });
+            }
             break;
           }
           case "error":
-            set({ error: ev.message });
+            if (mine()) set({ error: ev.message });
             break;
         }
       }
     } catch (e) {
-      if ((e as Error).name !== "AbortError") set({ error: (e as Error).message });
+      if ((e as Error).name !== "AbortError" && mine()) set({ error: (e as Error).message });
     } finally {
-      abort = null;
-      // 失败 / 超时的等待卡留着（上面有"再试一次"），下次发送时清
-      set((s) => ({ streamingId: null, status: s.status?.failed ? s.status : null }));
+      if (abort === ctl) abort = null;
+      // 清理也要按会话守卫：切走之后这些状态已经属于新会话，别顺手清掉
+      set((s) =>
+        s.session?.id === session.id && s.streamingId === assistantId
+          ? // 失败 / 超时的等待卡留着（上面有"再试一次"），下次发送时清
+            { streamingId: null, status: s.status?.failed ? s.status : null }
+          : {},
+      );
     }
   },
 

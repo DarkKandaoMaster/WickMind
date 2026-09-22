@@ -56,18 +56,31 @@ def init_db() -> None:
 
 
 def _migrate(engine: Engine) -> None:
-    """极简迁移：老库的 mastery 表没有 profile_id（2026-09-21 之前按课程包共享）。
+    """极简迁移：每张表各自检查缺什么列，缺就补（幂等，可以重复跑）。
 
-    补列后把旧记录归到最近一次相关学习事件的学段，唯一索引换成 (pack, profile, topic)。
+    1. mastery.profile_id（2026-09-21 之前掌握度按课程包共享）。
+    2. chat_sessions / learner_events / mastery 的 user_id：为将来的登录留的口子，现在全空。
     """
     from sqlalchemy import inspect
 
     insp = inspect(engine)
-    if "mastery" not in insp.get_table_names():
-        return
-    cols = {c["name"] for c in insp.get_columns("mastery")}
-    if "profile_id" in cols:
-        return
+    tables = set(insp.get_table_names())
+
+    if "mastery" in tables and "profile_id" not in {c["name"] for c in insp.get_columns("mastery")}:
+        _migrate_mastery_profile(engine, insp)
+        insp = inspect(engine)  # 结构变了，重新取一份
+
+    for table in ("chat_sessions", "learner_events", "mastery"):
+        if table not in tables:
+            continue
+        if "user_id" not in {c["name"] for c in insp.get_columns(table)}:
+            with engine.begin() as conn:
+                # SQLite 与 MySQL 语法一致
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN user_id VARCHAR(64) NULL"))
+
+
+def _migrate_mastery_profile(engine: Engine, insp) -> None:
+    """给老 mastery 补 profile_id：旧记录归到最近一次相关学习事件的学段，唯一索引换成 (pack, profile, topic)。"""
     old_index = any(ix["name"] == "ux_mastery_pack_topic" for ix in insp.get_indexes("mastery"))
     with engine.begin() as conn:
         conn.execute(text("ALTER TABLE mastery ADD COLUMN profile_id VARCHAR(64) NOT NULL DEFAULT ''"))

@@ -35,7 +35,7 @@ export function MessageList({ messages, streamingId, status, theme, voice, profi
   }, [messages.length, lastContent, status?.stageIndex, status?.done]);
 
   return (
-    <div className="mx-auto flex w-full max-w-[860px] flex-col gap-[22px] px-4 pb-4 pt-7">
+    <div className="mx-auto flex w-full max-w-[860px] flex-col gap-5 px-6 pb-2 pt-[22px]">
       {messages.map((m) => (
         <MessageBubble
           key={m.id}
@@ -57,8 +57,8 @@ export function MessageList({ messages, streamingId, status, theme, voice, profi
 }
 
 /**
- * 助手气泡：surface + border，靠头像一角收到 0.4r，最大宽 720；
- * 用户气泡：primary-soft 底 + primary-deep 字，最大宽 560，不放用户头像。
+ * 用户消息：muted 底的气泡，右对齐，最大宽 78%，不放用户头像；
+ * 助手消息：只有头像 + 正文，不套卡片（画板如此，正文直接落在纸白底上）。
  */
 function MessageBubble({
   message,
@@ -86,7 +86,7 @@ function MessageBubble({
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[560px] whitespace-pre-wrap rounded-[calc(var(--radius)*1.5)] rounded-tr-[calc(var(--radius)*0.4)] bg-primary-soft px-4 py-3 text-base-theme text-primary-deep">
+        <div className="max-w-[78%] whitespace-pre-wrap rounded-2xl bg-muted px-3.5 py-2.5 text-[15px] leading-[1.6] text-foreground">
           {message.content}
         </div>
       </div>
@@ -98,7 +98,7 @@ function MessageBubble({
   return (
     <div className="flex items-start gap-3">
       <AssistantAvatar theme={theme} size={32} pulsing={generating || thinking} />
-      <div className="min-w-0 max-w-[720px] rounded-[calc(var(--radius)*1.5)] rounded-tl-[calc(var(--radius)*0.4)] border bg-card px-[18px] py-3.5 text-base-theme">
+      <div className="min-w-0 flex-1 pt-[3px] text-base-theme">
         {message.content ? <Markdown content={message.content} /> : thinking ? <Thinking /> : null}
         {message.artifacts?.map((a) => (
           <ArtifactCard key={a.id} artifact={a} active={a.id === activeArtifactId} onOpen={onOpenArtifact} />
@@ -156,7 +156,7 @@ function ArtifactCard({ artifact, active, onOpen }: { artifact: Artifact; active
     <button
       onClick={() => onOpen?.(artifact.id)}
       className={cn(
-        "mt-2.5 flex w-fit max-w-full items-center gap-2.5 rounded-[calc(var(--radius)*0.8)] border bg-background py-2 pl-2.5 pr-3 text-left text-[13.5px] leading-tight transition-colors",
+        "mt-2.5 flex w-fit max-w-full items-center gap-2.5 rounded-lg border bg-card py-2 pl-2.5 pr-3 text-left text-[13.5px] leading-tight transition-colors",
         "hover:border-glow hover:bg-glow-soft/50",
         active && "border-glow/60",
       )}

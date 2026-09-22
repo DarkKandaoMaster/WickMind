@@ -50,6 +50,12 @@ export interface SessionDetail extends SessionSummary {
   messages: Message[];
 }
 
+/** GET /api/sessions 的游标分页结果；next_cursor 为 null 表示没有更多 */
+export interface SessionPage {
+  items: SessionSummary[];
+  next_cursor: string | null;
+}
+
 /** 后端 SSE 事件。artifact / citation 是后续步骤要加的，先把形状定下来。 */
 export type ChatEvent =
   | { type: "delta"; text: string }
@@ -148,8 +154,21 @@ export interface SpeechStatus {
 export const api = {
   pack: () => fetch("/api/pack").then(json<Pack>),
   syllabus: (profileId: string) => fetch(`/api/pack/syllabus/${profileId}`).then(json<Chapter[]>),
-  listSessions: () => fetch("/api/sessions").then(json<SessionSummary[]>),
+  /** 按 updated_at 倒序分页；只含发过用户消息的会话 */
+  listSessions: async (opts?: { cursor?: string | null; limit?: number }): Promise<SessionPage> => {
+    const q = new URLSearchParams({ limit: String(opts?.limit ?? 30) });
+    if (opts?.cursor) q.set("cursor", opts.cursor);
+    const data = await fetch(`/api/sessions?${q}`).then(json<SessionPage | SessionSummary[]>);
+    // 过渡期兼容：旧后端 / 旧 mock 直接返回数组，后端上线后可删
+    return Array.isArray(data) ? { items: data, next_cursor: null } : data;
+  },
   getSession: (id: string) => fetch(`/api/sessions/${id}`).then(json<SessionDetail>),
+  renameSession: (id: string, title: string) =>
+    fetch(`/api/sessions/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title }),
+    }).then(json<SessionSummary>),
   createSession: (profileId: string) =>
     fetch("/api/sessions", {
       method: "POST",

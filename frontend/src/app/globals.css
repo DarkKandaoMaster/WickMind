@@ -48,18 +48,21 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* 圆角尺度固定（不随学段变）：8 小图标按钮 / 12 控件 / 16 卡片 / 999 胶囊 */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --radius-4xl: 24px;
 }
 
 /* ---- 设计 token（唯一事实来源；后端 generators/base.py 的 THEME_COLORS 是 hex 副本，改这里要同步）----
    中性色：略带暖意的纸白；暖光（琥珀）是品牌色，不随学段变，只出现在
-   助手头像光环 / 发送按钮 / 活跃标签光晕 / 等待态进度。学段只换主色、圆角、字号。 */
+   助手头像光环 / 发送按钮 / 活跃标签光晕 / 等待态进度。
+   **学段只换主色**：圆角、字号、行高全学段统一（原 sunrise 20px / 17px 等差异已删除），
+   学段差异只体现在回答内容与语气上。 */
 :root {
   --background: oklch(0.985 0.005 85);
   --foreground: oklch(0.22 0.012 60);
@@ -74,7 +77,8 @@
   --secondary: oklch(0.965 0.006 85);
   --secondary-foreground: oklch(0.22 0.012 60);
   --muted: oklch(0.965 0.006 85);
-  --muted-foreground: oklch(0.54 0.01 60);
+  /* 12～14px 灰字对白底 ≥ 4.5:1（≈ #6b6560） */
+  --muted-foreground: oklch(0.5 0.01 60);
   --foreground-2: oklch(0.45 0.012 60);
   --accent: oklch(0.965 0.006 85);
   --accent-foreground: oklch(0.22 0.012 60);
@@ -93,7 +97,9 @@
   --chart-3: var(--success);
   --chart-4: var(--warn);
   --chart-5: var(--danger);
-  --radius: 16px;
+  /* 控件 12（--radius / rounded-lg）、卡片 16（rounded-2xl）、胶囊 999；正文 16 / 1.7。
+     全站统一，不随学段变 */
+  --radius: 12px;
   --fs-base: 16px;
   --lh-base: 1.7;
   --shadow-card: 0 2px 10px oklch(0.3 0.02 60 / 5%);
@@ -108,38 +114,26 @@
   --sidebar-ring: var(--ring);
 }
 
-/* ---- 学段主题：只换主色 / 圆角 / 字号 ---- */
+/* ---- 学段主题：只换 primary 三色，别在这里加圆角 / 字号 / 行高 ---- */
 [data-theme="sunrise"] {
   --primary: oklch(0.7 0.16 50);
   --primary-deep: oklch(0.46 0.14 45);
   --primary-soft: oklch(0.965 0.03 60);
-  --radius: 20px;
-  --fs-base: 17px;
-  --lh-base: 1.75;
 }
 [data-theme="meadow"] {
   --primary: oklch(0.62 0.14 150);
   --primary-deep: oklch(0.42 0.11 150);
   --primary-soft: oklch(0.965 0.03 150);
-  --radius: 16px;
-  --fs-base: 16px;
-  --lh-base: 1.7;
 }
 [data-theme="ocean"] {
   --primary: oklch(0.55 0.13 240);
   --primary-deep: oklch(0.4 0.1 240);
   --primary-soft: oklch(0.965 0.025 240);
-  --radius: 12px;
-  --fs-base: 15px;
-  --lh-base: 1.7;
 }
 [data-theme="graphite"] {
   --primary: oklch(0.38 0.03 270);
   --primary-deep: oklch(0.28 0.03 270);
   --primary-soft: oklch(0.955 0.008 270);
-  --radius: 8px;
-  --fs-base: 15px;
-  --lh-base: 1.65;
 }
 [data-theme] {
   --primary-foreground: oklch(0.99 0 0);
@@ -220,7 +214,7 @@
 .prose-chat h3 { font-size: 1.05em; }
 .prose-chat strong { font-weight: 600; }
 .prose-chat code { font-family: var(--font-mono); font-size: 0.875em; background: var(--muted); padding: 0.15em 0.4em; border-radius: 0.3em; }
-.prose-chat pre { margin: 0.6em 0; padding: 0.75em 1em; border-radius: calc(var(--radius) * 0.6); background: oklch(0.24 0.012 60); color: oklch(0.95 0.005 85); overflow-x: auto; }
+.prose-chat pre { margin: 0.6em 0; padding: 0.75em 1em; border-radius: 10px; background: oklch(0.24 0.012 60); color: oklch(0.95 0.005 85); overflow-x: auto; }
 .prose-chat pre code { background: transparent; padding: 0; font-size: 0.85em; }
 /* shiki 输出的 pre.shiki 自带主题背景，统一压成我们的深色底；语言条在 code-block.tsx 里 */
 .prose-chat .code-block pre { margin: 0; border-radius: 0; background: oklch(0.24 0.012 60) !important; }

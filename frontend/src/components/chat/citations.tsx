@@ -56,7 +56,7 @@ function Chip({ citation: c }: { citation: Citation }) {
       {open && c.snippet && (
         <span
           role="tooltip"
-          className="absolute left-0 top-full z-20 mt-1.5 w-[360px] max-w-[80vw] rounded-[calc(var(--radius)*0.8)] border bg-card px-3.5 py-3 text-[12.5px] leading-[1.6] text-foreground shadow-card"
+          className="absolute left-0 top-full z-20 mt-1.5 w-[360px] max-w-[80vw] rounded-lg border bg-card px-3.5 py-3 text-[12.5px] leading-[1.6] text-foreground shadow-card"
         >
           <span className="mb-1 block text-muted-foreground">
             {c.title ?? c.source}
