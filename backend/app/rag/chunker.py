@@ -152,18 +152,16 @@ def chunk_pdf(path: Path, docs_dir: Path, max_chars: int = 900) -> list[Chunk]:
     return chunks
 
 
-def _pptx_slide_text(slide) -> str:
-    """一张幻灯片的正文：标题占位符 + 其余文本框/表格（按 shape 原始顺序）+ 讲者备注。"""
-    title_shape = slide.shapes.title
-    title_id = title_shape.shape_id if title_shape is not None else None
-    title_text = (title_shape.text or "").strip() if title_shape is not None else ""
+def _shape_texts(shapes, skip_id: int | None = None) -> list[str]:
+    """遍历一组 shape 提取文字；GroupShape 递归展开其子 shape，不整体跳过。"""
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
 
     parts: list[str] = []
-    if title_text:
-        parts.append(title_text)
-
-    for shape in slide.shapes:
-        if title_id is not None and shape.shape_id == title_id:
+    for shape in shapes:
+        if skip_id is not None and shape.shape_id == skip_id:
+            continue
+        if shape.shape_type == MSO_SHAPE_TYPE.GROUP:
+            parts.extend(_shape_texts(shape.shapes))
             continue
         if shape.has_text_frame:
             t = "\n".join(p.text for p in shape.text_frame.paragraphs if p.text.strip())
@@ -176,6 +174,20 @@ def _pptx_slide_text(slide) -> str:
                 row_text = " | ".join(c for c in cells if c)
                 if row_text:
                     parts.append(row_text)
+    return parts
+
+
+def _pptx_slide_text(slide) -> str:
+    """一张幻灯片的正文：标题占位符 + 其余文本框/表格/分组内文字（按 shape 原始顺序）+ 讲者备注。"""
+    title_shape = slide.shapes.title
+    title_id = title_shape.shape_id if title_shape is not None else None
+    title_text = (title_shape.text or "").strip() if title_shape is not None else ""
+
+    parts: list[str] = []
+    if title_text:
+        parts.append(title_text)
+
+    parts.extend(_shape_texts(slide.shapes, skip_id=title_id))
 
     if slide.has_notes_slide:
         notes_tf = slide.notes_slide.notes_text_frame
@@ -223,9 +235,24 @@ def chunk_file(path: Path, docs_dir: Path) -> list[Chunk]:
     return []
 
 
+def _is_office_lock_file(p: Path) -> bool:
+    """Word/PPT/Excel 打开时的 `~$xxx` 锁文件，以及 LibreOffice 的 `.~lock.xxx#` 锁文件。"""
+    name = p.name
+    if name.startswith("~$"):
+        return True
+    if name.startswith(".~lock.") and name.endswith("#"):
+        return True
+    return False
+
+
 def iter_doc_files(docs_dir: Path) -> list[Path]:
     files = []
     for p in sorted(docs_dir.rglob("*")):
-        if p.is_file() and p.suffix.lower() in {".md", ".pdf", ".pptx"} and p.name.lower() != "readme.md":
+        if (
+            p.is_file()
+            and p.suffix.lower() in {".md", ".pdf", ".pptx"}
+            and p.name.lower() != "readme.md"
+            and not _is_office_lock_file(p)
+        ):
             files.append(p)
     return files

@@ -18,7 +18,7 @@ interface SessionsState {
    * 会话页 `load()` 时**核对 sessionId 相符**才消费并直接发出（此时不再触发主动开场）；
    * 不相符说明是上一次没消费掉的残留，直接丢弃。
    */
-  pending: { sessionId: string; text: string } | null;
+  pending: { sessionId: string; text: string; voice?: boolean } | null;
 
   load: () => Promise<void>;
   loadMore: () => Promise<void>;
@@ -29,8 +29,8 @@ interface SessionsState {
   touch: (s: SessionSummary) => void;
   /** 重新拉一次该会话的摘要（标题由后端按首条用户消息生成） */
   refresh: (id: string) => Promise<SessionSummary | null>;
-  /** `setPending(id, text)` 记下；`setPending(null)` 清除 */
-  setPending: (sessionId: string | null, text?: string) => void;
+  /** `setPending(id, text, {voice})` 记下（voice = 首页语音输入，回答完要自动朗读）；`setPending(null)` 清除 */
+  setPending: (sessionId: string | null, text?: string, opts?: { voice?: boolean }) => void;
 }
 
 export const useSessions = create<SessionsState>((set, get) => ({
@@ -123,8 +123,8 @@ export const useSessions = create<SessionsState>((set, get) => ({
     }
   },
 
-  setPending(sessionId, text) {
-    set({ pending: sessionId === null ? null : { sessionId, text: text ?? "" } });
+  setPending(sessionId, text, opts) {
+    set({ pending: sessionId === null ? null : { sessionId, text: text ?? "", voice: opts?.voice } });
   },
 }));
 

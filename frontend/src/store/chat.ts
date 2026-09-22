@@ -137,9 +137,9 @@ export const useChat = create<ChatState>((set, get) => ({
       // pending 必须是给这个会话的，不然是上一次没用掉的残留，丢弃
       if (session.messages.length === 0) {
         const p = useSessions.getState().pending;
-        const text = p?.sessionId === sessionId ? p.text : null;
+        const mine = p?.sessionId === sessionId ? p : null;
         if (p) useSessions.getState().setPending(null);
-        await get().send(text);
+        await get().send(mine ? mine.text : null, mine?.voice ? { voice: true } : undefined);
       }
     } finally {
       if (loadingId === sessionId) loadingId = null;

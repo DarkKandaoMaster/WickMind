@@ -33,13 +33,13 @@ export default function Home() {
   // 问候按本地时段；放进 effect 里避免 SSR / 浏览器时区不一致
   useEffect(() => setHello(greet()), []);
 
-  const start = async (text: string) => {
+  const start = async (text: string, opts?: { voice?: boolean }) => {
     if (!profile || busy) return;
     setBusy(true);
     setError(null);
     try {
       const s = await create(profile.id);
-      setPending(s.id, text);
+      setPending(s.id, text, opts);
       router.push(`/chat/${s.id}`);
     } catch (e) {
       setError((e as Error).message);
@@ -76,9 +76,10 @@ export default function Home() {
           <Composer
             variant="home"
             autoFocus
+            sessionId={null}
             disabled={!profile || busy}
             voice={profile?.modalities.includes("voice")}
-            onSend={(t) => void start(t)}
+            onSend={(t, o) => void start(t, o)}
           />
         </div>
 

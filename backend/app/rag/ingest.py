@@ -44,7 +44,11 @@ def build_index(pack: Pack, *, force: bool = False, embed=embed_texts) -> Vector
         rel = f.relative_to(docs_dir).as_posix()
         h = _file_hash(f)
         new_hashes[rel] = h
-        chunks = chunk_file(f, docs_dir)
+        try:
+            chunks = chunk_file(f, docs_dir)
+        except Exception as e:
+            log.warning("解析失败，已跳过：%s（%s）", rel, e)
+            continue
         if not chunks:
             log.warning("跳过（不支持或为空）：%s", rel)
             continue

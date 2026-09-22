@@ -4,7 +4,7 @@ import numpy as np
 
 from app.packs.loader import Pack, Profile, get_active_pack
 from app.rag import retriever
-from app.rag.chunker import chunk_file, chunk_markdown, chunk_pptx, iter_doc_files
+from app.rag.chunker import _pptx_slide_text, chunk_file, chunk_markdown, chunk_pptx, iter_doc_files
 from app.rag.index import VectorIndex
 from app.rag.ingest import build_index
 
@@ -204,3 +204,59 @@ def test_build_index_with_pptx_chunks(tmp_path, monkeypatch):
     assert hits and hits[0].chunk.id == target.id
     assert hits[0].chunk.page == 1
     assert hits[0].chunk.source == "slides.pptx"
+
+
+def test_iter_doc_files_skips_office_lock_files(tmp_path):
+    """Word/PPT 打开时的 `~$xxx` 锁文件、LibreOffice 的 `.~lock.xxx#` 锁文件都不该被当成文档。"""
+    (tmp_path / "note.md").write_text("# 标题\n\n正文\n", encoding="utf-8")
+    (tmp_path / "~$a.pptx").write_bytes(b"lock")
+    (tmp_path / ".~lock.note.md#").write_bytes(b"lock")
+
+    names = {p.name for p in iter_doc_files(tmp_path)}
+    assert "note.md" in names
+    assert "~$a.pptx" not in names
+    assert ".~lock.note.md#" not in names
+
+
+def test_build_index_skips_broken_files(tmp_path, monkeypatch):
+    """损坏/锁文件不该让整批 ingest 抛异常；跳过它们之后，正常文件仍然正常入库。"""
+    monkeypatch.setattr("app.rag.index.DATA_DIR", tmp_path / "data")
+
+    docs_dir = tmp_path / "pack" / "docs"
+    docs_dir.mkdir(parents=True)
+    (docs_dir / "note.md").write_text(
+        "# 测试笔记\n\n### 小节\n这是一段用于测试的正常知识点正文。\n", encoding="utf-8"
+    )
+    (docs_dir / "~$a.pptx").write_bytes(b"office lock file junk")
+    (docs_dir / "bad.pptx").write_bytes(b"this is not a real pptx, just random junk bytes")
+
+    pack = Pack(
+        id="tmp-broken-pack",
+        name="临时坏文件课程包",
+        default_profile="p1",
+        profiles=[Profile(id="p1", name="测试学段")],
+        dir=tmp_path / "pack",
+    )
+
+    embed, _ = _fake_embed()
+    idx = build_index(pack, force=True, embed=embed)
+
+    assert len(idx) > 0
+    assert any(c.source == "note.md" for c in idx.chunks)
+    assert all(c.source != "~$a.pptx" for c in idx.chunks)
+    assert all(c.source != "bad.pptx" for c in idx.chunks)
+
+
+def test_pptx_slide_text_extracts_group_shape_text(tmp_path):
+    """GroupShape 内的文本框文字要被递归抽取，而不是整个 group 被跳过。"""
+    from pptx import Presentation
+    from pptx.util import Inches
+
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])  # 空白版式
+    tb = slide.shapes.add_textbox(Inches(1), Inches(1), Inches(3), Inches(1))
+    tb.text_frame.text = "分组内的文字"
+    slide.shapes.add_group_shape([tb])
+
+    text = _pptx_slide_text(slide)
+    assert "分组内的文字" in text

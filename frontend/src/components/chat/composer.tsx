@@ -15,6 +15,12 @@ interface Props {
   /** home = 首页空态里那只大输入框（自己不带外边距、两行高、进来就聚焦） */
   variant?: "chat" | "home";
   autoFocus?: boolean;
+  /**
+   * 当前所属会话 id；首页（还没有会话）传 null/undefined。
+   * 录音跨越会话切换时用来判断"这段录音还是不是发起时那个会话的"，
+   * 组件本身在切会话时不会卸载，状态要靠这个 prop 变化来兜底清理。
+   */
+  sessionId?: string | null;
   onSend: (text: string, opts?: { voice?: boolean }) => void;
   onStop?: () => void;
 }
@@ -31,7 +37,7 @@ const MAX_RECORD_SECONDS = 60;
  * 输入框：surface + border，两行结构（文字 / 工具行）；focus 边框 primary + 3px soft 环；
  * 发送按钮 38px 圆、暖光底，空输入时熄灭；生成中右侧换成"停止"，输入框不禁用（可以先打字）。
  */
-export function Composer({ disabled, streaming, voice, placeholder, variant = "chat", autoFocus, onSend, onStop }: Props) {
+export function Composer({ disabled, streaming, voice, placeholder, variant = "chat", autoFocus, sessionId, onSend, onStop }: Props) {
   const home = variant === "home";
   const [text, setText] = useState("");
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -71,8 +77,30 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
   const live = useRef(false);
   const [holding, setHolding] = useState(false);
 
+  // 录音期间会话可能被切走：sessionIdRef 始终追踪"现在"的会话 id，
+  // originSessionIdRef 记录"发起这次录音时"的会话 id，finishRecording 靠两者对比判断录音是不是发错了会话。
+  const sessionIdRef = useRef(sessionId);
+  useEffect(() => {
+    sessionIdRef.current = sessionId;
+  }, [sessionId]);
+  const originSessionIdRef = useRef(sessionId);
+
   // 卸载时别把麦克风留着
   useEffect(() => () => recorder.current?.cancel(), []);
+
+  // Composer 切会话时不会卸载（同一个组件实例被复用），录音相关状态必须靠这个 effect 兜底清理：
+  // 一旦 sessionId 变了，正在录的音跟新会话已经没关系，强制取消并把交互状态清零——
+  // 哪怕此刻正处于"按住说话"的中途（麦克风按钮的 disabled 可能在切会话瞬间跟着变化，
+  // 导致 pointerup 被吞掉、hold/holding 卡死悬空），这里也要把它们归零，不能有例外分支。
+  useEffect(() => {
+    recorder.current?.cancel();
+    recorder.current = null;
+    live.current = false;
+    hold.current = null;
+    setHolding(false);
+    setVoiceState("idle");
+    setVoiceError(null);
+  }, [sessionId]);
 
   const beginRecording = async () => {
     setVoiceError(null);
@@ -82,6 +110,8 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
       setHolding(false);
       return;
     }
+    // 记下这次录音发起时所在的会话；结束时若会话已经变了，识别结果要整段丢弃
+    originSessionIdRef.current = sessionId;
     const r = new Recorder();
     recorder.current = r;
     live.current = false;
@@ -105,6 +135,8 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
   const finishRecording = async () => {
     const r = recorder.current;
     if (!r || !live.current) return;
+    // 发起录音时所在的会话；识别结果出来时要跟"现在"的会话对一下，对不上就不能发
+    const originSessionId = originSessionIdRef.current;
     recorder.current = null;
     live.current = false;
     hold.current = null;
@@ -120,6 +152,12 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
       const file = await r.stop();
       const res = await api.asr(file);
       const t = res.text.trim();
+      // 识别这几百毫秒到几秒里，用户可能已经切到别的会话了：这条语音是发给发起时那个会话的，
+      // 会话变了就只能丢掉，不能顺着 store 当前的 session 发到新会话里去（"录音跨会话串台"）
+      if (sessionIdRef.current !== originSessionId) {
+        console.warn("[Composer] 会话已切换，丢弃本次录音识别结果", { originSessionId, currentSessionId: sessionIdRef.current, text: t });
+        return;
+      }
       if (t) onSend(t, { voice: true });
       else setVoiceError("没听清，再说一次？");
     } catch (e) {

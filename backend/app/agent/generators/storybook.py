@@ -21,9 +21,16 @@ from .base import Artifact, GenContext, Generator, topic_brief
 log = logging.getLogger("wickmind.storybook")
 
 _TEMPLATE = TEMPLATES_DIR / "generators" / "storybook.html"
+_BR = re.compile(r"\s*<br\s*/?>\s*", re.I)
+_TAG = re.compile(r"</?[a-zA-Z][^>]*>")
 _FENCE = re.compile(r"^\s*```(?:json)?\s*\n(.*?)\n```\s*$", re.S)
 MEDIA_DIR = DATA_DIR / "media"
 MEDIA_URL = "/api/media"
+
+
+def _plain(text: str) -> str:
+    """模板用 textContent + pre-wrap 显示、配音也读它：模型偶尔写 <br> 换行，换成真换行并去掉其它标签。"""
+    return _TAG.sub("", _BR.sub("\n", text)).strip()
 
 
 def parse_config(raw: str) -> dict:
@@ -40,6 +47,9 @@ def parse_config(raw: str) -> dict:
         raise ValueError("绘本没有页面")
     for p in pages:
         p.setdefault("scene", "")
+        p["text"] = _plain(p["text"])
+    if isinstance(cfg.get("takeaway"), str):
+        cfg["takeaway"] = _plain(cfg["takeaway"])
     cfg["pages"] = pages
     cfg.setdefault("title", "小绘本")
     cfg.setdefault("characters", "")

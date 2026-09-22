@@ -122,6 +122,8 @@ def test_storybook_config_and_media(tmp_path, monkeypatch):
     raw = '{"title":"小灯找玩具","characters":"a small orange fox named Dandan","style":"watercolor","pages":[{"text":"第一页","scene":"fox in room"},{"text":"第二页","scene":"fox sorting toys"}],"takeaway":"排好序更好找"}'
     cfg = storybook.parse_config(raw)
     assert len(cfg["pages"]) == 2 and "Dandan" in storybook.image_prompt(cfg, cfg["pages"][0])
+    br = storybook.parse_config('{"title":"t","pages":[{"text":"米米来了。<br>她问：<b>你好</b><BR/>吗","scene":"s"}]}')
+    assert br["pages"][0]["text"] == "米米来了。\n她问：你好\n吗"
 
     async def fake_img(prompt, out, **kw):
         out.write_bytes(b"jpg")
@@ -202,3 +204,29 @@ def test_animation_prompt_has_widget_event_contract(monkeypatch):
     assert "parent.postMessage({ type: 'WIDGET_EVENT', event: 'animation_' + event, topicId: 'sorting' }, '*')" in ins
     assert "animation_started" in ins and "animation_finished" in ins and "{{topic_id}}" not in ins
     assert art.meta["topic_id"] == "sorting"
+
+
+def test_animation_run_handles_missing_topic_id(monkeypatch, caplog):
+    """模型没填 topic_id、且当前上下文没有话题可回退时：不报错，meta.topic_id 为 None，并打日志提醒不计入学习记录。"""
+    import asyncio
+    import logging
+
+    from app.agent.generators import animation
+    from app.agent.generators.base import GenContext
+
+    async def fake_generate(**kw):
+        return "<!DOCTYPE html><html><body></body></html>"
+
+    monkeypatch.setattr("app.agent.generators.animation.llm.generate_text", fake_generate)
+    pack = get_active_pack()
+    profile = next(p for p in pack.profiles if "animation" in p.modalities)
+    ctx = GenContext(pack=pack, profile=profile, topic=None, references="")
+
+    with caplog.at_level(logging.WARNING, logger="wickmind.animation"):
+        art = asyncio.run(
+            animation.AnimationGenerator().run(
+                {"title": "冒泡排序", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}, ctx
+            )
+        )
+    assert art.meta["topic_id"] is None
+    assert any("topic_id" in r.message for r in caplog.records)

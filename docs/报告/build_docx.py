@@ -265,6 +265,7 @@ def add_image(path, caption):
     p.paragraph_format.space_before = Pt(6)
     p.paragraph_format.first_line_indent = Cm(0)
     p.paragraph_format.line_spacing = 1.0
+    p.paragraph_format.keep_with_next = True  # 图与图题不分页
     p.add_run().add_picture(str(path), width=Cm(15.5))
     c = new_para(CAP)
     add_inline(c, caption)

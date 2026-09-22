@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import logging
+
 from ...config import get_settings
 from .. import llm, prompts
 from .base import Artifact, GenContext, Generator, clean_html, palette_brief, topic_brief
+
+log = logging.getLogger("wickmind.animation")
 
 
 class AnimationGenerator(Generator):
@@ -19,6 +23,8 @@ class AnimationGenerator(Generator):
     parameters = {
         "type": "object",
         "properties": {
+            # 虽在下面 required 里，但 function calling 未开 strict 模式，OpenAI 并不会强制模型填它，
+            # 实际等价于可选字段——run() 里对缺失情况做了兜底和日志。
             "topic_id": {"type": "string", "description": "知识点清单里对应的 id（用于记录学习记录，务必填）"},
             "title": {"type": "string", "description": "动画标题，中文，10 字以内"},
             "concept_overview": {"type": "string", "description": "用 2～4 句话说明要讲的概念和动画的目标"},
@@ -43,6 +49,8 @@ class AnimationGenerator(Generator):
     async def run(self, args: dict, ctx: GenContext) -> Artifact:
         s = get_settings()
         topic_id = args.get("topic_id") or (ctx.topic.id if ctx.topic else None)
+        if topic_id is None:
+            log.warning("动画生成缺少 topic_id（模型未填且当前上下文无话题），本次动画不会计入学习记录/掌握度")
         instructions = prompts.build(
             "generators/animation",
             {"pack": ctx.pack, "profile": ctx.profile, "palette": palette_brief(ctx.profile), "topic_id": topic_id or ""},

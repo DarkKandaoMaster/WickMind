@@ -132,6 +132,7 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
             </p>
           )}
           <Composer
+            sessionId={sessionId}
             disabled={!ready}
             streaming={!!streamingId}
             voice={profile?.modalities.includes("voice")}
