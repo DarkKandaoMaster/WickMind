@@ -1,6 +1,6 @@
 "use client";
 
-// 一行会话：默认显示学段小标签，hover 时标签让位给"重命名 / 删除"；
+// 一行会话：上课会话前是节号标签、自由提问前是学段主色圆点；hover 时右侧出现"重命名 / 删除"；
 // 重命名是行内 input（Enter 确认 / Esc 取消 / 失焦确认），删除是行内确认，都不弹窗。
 
 import { useEffect, useRef, useState } from "react";
@@ -76,14 +76,14 @@ export function SessionRow({ session, active }: { session: SessionSummary; activ
             setMode("idle");
           }
         }}
-        className="h-9 w-full rounded-lg border bg-card px-2.5 text-[14px] outline-none focus:border-primary"
+        className="h-9 w-full rounded-[9px] border bg-card px-2.5 text-[14px] outline-none focus:border-primary"
       />
     );
   }
 
   if (mode === "confirm-delete") {
     return (
-      <div className="flex h-9 items-center gap-1.5 rounded-lg bg-muted px-2">
+      <div className="flex h-9 items-center gap-1.5 rounded-[9px] bg-sidebar-accent px-2">
         <span className="min-w-0 flex-1 truncate text-[13px]">删除这个会话？</span>
         <button
           type="button"
@@ -113,33 +113,39 @@ export function SessionRow({ session, active }: { session: SessionSummary; activ
     );
   }
 
+  // 上课会话：节号小标签（该会话学段的 deep 字 + soft 底）+ 知识点名；自由提问：学段主色 7px 圆点 + 标题
+  const title = session.topic?.title || session.title || "未命名会话";
   return (
     <div
       data-theme={profile?.theme}
       className={cn(
-        "group flex h-9 items-center gap-0.5 rounded-lg pl-2 pr-1.5 transition-colors hover:bg-muted",
-        active && "bg-muted",
+        "group flex h-9 items-center gap-2 rounded-[9px] pl-1.5 pr-1.5 transition-colors hover:bg-sidebar-accent",
+        active && "bg-sidebar-accent",
       )}
     >
+      <span className="flex w-[34px] shrink-0 justify-center" aria-hidden>
+        {session.topic ? (
+          <span className="rounded-md bg-primary-soft px-[5px] font-mono text-[11.5px] font-medium leading-[18px] text-primary-deep">
+            {session.topic.number}
+          </span>
+        ) : (
+          <i className="size-[7px] rounded-full bg-primary" />
+        )}
+      </span>
       <Link
         ref={link}
         href={`/chat/${session.id}`}
-        title={session.title || "未命名会话"}
+        title={title}
         className={cn(
-          "min-w-0 flex-1 truncate py-2 text-[14px] leading-tight",
-          active && "font-semibold",
-          !session.title && "italic text-muted-foreground",
+          "min-w-0 flex-1 truncate py-2 text-[14px] leading-tight text-foreground-2",
+          active && "font-semibold text-foreground",
+          !session.title && !session.topic && "italic text-muted-foreground",
         )}
       >
-        {session.title || "未命名会话"}
+        {title}
       </Link>
 
-      {/* 静息显示学段标签，hover / 聚焦时换成两个操作按钮 */}
-      {profile && (
-        <span className="ml-2 shrink-0 rounded-full bg-primary-soft px-[7px] text-[11px] leading-[18px] text-primary-deep group-hover:hidden group-focus-within:hidden">
-          {profile.name}
-        </span>
-      )}
+      {/* hover / 聚焦时出现两个操作按钮 */}
       <span className="hidden shrink-0 items-center gap-0.5 group-hover:flex group-focus-within:flex">
         <button
           type="button"

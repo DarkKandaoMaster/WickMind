@@ -1,51 +1,54 @@
 "use client";
 
-// 会话页主区：52px 顶栏 + 左对话流 + 右工作区。外壳（侧边栏 / data-theme）在 AppShell 里，
-// 这里不再有返回按钮和学段 UI。
+// 会话页主区：76 顶栏（自由提问 / 上课两种）+ 对话栏 + 工作区（桌上一张纸）。
+// 有工作区时对话栏固定 470；自由提问且没有产物时整个工作区不渲染，对话栏居中 720。
+// 上课会话（session.topic 非空）对话栏顶部多一条"本节"步骤条，工作区始终在（没有产物时是空纸面）。
 
 import { use, useCallback, useEffect, useState } from "react";
-import { PanelRightClose, PanelRightOpen } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Composer } from "@/components/chat/composer";
 import { MessageList } from "@/components/chat/message-list";
-import { WorkspacePanel } from "@/components/workspace/workspace-panel";
-import { useShell } from "@/store/shell";
-import { MODALITY_META, modalityOf } from "@/lib/theme";
+import { FreeHeader, LessonHeader, StepBar } from "@/components/lesson/lesson-header";
+import { WorkspacePanel, showsSkeleton } from "@/components/workspace/workspace-panel";
+import { openLesson } from "@/lib/lesson";
 import { useChat } from "@/store/chat";
+import { useShell } from "@/store/shell";
 import { cn } from "@/lib/utils";
 
 export default function ChatPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = use(params);
+  const router = useRouter();
   const {
     profile,
     session,
     messages,
+    lesson,
     streamingId,
     status,
     error,
     artifacts,
     activeArtifactId,
+    progress,
     load,
     send,
     stop,
     setActiveArtifact,
+    setProgress,
     reportWidgetEvent,
   } = useChat();
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [workspaceOpen, setWorkspaceOpen] = useState(true);
   const sidebarCollapsed = useShell((s) => s.collapsed);
 
   useEffect(() => {
-    setLoadError(null); // 换会话要把上一个会话的加载错误清掉，否则一直显示"未连接"
+    setLoadError(null); // 换会话要把上一个会话的加载错误清掉
     load(sessionId).catch((e: Error) => setLoadError(e.message));
   }, [sessionId, load]);
 
-  // 有新产物 / 开始生成时自动展开工作区
-  useEffect(() => {
-    if (artifacts.length > 0 || status) setWorkspaceOpen(true);
-  }, [artifacts.length, status]);
-
   const ready = session?.id === sessionId;
-  const active = artifacts.find((a) => a.id === activeArtifactId);
+  const topic = ready ? (session.topic ?? lesson?.topic ?? null) : null;
+  const isLesson = !!topic;
+  const steps = lesson?.steps ?? (isLesson ? (profile?.lesson_steps ?? []) : []);
+  const withWorkspace = ready && (isLesson || artifacts.length > 0 || showsSkeleton(status));
   const lastUserText = [...messages].reverse().find((m) => m.role === "user")?.content ?? null;
 
   // 等待超时 / 失败：再试一次 = 停掉当前流、重发上一句；换个方式讲 = 让模型改用文字
@@ -63,103 +66,91 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
   );
   const retry = useCallback(() => lastUserText && stopThenSend(lastUserText), [lastUserText, stopThenSend]);
   const alternative = useCallback(() => stopThenSend("刚才那个没做出来，换个方式用文字给我讲讲吧。"), [stopThenSend]);
-  const openArtifact = useCallback(
-    (id: string) => {
-      setActiveArtifact(id);
-      setWorkspaceOpen(true);
+  const goLesson = useCallback(
+    (topicId: string, existing?: string | null) => {
+      if (!session) return;
+      void openLesson(router, { profileId: session.profile_id, topicId, sessionId: existing });
     },
-    [setActiveArtifact],
+    [router, session],
   );
 
   return (
     <>
-      <header
-        className={cn(
-          "flex h-[52px] shrink-0 items-center gap-3 border-b bg-card pl-6 pr-3.5",
-          // 侧边栏收起时给外壳那颗展开按钮让位
-          sidebarCollapsed && "pl-12",
-        )}
-      >
-        <span className="min-w-0 truncate text-[15px] font-semibold">{session?.title || "新对话"}</span>
-        <span className="flex-1" />
-        {active && (
-          <span className="hidden max-w-[340px] truncate text-[13px] text-foreground-2 md:block">
-            {active.title} · {MODALITY_META[modalityOf(active)].label}
-          </span>
-        )}
-        <span className="hidden items-center gap-1.5 text-[12px] text-muted-foreground sm:inline-flex">
-          <i className={cn("size-2 rounded-full", loadError ? "bg-danger" : ready ? "bg-primary" : "bg-warn")} aria-hidden />
-          {loadError ? "未连接" : ready ? "已连接" : "连接中"}
-        </span>
-        <button
-          aria-label={workspaceOpen ? "收起工作区" : "展开工作区"}
-          onClick={() => setWorkspaceOpen((v) => !v)}
-          className="flex size-[30px] shrink-0 items-center justify-center rounded-md text-foreground-2 transition-colors hover:bg-muted hover:text-foreground"
-        >
-          {workspaceOpen ? <PanelRightClose className="size-[17px]" /> : <PanelRightOpen className="size-[17px]" />}
-        </button>
-      </header>
+      {topic ? (
+        <LessonHeader topic={topic} lesson={lesson} indent={sidebarCollapsed} onNext={(id) => goLesson(id)} />
+      ) : (
+        <FreeHeader title={(ready && session.title) || "新对话"} profileName={profile?.name} indent={sidebarCollapsed} />
+      )}
 
       <div className="flex min-h-0 flex-1">
-        {/* 左：对话流 */}
-        <section className="flex min-w-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {loadError ? (
-              <p className="p-6 text-sm text-danger">加载会话失败：{loadError}</p>
-            ) : ready ? (
-              <MessageList
-                messages={messages}
-                streamingId={streamingId}
-                status={status}
-                theme={profile?.theme}
-                voice={profile?.modalities.includes("voice")}
-                profileId={profile?.id}
-                activeArtifactId={activeArtifactId}
-                onOpenArtifact={openArtifact}
-                onRetry={retry}
-                onAlternative={alternative}
-              />
-            ) : (
-              <div className="mx-auto flex w-full max-w-[860px] flex-col gap-4 px-4 pt-7">
-                <div className="h-16 w-2/3 rounded-2xl shimmer" />
-                <div className="h-10 w-1/3 self-end rounded-2xl shimmer" />
-              </div>
-            )}
-          </div>
-          {error && (
-            <p title={error} className="mx-auto w-full max-w-[860px] px-4 pb-1 text-sm text-danger">
-              出错了，请再试一次。
-            </p>
-          )}
-          <Composer
-            sessionId={sessionId}
-            disabled={!ready}
-            streaming={!!streamingId}
-            voice={profile?.modalities.includes("voice")}
-            placeholder="继续问小灯…"
-            onSend={(t, o) => send(t, o)}
-            onStop={stop}
-          />
-        </section>
-
-        {/* 右：工作区 */}
-        <aside
+        {/* 对话栏 */}
+        <section
           className={cn(
-            "hidden shrink-0 border-l transition-[width] md:block",
-            workspaceOpen ? "w-[42%] min-w-[380px]" : "w-0 overflow-hidden border-l-0",
+            "flex min-w-0 flex-col bg-background",
+            withWorkspace ? "w-full shrink-0 border-r md:w-[470px]" : "flex-1 items-center",
           )}
         >
-          <WorkspacePanel
-            artifacts={artifacts}
-            activeId={activeArtifactId}
-            modalities={profile?.modalities}
-            theme={profile?.theme}
-            status={status}
-            onSelect={setActiveArtifact}
-            onExample={(t) => send(t)}
-            onWidgetEvent={reportWidgetEvent}
-          />
-        </aside>
+          {isLesson && steps.length > 0 && <StepBar steps={steps} />}
+          <div className={cn("flex min-h-0 w-full flex-1 flex-col", !withWorkspace && "max-w-[764px]")}>
+            <div className={cn("min-h-0 flex-1 overflow-y-auto", withWorkspace ? "px-[30px]" : "px-[22px]")}>
+              {loadError ? (
+                <p className="py-6 text-sm text-danger">加载会话失败：{loadError}</p>
+              ) : ready ? (
+                <MessageList
+                  messages={messages}
+                  streamingId={streamingId}
+                  status={status}
+                  theme={profile?.theme}
+                  profileId={profile?.id}
+                  profileName={profile?.name}
+                  lesson={lesson}
+                  activeArtifactId={activeArtifactId}
+                  onOpenArtifact={setActiveArtifact}
+                  onRetry={retry}
+                  onAlternative={alternative}
+                  onOpenLesson={goLesson}
+                  onPracticeAgain={() => void send("再练一次")}
+                />
+              ) : (
+                <div className="flex flex-col gap-4 pt-7">
+                  <div className="h-16 w-2/3 rounded-2xl shimmer" />
+                  <div className="h-10 w-1/3 self-end rounded-2xl shimmer" />
+                </div>
+              )}
+            </div>
+            {error && (
+              <p title={error} className="px-[22px] pb-1.5 text-center text-[13px] text-danger">
+                出错了，请再试一次。
+              </p>
+            )}
+            <Composer
+              sessionId={sessionId}
+              disabled={!ready}
+              streaming={!!streamingId}
+              voice={profile?.modalities.includes("voice")}
+              placeholder="继续问小灯…"
+              onSend={(t, o) => send(t, o)}
+              onStop={stop}
+            />
+          </div>
+        </section>
+
+        {/* 工作区：桌上一张纸 */}
+        {withWorkspace && (
+          <div className="hidden min-w-0 flex-1 md:flex">
+            <WorkspacePanel
+              artifacts={artifacts}
+              activeId={activeArtifactId}
+              theme={profile?.theme}
+              status={status}
+              lessonSteps={isLesson ? steps : null}
+              progress={progress}
+              onSelect={setActiveArtifact}
+              onProgress={setProgress}
+              onWidgetEvent={reportWidgetEvent}
+            />
+          </div>
+        )}
       </div>
     </>
   );

@@ -3,6 +3,7 @@ import {
   api,
   streamChat,
   type Artifact,
+  type LessonState,
   type Message,
   type Pack,
   type Profile,
@@ -12,8 +13,9 @@ import {
 } from "@/lib/api";
 import { expectedSeconds, recordDuration } from "@/lib/waiting";
 import { useSpeech } from "@/lib/speech";
+import { useOverview } from "@/store/overview";
 import { useProfile } from "@/store/profile";
-import { useSessions } from "@/store/sessions";
+import { toSummary, useSessions } from "@/store/sessions";
 
 /** 运行器事件名 → 学习记录 kind（后端据此更新掌握度） */
 const EVENT_KIND: Record<string, string> = {
@@ -44,11 +46,20 @@ export interface WaitingStatus {
   failed?: boolean;
 }
 
+export interface SendOptions {
+  /** 这句是语音输入的，回答完自动读出来 */
+  voice?: boolean;
+  /** summary = 上课小结（text 为 null） */
+  intent?: "chat" | "summary";
+}
+
 interface ChatState {
   pack: Pack | null;
   profile: Profile | null;
   session: SessionDetail | null;
   messages: Message[];
+  /** 上课会话的本节进度（自由会话 / 旧后端为 null） */
+  lesson: LessonState | null;
   /** 正在流式生成的助手消息 id（messages 里最后一条），null 表示空闲 */
   streamingId: string | null;
   /** 生成器工作中的等待态；null 表示没有。收到 artifact 后 done=true，300 ms 后清除 */
@@ -56,13 +67,15 @@ interface ChatState {
   error: string | null;
   artifacts: Artifact[];
   activeArtifactId: string | null;
+  /** 工作区纸面右上角的计数（iframe 发 WIDGET_PROGRESS {text}），按产物 id 存 */
+  progress: Record<string, string>;
 
   load: (sessionId: string) => Promise<void>;
-  /** opts.voice：这句是语音输入的，回答完自动读出来 */
-  send: (text: string | null, opts?: { voice?: boolean }) => Promise<void>;
+  send: (text: string | null, opts?: SendOptions) => Promise<void>;
   stop: () => void;
   setActiveArtifact: (id: string | null) => void;
-  /** 工作区产物上报的事件 → 写学习记录 */
+  setProgress: (artifactId: string, text: string) => void;
+  /** 工作区产物上报的事件 → 写学习记录（练习完成时插系统行、必要时触发小结） */
   reportWidgetEvent: (artifact: Artifact, ev: WidgetEvent) => void;
 }
 
@@ -95,16 +108,45 @@ function nextStatus(prev: WaitingStatus | null, ev: StatusEvent, messageId: stri
   };
 }
 
+/** 事件里的 LessonState（去掉 type 字段） */
+function lessonOf(ev: { type: "lesson" } & LessonState): LessonState {
+  const { type: _t, ...rest } = ev;
+  void _t;
+  return rest;
+}
+
+/** 练完了、下一步是小结 → 该让小灯做小结了 */
+function needsSummary(lesson: LessonState | null | undefined): boolean {
+  if (!lesson) return false;
+  const gameDone = lesson.steps.some((s) => s.kind === "game" && s.state === "done");
+  const cur = lesson.steps.find((s) => s.state === "current");
+  return gameDone && cur?.kind === "summary";
+}
+
+const noteText = (correct: number, total: number) => `练习完成 · 答对 ${correct} / ${total} · 已记入学习记录`;
+
+/** 历史回放：小结已完成但消息里没有掌握度卡 → 挂到最后一条助手消息上，前面补上系统行 */
+function withSummaryCard(messages: Message[], lesson: LessonState | null | undefined): Message[] {
+  const sum = lesson?.summary;
+  if (!sum || messages.some((m) => m.summary)) return messages;
+  const at = messages.map((m) => m.role).lastIndexOf("assistant");
+  if (at < 0) return messages;
+  const note: Message = { id: `note-hist`, role: "note", content: noteText(sum.correct, sum.total), created_at: messages[at].created_at };
+  return [...messages.slice(0, at), note, { ...messages[at], summary: sum }, ...messages.slice(at + 1)];
+}
+
 export const useChat = create<ChatState>((set, get) => ({
   pack: null,
   profile: null,
   session: null,
   messages: [],
+  lesson: null,
   streamingId: null,
   status: null,
   error: null,
   artifacts: [],
   activeArtifactId: null,
+  progress: {},
 
   async load(sessionId) {
     // 已经加载过 / 正在加载同一个会话就别重来（重来会把乐观插入的消息冲掉）
@@ -128,11 +170,15 @@ export const useChat = create<ChatState>((set, get) => ({
         pack,
         profile,
         session,
-        messages: session.messages,
+        lesson: session.lesson ?? null,
+        messages: withSummaryCard(session.messages, session.lesson),
         artifacts,
         activeArtifactId: artifacts.at(-1)?.id ?? null,
+        progress: {},
         error: null,
       });
+      // 上课会话在开场阶段还没有用户消息，后端列表里可能查不到——先放进侧边栏
+      if (session.topic_id) useSessions.getState().touch(toSummary(session));
       // 空会话：首页带过来的首条消息优先（消费掉 pending），否则让智能体主动开场。
       // pending 必须是给这个会话的，不然是上一次没用掉的残留，丢弃
       if (session.messages.length === 0) {
@@ -168,7 +214,7 @@ export const useChat = create<ChatState>((set, get) => ({
       set((s) => (s.session?.id === session.id ? { messages: s.messages.map((m) => (m.id === assistantId ? fn(m) : m)) } : {}));
 
     try {
-      for await (const ev of streamChat(session.id, text, ctl.signal, opts?.voice)) {
+      for await (const ev of streamChat(session.id, text, ctl.signal, { voice: opts?.voice, intent: opts?.intent })) {
         // 用户已经切到别的会话：停掉这轮，别把产物 / 文字写到新会话上
         if (!mine()) {
           ctl.abort();
@@ -191,6 +237,21 @@ export const useChat = create<ChatState>((set, get) => ({
           case "citation":
             patchAssistant((m) => ({ ...m, citations: [...(m.citations ?? []), ev.citation] }));
             break;
+          case "lesson_hint": {
+            // 只在自由提问里出现；已经在上这节课的会话不挂
+            if (session.topic_id) break;
+            const { type: _t, ...hint } = ev;
+            void _t;
+            patchAssistant((m) => ({ ...m, lessonHint: hint }));
+            break;
+          }
+          case "lesson": {
+            const lesson = lessonOf(ev);
+            set({ lesson });
+            // 小结做完：掌握度卡挂在这条小结消息末尾
+            if (lesson.summary && opts?.intent === "summary") patchAssistant((m) => ({ ...m, summary: lesson.summary }));
+            break;
+          }
           case "status": {
             const st = nextStatus(get().status, ev, assistantId);
             set({ status: st });
@@ -210,7 +271,7 @@ export const useChat = create<ChatState>((set, get) => ({
               void useSpeech.getState().speak(ev.message_id, reply.content, get().profile?.id);
             }
             // 标题由后端按首条用户消息生成 → 回读摘要，顶栏与侧边栏一起同步
-            if (text !== null) {
+            if (text !== null || session.topic_id) {
               void useSessions
                 .getState()
                 .refresh(session.id)
@@ -218,6 +279,7 @@ export const useChat = create<ChatState>((set, get) => ({
                   if (s) set((st) => (st.session?.id === s.id ? { session: { ...st.session, ...s } } : {}));
                 });
             }
+            if (opts?.intent === "summary") void useOverview.getState().load(session.profile_id, true);
             break;
           }
           case "error":
@@ -247,6 +309,10 @@ export const useChat = create<ChatState>((set, get) => ({
     set({ activeArtifactId: id });
   },
 
+  setProgress(artifactId, text) {
+    set((s) => (s.progress[artifactId] === text ? {} : { progress: { ...s.progress, [artifactId]: text } }));
+  },
+
   reportWidgetEvent(artifact, ev) {
     const { session } = get();
     const kind = EVENT_KIND[ev.event];
@@ -257,15 +323,38 @@ export const useChat = create<ChatState>((set, get) => ({
     delete payload.widget;
     delete payload.event;
     api
-      .learnerEvent({
+      .postLearnerEvent({
         session_id: session.id,
         kind,
         // 模型写的动画可能给出空串 topicId，一律回退到生成器记在 meta 里的 topic_id
         topic_id: (typeof topicId === "string" && topicId) || artifact.meta?.topic_id || null,
         payload: { widget: ev.widget ?? (kind.startsWith("animation_") ? "animation" : undefined), artifact_id: artifact.id, ...payload },
       })
+      .then((res) => {
+        if (get().session?.id !== session.id) return;
+        if (res.lesson) set({ lesson: res.lesson });
+        if (kind !== "quiz_result") return;
+        // 练习完成：居中系统行 + 刷新首页三卡 / 侧边栏计数
+        const correct = Number(ev.correct ?? 0);
+        const total = Number(ev.total ?? 0);
+        if (total > 0) {
+          const note: Message = { id: `note-${++tmpCounter}`, role: "note", content: noteText(correct, total), created_at: new Date().toISOString() };
+          set((s) => ({ messages: [...s.messages, note] }));
+        }
+        void useOverview.getState().load(session.profile_id, true);
+        if (needsSummary(res.lesson)) void sendWhenIdle(session.id, () => get().send(null, { intent: "summary" }));
+      })
       .catch(() => {
         /* 学习记录写失败不影响使用 */
       });
   },
 }));
+
+/** 等当前这轮流结束再发（最多等 60 s），会话变了就放弃 */
+async function sendWhenIdle(sessionId: string, fn: () => Promise<void>) {
+  const t0 = Date.now();
+  while (useChat.getState().streamingId && Date.now() - t0 < 60_000) {
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  if (useChat.getState().session?.id === sessionId && !useChat.getState().streamingId) await fn();
+}

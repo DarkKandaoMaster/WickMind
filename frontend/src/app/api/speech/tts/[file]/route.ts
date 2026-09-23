@@ -7,7 +7,10 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request, { params }: { params: Promise<{ file: string }> }) {
   const { file } = await params;
-  const upstream = await fetch(`${BACKEND}/api/speech/tts/${encodeURIComponent(file)}`, { signal: req.signal });
+  const upstream = await fetch(`${BACKEND}/api/speech/tts/${encodeURIComponent(file)}`, {
+    headers: { cookie: req.headers.get("cookie") ?? "" },
+    signal: req.signal,
+  });
   return new Response(upstream.body, {
     status: upstream.status,
     headers: {

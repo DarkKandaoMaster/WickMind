@@ -1,4 +1,5 @@
-// 与 FastAPI 的契约（对应 backend/app/api/schemas.py）。所有请求走同源 /api，由 next.config.ts 代理到 8000。
+// 与 FastAPI 的契约（对应 backend/app/api/schemas.py 与 v2 实施契约）。所有请求走同源 /api，由 next.config.ts 代理到 8000。
+// 上课模式 / 地图 / 登录接口在旧后端上会 404：调用方负责降级（三卡不渲染、账号区显示未登录），这里只如实抛错。
 
 export interface Profile {
   id: string;
@@ -6,6 +7,54 @@ export interface Profile {
   audience: string;
   modalities: string[];
   theme: string;
+  /** 上课会话的步骤（课程包 pack.yaml 定义；旧后端没有这个字段） */
+  lesson_steps?: LessonStepDef[];
+}
+
+export type LessonStepKind = "explain" | "animation" | "storybook" | "codelab" | "game" | "summary";
+
+export interface LessonStepDef {
+  id: string;
+  label: string;
+  kind: LessonStepKind | string;
+}
+
+/** 知识点引用：节号 number 是该学段裁剪后的"章.节"，如 "1.3" */
+export interface TopicRef {
+  id: string;
+  title: string;
+  number: string;
+  chapter_index?: number;
+  chapter_title?: string;
+}
+
+export interface LessonSummary {
+  before: number;
+  after: number;
+  mastered: boolean;
+  correct: number;
+  total: number;
+}
+
+/** 本节进度（后端 learner/lesson.py 的 lesson_state；SessionDetail.lesson / SSE lesson 事件 / 学习事件回包共用） */
+export interface LessonState {
+  topic: TopicRef;
+  steps: (LessonStepDef & { state: "done" | "current" | "todo" })[];
+  mastery: number;
+  mastered: boolean;
+  chapter_topics: (TopicRef & { mastery: number; mastered: boolean; current: boolean })[];
+  next_topic: TopicRef | null;
+  next_unlocked: boolean;
+  summary: LessonSummary | null;
+}
+
+/** 自由提问里"去上这一节"的提示（SSE lesson_hint） */
+export interface LessonHint {
+  topic: TopicRef;
+  mastery: number;
+  steps_count: number;
+  /** 已有的上课会话 id；没有为 null */
+  session_id: string | null;
 }
 
 export interface Pack {
@@ -30,13 +79,17 @@ export interface Chapter {
 
 export interface Message {
   id: string;
-  role: "user" | "assistant";
+  /** note = 前端本地插入的居中系统行（"练习完成 · 答对 x / y"），后端不会返回 */
+  role: "user" | "assistant" | "note";
   content: string;
   artifacts?: Artifact[] | null;
   citations?: Citation[] | null;
   /** 这条消息是不是语音输入（只有 user 消息有意义） */
   voice?: boolean | null;
   created_at: string;
+  /** 以下仅前端：挂在这条助手消息末尾的"去上这一节"卡 / 掌握度卡 */
+  lessonHint?: LessonHint | null;
+  summary?: LessonSummary | null;
 }
 
 export interface SessionSummary {
@@ -46,10 +99,14 @@ export interface SessionSummary {
   title: string;
   created_at: string;
   updated_at: string;
+  /** 非空 = 上课会话（绑定一个知识点）；旧后端没有这两个字段 */
+  topic_id?: string | null;
+  topic?: TopicRef | null;
 }
 
 export interface SessionDetail extends SessionSummary {
   messages: Message[];
+  lesson?: LessonState | null;
 }
 
 /** GET /api/sessions 的游标分页结果；next_cursor 为 null 表示没有更多 */
@@ -58,13 +115,15 @@ export interface SessionPage {
   next_cursor: string | null;
 }
 
-/** 后端 SSE 事件。artifact / citation 是后续步骤要加的，先把形状定下来。 */
+/** 后端 SSE 事件 */
 export type ChatEvent =
   | { type: "delta"; text: string }
   | { type: "done"; message_id: string; usage?: unknown }
   | { type: "error"; message: string }
   | { type: "artifact"; artifact: Artifact }
   | { type: "citation"; citation: Citation }
+  | ({ type: "lesson" } & LessonState)
+  | ({ type: "lesson_hint" } & LessonHint)
   | StatusEvent;
 
 /** 生成器工作中的提示。text 为空串表示清除；有 stages 的生成器会陆续发 stage / index / detail。 */
@@ -111,18 +170,99 @@ export interface Citation {
   score?: number;
 }
 
+// ---------------------------------------------------------------- 学习地图 / 首页三卡
+
+export type TopicStatus = "mastered" | "current" | "next" | "learning" | "ready" | "blocked";
+
+export interface MapTopic {
+  id: string;
+  number: string;
+  title: string;
+  mastery: number;
+  attempts: number;
+  status: TopicStatus;
+  prereq_hint: string | null;
+  session_id: string | null;
+  last_seen_at: string | null;
+}
+
+export interface MapChapter {
+  id: string;
+  index: number;
+  title: string;
+  progress: number;
+  topics: MapTopic[];
+}
+
+export interface MapSuggestion {
+  kind: "continue" | "next" | "review" | string;
+  topic: TopicRef;
+  title: string;
+  detail: string;
+  session_id: string | null;
+}
+
+export interface MapRecent {
+  at: string;
+  topic: TopicRef | null;
+  kind: string;
+  label: string;
+  detail: string;
+}
+
+export interface LearnerMap {
+  profile_id: string;
+  course_title: string;
+  totals: { chapters: number; topics: number; mastered: number; learning: number };
+  chapters: MapChapter[];
+  suggestions: MapSuggestion[];
+  recent: MapRecent[];
+}
+
+export interface OverviewCard {
+  topic: TopicRef;
+  mastery: number;
+  session_id: string | null;
+  detail: string;
+}
+
+export interface Overview {
+  mastered: number;
+  total: number;
+  cards: { continue: OverviewCard | null; next: OverviewCard | null; review: OverviewCard | null };
+}
+
+// ---------------------------------------------------------------- 登录
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  profile_id: string | null;
+}
+
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let detail = res.statusText;
     try {
       const body = await res.json();
-      detail = body.detail ?? JSON.stringify(body);
+      detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail ?? body);
     } catch {
       /* 非 JSON 错误体 */
     }
     throw new Error(`${res.status} ${detail}`);
   }
   return res.json() as Promise<T>;
+}
+
+/** 请求失败时从错误信息里取回 HTTP 状态码（json() 抛出的是 "404 Not Found" 这种格式） */
+export function httpStatus(e: unknown): number | null {
+  const m = /^(\d{3}) /.exec((e as Error)?.message ?? "");
+  return m ? Number(m[1]) : null;
+}
+
+/** 去掉 "409 " 这样的状态码前缀，给界面显示 */
+export function errorText(e: unknown): string {
+  return ((e as Error)?.message ?? String(e)).replace(/^\d{3} /, "");
 }
 
 export interface Mastery {
@@ -154,38 +294,40 @@ export interface SpeechStatus {
   tts_fallback_seconds: number;
 }
 
+const JSON_HEADERS = { "Content-Type": "application/json" };
+const q = (profileId: string) => `profile_id=${encodeURIComponent(profileId)}`;
+
 export const api = {
   pack: () => fetch("/api/pack").then(json<Pack>),
   syllabus: (profileId: string) => fetch(`/api/pack/syllabus/${profileId}`).then(json<Chapter[]>),
   /** 按 updated_at 倒序分页；只含发过用户消息的会话 */
   listSessions: async (opts?: { cursor?: string | null; limit?: number }): Promise<SessionPage> => {
-    const q = new URLSearchParams({ limit: String(opts?.limit ?? 30) });
-    if (opts?.cursor) q.set("cursor", opts.cursor);
-    const data = await fetch(`/api/sessions?${q}`).then(json<SessionPage | SessionSummary[]>);
+    const p = new URLSearchParams({ limit: String(opts?.limit ?? 30) });
+    if (opts?.cursor) p.set("cursor", opts.cursor);
+    const data = await fetch(`/api/sessions?${p}`).then(json<SessionPage | SessionSummary[]>);
     // 过渡期兼容：旧后端 / 旧 mock 直接返回数组，后端上线后可删
     return Array.isArray(data) ? { items: data, next_cursor: null } : data;
   },
   getSession: (id: string) => fetch(`/api/sessions/${id}`).then(json<SessionDetail>),
   renameSession: (id: string, title: string) =>
-    fetch(`/api/sessions/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title }),
-    }).then(json<SessionSummary>),
-  createSession: (profileId: string) =>
+    fetch(`/api/sessions/${id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ title }) }).then(json<SessionSummary>),
+  /** 带 topic_id = 上课会话：同一知识点只有一个，已存在就直接返回它（幂等） */
+  createSession: (body: { profile_id: string; topic_id?: string | null }) =>
     fetch("/api/sessions", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ profile_id: profileId }),
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ profile_id: body.profile_id, topic_id: body.topic_id ?? null }),
     }).then(json<SessionSummary>),
   deleteSession: (id: string) => fetch(`/api/sessions/${id}`, { method: "DELETE" }).then(json<{ ok: boolean }>),
-  learnerEvent: (body: { session_id: string; kind: string; topic_id?: string | null; payload?: unknown }) =>
-    fetch("/api/learner/events", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }).then(json<{ ok: boolean; mastery: Mastery | null }>),
-  /** 不传 profileId 返回全部学段的记录（每条带 profile_id） */
+  /** 写一条学习事件；上课会话里回包带 lesson（本节进度可能推进了） */
+  postLearnerEvent: (body: { session_id: string; kind: string; topic_id?: string | null; payload?: unknown }) =>
+    fetch("/api/learner/events", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(
+      json<{ ok: boolean; mastery?: { topic_id: string; before: number; after: number } | null; lesson?: LessonState | null }>,
+    ),
+  /** 学习地图（按学段查看；接口未就绪时抛 404，由页面降级） */
+  getLessonMap: (profileId: string) => fetch(`/api/learner/map?${q(profileId)}`).then(json<LearnerMap>),
+  /** 首页三卡 + 侧边栏"已掌握 / 总节数" */
+  getOverview: (profileId: string) => fetch(`/api/learner/overview?${q(profileId)}`).then(json<Overview>),
   speechStatus: () => fetch("/api/speech/status").then(json<SpeechStatus>),
   /** 录音 → 文字（本地 funasr） */
   asr: (file: File) => {
@@ -197,31 +339,45 @@ export const api = {
   tts: (text: string, profileId?: string) =>
     fetch("/api/speech/tts", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: JSON_HEADERS,
       body: JSON.stringify({ text, profile_id: profileId ?? null }),
     }).then(json<{ url: string; cached: boolean; chars: number; segments: number }>),
-  mastery: (profileId?: string) =>
-    fetch(`/api/learner/mastery${profileId ? `?profile_id=${encodeURIComponent(profileId)}` : ""}`).then(json<Mastery[]>),
+  /** 不传 profileId 返回全部学段的记录（每条带 profile_id） */
+  mastery: (profileId?: string) => fetch(`/api/learner/mastery${profileId ? `?${q(profileId)}` : ""}`).then(json<Mastery[]>),
   resetMastery: (profileId?: string) =>
-    fetch(`/api/learner/mastery${profileId ? `?profile_id=${encodeURIComponent(profileId)}` : ""}`, { method: "DELETE" }).then(
-      json<{ ok: boolean; deleted: number }>,
-    ),
+    fetch(`/api/learner/mastery${profileId ? `?${q(profileId)}` : ""}`, { method: "DELETE" }).then(json<{ ok: boolean; deleted: number }>),
+
+  // 登录：cookie wm_session 由后端设置（HttpOnly），同源 fetch 默认带 cookie
+  auth: {
+    me: () => fetch("/api/auth/me").then(json<{ user: AuthUser | null }>),
+    login: (username: string, password: string) =>
+      fetch("/api/auth/login", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ username, password }) }).then(
+        json<{ user: AuthUser }>,
+      ),
+    register: (username: string, password: string) =>
+      fetch("/api/auth/register", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ username, password }) }).then(
+        json<{ user: AuthUser }>,
+      ),
+    logout: () => fetch("/api/auth/logout", { method: "POST" }).then(json<{ ok: boolean }>),
+    patchMe: (body: { profile_id: string }) =>
+      fetch("/api/auth/me", { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<{ user: AuthUser | null }>),
+  },
 };
 
 /**
- * 发一条消息（text 为 null 表示让智能体主动开场），逐个 yield 后端 SSE 事件。
+ * 发一条消息（text 为 null：普通会话 = 让智能体主动开场；intent="summary" = 上课小结），逐个 yield 后端 SSE 事件。
  * 后端格式固定为 `data: {json}\n\n`，用 fetch + ReadableStream 手工解析，不用 EventSource（它不支持 POST）。
  */
 export async function* streamChat(
   sessionId: string,
   text: string | null,
   signal?: AbortSignal,
-  voice?: boolean,
+  opts?: { voice?: boolean; intent?: "chat" | "summary" },
 ): AsyncGenerator<ChatEvent> {
   const res = await fetch("/api/chat", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ session_id: sessionId, text, voice: !!voice }),
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ session_id: sessionId, text, voice: !!opts?.voice, intent: opts?.intent ?? "chat" }),
     signal,
   });
   if (!res.ok || !res.body) {

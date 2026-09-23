@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const upstream = await fetch(`${BACKEND}/api/chat`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    // 登录态在 cookie 里（wm_session），透传时必须带上，否则后端把请求当成未登录
+    headers: { "Content-Type": "application/json", cookie: req.headers.get("cookie") ?? "" },
     body: await req.text(),
     signal: req.signal,
   });

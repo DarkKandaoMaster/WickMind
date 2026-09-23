@@ -30,10 +30,10 @@ export function SessionList() {
   const groups = groupSessions(items);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-1.5">
+    <div className="min-h-0 flex-1 overflow-y-auto px-[22px] pb-2 pt-1">
       {groups.map((g) => (
         <div key={g.key}>
-          <div className="px-2 pb-1 pt-2.5 text-[12px] text-muted-foreground">{GROUP_LABEL[g.key]}</div>
+          <div className="px-2.5 pb-1 pt-2.5 text-[12.5px] font-semibold tracking-[0.06em] text-muted-foreground">{GROUP_LABEL[g.key]}</div>
           {g.items.map((s) => (
             <SessionRow key={s.id} session={s} active={s.id === activeId} />
           ))}
@@ -42,7 +42,7 @@ export function SessionList() {
 
       {/* 拉列表失败时别谎报"还没有对话" */}
       {error && items.length === 0 && !loading && (
-        <div className="px-2 pt-3 text-[12px] leading-[1.6] text-muted-foreground">
+        <div className="px-2.5 pt-3 text-[12.5px] leading-[1.6] text-muted-foreground">
           <p className="text-danger">会话列表加载失败</p>
           <button type="button" onClick={() => void load()} className="mt-0.5 underline underline-offset-2 hover:text-foreground">
             重试
@@ -50,22 +50,17 @@ export function SessionList() {
         </div>
       )}
 
-      {loaded && !error && items.length === 0 && !loading && (
-        <p className="px-2 pt-3 text-[12px] text-muted-foreground">还没有对话</p>
-      )}
+      {loaded && !error && items.length === 0 && !loading && <p className="px-2.5 pt-3 text-[12.5px] text-muted-foreground">还没有对话</p>}
 
       {/* 哨兵：有下一页时滚到这里自动加载 */}
       {nextCursor && <div ref={sentinel} className="h-px" />}
 
       {loading && (
-        <div className="flex flex-col gap-2 px-2 pb-2 pt-2.5">
+        <div className="flex flex-col gap-2 px-2.5 pb-2 pt-2.5">
           <div className="h-2.5 w-[78%] rounded-full shimmer" />
           <div className="h-2.5 w-[56%] rounded-full shimmer" />
-          <div className="pt-0.5 text-[12px] text-muted-foreground">正在加载更早的会话…</div>
         </div>
       )}
-
-      {!loading && !nextCursor && items.length > 0 && <p className="px-2 pb-2 pt-2.5 text-[12px] text-muted-foreground">没有更多了</p>}
     </div>
   );
 }

@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
-import { Loader2, Mic, SendHorizontal, Square } from "lucide-react";
+import { ArrowUp, Keyboard, Loader2, Mic, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { Recorder, canRecord, useSpeech } from "@/lib/speech";
+import { HOME_INPUT_ID } from "@/store/shell";
 
 interface Props {
   disabled?: boolean;
   streaming?: boolean;
-  /** profile 开了 voice 才显示语音按钮 */
+  /** profile 开了 voice：会话里默认"按住说话"模式（可切回键盘）；其它学段只在输入框里放一个麦克风 */
   voice?: boolean;
   placeholder?: string;
   /** home = 首页空态里那只大输入框（自己不带外边距、两行高、进来就聚焦） */
@@ -34,12 +35,33 @@ const MIN_RECORD_MS = 500;
 const MAX_RECORD_SECONDS = 60;
 
 /**
- * 输入框：surface + border，两行结构（文字 / 工具行）；focus 边框 primary + 3px soft 环；
- * 发送按钮 38px 圆、暖光底，空输入时熄灭；生成中右侧换成"停止"，输入框不禁用（可以先打字）。
+ * 输入框（v2）：
+ * - 会话里：单行 56 高（输入 + 麦克风 + 暖光发送），多行时自动长高；生成中发送位换成"停止"，输入框不禁用。
+ * - 开了 voice 的学段：默认"键盘切换 + 按住说话（deep 底白字）"，下方提示"说完松开，小灯会把回答读给你听"。
+ * - 首页（variant=home）：两行大输入框，工具行放麦克风 + 发送。
+ * 麦克风手势两种：按住说话（松开识别并发送）/ 点一下开始、再点一下停止。
  */
 export function Composer({ disabled, streaming, voice, placeholder, variant = "chat", autoFocus, sessionId, onSend, onStop }: Props) {
   const home = variant === "home";
   const [text, setText] = useState("");
+  /** voice 学段在会话里默认"按住说话"，可以切到键盘；选择记在本机（wickmind.talk = "0" 表示用键盘） */
+  const [talkMode, setTalkModeState] = useState(true);
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem("wickmind.talk") === "0") setTalkModeState(false);
+    } catch {
+      /* 隐私模式 */
+    }
+  }, []);
+  const setTalkMode = (on: boolean) => {
+    setTalkModeState(on);
+    try {
+      window.localStorage.setItem("wickmind.talk", on ? "1" : "0");
+    } catch {
+      /* 隐私模式 */
+    }
+  };
+  const holdMode = !!voice && !home && talkMode;
   const ref = useRef<HTMLTextAreaElement>(null);
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
   const [seconds, setSeconds] = useState(0);
@@ -48,9 +70,8 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
   const asrReady = useSpeech((s) => s.status?.ready ?? false);
   const fetchStatus = useSpeech((s) => s.fetchStatus);
 
-  // 开了 voice 的学段：进来先问一次 ASR 模型是否加载好（没好就每 3 s 再问）
+  // 麦克风对所有学段都在：进来先问一次 ASR 模型是否加载好（没好就每 3 s 再问）
   useEffect(() => {
-    if (!voice) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let alive = true;
     const poll = async () => {
@@ -62,7 +83,7 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
       alive = false;
       if (timer) clearTimeout(timer);
     };
-  }, [voice, fetchStatus]);
+  }, [fetchStatus]);
 
   useEffect(() => {
     if (voiceState !== "recording") return;
@@ -257,6 +278,7 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
   };
 
   const ready = !!text.trim() && !disabled;
+  const recordingLike = voiceState === "recording" || voiceState === "starting";
   const hint = voiceError ? (
     <span className="text-danger">{voiceError}</span>
   ) : holdToTalk ? (
@@ -270,102 +292,190 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
     "正在打开麦克风…"
   ) : voiceState === "transcribing" ? (
     "识别中…"
-  ) : voice && !asrReady ? (
-    "语音识别准备中…"
-  ) : home ? null : (
-    "Enter 发送 · Shift+Enter 换行"
-  );
+  ) : holdMode ? (
+    asrReady ? "说完松开，小灯会把回答读给你听" : "语音识别准备中…"
+  ) : null;
 
-  const box = (
-    <div
+  const micHandlers = {
+    onPointerDown: onMicPointerDown,
+    onPointerUp: onMicRelease,
+    onPointerCancel: onMicRelease,
+    onPointerLeave: onMicRelease,
+    onClick: onMicClick,
+    onContextMenu: (e: MouseEvent) => e.preventDefault(),
+    disabled: disabled || voiceState === "transcribing" || (voiceState === "idle" && (streaming || !asrReady)),
+    title: micLabel,
+    "aria-label": micLabel,
+    "aria-pressed": recordingLike,
+    "data-voice-state": voiceState,
+  } as const;
+
+  const sendOrStop = streaming ? (
+    <button
+      type="button"
+      onClick={onStop}
+      aria-label="停止生成"
+      title="停止生成"
+      className="flex size-10 shrink-0 items-center justify-center rounded-full border bg-card text-foreground transition-colors hover:bg-muted"
+    >
+      <Square className="size-3.5 fill-current" aria-hidden />
+    </button>
+  ) : (
+    <button
+      type="button"
+      onClick={submit}
+      disabled={!ready}
+      aria-label="发送"
       className={cn(
-        "rounded-2xl border bg-card shadow-card transition-[border-color,box-shadow]",
-        "focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary-soft",
-        home ? "px-4 pb-3 pt-3.5" : "py-3 pl-4 pr-3",
+        "flex shrink-0 items-center justify-center rounded-full glow-button transition-all",
+        home ? "size-[42px]" : "size-10",
+        ready ? "hover:brightness-105 active:translate-y-px" : "opacity-45",
       )}
     >
-      <textarea
-        ref={ref}
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          autosize(e.target);
-        }}
-        onKeyDown={onKeyDown}
-        placeholder={placeholder ?? "问我任何关于人工智能的问题…"}
-        rows={home ? 2 : 1}
-        disabled={disabled}
-        autoFocus={autoFocus}
-        aria-label="输入消息"
-        className={cn(
-          "block max-h-[200px] w-full resize-none bg-transparent text-base-theme text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60",
-          home ? "min-h-[56px]" : "min-h-[26px]",
-        )}
-      />
-      <div className="mt-2 flex items-center gap-2">
-        {voice && (
+      <ArrowUp className="size-[19px]" strokeWidth={2.4} aria-hidden />
+    </button>
+  );
+
+  const textarea = (
+    <textarea
+      ref={ref}
+      id={home ? HOME_INPUT_ID : undefined}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        autosize(e.target);
+      }}
+      onKeyDown={onKeyDown}
+      placeholder={placeholder ?? "继续问小灯…"}
+      rows={home ? 2 : 1}
+      disabled={disabled}
+      autoFocus={autoFocus}
+      aria-label="输入消息"
+      className={cn(
+        "block max-h-[200px] w-full resize-none bg-transparent text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60",
+        home ? "min-h-[54px] text-[17px] leading-[1.6]" : "min-h-[24px] py-[7px] text-[15px] leading-[1.6]",
+      )}
+    />
+  );
+
+  // ---- 首页：两行大输入框
+  if (home) {
+    return (
+      <div className="flex flex-col gap-3 rounded-[22px] border bg-card pb-3 pl-[22px] pr-4 pt-[18px] shadow-[0_10px_30px_rgba(80,55,20,0.07)] transition-[border-color,box-shadow] focus-within:border-primary/60">
+        {textarea}
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            onPointerDown={onMicPointerDown}
-            onPointerUp={onMicRelease}
-            onPointerCancel={onMicRelease}
-            onPointerLeave={onMicRelease}
-            onClick={onMicClick}
-            onContextMenu={(e) => e.preventDefault()}
-            disabled={disabled || voiceState === "transcribing" || (voiceState === "idle" && (streaming || !asrReady))}
-            title={micLabel}
-            aria-label={micLabel}
-            aria-pressed={voiceState === "recording" || voiceState === "starting"}
-            data-voice-state={voiceState}
+            {...micHandlers}
             className={cn(
-              "flex h-9 shrink-0 touch-none select-none items-center justify-center gap-1.5 rounded-lg border transition-colors [-webkit-touch-callout:none]",
-              holdToTalk ? "px-3" : "w-9",
-              voiceState === "recording" || voiceState === "starting"
-                ? "border-danger/40 bg-danger/10 text-danger"
-                : "bg-card text-foreground-2 hover:bg-muted hover:text-foreground disabled:opacity-50",
+              "flex h-10 shrink-0 touch-none select-none items-center justify-center gap-1.5 rounded-xl border transition-colors [-webkit-touch-callout:none]",
+              holdToTalk ? "px-3" : "w-10",
+              recordingLike ? "border-danger/40 bg-danger-soft text-danger" : "bg-background text-foreground-2 hover:text-foreground disabled:opacity-50",
             )}
           >
-            {voiceState === "transcribing" ? (
-              <Loader2 className="size-[17px] animate-spin" aria-hidden />
-            ) : (
-              <Mic className={cn("size-[17px]", voiceState === "recording" && "animate-pulse")} aria-hidden />
-            )}
+            <MicIcon state={voiceState} />
             {holdToTalk && (
-              <span className="text-[13px] font-medium" aria-hidden>
-                松开发送
-                <span className="ml-1.5 font-mono tabular-nums">{voiceState === "recording" ? clock : "0:00"}</span>
+              <span className="text-[13px] font-medium">
+                松开发送 <span className="font-mono tabular-nums">{voiceState === "recording" ? clock : "0:00"}</span>
               </span>
             )}
           </button>
-        )}
-        {hint && <span className="text-[12.5px] text-muted-foreground">{hint}</span>}
-        <span className="flex-1" />
-        {streaming ? (
+          {hint && <span className="text-[12.5px] text-muted-foreground">{hint}</span>}
+          <span className="flex-1" />
+          {sendOrStop}
+        </div>
+      </div>
+    );
+  }
+
+  // ---- 会话里、voice 学段：键盘切换 + 按住说话
+  if (holdMode) {
+    const talkLabel = holdToTalk
+      ? `松开发送 ${voiceState === "recording" ? clock : "0:00"}`
+      : voiceState === "recording"
+        ? `点一下停止 ${clock}`
+        : voiceState === "starting"
+          ? "正在打开麦克风…"
+          : voiceState === "transcribing"
+            ? "识别中…"
+            : asrReady
+              ? "按住说话"
+              : "语音识别准备中…";
+    return (
+      <div className="shrink-0 px-[22px] pb-[18px]">
+        <div className="flex items-center gap-2.5 rounded-[18px] border bg-card p-2">
           <button
             type="button"
-            onClick={onStop}
-            className="inline-flex h-[30px] items-center gap-1.5 rounded-lg border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
+            onClick={() => {
+              recorder.current?.cancel();
+              recorder.current = null;
+              setVoiceState("idle");
+              setTalkMode(false);
+            }}
+            aria-label="改用键盘输入"
+            title="改用键盘输入"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl border bg-background text-foreground-2 transition-colors hover:text-foreground"
           >
-            <Square className="size-3.5" aria-hidden />
-            停止
+            <Keyboard className="size-[19px]" aria-hidden />
+          </button>
+          <button
+            type="button"
+            {...micHandlers}
+            className={cn(
+              "flex h-12 min-w-0 flex-1 touch-none select-none items-center justify-center gap-2.5 rounded-[13px] text-[16px] font-bold tracking-[0.08em] text-white transition-colors [-webkit-touch-callout:none] disabled:opacity-60",
+              recordingLike ? "bg-danger" : "bg-primary-deep hover:brightness-110",
+            )}
+          >
+            <MicIcon state={voiceState} />
+            <span className="truncate tabular-nums">{talkLabel}</span>
+          </button>
+          {streaming && sendOrStop}
+        </div>
+        <div className="pt-2 text-center text-[12.5px] text-muted-foreground">{hint}</div>
+      </div>
+    );
+  }
+
+  // ---- 会话里：单行输入 + 麦克风 + 发送
+  return (
+    <div className="shrink-0 px-[22px] pb-5">
+      <div className="flex min-h-14 items-end gap-2 rounded-[18px] border bg-card py-2 pl-[18px] pr-2 transition-[border-color,box-shadow] focus-within:border-primary/60">
+        <div className="min-w-0 flex-1 self-center">{textarea}</div>
+        {voice ? (
+          <button
+            type="button"
+            onClick={() => setTalkMode(true)}
+            aria-label="改用按住说话"
+            title="改用按住说话"
+            className="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <Mic className="size-[19px]" aria-hidden />
           </button>
         ) : (
           <button
             type="button"
-            onClick={submit}
-            disabled={!ready}
-            aria-label="发送"
+            {...micHandlers}
             className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-full transition-all",
-              ready ? "glow-button hover:brightness-105 active:translate-y-px" : "bg-muted text-muted-foreground",
+              "flex h-10 shrink-0 touch-none select-none items-center justify-center gap-1.5 rounded-[10px] transition-colors [-webkit-touch-callout:none]",
+              holdToTalk ? "px-2.5" : "w-10",
+              recordingLike ? "bg-danger-soft text-danger" : "text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50",
             )}
           >
-            <SendHorizontal className="size-[18px]" />
+            <MicIcon state={voiceState} />
+            {holdToTalk && <span className="font-mono text-[12.5px] tabular-nums">{voiceState === "recording" ? clock : "0:00"}</span>}
           </button>
         )}
+        {sendOrStop}
       </div>
+      {hint && <div className="pt-1.5 text-center text-[12.5px] text-muted-foreground">{hint}</div>}
     </div>
   );
+}
 
-  return home ? box : <div className="mx-auto w-full max-w-[860px] px-4 pb-5 pt-2">{box}</div>;
+function MicIcon({ state }: { state: VoiceState }) {
+  return state === "transcribing" ? (
+    <Loader2 className="size-[19px] animate-spin" aria-hidden />
+  ) : (
+    <Mic className={cn("size-[19px]", state === "recording" && "animate-pulse")} aria-hidden />
+  );
 }

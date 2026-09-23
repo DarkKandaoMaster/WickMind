@@ -5,6 +5,9 @@ import { create } from "zustand";
 
 const KEY = "wickmind.sidebar";
 
+/** 首页大输入框的 id：Ctrl K / 新对话 回到首页后聚焦它 */
+export const HOME_INPUT_ID = "home-ask";
+
 interface ShellState {
   collapsed: boolean;
   /** 从 localStorage 读回折叠状态（首帧一律展开，避免 hydration 不一致） */

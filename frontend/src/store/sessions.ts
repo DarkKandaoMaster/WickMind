@@ -22,7 +22,8 @@ interface SessionsState {
 
   load: () => Promise<void>;
   loadMore: () => Promise<void>;
-  create: (profileId: string) => Promise<SessionSummary>;
+  /** topicId 非空 = 上课会话（后端幂等：该知识点已有会话就直接返回它） */
+  create: (profileId: string, topicId?: string | null) => Promise<SessionSummary>;
   rename: (id: string, title: string) => Promise<void>;
   remove: (id: string) => Promise<void>;
   /** 把一个会话摘要顶到列表最前（新会话首次插入 / 发完消息后重排） */
@@ -69,9 +70,9 @@ export const useSessions = create<SessionsState>((set, get) => ({
     }
   },
 
-  async create(profileId) {
-    // 新建的会话还没有用户消息，后端列表里查不到它；等 touch() 再插进列表
-    return api.createSession(profileId);
+  async create(profileId, topicId) {
+    // 新建的自由会话还没有用户消息，后端列表里查不到它；等 touch() 再插进列表
+    return api.createSession({ profile_id: profileId, topic_id: topicId ?? null });
   },
 
   async rename(id, title) {
@@ -107,15 +108,7 @@ export const useSessions = create<SessionsState>((set, get) => ({
 
   async refresh(id) {
     try {
-      const d = await api.getSession(id);
-      const summary: SessionSummary = {
-        id: d.id,
-        pack_id: d.pack_id,
-        profile_id: d.profile_id,
-        title: d.title,
-        created_at: d.created_at,
-        updated_at: d.updated_at,
-      };
+      const summary = toSummary(await api.getSession(id));
       get().touch(summary);
       return summary;
     } catch {
@@ -127,6 +120,20 @@ export const useSessions = create<SessionsState>((set, get) => ({
     set({ pending: sessionId === null ? null : { sessionId, text: text ?? "", voice: opts?.voice } });
   },
 }));
+
+/** 会话详情 → 列表摘要（去掉 messages / lesson） */
+export function toSummary(d: SessionSummary): SessionSummary {
+  return {
+    id: d.id,
+    pack_id: d.pack_id,
+    profile_id: d.profile_id,
+    title: d.title,
+    created_at: d.created_at,
+    updated_at: d.updated_at,
+    topic_id: d.topic_id ?? null,
+    topic: d.topic ?? null,
+  };
+}
 
 /** 把一条摘要按 updated_at 倒序插回列表（删除失败回滚用） */
 function insertByUpdatedAt(items: SessionSummary[], s: SessionSummary): SessionSummary[] {

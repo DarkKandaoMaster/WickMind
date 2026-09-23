@@ -4,9 +4,9 @@
 import { cn } from "@/lib/utils";
 
 const FLAME = "var(--glow)";
-const INNER = "oklch(0.92 0.1 88)";
-const INK = "oklch(0.3 0.03 60)";
-const CHEEK = "oklch(0.8 0.12 25)";
+const INNER = "#FFE196";
+const INK = "#392A1E";
+const CHEEK = "#F0A08A";
 
 const FACES: Record<string, React.ReactNode> = {
   // 眯眼大笑 + 腮红

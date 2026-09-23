@@ -1,7 +1,7 @@
-// 学段只是 pack.yaml 里的 profile，前端只认 profile.theme（颜色 / 圆角 / 字号在 globals.css 的 [data-theme=...]）
+// 学段只是 pack.yaml 里的 profile，前端只认 profile.theme（主色三件套在 globals.css 的 [data-theme=...]）
 // 和 profile.modalities。这里放模态的展示名、示例句，以及产物 → 模态的对照。
 
-import { BookOpen, Code2, FileText, Gamepad2, LayoutTemplate, type LucideIcon } from "lucide-react";
+import { BookOpen, Clapperboard, Code2, FileText, Gamepad2, type LucideIcon } from "lucide-react";
 import type { Artifact } from "@/lib/api";
 
 /** 工作区里有面板的模态（chat / voice 不在工作区出现），顺序即标签页顺序 */
@@ -14,7 +14,7 @@ export const MODALITY_META: Record<
 > = {
   animation: {
     label: "动画",
-    icon: LayoutTemplate,
+    icon: Clapperboard,
     verb: "做动画",
     examples: ["用动画演示机器是怎么从例子里学会分类的", "看看一张图片是怎么变成一堆数字的"],
   },
@@ -54,3 +54,6 @@ export function modalityOf(a: Artifact): WorkspaceModality {
 export function workspaceModalities(modalities: string[] | undefined): WorkspaceModality[] {
   return WORKSPACE_MODALITIES.filter((m) => modalities?.includes(m));
 }
+
+/** 首页"固定 4 条示例"里补位用的普通问答示例 */
+export const CHAT_EXAMPLES = ["用一个身边的例子讲讲什么是人工智能", "为什么 AI 有时候会一本正经地胡说？", "人工智能和普通的电脑程序有什么不一样？"];

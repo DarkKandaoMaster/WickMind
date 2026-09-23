@@ -1,9 +1,10 @@
-// 课程包 + 当前学段。学段是**用户属性**（全局设置，存 localStorage），不是会话属性；
-// 会话仍各自带 profile_id，历史回放按会话自己的学段渲染。
-// 课程包只有一个 profile 时（将来的数据结构版）侧边栏不渲染学段选择器。
+// 课程包 + 当前学段。学段是**用户属性**：未登录存 localStorage，登录后以 user.profile_id 为准，
+// 切换时同时 PATCH /api/auth/me。会话仍各自带 profile_id，历史回放按会话自己的学段渲染。
+// 课程包只有一个 profile 时（将来的数据结构版）账号区不显示学段胶囊。
 
 import { create } from "zustand";
 import { api, type Pack, type Profile } from "@/lib/api";
+import { useAuth } from "@/store/auth";
 
 const KEY = "wickmind.profile";
 
@@ -32,7 +33,10 @@ interface ProfileState {
   error: string | null;
   /** 幂等：已经加载过或正在加载就不重复请求 */
   load: () => Promise<Pack | null>;
+  /** 用户切换学段（登录时顺带存到账号上） */
   setProfile: (id: string) => void;
+  /** 登录 / 注册后采用账号上存的学段（不回写后端） */
+  adopt: (id: string | null | undefined) => void;
 }
 
 export const useProfile = create<ProfileState>((set, get) => ({
@@ -47,9 +51,10 @@ export const useProfile = create<ProfileState>((set, get) => ({
     set({ loading: true });
     try {
       const p = await api.pack();
-      // 存的 id 不在 pack.profiles 里（换了课程包）→ 回退到默认学段
+      // 已登录且账号上有学段 → 用账号的；否则用本地存的；都不在 pack.profiles 里 → 默认学段
+      const userPid = useAuth.getState().user?.profile_id ?? null;
       const saved = stored();
-      const id = p.profiles.some((x) => x.id === saved) ? saved! : p.default_profile;
+      const id = [userPid, saved].find((x) => !!x && p.profiles.some((y) => y.id === x)) ?? p.default_profile;
       set({ pack: p, profileId: id, loading: false, error: null });
       return p;
     } catch (e) {
@@ -60,6 +65,13 @@ export const useProfile = create<ProfileState>((set, get) => ({
 
   setProfile(id) {
     if (!get().pack?.profiles.some((p) => p.id === id)) return;
+    persist(id);
+    set({ profileId: id });
+    if (useAuth.getState().user) void api.auth.patchMe({ profile_id: id }).catch(() => undefined);
+  },
+
+  adopt(id) {
+    if (!id || !get().pack?.profiles.some((p) => p.id === id)) return;
     persist(id);
     set({ profileId: id });
   },

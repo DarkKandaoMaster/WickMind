@@ -28,12 +28,12 @@ export function StatusCard({ status, onRetry, onAlternative, onOpenWorkspace }: 
 
   if (status.failed || timedOut) {
     return (
-      <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-danger/40 bg-danger/5 px-4 py-2.5 text-[14px]">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-danger/30 bg-danger-soft px-4 py-2.5 text-[14px]">
         <AlertTriangle className="size-4 shrink-0 text-danger" aria-hidden />
         <span className="flex-1">{status.failed ? "这次没做出来" : `等了 ${TIMEOUT_SECONDS} s 还没有结果`}</span>
         <button
           onClick={onRetry}
-          className="inline-flex h-[30px] items-center gap-1.5 rounded-lg border bg-card px-3 text-[13px] font-medium hover:bg-muted"
+          className="inline-flex h-[30px] items-center gap-1.5 rounded-lg ink-button px-3 text-[13px] font-medium hover:opacity-90"
         >
           <RotateCcw className="size-3.5" aria-hidden />
           再试一次
@@ -47,11 +47,11 @@ export function StatusCard({ status, onRetry, onAlternative, onOpenWorkspace }: 
 
   if (status.done) {
     return (
-      <div className="mt-3 flex items-center gap-2.5 rounded-lg bg-glow-soft px-4 py-2.5 text-[14px]">
+      <div className="flex items-center gap-2.5 rounded-xl bg-glow-soft px-4 py-2.5 text-[14px]">
         <span className="flex size-5 items-center justify-center rounded-full bg-glow-deep text-white">
           <Check className="size-3" aria-hidden />
         </span>
-        <span className="flex-1">做好了，已在工作区打开</span>
+        <span className="flex-1">做好了，已放在右边</span>
         {onOpenWorkspace && (
           <button onClick={onOpenWorkspace} className="inline-flex items-center gap-1 text-[13px] text-glow-deep hover:underline">
             去看看
@@ -65,7 +65,7 @@ export function StatusCard({ status, onRetry, onAlternative, onOpenWorkspace }: 
   const expanded = status.stages.length > 0 || (expected !== null && expected >= EXPANDED_THRESHOLD);
   if (!expanded) {
     return (
-      <div className="mt-3 flex items-center gap-2.5 text-[14px]">
+      <div className="flex items-center gap-2.5 text-[14px]">
         <Dots />
         <span className="flex-1">{label}</span>
         {expected !== null && <span className="font-mono text-[12px] text-muted-foreground">约 {expected} s</span>}
@@ -75,7 +75,7 @@ export function StatusCard({ status, onRetry, onAlternative, onOpenWorkspace }: 
 
   const pct = expected ? Math.min(90, Math.round((elapsed / expected) * 100)) : null;
   return (
-    <div className="mt-3 rounded-lg border bg-background px-4 py-3 text-[14px]">
+    <div className="rounded-xl border bg-card px-4 py-3 text-[14px]">
       <div className="flex items-center gap-2.5">
         <Dots />
         <span className="flex-1 font-medium">
