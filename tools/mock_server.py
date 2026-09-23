@@ -289,5 +289,12 @@ if __name__ == "__main__":
 
     from app.main import app
 
+    # health 带 mock 标记，record_demo 复用已起服务时据此核对 --backend；插到最前面才能盖过原路由
+    @app.get("/api/health")
+    def mock_health():
+        return {"ok": True, "mock": True}
+
+    app.router.routes.insert(0, app.router.routes.pop())
+
     print(f"mock backend on :{ARGS.port}  db={os.environ['DATABASE_URL']}  slow={SLOW}")
     uvicorn.run(app, host="127.0.0.1", port=ARGS.port)

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import html
 import io
 import json
 import logging
@@ -21,8 +22,9 @@ from .base import Artifact, GenContext, Generator, topic_brief
 log = logging.getLogger("wickmind.storybook")
 
 _TEMPLATE = TEMPLATES_DIR / "generators" / "storybook.html"
-_BR = re.compile(r"\s*<br\s*/?>\s*", re.I)
-_TAG = re.compile(r"</?[a-zA-Z][^>]*>")
+_BR = re.compile(r"\s*</?br\s*/?>\s*", re.I)
+# 只删常见的行内/块标签；泛匹配 <字母...> 会把 "a<b，所以 b>a" 这类比较式吞掉；标签名后只允许“空白+属性”或直接 >，否则 <b，所以 b> 也会命中
+_TAG = re.compile(r"</?(?:b|i|u|em|strong|span|p|div|font|small|mark)(?:\s[^<>\n]*)?/?>", re.I)
 _FENCE = re.compile(r"^\s*```(?:json)?\s*\n(.*?)\n```\s*$", re.S)
 MEDIA_DIR = DATA_DIR / "media"
 MEDIA_URL = "/api/media"
@@ -30,7 +32,7 @@ MEDIA_URL = "/api/media"
 
 def _plain(text: str) -> str:
     """模板用 textContent + pre-wrap 显示、配音也读它：模型偶尔写 <br> 换行，换成真换行并去掉其它标签。"""
-    return _TAG.sub("", _BR.sub("\n", text)).strip()
+    return html.unescape(_TAG.sub("", _BR.sub("\n", text))).strip()
 
 
 def parse_config(raw: str) -> dict:

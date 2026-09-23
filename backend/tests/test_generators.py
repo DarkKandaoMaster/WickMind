@@ -124,6 +124,12 @@ def test_storybook_config_and_media(tmp_path, monkeypatch):
     assert len(cfg["pages"]) == 2 and "Dandan" in storybook.image_prompt(cfg, cfg["pages"][0])
     br = storybook.parse_config('{"title":"t","pages":[{"text":"米米来了。<br>她问：<b>你好</b><BR/>吗","scene":"s"}]}')
     assert br["pages"][0]["text"] == "米米来了。\n她问：你好\n吗"
+    # 比较式不能被当成标签吞掉（含跨行）；br 各种写法都换行；实体解码
+    assert storybook._plain("a<b，所以 b>a") == "a<b，所以 b>a"
+    assert storybook._plain("x<y 并且\ny>z") == "x<y 并且\ny>z"
+    assert storybook._plain("一<br/>二<BR>三</br>四") == "一\n二\n三\n四"
+    assert storybook._plain("你&nbsp;好&lt;") == "你\xa0好<"
+    assert storybook._plain('<span style="x">甲</span><p>乙</p>') == "甲乙"
 
     async def fake_img(prompt, out, **kw):
         out.write_bytes(b"jpg")

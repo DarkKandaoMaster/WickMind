@@ -1,7 +1,9 @@
 """按 timeline.json 剪辑：>阈值的 wait 段保留前 KEEP_A 秒与后 KEEP_B 秒；指定 op（quiz/code_fix）按倍速快进。"""
-import json, re, subprocess, sys
+import json, os, re, shutil, subprocess, sys
 from pathlib import Path
-FF = r"C:\Users\Kandao\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-8.1.1-full_build\bin\ffmpeg.exe"
+# 与 record_demo.py 同一套：WICKMIND_FFMPEG 环境变量 → myenv 的 Library/bin → PATH
+_MYENV_FFMPEG = r"D:\Programs\DevEnvironments\Anaconda\anaconda3\envs\myenv\Library\bin\ffmpeg.exe"
+FF = os.environ.get("WICKMIND_FFMPEG") or (_MYENV_FFMPEG if os.path.exists(_MYENV_FFMPEG) else (shutil.which("ffmpeg") or "ffmpeg"))
 tl = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 src, dst = Path(sys.argv[2]), Path(sys.argv[3])
 KEEP_A, KEEP_B, FAST = float(sys.argv[4]), float(sys.argv[5]), float(sys.argv[6])
@@ -25,6 +27,9 @@ for s in tl["steps"]:
 segs.sort()
 pieces, cur = [], 0.0
 for a, b, sp, why in segs:
+    # 等待段与快进段可能重叠：已被前一段覆盖的部分裁掉，整段被覆盖就丢弃，保证 pieces 单调不重叠
+    if b <= cur: continue
+    if a < cur: a = cur
     if a > cur: pieces.append((cur, a, 1.0))
     pieces.append((a, b, sp)); cur = b
     print(f"{why:18s} {a:7.1f} – {b:7.1f}（{b - a:5.1f}s）")

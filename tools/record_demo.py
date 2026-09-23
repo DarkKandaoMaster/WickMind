@@ -2,6 +2,7 @@
 
     python tools/record_demo.py                      # 离线 mock（自己拉起 dev-up -Mock -Fast，录完 dev-down）
     python tools/record_demo.py --backend real       # 真实后端（先 start.bat 或 dev-up；产物慢，等待上限自动放大）
+    python tools/record_demo.py --backend real --reset-real   # 同上，并先备份再重置真实库各学段学习记录
     python tools/record_demo.py --list               # 只打印步骤表
     python tools/record_demo.py --only-scene s3      # 调试：只跑某一幕（前面的幕跳过，结果不保证连贯）
 
@@ -845,7 +846,43 @@ def reset_mock_db() -> None:
     print(f"mock 库已清空（备份 {bak.name}）", flush=True)
 
 
+def backend_health(timeout: float = 5) -> dict | None:
+    """后端 /api/health；不通或不是 {"ok": true, ...} 就返回 None（mock_server 会多带 "mock": true）。"""
+    try:
+        h = json.loads(http("GET", f"{BACK}/api/health", timeout=timeout))
+    except Exception:  # noqa: BLE001
+        return None
+    return h if isinstance(h, dict) and h.get("ok") else None
+
+
+def is_wickmind() -> bool:
+    """只有一个端口在监听时，杀之前先确认它是我们的服务：8000 看 /api/health，3000 看首页是不是 WickMind。"""
+    if port_open(8000):
+        return backend_health() is not None
+    try:
+        return b"WickMind" in http("GET", FRONT + "/", timeout=60)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def backup_mastery() -> Path:
+    """重置前把各学段掌握度导出到 %TEMP%\\wickmind-rec-backup-*\\mastery-backup.json（不自动删）。"""
+    pack = json.loads(http("GET", f"{BACK}/api/pack"))
+    data = {"time": time.strftime("%Y-%m-%d %H:%M:%S"), "backend": BACK, "profiles": {}}
+    for p in pack["profiles"]:
+        data["profiles"][p["id"]] = json.loads(http("GET", f"{BACK}/api/learner/mastery?profile_id={p['id']}"))
+    out = Path(tempfile.mkdtemp(prefix="wickmind-rec-backup-")) / "mastery-backup.json"
+    out.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
+
+
 def reset_mastery() -> None:
+    try:
+        bak = backup_mastery()
+    except Exception as e:  # noqa: BLE001
+        print(f"导出学习记录备份失败，不重置：{e}", flush=True)
+        return
+    print(f"学习记录已备份：{bak}", flush=True)
     try:
         pack = json.loads(http("GET", f"{BACK}/api/pack"))
         for p in pack["profiles"]:
@@ -893,7 +930,11 @@ def launch_edge(headed: bool):
             "--disable-features=Translate,msEdgeTranslate,EdgeCollections", "--lang=zh-CN", "about:blank"]
     if not headed:
         args.insert(1, "--headless=new")
-    proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        shutil.rmtree(prof, ignore_errors=True)
+        raise
     for _ in range(60):
         time.sleep(0.5)
         try:
@@ -904,6 +945,11 @@ def launch_edge(headed: bool):
         except Exception:  # noqa: BLE001
             pass
     proc.kill()
+    try:
+        proc.wait(timeout=10)
+    except Exception:  # noqa: BLE001
+        pass
+    shutil.rmtree(prof, ignore_errors=True)
     raise SystemExit("连不上 Edge 的 CDP")
 
 
@@ -922,6 +968,8 @@ def main() -> int:
     ap.add_argument("--backend", choices=["mock", "real"], default="mock")
     ap.add_argument("--out", help="输出 mp4，默认 docs/视频/demo-<backend>.mp4")
     ap.add_argument("--keep-db", action="store_true", help="不清空 mock 库 / 不重置学习记录")
+    ap.add_argument("--reset-real", action="store_true",
+                    help="real 下开录前重置各学段学习记录（默认不动真实库；重置前导出到 %%TEMP%%\\wickmind-rec-backup-*\\mastery-backup.json）")
     ap.add_argument("--keep-servers", action="store_true", help="录完不关自己拉起的服务")
     ap.add_argument("--no-start", action="store_true", help="不自动拉起服务（服务没起就报错）")
     ap.add_argument("--headed", action="store_true", help="有头窗口（能看着它录；注意窗口别被遮挡/最小化）")
@@ -946,6 +994,8 @@ def main() -> int:
         return 0
 
     real = a.backend == "real"
+    if a.reset_real and (not real or a.keep_db):
+        raise SystemExit("--reset-real 只用于 --backend real，且不能和 --keep-db 同用")
     voice = a.voice == "on" or (a.voice == "auto" and not real) or bool(a.mic_wav)
     mic_url, mic_seconds = None, 0.0
     if a.mic_wav:
@@ -963,40 +1013,49 @@ def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
 
     # ------------------------------------------------ 服务
+    # 服务拉起之后的任何失败（健康检查、学段核对、Edge 起不来）都要走下面的 finally：关自己拉起的服务、删临时目录
     started = False
-    if not a.keep_db and not real:
-        reset_mock_db()
-    if not (port_open(8000) and port_open(3000)):
-        if a.no_start:
-            raise SystemExit("8000 / 3000 没起，先 start.bat 或 tools/dev-up.ps1")
-        if port_open(8000) or port_open(3000):
-            print("只有一个端口在监听，先 dev-down 再重新拉起", flush=True)
-            print(ps("dev-down.ps1"))
-        print("拉起服务…", flush=True)
-        r = ps("dev-up.ps1", *(["-Mock", "-Fast"] if not real else []))
-        print(r, flush=True)
-        if "UP" not in r:
-            raise SystemExit("服务没起来，日志在 %TEMP%\\wickmind-dev\\")
-        started = True
-    else:
-        print("8000 / 3000 已在运行，直接用（请确认后端类型与 --backend 一致）", flush=True)
-    try:
-        health = json.loads(http("GET", f"{BACK}/api/health"))
-        assert health.get("ok")
-    except Exception as e:  # noqa: BLE001
-        raise SystemExit(f"后端不健康：{e}")
-    if not a.keep_db:
-        reset_mastery()
-    warmup()
-
-    # ------------------------------------------------ 浏览器
-    proc, prof, ws_url = launch_edge(a.headed)
-    frames_dir = Path(tempfile.mkdtemp(prefix="wickmind-rec-"))
+    proc = prof = frames_dir = rec = None
     marks: list[tuple[float, dict]] = []
     timeline: list[dict] = []
     problems: list[str] = []
-    rec = None
     try:
+        if not a.keep_db and not real:
+            reset_mock_db()
+        if not (port_open(8000) and port_open(3000)):
+            if a.no_start:
+                raise SystemExit("8000 / 3000 没起，先 start.bat 或 tools/dev-up.ps1")
+            if port_open(8000) or port_open(3000):
+                if not is_wickmind():
+                    raise SystemExit("只有一个端口在监听，且确认不了是 WickMind（/api/health 不通）——不替你杀进程，请手动处理后重试")
+                print("只有一个端口在监听（已确认是 WickMind），先 dev-down 再重新拉起", flush=True)
+                print(ps("dev-down.ps1"))
+            print("拉起服务…", flush=True)
+            r = ps("dev-up.ps1", *(["-Mock", "-Fast"] if not real else []))
+            print(r, flush=True)
+            if "UP" not in r:
+                started = port_open(8000) or port_open(3000)  # 起了一半也要收拾
+                raise SystemExit("服务没起来，日志在 %TEMP%\\wickmind-dev\\")
+            started = True
+        else:
+            print("8000 / 3000 已在运行，直接用", flush=True)
+        health = backend_health()
+        if health is None:
+            raise SystemExit("后端不健康：GET /api/health 没有返回 ok")
+        if bool(health.get("mock")) != (not real):
+            raise SystemExit(f"正在运行的后端是 {'mock' if health.get('mock') else 'real'}，与 --backend {a.backend} 不一致；"
+                             "先 tools/dev-down.ps1 再重试，或改 --backend")
+        if a.keep_db:
+            pass
+        elif not real or a.reset_real:
+            reset_mastery()
+        else:
+            print("真实后端：保留学习记录（要重置请加 --reset-real，会先导出备份）", flush=True)
+        warmup()
+
+        # ------------------------------------------------ 浏览器
+        proc, prof, ws_url = launch_edge(a.headed)
+        frames_dir = Path(tempfile.mkdtemp(prefix="wickmind-rec-"))
         cdp = CDP(ws_url)
         cdp.send("Page.enable")
         cdp.send("Runtime.enable")
@@ -1095,16 +1154,19 @@ def main() -> int:
                 rec.stop()
             except Exception:  # noqa: BLE001
                 pass
-        proc.terminate()
-        try:
-            proc.wait(timeout=10)
-        except Exception:  # noqa: BLE001
-            proc.kill()
-        shutil.rmtree(prof, ignore_errors=True)
-        if a.keep_frames:
-            print(f"帧目录保留：{frames_dir}")
-        else:
-            shutil.rmtree(frames_dir, ignore_errors=True)
+        if proc is not None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except Exception:  # noqa: BLE001
+                proc.kill()
+        if prof:
+            shutil.rmtree(prof, ignore_errors=True)
+        if frames_dir is not None:
+            if a.keep_frames:
+                print(f"帧目录保留：{frames_dir}")
+            else:
+                shutil.rmtree(frames_dir, ignore_errors=True)
         if started and not a.keep_servers:
             print(ps("dev-down.ps1"))
     if problems:

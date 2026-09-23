@@ -85,8 +85,15 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
   }, [sessionId]);
   const originSessionIdRef = useRef(sessionId);
 
-  // 卸载时别把麦克风留着
-  useEffect(() => () => recorder.current?.cancel(), []);
+  // 卸载时别把麦克风留着；mountedRef 让识别中途卸载（如首页已跳走）的那次结果不再发送
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      recorder.current?.cancel();
+    };
+  }, []);
 
   // Composer 切会话时不会卸载（同一个组件实例被复用），录音相关状态必须靠这个 effect 兜底清理：
   // 一旦 sessionId 变了，正在录的音跟新会话已经没关系，强制取消并把交互状态清零——
@@ -154,6 +161,7 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
       const t = res.text.trim();
       // 识别这几百毫秒到几秒里，用户可能已经切到别的会话了：这条语音是发给发起时那个会话的，
       // 会话变了就只能丢掉，不能顺着 store 当前的 session 发到新会话里去（"录音跨会话串台"）
+      if (!mountedRef.current) return; // 识别期间组件已卸载：不发、也不再 setState
       if (sessionIdRef.current !== originSessionId) {
         console.warn("[Composer] 会话已切换，丢弃本次录音识别结果", { originSessionId, currentSessionId: sessionIdRef.current, text: t });
         return;
@@ -161,9 +169,10 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
       if (t) onSend(t, { voice: true });
       else setVoiceError("没听清，再说一次？");
     } catch (e) {
-      setVoiceError((e as Error).message.includes("Permission") ? "没有麦克风权限" : "识别失败，再试一次");
+      if (mountedRef.current) setVoiceError((e as Error).message.includes("Permission") ? "没有麦克风权限" : "识别失败，再试一次");
     } finally {
-      setVoiceState("idle");
+      // 识别期间用户可能已经开始了新一轮录音（recorder.current 已有值），这时别把它的状态冲回 idle
+      if (mountedRef.current && recorder.current === null) setVoiceState("idle");
     }
   };
 
