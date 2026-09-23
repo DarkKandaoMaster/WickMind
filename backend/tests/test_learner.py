@@ -29,6 +29,8 @@ def test_quiz_config_parse_and_render():
     html = quiz.render_html(cfg, theme_css(get_active_pack().profile("p2")))
     # 固定模板跟随学段主题色：靛蓝硬编码已换成变量，:root 里注入 meadow 主色
     assert "--primary:#399d57" in html and "#6366f1" not in html and "__THEME__" not in html
+    # 纸面中性色一并注入，模板里用变量、不写死
+    assert "--paper:#FFFDF8" in html and "--danger-soft:#FBEAE7" in html and "WIDGET_PROGRESS" in html
     assert html.count("<!DOCTYPE") == 1 and '"topicId": "sorting"' in html and "排序闯关" in html
 
 

@@ -9,9 +9,27 @@ from functools import lru_cache
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from ..config import PACKS_DIR, get_settings
+
+# 上课步骤的类型：explain / summary 由对话完成，其余与生成器模态名一致（见 agent/generators）
+LESSON_KINDS = ("explain", "animation", "storybook", "codelab", "game", "summary")
+GENERATOR_KINDS = ("animation", "storybook", "codelab", "game")
+
+
+class LessonStep(BaseModel):
+    """一节课里的一步（pack.yaml profile.lesson_steps）。"""
+
+    id: str
+    label: str
+    kind: str
+
+    @model_validator(mode="after")
+    def _check_kind(self):
+        if self.kind not in LESSON_KINDS:
+            raise ValueError(f"未知的上课步骤类型 {self.kind}（应为 {'/'.join(LESSON_KINDS)}）")
+        return self
 
 
 class Profile(BaseModel):
@@ -25,6 +43,21 @@ class Profile(BaseModel):
     max_answer_chars: int = 600
     theme: str = "default"        # 前端主题色 token
     difficulty: int = 1           # 1~4，练习题难度梯度
+    # 按路线上课的步骤；课程包没写就用"讲一讲 →（练习）→ 小结"
+    lesson_steps: list[LessonStep] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _default_steps(self):
+        if not self.lesson_steps:
+            steps = [LessonStep(id="explain", label="讲一讲", kind="explain")]
+            if "game" in self.modalities:
+                steps.append(LessonStep(id="quiz", label="练习", kind="game"))
+            steps.append(LessonStep(id="summary", label="小结", kind="summary"))
+            self.lesson_steps = steps
+        for s in self.lesson_steps:
+            if s.kind in GENERATOR_KINDS and s.kind not in self.modalities:
+                raise ValueError(f"学段 {self.id} 的上课步骤 {s.id} 用了没开放的模态 {s.kind}")
+        return self
 
 
 class Topic(BaseModel):
@@ -70,6 +103,53 @@ class Pack(BaseModel):
                 if t.id == topic_id:
                     return t
         return None
+
+    # ------------------------------------------------------------ 节号与顺序
+    def chapter_of(self, topic_id: str) -> tuple[int, Chapter] | None:
+        """(章号, 章)。章号 = 课程包里的章序，从 1 起，与学段无关。"""
+        for i, ch in enumerate(self.chapters, start=1):
+            if any(t.id == topic_id for t in ch.topics):
+                return i, ch
+        return None
+
+    def topic_numbers(self, profile_id: str) -> dict[str, tuple[int, str]]:
+        """topic_id → (章号, 节号字符串如 "1.3")。节号是该学段裁剪后的章内序号（不跳号）。"""
+        out: dict[str, tuple[int, str]] = {}
+        for ci, ch in enumerate(self.chapters, start=1):
+            k = 0
+            for t in ch.topics:
+                if not t.profiles or profile_id in t.profiles:
+                    k += 1
+                    out[t.id] = (ci, f"{ci}.{k}")
+        return out
+
+    def has_topic(self, profile_id: str, topic_id: str) -> bool:
+        return topic_id in self.topic_numbers(profile_id)
+
+    def topic_ref(self, profile_id: str, topic_id: str | None) -> dict | None:
+        """前后端共用的知识点引用 {id, title, number, chapter_index, chapter_title}；不在该学段范围内时 number 为空串。"""
+        if not topic_id:
+            return None
+        t = self.topic(topic_id)
+        loc = self.chapter_of(topic_id)
+        if t is None or loc is None:
+            return None
+        ci, ch = loc
+        num = self.topic_numbers(profile_id).get(topic_id)
+        return {"id": t.id, "title": t.title, "number": num[1] if num else "", "chapter_index": ci, "chapter_title": ch.title}
+
+    def next_topic_for(self, profile_id: str, topic_id: str) -> Topic | None:
+        """该学段裁剪后的下一节：本章下一节，本章完则下一章第一节；最后一节返回 None。"""
+        seq = [t for _ch, t in self.topics_for(profile_id)]
+        for i, t in enumerate(seq):
+            if t.id == topic_id:
+                return seq[i + 1] if i + 1 < len(seq) else None
+        return None
+
+    def prerequisites_for(self, profile_id: str, topic: Topic) -> list[str]:
+        """只保留该学段也学的前置（学段外的前置学生根本见不到，不能拿来挡路）。"""
+        nums = self.topic_numbers(profile_id)
+        return [p for p in topic.prerequisites if p in nums]
 
     def prompt_snippet(self, name: str) -> str:
         """packs/<id>/prompts/<name>.md，没有就返回空串。"""

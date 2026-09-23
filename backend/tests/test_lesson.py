@@ -1,0 +1,354 @@
+"""按路线上课：课程包步骤与节号、上课会话、本节进度、小结、地图 / 首页三卡、lesson_hint。"""
+
+import json
+
+import pytest
+
+from app.agent.generators.animation import AnimationGenerator
+from app.agent.generators.base import Artifact
+from app.agent.generators.codelab import CodelabGenerator
+from app.agent.generators.quiz import QuizGenerator, render_html
+from app.agent.generators.storybook import StorybookGenerator
+from app.db import base as dbbase
+from app.db.models import SUMMARY_MARKER, LearnerEvent, Message
+from app.packs.loader import get_active_pack
+
+
+def _events(resp):
+    return [json.loads(line[len("data: ") :]) for line in resp.text.splitlines() if line.startswith("data: ")]
+
+
+QUIZ_CFG = {
+    "title": "AI 能与不能",
+    "intro": "来试试",
+    "items": [
+        {"type": "choice", "question": "下面哪件事 AI 最擅长？", "options": ["从大量照片里认出猫", "真正理解笑话"], "answer": 0, "explanation": "认图是模式识别。"},
+        {"type": "truefalse", "statement": "AI 和人一样有常识。", "answer": False, "explanation": "AI 没有真正的常识。"},
+    ],
+}
+
+
+@pytest.fixture
+def lesson_llm(monkeypatch):
+    """脚本化的假模型：给了工具就调用第一个工具（topic_id 故意填错，验证上课时被纠正为本节）；收尾轮说一句话。"""
+    calls: list[dict] = []
+
+    async def _fake(**kw):
+        calls.append(kw)
+        if kw.get("previous_response_id"):
+            yield {"type": "delta", "text": "看完跟我说一声。"}
+            yield {"type": "done", "text": "看完跟我说一声。", "usage": {"input": 1, "output": 1}, "response_id": "r2"}
+            return
+        tools = kw.get("tools") or []
+        yield {"type": "delta", "text": "我们开始吧。"}
+        if tools:
+            args = {"topic_id": "sorting", "title": "x", "focus": "x", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}
+            yield {"type": "tool_call", "call_id": "c1", "name": tools[0]["name"], "arguments": json.dumps(args)}
+        yield {"type": "done", "text": "我们开始吧。", "usage": {"input": 1, "output": 1}, "response_id": "r1"}
+
+    async def fake_run(self, args, ctx):
+        cfg = {**QUIZ_CFG, "topicId": args.get("topic_id")}
+        html = render_html(cfg) if self.modality == "game" else "<!DOCTYPE html><html><body>ok</body></html>"
+        return Artifact(kind="html", title=f"{self.modality}:{args.get('topic_id')}", html=html,
+                        meta={"generator": self.name, "topic_id": args.get("topic_id")})
+
+    for cls in (AnimationGenerator, QuizGenerator, StorybookGenerator, CodelabGenerator):
+        monkeypatch.setattr(cls, "run", fake_run)
+    monkeypatch.setattr("app.agent.orchestrator.llm.stream_text", _fake)
+    return calls
+
+
+@pytest.fixture
+def rag_calls(monkeypatch):
+    """记录检索参数；默认不返回结果，用例可以往 hits 里塞。"""
+    rec = {"calls": [], "hits": []}
+
+    async def fake_retrieve(pack_id, query, **kw):
+        rec["calls"].append({"query": query, **kw})
+        return list(rec["hits"])
+
+    monkeypatch.setattr("app.agent.orchestrator.retriever.retrieve", fake_retrieve)
+    return rec
+
+
+def _hit(topic_id, title, profile="p2"):
+    from app.rag.chunker import Chunk
+    from app.rag.index import Hit
+
+    return Hit(Chunk(id="x", source=f"{topic_id}.md", topic_id=topic_id, title=title, heading="要点", text="资料正文", profile=profile), 0.8)
+
+
+# ---------------------------------------------------------------- 课程包
+def test_lesson_steps_and_numbers(client):
+    pack = get_active_pack()
+    assert [s.kind for s in pack.profile("p1").lesson_steps] == ["storybook", "game", "summary"]
+    assert [s.kind for s in pack.profile("p2").lesson_steps] == ["explain", "animation", "game", "summary"]
+    assert [s.kind for s in pack.profile("p4").lesson_steps] == ["explain", "codelab", "game", "summary"]
+    assert [s.label for s in pack.profile("p2").lesson_steps] == ["讲一讲", "看动画", "闯关练习", "小结"]
+
+    nums = pack.topic_numbers("p2")
+    # 第 1 章 p2 看不到 ai-history，节号不跳：1.1 / 1.2 / 1.3
+    assert nums["what-is-ai"] == (1, "1.1") and nums["ai-can-cannot"] == (1, "1.3") and "ai-history" not in nums
+    assert pack.topic_numbers("p3")["ai-can-cannot"] == (1, "1.4")
+    assert nums["info-and-data"] == (2, "2.1")
+    assert pack.next_topic_for("p2", "ai-can-cannot").id == "info-and-data"
+    assert pack.next_topic_for("p2", "what-is-ai").id == "ai-around-us"
+    last = pack.topics_for("p2")[-1][1].id
+    assert pack.next_topic_for("p2", last) is None
+    assert pack.chapter_of("pixels")[0] == 2
+    assert pack.topic_ref("p2", "ai-can-cannot") == {
+        "id": "ai-can-cannot", "title": "AI 能做什么、不能做什么", "number": "1.3",
+        "chapter_index": 1, "chapter_title": "认识人工智能",
+    }
+
+    out = client.get("/api/pack").json()
+    p2 = next(p for p in out["profiles"] if p["id"] == "p2")
+    assert [s["id"] for s in p2["lesson_steps"]] == ["explain", "animation", "quiz", "summary"]
+    syl = client.get("/api/pack/syllabus/p2").json()
+    assert syl[0]["index"] == 1 and [t["number"] for t in syl[0]["topics"]] == ["1.1", "1.2", "1.3"]
+    dc = next(t for ch in syl for t in ch["topics"] if t["id"] == "data-collection")
+    assert dc["prerequisites"] == ["info-and-data"]
+
+
+def test_profile_default_steps_and_validation():
+    from app.packs.loader import Profile
+
+    p = Profile(id="x", name="x", modalities=["chat", "game"])
+    assert [s.kind for s in p.lesson_steps] == ["explain", "game", "summary"]
+    with pytest.raises(ValueError):
+        Profile(id="y", name="y", modalities=["chat"], lesson_steps=[{"id": "a", "label": "a", "kind": "animation"}])
+
+
+# ---------------------------------------------------------------- 会话
+def test_lesson_session_idempotent(client, fake_llm):
+    a = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": "ai-can-cannot"}).json()
+    b = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": "ai-can-cannot"}).json()
+    assert a["id"] == b["id"]
+    assert a["topic_id"] == "ai-can-cannot" and a["title"] == "AI 能做什么、不能做什么"
+    assert a["topic"]["number"] == "1.3" and a["topic"]["chapter_title"] == "认识人工智能"
+    # 学段不同 = 另一节课（节号也按该学段算）
+    c = client.post("/api/sessions", json={"profile_id": "p3", "topic_id": "ai-can-cannot"}).json()
+    assert c["id"] != a["id"] and c["topic"]["number"] == "1.4"
+    # 该学段不学的知识点 / 不存在的知识点
+    assert client.post("/api/sessions", json={"profile_id": "p1", "topic_id": "ai-can-cannot"}).status_code == 400
+    assert client.post("/api/sessions", json={"profile_id": "p2", "topic_id": "nope"}).status_code == 400
+    # 自由提问照旧每次新建
+    f1 = client.post("/api/sessions", json={"profile_id": "p2"}).json()
+    f2 = client.post("/api/sessions", json={"profile_id": "p2"}).json()
+    assert f1["id"] != f2["id"] and f1["topic_id"] is None and f1["topic"] is None
+
+    # 上课会话开过场就进列表（自由提问仍要有真实用户消息）
+    assert client.get("/api/sessions").json()["items"] == []
+    client.post("/api/chat", json={"session_id": a["id"], "text": None})
+    client.post("/api/chat", json={"session_id": f1["id"], "text": None})
+    items = client.get("/api/sessions").json()["items"]
+    assert [it["id"] for it in items] == [a["id"]] and items[0]["topic"]["number"] == "1.3"
+
+    detail = client.get(f"/api/sessions/{a['id']}").json()
+    assert detail["lesson"]["topic"]["id"] == "ai-can-cannot"
+    assert client.get(f"/api/sessions/{f1['id']}").json()["lesson"] is None
+    # 改名后仍带 topic
+    assert client.patch(f"/api/sessions/{a['id']}", json={"title": "新名字"}).json()["topic"]["id"] == "ai-can-cannot"
+
+
+# ---------------------------------------------------------------- 上课流程
+def test_lesson_flow_p2(client, lesson_llm, rag_calls):
+    s = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": "ai-can-cannot"}).json()
+    sid = s["id"]
+
+    # 1. 开场：讲一讲（不给工具），用 lesson_kickoff；检索限定本节、不设分数下限
+    evs = _events(client.post("/api/chat", json={"session_id": sid, "text": None}))
+    assert [e["type"] for e in evs][-2:] == ["lesson", "done"]
+    call = lesson_llm[-1]
+    assert call["tools"] is None
+    assert "【上课】" in call["instructions"] and "当前步骤：讲一讲（explain）" in call["instructions"]
+    assert "ai-can-cannot" in call["instructions"] and "当前步骤之后：看动画" in call["instructions"]
+    assert "直接开始第一步" in call["input"][-1]["content"] and "讲一讲 → 看动画 → 闯关练习 → 小结" in call["input"][-1]["content"]
+    assert rag_calls["calls"][-1]["topic_id"] == "ai-can-cannot" and rag_calls["calls"][-1]["min_score"] == 0.0
+    lesson = evs[-2]
+    assert [x["state"] for x in lesson["steps"]] == ["done", "current", "todo", "todo"]
+    assert lesson["current"]["kind"] == "animation" and lesson["next_topic"]["id"] == "info-and-data"
+    assert lesson["next_unlocked"] is False and lesson["summary"] is None
+    assert [t["number"] for t in lesson["chapter_topics"]] == ["1.1", "1.2", "1.3"] and lesson["chapter_topics"][2]["current"]
+
+    # 2. "继续" → 只给动画工具；产物记在本节知识点上（模型填错的 topic_id 被纠正）
+    evs = _events(client.post("/api/chat", json={"session_id": sid, "text": "继续"}))
+    first = lesson_llm[-2]
+    assert [t["name"] for t in first["tools"]] == ["create_animation"]
+    # 学生的话先在本节资料里找，找不到再全库找
+    assert rag_calls["calls"][-2]["topic_id"] == "ai-can-cannot" and "topic_id" not in rag_calls["calls"][-1]
+    art = next(e for e in evs if e["type"] == "artifact")["artifact"]
+    assert art["meta"]["modality"] == "animation" and art["meta"]["topic_id"] == "ai-can-cannot"
+    # 收尾轮的工具结果里提示引出下一步
+    assert "闯关练习" in lesson_llm[-1]["input"][0]["output"]
+    lesson = [e for e in evs if e["type"] == "lesson"][-1]
+    assert [x["state"] for x in lesson["steps"]] == ["done", "done", "current", "todo"]
+
+    # 3. "继续" → 只给练习工具；出了题但还没做，game 仍是 current
+    evs = _events(client.post("/api/chat", json={"session_id": sid, "text": "继续"}))
+    assert [t["name"] for t in lesson_llm[-2]["tools"]] == ["create_quiz"]
+    quiz = next(e for e in evs if e["type"] == "artifact")["artifact"]
+    assert "做完之后结果会自动记下来" in lesson_llm[-1]["input"][0]["output"]
+    assert [e for e in evs if e["type"] == "lesson"][-1]["current"]["kind"] == "game"
+
+    # 4. 练习结算：上课练习 α=0.8，5/6 → 0.667 掌握；返回 lesson 且 current = 小结
+    r = client.post("/api/learner/events", json={
+        "session_id": sid, "kind": "quiz_result", "topic_id": "ai-can-cannot",
+        "payload": {"correct": 5, "total": 6, "artifact_id": quiz["id"],
+                    "items": [{"i": 0, "type": "choice", "correct": True}, {"i": 1, "type": "truefalse", "correct": False, "mistakes": 1}]},
+    }).json()
+    assert r["mastery"]["before"] == 0 and abs(r["mastery"]["after"] - 0.6667) < 1e-3
+    assert r["mastery"]["topic_id"] == "ai-can-cannot" and r["mastery"]["attempts"] == 1
+    assert r["lesson"]["current"]["kind"] == "summary" and r["lesson"]["next_unlocked"] is True
+
+    # 5. 小结：不给工具；小结请求里有成绩和错题（从练习产物里取题干与答案）
+    evs = _events(client.post("/api/chat", json={"session_id": sid, "text": None, "intent": "summary"}))
+    call = lesson_llm[-1]
+    assert call["tools"] is None and "这一轮是本节的「小结」" in call["instructions"]
+    req = call["input"][-1]["content"]
+    assert "【小结】" in req and "答对 5 / 6" in req and "从 0% 变成了 67%" in req
+    assert "AI 和人一样有常识" in req and "正确答案：错" in req and "信息与数据" in req
+    types = [e["type"] for e in evs]
+    assert types[-2:] == ["lesson", "done"] and "citation" not in types
+    lesson = evs[-2]
+    assert lesson["current"] is None and all(x["state"] == "done" for x in lesson["steps"])
+    assert lesson["summary"] == {"before": 0.0, "after": 0.6667, "mastered": True, "correct": 5, "total": 6}
+    assert lesson["next_unlocked"] is True
+
+    with dbbase.get_session_factory()() as db:
+        kinds = [e.kind for e in db.query(LearnerEvent).filter(LearnerEvent.session_id == sid).all()]
+        assert kinds.count("lesson_summary") == 1
+        assert db.query(Message).filter(Message.session_id == sid, Message.content == SUMMARY_MARKER).count() == 1
+    detail = client.get(f"/api/sessions/{sid}").json()
+    assert all(m["content"] != SUMMARY_MARKER for m in detail["messages"])
+    assert detail["lesson"]["summary"]["mastered"] is True
+    # 历史里不带小结标记
+    assert all(m.get("content") != SUMMARY_MARKER for m in call["input"])
+
+    # 6. 全部完成后继续聊：所有工具都给，不再强制推进
+    client.post("/api/chat", json={"session_id": sid, "text": "AI 会不会有感情？"})
+    assert len(lesson_llm[-2]["tools"] or lesson_llm[-1]["tools"] or []) >= 3
+
+
+def test_p1_kickoff_calls_storybook_only(client, lesson_llm, rag_calls):
+    s = client.post("/api/sessions", json={"profile_id": "p1", "topic_id": "what-is-ai"}).json()
+    evs = _events(client.post("/api/chat", json={"session_id": s["id"], "text": None}))
+    first = lesson_llm[0]
+    assert [t["name"] for t in first["tools"]] == ["create_storybook"]
+    assert "调用工具（create_storybook）" in first["input"][-1]["content"]
+    art = next(e for e in evs if e["type"] == "artifact")["artifact"]
+    assert art["meta"]["topic_id"] == "what-is-ai"
+    lesson = [e for e in evs if e["type"] == "lesson"][-1]
+    assert [x["state"] for x in lesson["steps"]] == ["done", "current", "todo"]
+
+
+def test_summary_intent_only_for_lesson(client, fake_llm):
+    f = client.post("/api/sessions", json={"profile_id": "p2"}).json()
+    assert client.post("/api/chat", json={"session_id": f["id"], "text": None, "intent": "summary"}).status_code == 400
+    assert client.post("/api/chat", json={"session_id": f["id"], "text": "hi", "intent": "bogus"}).status_code == 422
+
+
+def test_free_chat_has_no_lesson_event(client, fake_llm):
+    f = client.post("/api/sessions", json={"profile_id": "p2"}).json()
+    evs = _events(client.post("/api/chat", json={"session_id": f["id"], "text": "什么是排序？"}))
+    assert "lesson" not in [e["type"] for e in evs]
+
+
+# ---------------------------------------------------------------- lesson_hint
+def test_lesson_hint_only_in_free_chat(client, fake_llm, rag_calls):
+    rag_calls["hits"] = [_hit("ai-can-cannot", "AI 能做什么、不能做什么")]
+    f = client.post("/api/sessions", json={"profile_id": "p2"}).json()
+    evs = _events(client.post("/api/chat", json={"session_id": f["id"], "text": "AI 能做什么？"}))
+    types = [e["type"] for e in evs]
+    assert types[:2] == ["citation", "lesson_hint"] and types[2] == "delta"
+    hint = evs[1]
+    assert hint["topic"]["number"] == "1.3" and hint["steps_count"] == 4
+    assert hint["session_id"] is None and hint["mastery"] == 0.0
+
+    # 已有这一节的上课会话 → 带上它的 id
+    lesson = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": "ai-can-cannot"}).json()
+    evs = _events(client.post("/api/chat", json={"session_id": f["id"], "text": "AI 不能做什么？"}))
+    assert next(e for e in evs if e["type"] == "lesson_hint")["session_id"] == lesson["id"]
+
+    # 上课会话里不发
+    evs = _events(client.post("/api/chat", json={"session_id": lesson["id"], "text": "AI 能做什么？"}))
+    assert "lesson_hint" not in [e["type"] for e in evs] and "citation" in [e["type"] for e in evs]
+
+    # 知识点不在该学段范围内（p1 不学 ai-can-cannot）→ 不发
+    f1 = client.post("/api/sessions", json={"profile_id": "p1"}).json()
+    evs = _events(client.post("/api/chat", json={"session_id": f1["id"], "text": "AI 能做什么？"}))
+    assert "lesson_hint" not in [e["type"] for e in evs]
+
+
+# ---------------------------------------------------------------- 地图与首页
+def _event(client, sid, topic, correct, total):
+    return client.post("/api/learner/events", json={
+        "session_id": sid, "kind": "quiz_result", "topic_id": topic, "payload": {"correct": correct, "total": total},
+    }).json()
+
+
+def test_map_states_and_overview(client):
+    free = client.post("/api/sessions", json={"profile_id": "p2"}).json()["id"]
+    # what-is-ai：两次全对 → 0.75 已掌握；pixels：3/5 → 0.3 学习中且薄弱
+    _event(client, free, "what-is-ai", 1, 1)
+    _event(client, free, "what-is-ai", 1, 1)
+    _event(client, free, "pixels", 3, 5)
+    # 在上 ai-can-cannot（未掌握）；之后又开了已掌握的 what-is-ai（更新，但不算"当前"）
+    cur = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": "ai-can-cannot"}).json()["id"]
+    client.post("/api/sessions", json={"profile_id": "p2", "topic_id": "what-is-ai"})
+
+    m = client.get("/api/learner/map", params={"profile_id": "p2"}).json()
+    assert m["profile_id"] == "p2" and m["course_title"] == "人工智能通识课"
+    topics = {t["id"]: t for ch in m["chapters"] for t in ch["topics"]}
+    assert m["totals"]["topics"] == len(topics) == len(get_active_pack().topics_for("p2"))
+    assert m["totals"]["chapters"] == len(m["chapters"]) == 7
+    st = {tid: t["status"] for tid, t in topics.items()}
+    assert st["what-is-ai"] == "mastered"
+    assert st["ai-can-cannot"] == "current" and topics["ai-can-cannot"]["session_id"] == cur
+    assert st["ai-around-us"] == "next"
+    assert st["pixels"] == "learning" and topics["pixels"]["attempts"] == 1
+    assert st["info-and-data"] == "ready"
+    assert st["data-collection"] == "blocked" and topics["data-collection"]["prereq_hint"] == "2.1"
+    assert m["totals"]["mastered"] == 1 and m["totals"]["learning"] == 2
+    ch1 = m["chapters"][0]
+    assert ch1["index"] == 1 and ch1["progress"] == 0.33 and [t["number"] for t in ch1["topics"]] == ["1.1", "1.2", "1.3"]
+    assert [s["kind"] for s in m["suggestions"]] == ["continue", "next", "review"]
+    assert m["suggestions"][0]["session_id"] == cur and m["suggestions"][2]["topic"]["id"] == "pixels"
+    assert m["recent"][0]["topic"]["id"] == "pixels" and m["recent"][0]["label"] == "练习"
+    assert m["recent"][0]["detail"] == "答对 3 / 5 · 掌握度 +30%"
+    assert len(m["recent"]) == 3
+
+    o = client.get("/api/learner/overview", params={"profile_id": "p2"}).json()
+    assert o["mastered"] == 1 and o["total"] == len(topics)
+    assert o["cards"]["continue"]["topic"]["id"] == "ai-can-cannot" and o["cards"]["continue"]["session_id"] == cur
+    assert o["cards"]["continue"]["detail"] == "接下来：讲一讲 · 第 1 / 4 步"
+    assert o["cards"]["next"]["topic"]["id"] == "ai-around-us" and o["cards"]["next"]["session_id"] is None
+    assert o["cards"]["review"]["topic"]["id"] == "pixels" and abs(o["cards"]["review"]["mastery"] - 0.3) < 1e-6
+
+    assert client.get("/api/learner/map", params={"profile_id": "nope"}).status_code == 404
+    # 空记录的学段：没有继续 / 复习，下一节是第一节
+    o1 = client.get("/api/learner/overview", params={"profile_id": "p1"}).json()
+    assert o1["mastered"] == 0 and o1["cards"]["continue"] is None and o1["cards"]["review"] is None
+    assert o1["cards"]["next"]["topic"]["number"] == "1.1"
+
+
+def test_event_defaults_to_lesson_topic(client):
+    """上课会话里没带 topic_id 的事件记到本节；自由会话的练习仍用默认 α=0.5。"""
+    s = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": "binary"}).json()
+    r = client.post("/api/learner/events", json={"session_id": s["id"], "kind": "quiz_result", "payload": {"correct": 1, "total": 1}}).json()
+    assert r["mastery"]["topic_id"] == "binary" and abs(r["mastery"]["after"] - 0.8) < 1e-6
+    f = client.post("/api/sessions", json={"profile_id": "p2"}).json()
+    r2 = _event(client, f["id"], "sorting", 1, 1)
+    assert abs(r2["mastery"]["after"] - 0.5) < 1e-6 and r2["lesson"] is None
+
+
+def test_migrate_adds_topic_id(tmp_path):
+    from sqlalchemy import create_engine, inspect, text
+
+    eng = create_engine(f"sqlite:///{(tmp_path / 'old.db').as_posix()}")
+    with eng.begin() as conn:
+        conn.execute(text("CREATE TABLE chat_sessions (id VARCHAR(32) PRIMARY KEY, pack_id VARCHAR(64), profile_id VARCHAR(64), title VARCHAR(200), created_at DATETIME, updated_at DATETIME)"))
+    dbbase._migrate(eng)
+    dbbase._migrate(eng)  # 幂等
+    cols = {c["name"] for c in inspect(eng).get_columns("chat_sessions")}
+    assert {"topic_id", "user_id"} <= cols

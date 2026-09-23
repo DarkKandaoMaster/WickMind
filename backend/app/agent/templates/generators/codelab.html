@@ -6,185 +6,414 @@
 <title>__TITLE__</title>
 <style>
   __THEME__
+  :root { --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Microsoft YaHei", "PingFang SC", monospace;
+    --code-bar: #1E1C19; --code-bg: #25221E; --code-fg: #E8E1D5; --code-dim: #6F675C; --code-line: #3A352F; }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--fg); background: var(--bg); display: flex; flex-direction: column; }
-  header { padding: 12px 16px 8px; border-bottom: 1px solid var(--border); background: #fff; }
-  header h1 { font-size: 17px; margin: 0 0 6px; }
-  header .goal { font-size: 14px; line-height: 1.6; color: var(--fg2); white-space: pre-wrap; }
-  main { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 16px; gap: 10px; overflow: auto; }
-  .editor-wrap { position: relative; border: 1px solid #d1d5db; border-radius: 8px; background: #0f172a; min-height: 200px; display: flex; }
-  .gutter { width: 40px; padding: 10px 6px; text-align: right; color: #64748b; font: 13px/1.6 ui-monospace, Consolas, "Courier New", monospace; user-select: none; white-space: pre; overflow: hidden; }
-  textarea { flex: 1; min-height: 200px; resize: vertical; border: 0; outline: 0; padding: 10px 10px 10px 0; background: transparent; color: #e2e8f0; font: 13px/1.6 ui-monospace, Consolas, "Courier New", monospace; tab-size: 4; white-space: pre; overflow: auto; }
-  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  button { min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; font-size: 14px; cursor: pointer; touch-action: manipulation; }
-  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
-  button:disabled { opacity: .5; cursor: not-allowed; }
-  #status { font-size: 13px; color: var(--fg3); margin-left: auto; }
-  #output { background: #111827; color: #d1fae5; border-radius: 8px; padding: 10px 12px; font: 13px/1.55 ui-monospace, Consolas, "Courier New", monospace; white-space: pre-wrap; min-height: 72px; max-height: 40vh; overflow: auto; }
-  #output.err { color: #fca5a5; }
-  .result { padding: 10px 12px; border-radius: 8px; font-size: 14px; display: none; }
-  .result.pass { display: block; background: #dcfce7; color: #166534; }
-  .result.fail { display: block; background: #fee2e2; color: #991b1b; }
-  .hints { display: flex; flex-direction: column; gap: 6px; }
-  .hint { background: #fef9c3; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
-  #solution { display: none; background: var(--primary-soft); border-radius: 8px; padding: 10px 12px; }
-  #solution pre { margin: 6px 0 0; white-space: pre-wrap; font: 13px/1.55 ui-monospace, Consolas, monospace; }
+  html, body { margin: 0; }
+  body { font-family: var(--sans); color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+  main { display: flex; flex-direction: column; gap: 18px; padding: 2px 2px 8px; }
+  .goal { margin: 0; font-size: 15px; line-height: 1.7; color: var(--ink-2); white-space: pre-wrap; }
+  .goal code { font-family: var(--mono); font-size: 13px; background: var(--desk); color: var(--ink); padding: 1px 6px; border-radius: 5px; }
+  /* 代码区 */
+  .editor { border-radius: 12px; overflow: hidden; background: var(--code-bg); }
+  .ebar { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 16px; background: var(--code-bar); }
+  .ebar .file { font-family: var(--mono); font-size: 12.5px; color: #B9AFA2; }
+  #status { flex: 1; min-width: 0; font-size: 11.5px; color: #7A7266; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #status.err { color: #E89A8F; }
+  .ebar button { height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--code-line); background: transparent; color: #D9D1C4; font: 13px var(--sans); display: flex; align-items: center; gap: 6px; cursor: pointer; flex-shrink: 0; }
+  .ebar button:hover:not(:disabled) { background: #2C2925; }
+  .ebar button:disabled { opacity: .45; cursor: not-allowed; }
+  .ebar #run-btn { border: none; background: var(--glow); color: var(--ink); font-weight: 700; padding: 0 14px; }
+  .ebar #run-btn:hover:not(:disabled) { background: #F7BA55; }
+  .ebody { display: flex; padding: 12px 0; max-height: 440px; overflow: auto; position: relative; }
+  .gutter { font: 13.5px/23px var(--mono); color: var(--code-dim); text-align: right; padding: 0 12px 0 16px; white-space: pre; user-select: none; flex-shrink: 0; position: relative; z-index: 1; }
+  .area { position: relative; flex: 1; min-width: 0; display: grid; }
+  .area > * { grid-area: 1 / 1; }
+  #cur { position: absolute; left: 0; right: 0; height: 23px; background: rgba(245,174,57,.10); border-left: 2px solid var(--glow); pointer-events: none; display: none; }
+  .ebody.focus #cur { display: block; }
+  #hl, #code-input { margin: 0; border: 0; padding: 0 16px 0 4px; font: 13.5px/23px var(--mono); tab-size: 4; white-space: pre; font-variant-ligatures: none; letter-spacing: 0; }
+  #hl { color: var(--code-fg); pointer-events: none; position: relative; }
+  #code-input { position: relative; z-index: 2; resize: none; outline: 0; overflow: hidden; background: transparent; color: transparent; caret-color: var(--code-fg); }
+  #code-input::selection { background: rgba(245,174,57,.28); color: transparent; }
+  .k { color: #E3A15C; } .f { color: #7FB6E8; } .n { color: #D8A9E6; } .s { color: #A9C98A; } .c { color: #8C8478; }
+  /* 提示与答案 */
+  .hints { display: flex; flex-direction: column; gap: 8px; }
+  .hints:empty { display: none; }
+  .hint { background: var(--glow-soft); border-radius: 10px; padding: 10px 14px; font-size: 14px; line-height: 1.65; color: var(--ink); }
+  .hint b { font-weight: 600; color: #8A5A00; margin-right: 4px; }
+  #solution { display: none; background: var(--page); border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--ink-2); }
+  #solution pre { margin: 6px 0 0; white-space: pre-wrap; font: 13px/1.6 var(--mono); color: var(--ink); }
+  /* 运行结果与测试 */
+  .res { display: flex; flex-direction: column; gap: 10px; }
+  .rhead { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+  .rhead .lbl { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .rhead .grow { flex: 1; }
+  #output { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+  #output.chip { background: var(--page); border: 1px solid var(--line-soft); border-radius: 6px; padding: 0 8px; white-space: pre; max-width: 60%; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+  #output.idle { font-family: var(--sans); font-size: 13px; }
+  #out-block { display: none; margin: 0; background: var(--page); border: 1px solid var(--line-soft); border-radius: 8px; padding: 10px 12px; font: 12.5px/1.6 var(--mono); color: var(--ink); white-space: pre-wrap; max-height: 180px; overflow: auto; }
+  #out-block.err { color: #7A2118; background: var(--danger-soft); border-color: #F3D2CC; }
+  #pass-count { font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #pass-count.ok { color: var(--success); } #pass-count.no { color: var(--danger); }
+  #tests { display: flex; flex-direction: column; gap: 10px; }
+  .test { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.55; }
+  .mark { width: 20px; height: 20px; border-radius: 999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .mark.ok { background: var(--success); } .mark.no { background: var(--danger); } .mark.wait { border: 1.5px solid var(--line); }
+  .test .body { display: flex; flex-direction: column; min-width: 0; }
+  .test .name { color: var(--ink); font-weight: 500; }
+  .test .det { color: var(--muted); font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+  .test .det.msg { font-family: var(--sans); font-size: 13px; }
+  .result { display: none; border-radius: 10px; padding: 10px 14px; font-size: 14px; line-height: 1.65; }
+  .result.pass { display: block; background: var(--success-soft); color: #1E5E33; }
+  .result b { font-weight: 600; margin-right: 4px; }
 </style>
 </head>
 <body>
-<header>
-  <h1 id="title"></h1>
-  <div class="goal" id="goal"></div>
-</header>
 <main>
-  <div class="editor-wrap">
-    <div class="gutter" id="gutter">1</div>
-    <textarea id="code-input" spellcheck="false" aria-label="代码编辑区"></textarea>
+  <p class="goal" id="goal"></p>
+  <div class="editor">
+    <div class="ebar">
+      <span class="file">main.py</span>
+      <span id="status">正在加载 Python 环境…</span>
+      <button id="hint-btn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span id="hint-label">提示</span></button>
+      <button id="reset-btn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>重置</button>
+      <button id="run-btn" type="button" disabled><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 20 12 6 21z"/></svg>运行</button>
+    </div>
+    <div class="ebody" id="ebody">
+      <div class="gutter" id="gutter">1</div>
+      <div class="area" id="area">
+        <div id="cur"></div>
+        <pre id="hl" aria-hidden="true"></pre>
+        <textarea id="code-input" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="代码编辑区"></textarea>
+      </div>
+    </div>
   </div>
-  <div class="bar">
-    <button class="primary" id="run-btn" disabled>▶ 运行</button>
-    <button id="check-btn" disabled>✓ 检查</button>
-    <button id="hint-btn">💡 提示</button>
-    <button id="reset-btn">重置代码</button>
-    <button id="solution-btn">看答案</button>
-    <span id="status">正在加载 Python 环境……</span>
-  </div>
-  <div id="output">（点"运行"后，输出会显示在这里）</div>
-  <div class="result" id="result"></div>
   <div class="hints" id="hints"></div>
   <div id="solution"><strong>参考答案</strong><pre id="solution-code"></pre></div>
+  <section class="res">
+    <div class="rhead"><span class="lbl">运行结果</span><span id="output" class="idle">点「运行」看输出</span><span class="grow"></span><span id="pass-count"></span></div>
+    <pre id="out-block"></pre>
+    <div id="tests"></div>
+    <div class="result" id="result"></div>
+  </section>
 </main>
 <script type="application/json" id="widget-config">__CONFIG__</script>
 <script>
 (function () {
   var cfg = JSON.parse(document.getElementById('widget-config').textContent);
   var $ = function (id) { return document.getElementById(id); };
-  var ta = $('code-input'), out = $('output'), result = $('result'), status = $('status');
-  var pyodide = null, hintIdx = 0, runs = 0;
+  var ta = $('code-input'), hl = $('hl'), status = $('status'), result = $('result');
+  var pyodide = null, hintIdx = 0, runs = 0, running = false;
+  // [{label, expr}]：先按行粗解析（Pyodide 加载前就能列出测试），就绪后以 checkCode 的 AST 为准
+  var tests = (function () {
+    var lines = (cfg.checkCode || '').split('\n'), out = [];
+    lines.forEach(function (ln, k) {
+      var m = /^assert\s+(.*)$/.exec(ln);
+      if (!m) return;
+      var prev = k > 0 ? lines[k - 1].trim() : '';
+      var expr = m[1].replace(/,\s*f?["'].*$/, '');
+      var eq = expr.split(' == ');
+      out.push({ label: prev.charAt(0) === '#' ? prev.replace(/^#+\s*/, '') : '', expr: eq.length === 2 ? eq[0] : expr });
+    });
+    return out;
+  })();
+  var passedOnce = false, failedOnce = false, finished = false;
+  var ICON_OK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  var ICON_NO = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 
-  $('title').textContent = cfg.title || '';
-  $('goal').textContent = cfg.goal || '';
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  // 题面：纯文本，只把 `xxx` 渲染成行内代码
+  $('goal').innerHTML = esc(cfg.goal || '').replace(/`([^`\n]+)`/g, '<code>$1</code>');
   ta.value = cfg.starterCode || '';
   $('solution-code').textContent = cfg.solution || '';
 
   function notify(event, extra) {
     try { window.parent.postMessage(Object.assign({ type: 'WIDGET_EVENT', widget: 'codelab', event: event }, extra || {}), '*'); } catch (e) {}
   }
-  function updateGutter() {
+  function progress(text) {
+    try { window.parent.postMessage({ type: 'WIDGET_PROGRESS', widget: 'codelab', text: text }, '*'); } catch (e) {}
+  }
+  // 测试个数 = assert 条数（+1 条期望输出）；没有任何检查时算 1 个"能运行不报错"
+  function testCount() {
+    var n = tests.length || ((cfg.checkCode || '').match(/^assert\b/mg) || []).length;
+    if (cfg.expectedOutput) n += 1;
+    return Math.max(n, 1);
+  }
+
+  // ---------- 编辑器：透明 textarea 叠在高亮 pre 上 ----------
+  var TOKEN = /(#[^\n]*)|('''[\s\S]*?'''|"""[\s\S]*?"""|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|\b(\d+(?:\.\d+)?)\b|\b(def|return|if|elif|else|for|while|in|not|and|or|import|from|as|class|try|except|finally|with|lambda|pass|break|continue|True|False|None|is|yield|global|nonlocal|raise|assert|del)\b|\b(print|range|len|sum|zip|min|max|abs|int|float|str|list|dict|set|tuple|enumerate|sorted|reversed|round|isinstance|type|map|filter|any|all|open|super|format)\b(?=\s*\()|((?<=\bdef\s+)[A-Za-z_]\w*)/g;
+  function highlight(src) {
+    var out = '', last = 0, m;
+    TOKEN.lastIndex = 0;
+    while ((m = TOKEN.exec(src))) {
+      if (m[0] === '') { TOKEN.lastIndex++; continue; }
+      out += esc(src.slice(last, m.index));
+      var cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'n' : m[4] ? 'k' : 'f';
+      out += '<span class="' + cls + '">' + esc(m[0]) + '</span>';
+      last = m.index + m[0].length;
+    }
+    return out + esc(src.slice(last)) + '\n';
+  }
+  function curLine() {
+    var line = ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
+    $('cur').style.top = (line * 23) + 'px';
+  }
+  function refresh() {
+    hl.innerHTML = highlight(ta.value);
     var n = ta.value.split('\n').length, s = '';
     for (var i = 1; i <= n; i++) s += i + (i < n ? '\n' : '');
     $('gutter').textContent = s;
-    $('gutter').scrollTop = ta.scrollTop;
+    // textarea 与 pre 同格叠放：宽高都跟着内容撑开，滚动交给外层 .ebody
+    ta.style.height = '0px';
+    ta.style.width = '0px';
+    var area = $('area');
+    ta.style.width = Math.max(hl.scrollWidth, area.clientWidth) + 'px';
+    ta.style.height = Math.max(hl.offsetHeight, ta.scrollHeight) + 'px';
+    curLine();
   }
-  ta.addEventListener('input', updateGutter);
-  ta.addEventListener('scroll', function () { $('gutter').scrollTop = ta.scrollTop; });
+  ta.addEventListener('input', refresh);
+  ta.addEventListener('keyup', curLine);
+  ta.addEventListener('click', curLine);
+  ta.addEventListener('focus', function () { $('ebody').classList.add('focus'); curLine(); });
+  ta.addEventListener('blur', function () { $('ebody').classList.remove('focus'); });
   ta.addEventListener('keydown', function (e) {
     if (e.key === 'Tab') {
       e.preventDefault();
       var s = ta.selectionStart, t = ta.selectionEnd;
       ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(t);
       ta.selectionStart = ta.selectionEnd = s + 4;
-      updateGutter();
+      refresh();
     }
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runCode(); }
   });
-  updateGutter();
+  window.addEventListener('resize', refresh);
+  refresh();
+
+  // ---------- 测试列表 ----------
+  function renderTests(results) {
+    var box = $('tests'); box.innerHTML = '';
+    var list = results || pendingList();
+    list.forEach(function (t, k) {
+      var row = el('div', 'test');
+      var mark = el('span', 'mark ' + (t.ok === true ? 'ok' : t.ok === false ? 'no' : 'wait'));
+      if (t.ok === true) mark.innerHTML = ICON_OK; else if (t.ok === false) mark.innerHTML = ICON_NO;
+      row.appendChild(mark);
+      var body = el('div', 'body');
+      body.appendChild(el('span', 'name', '测试 ' + (k + 1) + (t.label ? ' · ' + t.label : '')));
+      if (t.detail) body.appendChild(el('span', 'det' + (t.detailPlain ? ' msg' : ''), t.detail));
+      row.appendChild(body);
+      box.appendChild(row);
+    });
+  }
+  function pendingList() {
+    var list = tests.map(function (t) { return { label: t.label, detail: t.expr }; });
+    if (cfg.expectedOutput) list.push({ label: '输出和题目要求一致' });
+    if (!list.length) list.push({ label: '代码能运行、不报错' });
+    return list;
+  }
+  renderTests();
+  progress('Python · ' + testCount() + ' 个测试');
+
+  // ---------- Pyodide ----------
+  var PY_HELPERS = [
+    'import ast, json',
+    'def _wm_label(lines, node):',
+    '    k = node.lineno - 2',
+    '    if 0 <= k < len(lines) and lines[k].strip().startswith("#"):',
+    '        return lines[k].strip().lstrip("#").strip()',
+    '    return ""',
+    'def _wm_eq(t):',
+    '    return isinstance(t, ast.Compare) and len(t.ops) == 1 and isinstance(t.ops[0], ast.Eq)',
+    'def _wm_short(v):',
+    '    s = repr(v)',
+    '    return s if len(s) <= 80 else s[:77] + "..."',
+    'def _wm_ev(node, ns):',
+    '    return eval(compile(ast.Expression(node), "<check>", "eval"), ns)',
+    'def _wm_list(src):',
+    '    out = []',
+    '    try:',
+    '        tree = ast.parse(src or "")',
+    '    except SyntaxError:',
+    '        return "[]"',
+    '    lines = (src or "").splitlines()',
+    '    for node in tree.body:',
+    '        if isinstance(node, ast.Assert):',
+    '            t = node.test',
+    '            out.append({"label": _wm_label(lines, node), "expr": ast.unparse(t.left if _wm_eq(t) else t)})',
+    '    return json.dumps(out, ensure_ascii=False)',
+    'def _wm_check(src, ns):',
+    '    res = []',
+    '    tree = ast.parse(src or "")',
+    '    lines = (src or "").splitlines()',
+    '    setup_err = None',
+    '    for node in tree.body:',
+    '        if not isinstance(node, ast.Assert):',
+    '            if setup_err is None:',
+    '                try:',
+    '                    exec(compile(ast.Module(body=[node], type_ignores=[]), "<check>", "exec"), ns)',
+    '                except Exception as e:',
+    '                    setup_err = type(e).__name__ + ": " + str(e)',
+    '            continue',
+    '        t = node.test',
+    '        item = {"label": _wm_label(lines, node), "expr": ast.unparse(t.left if _wm_eq(t) else t), "ok": False, "expected": None, "actual": None, "msg": "", "error": setup_err}',
+    '        if setup_err is None:',
+    '            try:',
+    '                if _wm_eq(t):',
+    '                    a = _wm_ev(t.left, ns); b = _wm_ev(t.comparators[0], ns)',
+    '                    item["ok"] = bool(a == b); item["actual"] = _wm_short(a); item["expected"] = _wm_short(b)',
+    '                else:',
+    '                    item["ok"] = bool(_wm_ev(t, ns))',
+    '                if not item["ok"] and node.msg is not None:',
+    '                    try:',
+    '                        item["msg"] = str(_wm_ev(node.msg, ns))',
+    '                    except Exception:',
+    '                        pass',
+    '            except Exception as e:',
+    '                item["error"] = type(e).__name__ + ": " + str(e)',
+    '        res.append(item)',
+    '    return json.dumps(res, ensure_ascii=False)'
+  ].join('\n');
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
-      var el = document.createElement('script');
-      el.src = src; el.onload = resolve; el.onerror = function () { reject(new Error('无法下载 ' + src)); };
-      document.head.appendChild(el);
+      var s = document.createElement('script');
+      s.src = src; s.onload = resolve; s.onerror = function () { reject(new Error('无法下载 ' + src)); };
+      document.head.appendChild(s);
     });
   }
-
   async function init() {
     try {
       await loadScript('https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js');
       pyodide = await loadPyodide();
       if (cfg.packages && cfg.packages.length) await pyodide.loadPackage(cfg.packages);
-      status.textContent = 'Python 已就绪（Ctrl+Enter 运行）';
+      await pyodide.runPythonAsync(PY_HELPERS);
+      try { tests = JSON.parse(pyodide.globals.get('_wm_list')(cfg.checkCode || '')); } catch (e) { /* 保留粗解析结果 */ }
+      renderTests();
+      progress('Python · ' + testCount() + ' 个测试');
+      status.textContent = '已就绪 · Ctrl+Enter 运行';
       $('run-btn').disabled = false;
-      $('check-btn').disabled = false;
     } catch (e) {
       status.textContent = 'Python 环境加载失败：' + e.message;
+      status.className = 'err';
     }
   }
   init();
 
-  async function execute(code, extraCode) {
-    await pyodide.runPythonAsync('import sys, io\nsys.stdout = io.StringIO()');
-    var ns = pyodide.globals.get('dict')();
-    var err = null;
-    try {
-      await pyodide.runPythonAsync(code, { globals: ns });
-      if (extraCode) await pyodide.runPythonAsync(extraCode, { globals: ns });
-    } catch (e) {
-      err = String(e.message || e);
-      var lines = err.trim().split('\n');
-      err = lines.slice(-1)[0] || err;
-      var m = err.match(/^AssertionError:\s*(.+)$/);
-      if (m) err = m[1];
-    }
-    var text = pyodide.runPython('sys.stdout.getvalue()');
-    ns.destroy();
-    return { stdout: text, error: err };
+  function lastLine(err) {
+    var lines = String(err).trim().split('\n');
+    return lines.slice(-1)[0] || String(err);
   }
 
   async function runCode() {
-    if (!pyodide) return;
+    if (!pyodide || running) return;
+    running = true; $('run-btn').disabled = true;
     result.className = 'result';
-    out.className = ''; out.textContent = '运行中……';
-    var r = await execute(ta.value, null);
+    var out = $('output'), block = $('out-block');
+    out.className = 'idle'; out.textContent = '运行中…';
+    await pyodide.runPythonAsync('import sys, io\nsys.stdout = io.StringIO()');
+    var ns = pyodide.globals.get('dict')();
+    var err = null, stdout = '', checks = [];
+    try { await pyodide.runPythonAsync(ta.value, { globals: ns }); }
+    catch (e) { err = lastLine(e.message || e); }
+    stdout = pyodide.runPython('sys.stdout.getvalue()');
+    if (!err && tests.length) {
+      try { checks = JSON.parse(pyodide.globals.get('_wm_check')(cfg.checkCode || '', ns)); }
+      catch (e) { checks = tests.map(function (t) { return { label: t.label, expr: t.expr, ok: false, error: lastLine(e.message || e) }; }); }
+    }
+    try { pyodide.runPython('sys.stdout = sys.__stdout__'); } catch (e) {}
+    ns.destroy();
     runs++;
-    out.textContent = (r.stdout || '') + (r.error ? ('\n错误：' + r.error) : '') || '（没有输出——用 print() 把结果打印出来）';
-    if (r.error) out.className = 'err';
-    notify('code_run', { ok: !r.error, runs: runs });
+
+    // 输出：一行短结果放小框，多行 / 报错放下面的块
+    var text = stdout.replace(/\s+$/, '');
+    block.className = ''; block.style.display = 'none';
+    if (err) {
+      out.className = 'idle'; out.textContent = '出错了';
+      block.textContent = (text ? text + '\n' : '') + '错误：' + err; block.className = 'err'; block.style.display = 'block';
+    } else if (!text) {
+      out.className = 'idle'; out.textContent = '（没有输出——用 print() 把结果打印出来）';
+    } else if (text.indexOf('\n') < 0 && text.length <= 40) {
+      out.className = 'chip'; out.textContent = text;
+    } else {
+      out.className = 'idle'; out.textContent = '';
+      block.textContent = text; block.style.display = 'block';
+    }
+
+    // 测试：assert 逐条 + 期望输出；学生代码报错时全部判不通过
+    var rows = [];
+    if (tests.length) {
+      if (err) rows = tests.map(function (t) { return { label: t.label, ok: false, detail: '代码先报错了，没法检查', detailPlain: true }; });
+      else rows = checks.map(function (c) {
+        if (c.ok) return { label: c.label, ok: true, detail: c.actual != null ? c.expr + ' → ' + c.actual : c.expr };
+        var d = c.error ? '出错：' + c.error : c.expected != null ? '期望 ' + c.expected + '，实际 ' + c.actual + (c.msg ? '：' + c.msg : '') : (c.msg || c.expr + ' 不成立');
+        return { label: c.label, ok: false, detail: d, detailPlain: !!(c.msg && c.expected == null) };
+      });
+    }
+    if (cfg.expectedOutput) {
+      var want = String(cfg.expectedOutput).trim(), got = stdout.trim();
+      var same = !err && got === want;
+      var short = function (s) { s = s.replace(/\n/g, ' ⏎ '); return s.length > 60 ? s.slice(0, 57) + '…' : s; };
+      rows.push({ label: '输出和题目要求一致', ok: same, detail: same ? '输出 → ' + short(got) : '期望输出 ' + short(want) + '，实际 ' + (got ? short(got) : '（空）') });
+    }
+    if (!rows.length) rows.push({ label: '代码能运行、不报错', ok: !err, detail: err ? '出错：' + err : '运行通过', detailPlain: true });
+    renderTests(rows);
+
+    var passed = rows.filter(function (r) { return r.ok; }).length, total = rows.length, pass = passed === total;
+    var pc = $('pass-count'); pc.textContent = passed + ' / ' + total + ' 通过'; pc.className = pass ? 'ok' : 'no';
+    if (pass) {
+      result.className = 'result pass';
+      result.innerHTML = '<b>全部通过。</b>';
+      result.appendChild(document.createTextNode(cfg.successMessage || ''));
+      finished = true;
+    }
+    progress(pass ? '已完成' : passed + ' / ' + total + ' 通过');
+    notify('code_run', { ok: !err, runs: runs });
+    if (pass && !passedOnce) { passedOnce = true; notify('check_passed', { runs: runs }); }
+    else if (!pass && !failedOnce && !passedOnce) { failedOnce = true; notify('check_failed', { runs: runs }); }
+    running = false; $('run-btn').disabled = false;
   }
   window.runCode = runCode;
 
-  async function checkCode() {
-    if (!pyodide) return;
-    out.className = ''; out.textContent = '检查中……';
-    var r = await execute(ta.value, cfg.checkCode || null);
-    out.textContent = r.stdout || '';
-    var pass = !r.error;
-    var msg = '';
-    if (r.error) { msg = '还没通过：' + r.error; out.className = 'err'; out.textContent += '\n错误：' + r.error; }
-    else if (cfg.expectedOutput != null && cfg.expectedOutput !== '') {
-      pass = r.stdout.trim() === String(cfg.expectedOutput).trim();
-      msg = pass ? '' : '输出和期望的不一样。期望：\n' + cfg.expectedOutput;
-    }
-    result.className = 'result ' + (pass ? 'pass' : 'fail');
-    result.textContent = pass ? '🎉 通过了！' + (cfg.successMessage || '') : msg;
-    notify(pass ? 'check_passed' : 'check_failed', { runs: runs });
-  }
-
   $('run-btn').addEventListener('click', runCode);
-  $('check-btn').addEventListener('click', checkCode);
-  $('reset-btn').addEventListener('click', function () { ta.value = cfg.starterCode || ''; updateGutter(); result.className = 'result'; });
+  $('reset-btn').addEventListener('click', function () {
+    ta.value = cfg.starterCode || ''; refresh();
+    result.className = 'result';
+    $('out-block').style.display = 'none';
+    var out = $('output'); out.className = 'idle'; out.textContent = '点「运行」看输出';
+    $('pass-count').textContent = ''; $('pass-count').className = '';
+    renderTests();
+    progress(finished ? '已完成' : 'Python · ' + testCount() + ' 个测试');
+  });
+  // 提示逐条给；给完了按钮变成"看答案"
+  function syncHintBtn() {
+    var hints = cfg.hints || [];
+    $('hint-label').textContent = hintIdx < hints.length ? '提示' + (hintIdx ? ' ' + (hintIdx + 1) : '') : '看答案';
+  }
+  syncHintBtn();
   $('hint-btn').addEventListener('click', function () {
     var hints = cfg.hints || [];
-    if (hintIdx >= hints.length) { $('hint-btn').disabled = true; return; }
-    var d = document.createElement('div'); d.className = 'hint'; d.id = 'hint-' + (hintIdx + 1);
-    d.textContent = '提示 ' + (hintIdx + 1) + '：' + hints[hintIdx];
-    $('hints').appendChild(d); hintIdx++;
-    notify('hint_used', { n: hintIdx });
-    if (hintIdx >= hints.length) $('hint-btn').disabled = true;
-  });
-  $('solution-btn').addEventListener('click', function () {
-    $('solution').style.display = 'block'; notify('solution_viewed', {});
+    if (hintIdx < hints.length) {
+      var d = el('div', 'hint'); d.id = 'hint-' + (hintIdx + 1);
+      d.appendChild(el('b', null, '提示 ' + (hintIdx + 1)));
+      d.appendChild(document.createTextNode(hints[hintIdx]));
+      $('hints').appendChild(d); hintIdx++;
+      notify('hint_used', { n: hintIdx });
+      syncHintBtn();
+    } else if ($('solution').style.display !== 'block') {
+      $('solution').style.display = 'block'; notify('solution_viewed', {});
+      $('hint-btn').disabled = true;
+    }
   });
 
   window.addEventListener('message', function (event) {
     var d = event.data || {};
     if (d.type === 'SET_WIDGET_STATE' && d.state) {
-      if (typeof d.state.code === 'string') { ta.value = d.state.code; updateGutter(); }
+      if (typeof d.state.code === 'string') { ta.value = d.state.code; refresh(); }
       if (d.state.run) runCode();
     } else if (d.type === 'HIGHLIGHT_ELEMENT' && d.target) {
       var h = document.querySelector(d.target);
-      if (h) { h.style.outline = '3px solid rgba(139,92,246,.8)'; setTimeout(function () { h.style.outline = ''; }, 3000); }
+      if (h) { h.style.outline = '3px solid var(--glow)'; setTimeout(function () { h.style.outline = ''; }, 3000); }
     } else if (d.type === 'REVEAL_ELEMENT' && d.target) {
       var r = document.querySelector(d.target); if (r) r.style.display = 'block';
     }

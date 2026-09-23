@@ -17,7 +17,7 @@ import uuid
 
 from ...config import DATA_DIR, TEMPLATES_DIR, get_settings
 from .. import llm, prompts
-from .base import Artifact, GenContext, Generator, topic_brief
+from .base import Artifact, GenContext, Generator, theme_css, topic_brief
 
 log = logging.getLogger("wickmind.storybook")
 
@@ -146,10 +146,10 @@ async def produce_media(cfg: dict, artifact_id: str, *, with_audio: bool = True,
     return cfg
 
 
-def render_html(cfg: dict) -> str:
+def render_html(cfg: dict, theme: str = "") -> str:
     public = {k: v for k, v in cfg.items() if k not in ("characters", "style")}
     payload = json.dumps(public, ensure_ascii=False).replace("</", "<\\/")
-    return _TEMPLATE.read_text(encoding="utf-8").replace("__CONFIG__", payload).replace("__TITLE__", cfg["title"])
+    return _TEMPLATE.read_text(encoding="utf-8").replace("__CONFIG__", payload).replace("__TITLE__", cfg["title"]).replace("__THEME__", theme or theme_css())
 
 
 class StorybookGenerator(Generator):
@@ -197,7 +197,7 @@ class StorybookGenerator(Generator):
             id=artifact_id,
             kind="html",
             title=cfg["title"],
-            html=render_html(cfg),
+            html=render_html(cfg, theme_css(ctx.profile)),
             meta={
                 "generator": self.name,
                 "topic_id": topic_id,

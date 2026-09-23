@@ -1,0 +1,523 @@
+"""按路线上课：本节进度、学习地图、首页三卡。
+
+一节课 = 一个绑定知识点的会话（chat_sessions.topic_id）。进度不单独存表，全部由
+会话里的消息 / 产物 / 学习事件推算（lesson_state 是唯一事实来源）：
+  explain                         会话里已有非空的 assistant 消息
+  animation / storybook / codelab 会话里出现过该模态的产物
+  game                            该会话有 quiz_result 事件
+  summary                         该会话有 lesson_summary 事件
+
+上课会话的查询集中在 find_lesson_session / lesson_sessions（已带 user_id 参数，None = 未登录）；
+掌握度 / 学习事件走 learner.service，接登录时在那边加 user_id 过滤。
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime, timezone
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..db.models import HIDDEN_MARKERS, ChatSession, LearnerEvent
+from ..packs.loader import Pack, Profile
+from . import service as learner
+from .service import MASTERED, WEAK
+
+# 上课会话里、本节知识点的闯关练习是"学完一节后的检验"，比随手"考考我"更能说明掌握情况，平滑系数取大一些：
+# 从 0 开始答对 5/6 → 0.67（达到 MASTERED，解锁下一节）；答对 4/6 → 0.53（还差一点）。
+LESSON_QUIZ_ALPHA = 0.8
+
+
+# ---------------------------------------------------------------- 查询
+def _owner(user_id: str | None):
+    return ChatSession.user_id.is_(None) if user_id is None else ChatSession.user_id == user_id
+
+
+def find_lesson_session(
+    db: Session, pack_id: str, profile_id: str, topic_id: str, user_id: str | None = None
+) -> ChatSession | None:
+    """同一 (user, pack, profile, topic) 只有一个上课会话。"""
+    stmt = (
+        select(ChatSession)
+        .where(
+            ChatSession.pack_id == pack_id,
+            ChatSession.profile_id == profile_id,
+            ChatSession.topic_id == topic_id,
+            _owner(user_id),
+        )
+        .order_by(ChatSession.updated_at.desc())
+        .limit(1)
+    )
+    return db.scalar(stmt)
+
+
+def lesson_sessions(db: Session, pack_id: str, profile_id: str, user_id: str | None = None) -> list[ChatSession]:
+    """某学段的全部上课会话，最近更新的在前。"""
+    stmt = (
+        select(ChatSession)
+        .where(
+            ChatSession.pack_id == pack_id,
+            ChatSession.profile_id == profile_id,
+            ChatSession.topic_id.is_not(None),
+            _owner(user_id),
+        )
+        .order_by(ChatSession.updated_at.desc(), ChatSession.id.desc())
+    )
+    return list(db.scalars(stmt))
+
+
+def event_alpha(session: ChatSession | None, kind: str, topic_id: str | None) -> float | None:
+    """上课会话里本节的闯关练习用更大的平滑系数；其余用默认规则（返回 None）。"""
+    if session is not None and session.topic_id and kind == "quiz_result" and topic_id == session.topic_id:
+        return LESSON_QUIZ_ALPHA
+    return None
+
+
+# ---------------------------------------------------------------- 工具
+def _naive(dt: datetime | None) -> datetime | None:
+    """库里是 naive UTC；刚创建、还没从库里读回的对象是 aware，统一成 naive UTC 再比较。"""
+    if dt is None:
+        return None
+    return dt.astimezone(timezone.utc).replace(tzinfo=None) if dt.tzinfo else dt
+
+
+def iso(dt: datetime | None) -> str | None:
+    dt = _naive(dt)
+    return dt.isoformat() + "Z" if dt else None
+
+
+def _pct(x: float) -> int:
+    return round(x * 100)
+
+
+def artifact_modality(a: dict) -> str | None:
+    """产物是哪种模态：编排器写在 meta.modality；老产物按 meta.generator 反查生成器。"""
+    meta = a.get("meta") or {}
+    if meta.get("modality"):
+        return meta["modality"]
+    name = meta.get("generator")
+    if not name:
+        return None
+    from ..agent import generators  # 延迟导入：generators → llm → openai，别让 learner 一加载就拉进来
+
+    g = generators.get(name)
+    return g.modality if g else None
+
+
+def _visible(session: ChatSession):
+    return [m for m in session.messages if m.content not in HIDDEN_MARKERS]
+
+
+def step_done(session: ChatSession, events: list[LearnerEvent]) -> dict[str, bool]:
+    """kind → 这一类步骤在本会话里是否已完成。"""
+    msgs = _visible(session)
+    kinds = {e.kind for e in events}
+    modalities = {artifact_modality(a) for m in msgs for a in (m.artifacts or [])}
+    return {
+        "explain": any(m.role == "assistant" and m.content.strip() for m in msgs),
+        "animation": "animation" in modalities,
+        "storybook": "storybook" in modalities,
+        "codelab": "codelab" in modalities,
+        "game": "quiz_result" in kinds,
+        "summary": "lesson_summary" in kinds,
+    }
+
+
+def steps_with_state(profile: Profile, done: dict[str, bool]) -> list[dict]:
+    out, current_seen = [], False
+    for s in profile.lesson_steps:
+        if done.get(s.kind):
+            state = "done"
+        elif not current_seen:
+            state, current_seen = "current", True
+        else:
+            state = "todo"
+        out.append({"id": s.id, "label": s.label, "kind": s.kind, "state": state})
+    return out
+
+
+def current_step(steps: list[dict]) -> dict | None:
+    return next((s for s in steps if s["state"] == "current"), None)
+
+
+def step_after(steps: list[dict], step: dict | None) -> dict | None:
+    """step 之后的下一步（按课程包顺序）。"""
+    if step is None:
+        return None
+    ids = [s["id"] for s in steps]
+    i = ids.index(step["id"])
+    return steps[i + 1] if i + 1 < len(steps) else None
+
+
+# ---------------------------------------------------------------- 本节进度
+def lesson_state(db: Session, pack: Pack, session: ChatSession) -> dict | None:
+    """上课会话的进度（JSON，前后端共用）；自由提问会话返回 None。"""
+    if not session.topic_id:
+        return None
+    try:
+        profile = pack.profile(session.profile_id)
+    except KeyError:
+        return None
+    ref = pack.topic_ref(profile.id, session.topic_id)
+    if ref is None:
+        return None
+    events = learner.session_events(db, session.id, ("quiz_result", "lesson_summary"))
+    steps = steps_with_state(profile, step_done(session, events))
+    mm = learner.mastery_map(db, pack.id, profile.id)
+    score = mm[session.topic_id].score if session.topic_id in mm else 0.0
+
+    nums = pack.topic_numbers(profile.id)
+    chapter = pack.chapters[ref["chapter_index"] - 1]
+    chapter_topics = []
+    for t in chapter.topics:
+        if t.id not in nums:
+            continue
+        s = mm[t.id].score if t.id in mm else 0.0
+        chapter_topics.append(
+            {"id": t.id, "title": t.title, "number": nums[t.id][1], "mastery": round(s, 4),
+             "mastered": s >= MASTERED, "current": t.id == session.topic_id}
+        )
+    nxt = pack.next_topic_for(profile.id, session.topic_id)
+    summary = None
+    summaries = [e for e in events if e.kind == "lesson_summary"]
+    if summaries:
+        p = summaries[-1].payload or {}
+        summary = {k: p.get(k) for k in ("before", "after", "mastered", "correct", "total")}
+    return {
+        "session_id": session.id,
+        "topic": ref,
+        "steps": steps,
+        "current": current_step(steps),
+        "mastery": round(score, 4),
+        "mastered": score >= MASTERED,
+        "chapter_topics": chapter_topics,
+        "next_topic": {"id": nxt.id, "title": nxt.title, "number": nums[nxt.id][1]} if nxt else None,
+        "next_unlocked": score >= MASTERED,
+        "summary": summary,
+    }
+
+
+# ---------------------------------------------------------------- 小结
+def summary_payload(db: Session, pack: Pack, session: ChatSession) -> dict:
+    """小结卡数据：before = 本节第一次练习前的掌握度，after = 现在的掌握度，correct/total = 最近一次练习。"""
+    quizzes = learner.session_events(db, session.id, ("quiz_result",))
+    m = learner.topic_mastery(db, pack.id, session.profile_id, session.topic_id or "")
+    after = m.score if m else 0.0
+    first = (quizzes[0].payload or {}) if quizzes else {}
+    last = (quizzes[-1].payload or {}) if quizzes else {}
+    before = first.get("mastery_before", after)
+    return {
+        "before": round(float(before), 4),
+        "after": round(float(after), 4),
+        "mastered": after >= MASTERED,
+        "correct": last.get("correct"),
+        "total": last.get("total"),
+    }
+
+
+_WIDGET_CONFIG = re.compile(r'<script[^>]*id="widget-config"[^>]*>(.*?)</script>', re.S)
+
+
+def _quiz_items(session: ChatSession, artifact_id: str | None) -> list[dict]:
+    """从会话里的练习产物 HTML 取出题目配置（找不到 artifact_id 就取最后一个练习）。"""
+    arts = [a for m in session.messages for a in (m.artifacts or []) if artifact_modality(a) == "game"]
+    if artifact_id:
+        arts = [a for a in arts if a.get("id") == artifact_id] or arts
+    for a in reversed(arts):
+        mt = _WIDGET_CONFIG.search(a.get("html") or "")
+        if not mt:
+            continue
+        try:
+            return json.loads(mt.group(1).replace("<\\/", "</")).get("items") or []
+        except (json.JSONDecodeError, AttributeError):
+            continue
+    return []
+
+
+def _answer_text(it: dict) -> str:
+    t = it.get("type")
+    if t == "choice":
+        opts, ans = it.get("options") or [], it.get("answer")
+        return str(opts[ans]) if isinstance(ans, int) and 0 <= ans < len(opts) else ""
+    if t == "truefalse":
+        return "对" if it.get("answer") else "错"
+    if t == "match":
+        return "；".join(f"{p[0]} — {p[1]}" for p in it.get("pairs") or [] if len(p) == 2)
+    if t == "order":
+        return " → ".join(it.get("steps") or [])
+    return ""
+
+
+_TYPE_NAME = {"choice": "选择", "truefalse": "判断", "match": "连线", "order": "排序"}
+
+
+def quiz_review(db: Session, session: ChatSession) -> dict:
+    """最近一次练习的结果与错题说明（注入小结提示词）。"""
+    quizzes = learner.session_events(db, session.id, ("quiz_result",))
+    if not quizzes:
+        return {"correct": None, "total": None, "wrong": ""}
+    p = quizzes[-1].payload or {}
+    items = _quiz_items(session, p.get("artifact_id"))
+    lines = []
+    for r in p.get("items") or []:
+        if not isinstance(r, dict) or r.get("correct"):
+            continue
+        i = r.get("i")
+        it = items[i] if isinstance(i, int) and 0 <= i < len(items) else {}
+        kind = _TYPE_NAME.get(r.get("type") or it.get("type") or "", "")
+        stem = (it.get("question") or it.get("statement") or it.get("prompt") or "").rstrip("。；;")
+        line = f"- 第 {i + 1 if isinstance(i, int) else '?'} 题" + (f"（{kind}题）" if kind else "") + (f"：{stem}" if stem else "")
+        ans = _answer_text(it)
+        if ans:
+            line += f"；正确答案：{ans}"
+        if it.get("explanation"):
+            line += f"；解析：{it['explanation']}"
+        if r.get("mistakes"):
+            line += f"（试错 {r['mistakes']} 次）"
+        lines.append(line)
+    return {"correct": p.get("correct"), "total": p.get("total"), "wrong": "\n".join(lines)}
+
+
+# ---------------------------------------------------------------- 学习地图与首页三卡
+def _plan(db: Session, pack: Pack, profile_id: str) -> dict:
+    """地图、首页三卡、建议共用的一次性计算。"""
+    profile = pack.profile(profile_id)
+    pairs = pack.topics_for(profile_id)
+    nums = pack.topic_numbers(profile_id)
+    mm = learner.mastery_map(db, pack.id, profile_id)
+    scores = {tid: m.score for tid, m in mm.items()}
+    sessions = [s for s in lesson_sessions(db, pack.id, profile_id) if s.topic_id in nums]
+    by_topic: dict[str, ChatSession] = {}
+    for s in sessions:
+        by_topic.setdefault(s.topic_id, s)
+    # 当前在上 = 最近更新的、知识点还没掌握的上课会话
+    current = next((s for s in sessions if scores.get(s.topic_id, 0.0) < MASTERED), None)
+    current_tid = current.topic_id if current else None
+    nexts = [t for t in learner.next_topics(pack, profile_id, scores) if t != current_tid]
+
+    def last_seen(tid: str) -> datetime | None:
+        cands = [_naive(mm[tid].updated_at) if tid in mm else None, _naive(by_topic[tid].updated_at) if tid in by_topic else None]
+        cands = [c for c in cands if c]
+        return max(cands) if cands else None
+
+    reviews = sorted(
+        (t.id for _ch, t in pairs if t.id in mm and mm[t.id].attempts > 0 and mm[t.id].score < WEAK
+         and t.id != current_tid and t.id not in nexts[:1]),
+        key=lambda tid: last_seen(tid) or datetime.min,
+    )
+    return {
+        "profile": profile, "pairs": pairs, "nums": nums, "mm": mm, "scores": scores,
+        "by_topic": by_topic, "current": current, "nexts": nexts, "reviews": reviews, "last_seen": last_seen,
+    }
+
+
+def _topic_status(pack: Pack, plan: dict, t) -> tuple[str, str | None]:
+    """mastered > current > next > learning > ready > blocked；blocked 时给第一个未掌握前置的节号。"""
+    scores, nums = plan["scores"], plan["nums"]
+    s = scores.get(t.id, 0.0)
+    m = plan["mm"].get(t.id)
+    if s >= MASTERED:
+        return "mastered", None
+    if plan["current"] is not None and plan["current"].topic_id == t.id:
+        return "current", None
+    if plan["nexts"] and plan["nexts"][0] == t.id:
+        return "next", None
+    if (m and m.attempts > 0) or s > 0:
+        return "learning", None
+    missing = [p for p in pack.prerequisites_for(plan["profile"].id, t) if scores.get(p, 0.0) < MASTERED]
+    if not missing:
+        return "ready", None
+    return "blocked", nums[missing[0]][1]
+
+
+def _days_since(dt: datetime | None) -> int | None:
+    if dt is None:
+        return None
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    return max(0, int((now - dt).total_seconds() // 86400))
+
+
+def _continue_detail(db: Session, pack: Pack, session: ChatSession) -> str:
+    st = lesson_state(db, pack, session)
+    if st is None:
+        return ""
+    cur = st["current"]
+    if cur is not None:
+        idx = [s["id"] for s in st["steps"]].index(cur["id"]) + 1
+        return f"接下来：{cur['label']} · 第 {idx} / {len(st['steps'])} 步"
+    return f"掌握度 {_pct(st['mastery'])}%，再练一次就能解锁下一节"
+
+
+def _next_detail(pack: Pack, plan: dict, tid: str) -> str:
+    t = pack.topic(tid)
+    if t is not None and pack.prerequisites_for(plan["profile"].id, t):
+        return "前面的都学过了，可以开始"
+    return f"共 {len(plan['profile'].lesson_steps)} 步 · 从这里开始"
+
+
+def _review_detail(plan: dict, tid: str) -> str:
+    days = _days_since(plan["last_seen"](tid))
+    if days:
+        return f"{days} 天没碰，做两道找找感觉"
+    return f"掌握度 {_pct(plan['scores'].get(tid, 0.0))}%，做两道巩固一下"
+
+
+def _card(pack: Pack, plan: dict, tid: str, detail: str) -> dict:
+    s = plan["by_topic"].get(tid)
+    return {"topic": pack.topic_ref(plan["profile"].id, tid), "mastery": round(plan["scores"].get(tid, 0.0), 4),
+            "session_id": s.id if s else None, "detail": detail}
+
+
+def _cards(db: Session, pack: Pack, plan: dict) -> dict:
+    cur, nexts, reviews = plan["current"], plan["nexts"], plan["reviews"]
+    return {
+        "continue": _card(pack, plan, cur.topic_id, _continue_detail(db, pack, cur)) if cur else None,
+        "next": _card(pack, plan, nexts[0], _next_detail(pack, plan, nexts[0])) if nexts else None,
+        "review": _card(pack, plan, reviews[0], _review_detail(plan, reviews[0])) if reviews else None,
+    }
+
+
+def _suggestions(pack: Pack, plan: dict, cards: dict, limit: int = 3) -> list[dict]:
+    """小灯的建议：继续上课 / 下一节 / 该复习了，不足 3 条再用 next_topics 与薄弱点补齐。"""
+    out: list[dict] = []
+    seen: set[str] = set()
+
+    def add(kind: str, title: str, c: dict | None) -> None:
+        if c is None or c["topic"] is None or c["topic"]["id"] in seen or len(out) >= limit:
+            return
+        seen.add(c["topic"]["id"])
+        out.append({"kind": kind, "topic": c["topic"], "title": title, "detail": c["detail"], "session_id": c["session_id"]})
+
+    add("continue", "把这一节上完", cards["continue"])
+    add("next", "开始新的一节", cards["next"])
+    add("review", "该复习了", cards["review"])
+    for tid in plan["nexts"][1:]:
+        add("next", "也可以学这一节", _card(pack, plan, tid, _next_detail(pack, plan, tid)))
+    for tid in plan["reviews"][1:]:
+        add("review", "该复习了", _card(pack, plan, tid, _review_detail(plan, tid)))
+    return out
+
+
+_EVENT_LABEL = {
+    "quiz_result": "练习",
+    "animation_started": "动画",
+    "animation_finished": "动画",
+    "story_finished": "绘本",
+    "code_check_passed": "编程",
+    "code_check_failed": "编程",
+    "code_run": "编程",
+    "hint_used": "提示",
+    "solution_viewed": "编程",
+    "lesson_summary": "小结",
+}
+
+
+def _delta(p: dict) -> str:
+    if "mastery_before" not in p or "mastery_after" not in p:
+        return ""
+    d = _pct(float(p["mastery_after"]) - float(p["mastery_before"]))
+    return f" · 掌握度 {'+' if d >= 0 else '−'}{abs(d)}%"
+
+
+def event_line(ev: LearnerEvent) -> tuple[str, str]:
+    """学习事件 → ("练习", "答对 3 / 4 · 掌握度 +12%")。"""
+    p = ev.payload or {}
+    label = _EVENT_LABEL.get(ev.kind, "学习")
+    if ev.kind == "quiz_result":
+        detail = f"答对 {p.get('correct', '?')} / {p.get('total', '?')}" + _delta(p)
+    elif ev.kind == "animation_finished":
+        detail = "看完了" + _delta(p)
+    elif ev.kind == "animation_started":
+        detail = "开始看"
+    elif ev.kind == "story_finished":
+        detail = "读完了"
+    elif ev.kind == "code_check_passed":
+        detail = "检查通过" + _delta(p)
+    elif ev.kind == "code_check_failed":
+        detail = "检查没通过，再改改"
+    elif ev.kind == "code_run":
+        detail = "运行了代码"
+    elif ev.kind == "hint_used":
+        detail = "看了提示"
+    elif ev.kind == "solution_viewed":
+        detail = "看了参考答案" + _delta(p)
+    elif ev.kind == "lesson_summary":
+        detail = f"本节 {_pct(float(p.get('before') or 0))}% → {_pct(float(p.get('after') or 0))}%"
+        if p.get("mastered"):
+            detail += " · 已掌握"
+    else:
+        detail = ev.kind
+    return label, detail
+
+
+def recent_learning(db: Session, pack: Pack, profile_id: str, limit: int = 3) -> list[dict]:
+    nums = pack.topic_numbers(profile_id)
+    out = []
+    for ev in learner.recent_events(db, pack.id, profile_id, limit=50):
+        if not ev.topic_id or ev.topic_id not in nums or ev.kind not in _EVENT_LABEL:
+            continue
+        label, detail = event_line(ev)
+        out.append({"at": iso(ev.created_at), "topic": pack.topic_ref(profile_id, ev.topic_id), "kind": ev.kind,
+                    "label": label, "detail": detail})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def learner_map(db: Session, pack: Pack, profile_id: str) -> dict:
+    """学习地图页：章 / 节 / 节号 / 掌握度 / 状态 / 前置建议 + 小灯的建议 + 最近的学习。"""
+    plan = _plan(db, pack, profile_id)
+    nums, mm, by_topic = plan["nums"], plan["mm"], plan["by_topic"]
+    chapters, n_mastered, n_learning = [], 0, 0
+    for ci, ch in enumerate(pack.chapters, start=1):
+        topics = []
+        for t in ch.topics:
+            if t.id not in nums:
+                continue
+            status, hint = _topic_status(pack, plan, t)
+            n_mastered += status == "mastered"
+            n_learning += status in ("current", "learning")
+            m, s = mm.get(t.id), by_topic.get(t.id)
+            topics.append({
+                "id": t.id, "number": nums[t.id][1], "title": t.title,
+                "mastery": round(m.score, 4) if m else 0.0, "attempts": m.attempts if m else 0,
+                "status": status, "prereq_hint": hint,
+                "session_id": s.id if s else None, "last_seen_at": iso(plan["last_seen"](t.id)),
+            })
+        if topics:
+            done = sum(1 for x in topics if x["status"] == "mastered")
+            chapters.append({"id": ch.id, "index": ci, "title": ch.title,
+                             "progress": round(done / len(topics), 2), "topics": topics})
+    cards = _cards(db, pack, plan)
+    return {
+        "profile_id": profile_id,
+        "course_title": pack.name,
+        "totals": {"chapters": len(chapters), "topics": len(nums), "mastered": n_mastered, "learning": n_learning},
+        "chapters": chapters,
+        "suggestions": _suggestions(pack, plan, cards),
+        "recent": recent_learning(db, pack, profile_id),
+    }
+
+
+def overview(db: Session, pack: Pack, profile_id: str) -> dict:
+    """首页"按路线上课"三卡 + 侧边栏"已掌握 / 总节数"。"""
+    plan = _plan(db, pack, profile_id)
+    mastered = sum(1 for tid in plan["nums"] if plan["scores"].get(tid, 0.0) >= MASTERED)
+    return {"mastered": mastered, "total": len(plan["nums"]), "cards": _cards(db, pack, plan)}
+
+
+def lesson_hint(db: Session, pack: Pack, profile_id: str, topic_id: str) -> dict | None:
+    """自由提问里"去上这一节"卡片的数据（SSE 事件 lesson_hint）；知识点不在该学段范围内返回 None。"""
+    if not pack.has_topic(profile_id, topic_id):
+        return None
+    m = learner.topic_mastery(db, pack.id, profile_id, topic_id)
+    s = find_lesson_session(db, pack.id, profile_id, topic_id)
+    return {
+        "type": "lesson_hint",
+        "topic": pack.topic_ref(profile_id, topic_id),
+        "mastery": round(m.score, 4) if m else 0.0,
+        "steps_count": len(pack.profile(profile_id).lesson_steps),
+        "session_id": s.id if s else None,
+    }

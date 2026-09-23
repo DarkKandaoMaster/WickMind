@@ -20,6 +20,12 @@ profiles:
     max_answer_chars: 200
     theme: sunrise
     difficulty: 1
+    # 按路线上课时一节课的步骤（顺序即推进顺序）。kind ∈ explain | animation | storybook | codelab | game | summary，
+    # 生成器类 kind 必须在 modalities 里开放。
+    lesson_steps:
+      - {id: story, label: 听故事, kind: storybook}
+      - {id: quiz, label: 小练习, kind: game}
+      - {id: summary, label: 小结, kind: summary}
 
   - id: p2
     name: 小学高年级
@@ -36,6 +42,11 @@ profiles:
     max_answer_chars: 400
     theme: meadow
     difficulty: 2
+    lesson_steps:
+      - {id: explain, label: 讲一讲, kind: explain}
+      - {id: animation, label: 看动画, kind: animation}
+      - {id: quiz, label: 闯关练习, kind: game}
+      - {id: summary, label: 小结, kind: summary}
 
   - id: p3
     name: 初中
@@ -52,6 +63,11 @@ profiles:
     max_answer_chars: 700
     theme: ocean
     difficulty: 3
+    lesson_steps:
+      - {id: explain, label: 讲一讲, kind: explain}
+      - {id: animation, label: 看动画, kind: animation}
+      - {id: quiz, label: 练习, kind: game}
+      - {id: summary, label: 小结, kind: summary}
 
   - id: p4
     name: 高中
@@ -67,3 +83,8 @@ profiles:
     max_answer_chars: 1200
     theme: graphite
     difficulty: 4
+    lesson_steps:
+      - {id: explain, label: 讲一讲, kind: explain}
+      - {id: codelab, label: 写代码, kind: codelab}
+      - {id: quiz, label: 练习, kind: game}
+      - {id: summary, label: 小结, kind: summary}

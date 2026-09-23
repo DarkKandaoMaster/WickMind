@@ -89,7 +89,7 @@ def verify_config(cfg: dict) -> dict:
 def render_html(cfg: dict, theme: str = "") -> str:
     public = {k: v for k, v in cfg.items() if not k.startswith("_")}
     payload = json.dumps(public, ensure_ascii=False).replace("</", "<\\/")
-    return _TEMPLATE.read_text(encoding="utf-8").replace("__CONFIG__", payload).replace("__TITLE__", public["title"]).replace("__THEME__", theme)
+    return _TEMPLATE.read_text(encoding="utf-8").replace("__CONFIG__", payload).replace("__TITLE__", public["title"]).replace("__THEME__", theme or theme_css())
 
 
 class CodelabGenerator(Generator):

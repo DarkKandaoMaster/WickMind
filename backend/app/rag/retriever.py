@@ -36,7 +36,9 @@ async def retrieve(
     profile_id: str | None = None,
     top_k: int | None = None,
     min_score: float | None = None,
+    topic_id: str | None = None,
 ) -> list[Hit]:
+    """topic_id 不为空时只在该知识点的文档里找（chunk.topic_id = 来源文件名去后缀，见 chunker）。"""
     idx = get_index(pack_id)
     if idx is None or len(idx) == 0 or not query.strip():
         return []
@@ -47,6 +49,7 @@ async def retrieve(
         profile_id=profile_id,
         top_k=top_k if top_k is not None else s.top_k,
         min_score=min_score if min_score is not None else s.min_score,
+        topic_ids={topic_id} if topic_id else None,
         query_text=query,
     )
 

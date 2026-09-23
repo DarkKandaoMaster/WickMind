@@ -58,29 +58,50 @@ THEME_COLORS: dict[str, dict[str, str]] = {
 }
 _DEFAULT_COLORS = {"primary": "#e58212", "deep": "#5a544f", "soft": "#fff1d6"}
 GLOW = {"glow": "#f5ae39", "glow_deep": "#e58212", "glow_soft": "#fff1d6"}
+# 纸面中性色（与 globals.css 的暖纸色一致，不随学段变）：工作区纸面 = --paper，iframe 产物要和它协调
+PAPER: dict[str, str] = {
+    "paper": "#FFFDF8",
+    "ink": "#221E19",
+    "ink-2": "#554C42",
+    "muted": "#6B6258",
+    "line": "#E3DACB",
+    "line-soft": "#EAE3D6",
+    "success": "#2F8A4C",
+    "success-soft": "#E8F5EC",
+    "danger": "#B3372B",
+    "danger-soft": "#FBEAE7",
+    "desk": "#ECE5D8",        # 桌面底：字母徽标、行内代码底
+    "page": "#F7F3EC",        # 页面底：禁用按钮、输出小框
+}
 
 
-def theme_colors(profile: Profile) -> dict[str, str]:
-    return {**THEME_COLORS.get(profile.theme, _DEFAULT_COLORS), **GLOW}
+def theme_colors(profile: Profile | None) -> dict[str, str]:
+    base = THEME_COLORS.get(profile.theme, _DEFAULT_COLORS) if profile is not None else _DEFAULT_COLORS
+    return {**base, **GLOW}
 
 
-def theme_css(profile: Profile) -> str:
-    """注入固定模板 `<style>` 里的 `__THEME__`。"""
+def theme_css(profile: Profile | None = None) -> str:
+    """注入固定模板 `<style>` 里的 `__THEME__`：学段主色 + 暖光 + 纸面中性色。profile 为空时用默认暖色。"""
     c = theme_colors(profile)
+    neutrals = "".join(f"--{k}:{v};" for k, v in PAPER.items())
     return (
         f":root{{--primary:{c['primary']};--primary-deep:{c['deep']};--primary-soft:{c['soft']};"
         f"--glow:{c['glow']};--glow-deep:{c['glow_deep']};--glow-soft:{c['glow_soft']};"
-        "--bg:#fcfaf6;--surface:#fff;--muted:#f5f3ef;--border:#e4e1db;--fg:#1f1915;--fg2:#5a544f;--fg3:#736d69;"
-        "--success:#399d57;--warn:#dfa635;--danger:#db4241}"
+        f"{neutrals}}}"
     )
 
 
 def palette_brief(profile: Profile) -> str:
     """给动画提示词的配色说明。"""
     c = theme_colors(profile)
+    p = PAPER
     return (
-        f"主色 {c['primary']}（按钮、当前元素、进度），深色 {c['deep']}（强调文字），浅底 {c['soft']}（说明区、选中底）；"
-        f"暖光 {c['glow']} 只用于正在比较/正在变化的元素做高亮；页面底 #fcfaf6，画布/卡片底 #ffffff，描边 #e4e1db，正文 #1f1915，辅助文字 #736d69。"
+        f"主色 {c['primary']}（当前元素、选中、进度），深色 {c['deep']}（强调文字），浅底 {c['soft']}（说明区、选中底）；"
+        f"暖光 {c['glow']}（浅 {c['glow_soft']}）只用于正在比较/正在变化的元素做高亮。"
+        f"动画嵌在一张暖白纸面上：页面与画布底一律用纸色 {p['paper']}（或透明），不要纯白 #ffffff、不要深色底；"
+        f"卡片/分区用 {p['line']} 细描边（分隔线 {p['line-soft']}）区分，不要大阴影；正文墨色 {p['ink']}，次要文字 {p['ink-2']}，弱文字 {p['muted']}；"
+        f"对/错用 {p['success']} / {p['danger']}（浅底 {p['success-soft']} / {p['danger-soft']}）；"
+        f"行动按钮（开始、下一步）用墨色 {p['ink']} 底白字，圆角 12。"
         "不要用紫色、靛蓝色或渐变背景。"
     )
 

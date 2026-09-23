@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from typing import Literal
 
 from pydantic import BaseModel, field_serializer
 
@@ -15,24 +16,44 @@ class TimestampedOut(BaseModel):
         return dt.isoformat().replace("+00:00", "Z")
 
 
+class LessonStepOut(BaseModel):
+    id: str
+    label: str
+    kind: str
+
+
 class ProfileOut(BaseModel):
     id: str
     name: str
     audience: str
     modalities: list[str]
     theme: str
+    lesson_steps: list[LessonStepOut] = []
 
 
 class TopicOut(BaseModel):
     id: str
     title: str
     summary: str
+    number: str = ""                      # 节号，如 "1.3"（该学段裁剪后的章内序号）
+    prerequisites: list[str] = []
 
 
 class ChapterOut(BaseModel):
     id: str
+    index: int = 0                        # 章号（课程包里的章序，从 1 起）
     title: str
     topics: list[TopicOut]
+
+
+class TopicRef(BaseModel):
+    """会话 / 地图 / 事件里引用知识点的统一形状。"""
+
+    id: str
+    title: str
+    number: str
+    chapter_index: int
+    chapter_title: str
 
 
 class PackOut(BaseModel):
@@ -45,6 +66,7 @@ class PackOut(BaseModel):
 
 class SessionCreate(BaseModel):
     profile_id: str
+    topic_id: str | None = None  # 非空 = 按路线上课；同一知识点已有上课会话时直接返回它
 
 
 class MessageOut(TimestampedOut):
@@ -62,12 +84,15 @@ class SessionOut(TimestampedOut):
     pack_id: str
     profile_id: str
     title: str
+    topic_id: str | None = None
+    topic: TopicRef | None = None
     created_at: datetime
     updated_at: datetime
 
 
 class SessionDetail(SessionOut):
     messages: list[MessageOut]
+    lesson: dict | None = None  # learner.lesson.lesson_state()；自由提问为 null
 
 
 class SessionList(BaseModel):
@@ -90,6 +115,7 @@ class ChatIn(BaseModel):
     session_id: str
     text: str | None = None  # None = 让智能体主动开场
     voice: bool = False  # 这条消息是不是语音输入（用户按麦克风说出来的）
+    intent: Literal["chat", "summary"] = "chat"  # summary = 上课会话练习结算后请求小结（text 为 null）
 
 
 class LearnerEventIn(BaseModel):

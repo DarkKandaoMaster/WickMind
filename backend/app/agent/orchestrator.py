@@ -2,6 +2,14 @@
 
 流程：记录用户消息 → 检索 → 带工具的流式对话 → 若模型调用生成器则执行并发 artifact 事件，
 再让模型收尾 → 落库。
+
+两种会话：
+- 自由提问（session.topic_id 为空）：系统提示 templates/system.md，按学段开放全部工具；
+  检索命中知识点时额外发 lesson_hint 事件（前端"去上这一节"卡片）。
+- 按路线上课（session.topic_id 非空）：系统提示 templates/lesson.md + 课程包 prompts/lesson.md，
+  检索限定本节知识点，按 learner.lesson.lesson_state() 的当前步骤只给对应模态的工具；
+  开场用 prompts/lesson_kickoff.md，小结（intent="summary"）用 prompts/lesson_summary.md；
+  每轮 done 前发 lesson 事件。
 """
 
 from __future__ import annotations
@@ -16,15 +24,17 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
-from ..db.models import ChatSession, Message, _now
+from ..db.models import HIDDEN_MARKERS, KICKOFF_MARKER, SUMMARY_MARKER, ChatSession, Message, _now
+from ..learner import lesson as lessons
 from ..learner import service as learner
-from ..packs.loader import Pack, Profile
+from ..packs.loader import GENERATOR_KINDS, Pack, Profile
 from ..rag import retriever
 from . import generators, llm, prompts
 
 log = logging.getLogger("wickmind.agent")
 
-KICKOFF_MARKER = "__kickoff__"  # 记在 user 消息里表示"这是系统触发的开场"，前端不显示
+# KICKOFF_MARKER / SUMMARY_MARKER 定义在 db.models（learner 也要用），这里再导出一次保持旧的 import 路径可用
+__all__ = ["KICKOFF_MARKER", "SUMMARY_MARKER", "respond", "build_system_prompt", "build_lesson_prompt", "retrieval_query"]
 
 
 def build_system_prompt(
@@ -49,8 +59,155 @@ def build_system_prompt(
     )
 
 
+# ---------------------------------------------------------------- 上课
+_KIND_CN = {"explain": "讲解", "animation": "动画", "storybook": "绘本", "codelab": "编程", "game": "练习", "summary": "小结"}
+_STATE_CN = {"done": "已完成", "current": "← 现在在这一步", "todo": "未开始"}
+
+
+def _pct(x: float | None) -> int:
+    return round((x or 0.0) * 100)
+
+
+def _topic_vars(pack: Pack, profile: Profile, topic_id: str) -> dict:
+    t = pack.topic(topic_id)
+    ref = pack.topic_ref(profile.id, topic_id) or {}
+    return {**ref, "summary": t.summary if t else ""}
+
+
+def build_lesson_prompt(
+    pack: Pack,
+    profile: Profile,
+    state: dict,
+    *,
+    learner_summary: str = "",
+    references: str = "",
+    tool_names: list[str] | None = None,
+    summary_mode: bool = False,
+) -> str:
+    """上课会话的系统提示。state = learner.lesson.lesson_state()。"""
+    steps = state["steps"]
+    cur = state["current"]
+    if summary_mode:
+        cur = next((s for s in steps if s["kind"] == "summary"), {"id": "summary", "label": "小结", "kind": "summary"})
+    nxt = lessons.step_after(steps, cur) if cur else None
+    kind = cur["kind"] if cur else "done"
+    step_done = cur is None
+    advice = ""
+    if step_done:
+        if state["next_unlocked"] and state["next_topic"]:
+            advice = f"建议开始下一节「{state['next_topic']['title']}」（学习地图或顶栏的“下一节”按钮）。"
+        elif not state["mastered"]:
+            advice = "建议再做一次练习巩固，掌握度到 60% 就能解锁下一节。"
+    prev = []
+    for t in state["chapter_topics"]:
+        if t["current"]:
+            break
+        prev.append(f"{t['number']} {t['title']}")
+    return prompts.build(
+        "lesson",
+        {
+            "pack": pack,
+            "profile": profile,
+            "course_rules": pack.prompt_snippet("course"),
+            "lesson_rules": pack.prompt_snippet("lesson"),
+            "topic": _topic_vars(pack, profile, state["topic"]["id"]),
+            "mastery_pct": _pct(state["mastery"]),
+            "prev_titles": "、".join(prev),
+            "steps_text": "\n".join(
+                f"{i}. {s['label']}（{_KIND_CN.get(s['kind'], s['kind'])}）—— {_STATE_CN[s['state']]}"
+                for i, s in enumerate(steps, start=1)
+            ),
+            "current_label": cur["label"] if cur else "全部完成",
+            "current_kind": kind,
+            "next_label": nxt["label"] if nxt else "",
+            "step_explain": kind == "explain",
+            "step_generator": kind in GENERATOR_KINDS,
+            "step_await_summary": kind == "summary" and not summary_mode,
+            "step_summary": summary_mode,
+            "step_done": step_done,
+            "done_next_advice": advice,
+            "learner_summary": learner_summary,
+            "references": references,
+            "has_tools": bool(tool_names),
+            "tool_list": "、".join(tool_names or []),
+        },
+    )
+
+
+def lesson_generators(profile: Profile, state: dict, summary_mode: bool = False) -> list[generators.Generator]:
+    """上课会话这一轮给哪些工具：生成器步骤只给该模态；讲解 / 小结不给；等小结时只给练习（再练一次）；全部完成后全给。"""
+    if summary_mode:
+        return []
+    gens = generators.generators_for(profile)
+    cur = state["current"]
+    if cur is None:
+        return gens
+    if cur["kind"] in GENERATOR_KINDS:
+        return [g for g in gens if g.modality == cur["kind"]]
+    if cur["kind"] == "summary":
+        return [g for g in gens if g.modality == "game"]
+    return []
+
+
+def _lesson_kickoff(pack: Pack, profile: Profile, state: dict, tool_names: list[str]) -> str:
+    steps, cur = state["steps"], state["current"] or state["steps"][0]
+    nxt = lessons.step_after(steps, cur)
+    return prompts.render(
+        pack.prompt_snippet("lesson_kickoff"),
+        {
+            "topic": _topic_vars(pack, profile, state["topic"]["id"]),
+            "steps_brief": " → ".join(s["label"] for s in steps),
+            "first_label": cur["label"],
+            "second_label": nxt["label"] if nxt else "",
+            "first_explain": cur["kind"] == "explain",
+            "first_generator": cur["kind"] in GENERATOR_KINDS and bool(tool_names),
+            "tool_list": "、".join(tool_names),
+            "max_answer_chars": profile.max_answer_chars,
+        },
+    )
+
+
+def _lesson_summary_request(pack: Pack, profile: Profile, state: dict, payload: dict, review: dict) -> str:
+    has_quiz = payload.get("total") is not None
+    mastered = bool(payload.get("mastered"))
+    nxt = state["next_topic"]
+    return prompts.render(
+        pack.prompt_snippet("lesson_summary"),
+        {
+            "topic": _topic_vars(pack, profile, state["topic"]["id"]),
+            "has_quiz": has_quiz,
+            "no_quiz": not has_quiz,
+            "correct": payload.get("correct"),
+            "total": payload.get("total"),
+            "before_pct": _pct(payload.get("before")),
+            "after_pct": _pct(payload.get("after")),
+            "wrong": review.get("wrong", ""),
+            "all_right": has_quiz and not review.get("wrong") and payload.get("correct") == payload.get("total"),
+            "closing_next": mastered and bool(nxt),
+            "closing_last": mastered and not nxt,
+            "closing_retry": not mastered,
+            "next_title": nxt["title"] if nxt else "",
+            "max_answer_chars": profile.max_answer_chars,
+        },
+    )
+
+
+def _tool_result_text(art_title: str, lesson_state: dict | None, modality: str) -> str:
+    base = f"已生成并展示在工作区：《{art_title}》。请用一两句话告诉学生怎么操作、重点看什么，不要复述内容。"
+    if not lesson_state:
+        return base
+    step = next((s for s in lesson_state["steps"] if s["kind"] == modality), None)
+    nxt = lessons.step_after(lesson_state["steps"], step)
+    if nxt is None:
+        return base
+    if nxt["kind"] == "summary":
+        return base + "最后一句告诉学生：做完之后结果会自动记下来，小灯会给这节课做个小结。"
+    return base + f"最后一句自然地引出下一步「{nxt['label']}」，比如“看完跟我说一声，我们就{nxt['label']}”。"
+
+
+# ---------------------------------------------------------------- 历史与检索
 def _history(session: ChatSession, limit_turns: int) -> list[dict[str, Any]]:
-    msgs = [m for m in session.messages if m.content != KICKOFF_MARKER]
+    msgs = [m for m in session.messages if m.content not in HIDDEN_MARKERS]
     msgs = msgs[-(limit_turns * 2) :]
     out = []
     for m in msgs:
@@ -81,7 +238,7 @@ def retrieval_query(session: ChatSession, user_text: str, max_prev: int = 2) -> 
     prev_users: list[str] = []
     topics: list[str] = []
     for m in reversed(session.messages[:-1]):  # 最后一条是刚写入的当前提问
-        if m.content == KICKOFF_MARKER:
+        if m.content in HIDDEN_MARKERS:
             continue
         if m.role == "user" and len(prev_users) < max_prev:
             prev_users.append(m.content.strip()[:80])
@@ -93,32 +250,63 @@ def retrieval_query(session: ChatSession, user_text: str, max_prev: int = 2) -> 
     return " ".join([*parts, text]) if parts else text
 
 
+async def _retrieve(pack: Pack, profile: Profile, session: ChatSession, user_text: str | None, is_lesson: bool) -> list:
+    """自由提问：按问题检索（开场不检索）。上课：先限定本节知识点，问题在本节资料里找不到再全库找；
+    开场 / 小结没有问题，用本节标题 + 要点把本节资料取出来（不设分数下限）。"""
+    try:
+        if not is_lesson:
+            if not user_text:
+                return []
+            return await retriever.retrieve(pack.id, retrieval_query(session, user_text), profile_id=profile.id)
+        topic = pack.topic(session.topic_id)
+        if user_text:
+            q = retrieval_query(session, user_text)
+            hits = await retriever.retrieve(pack.id, q, profile_id=profile.id, topic_id=topic.id)
+            return hits or await retriever.retrieve(pack.id, q, profile_id=profile.id)
+        return await retriever.retrieve(
+            pack.id, f"{topic.title} {topic.summary}", profile_id=profile.id, topic_id=topic.id, min_score=0.0
+        )
+    except Exception as e:  # noqa: BLE001 —— 检索失败不应影响回答
+        log.warning("检索失败：%s", e)
+        return []
+
+
+# ---------------------------------------------------------------- 主入口
 async def respond(
     db: Session,
     session: ChatSession,
     pack: Pack,
     user_text: str | None,
     voice: bool = False,
+    intent: str = "chat",
 ) -> AsyncIterator[dict[str, Any]]:
     """user_text 为 None 表示由智能体主动开场。voice 表示这条用户消息是不是语音输入。
+    intent="summary" 只用于上课会话：练习结算后由前端发起，给本节做小结（user_text 忽略）。
 
     事件：
       {"type": "citation", "citation"}   检索命中的资料（在文字之前发出）
+      {"type": "lesson_hint", topic, mastery, steps_count, session_id}
+                                         自由提问里本轮最相关的知识点（在 citation 之后、文字之前）
       {"type": "delta", "text"}
       {"type": "status", "text", modality, expected_seconds, stages, stage?, index?, detail?}
                                          生成器工作中的提示；text 为空串表示清除（failed=True 表示生成失败）
       {"type": "artifact", "artifact"}   工作区产物
+      {"type": "lesson", ...LessonState} 上课会话的本节进度（每轮 done 之前）
       {"type": "done", "message_id", "usage"}
     """
     settings = get_settings()
     profile = pack.profile(session.profile_id)
+    is_lesson = bool(session.topic_id) and pack.topic(session.topic_id) is not None
+    summary_mode = is_lesson and intent == "summary"
+    if summary_mode:
+        user_text = None
 
     # 1. 记录用户消息
     user_msg = Message(
         session_id=session.id,
         seq=_next_seq(session),
         role="user",
-        content=user_text if user_text is not None else KICKOFF_MARKER,
+        content=user_text if user_text is not None else (SUMMARY_MARKER if summary_mode else KICKOFF_MARKER),
         voice=bool(voice) if user_text is not None else False,
     )
     db.add(user_msg)
@@ -128,34 +316,55 @@ async def respond(
     session.updated_at = _now()
     db.commit()
 
-    # 2. 检索（开场不检索）
+    state = lessons.lesson_state(db, pack, session) if is_lesson else None
+
+    # 2. 检索（自由提问的开场与上课小结不发引用）
     citations: list[dict] = []
     references = ""
-    hits = []
-    if user_text:
-        try:
-            hits = await retriever.retrieve(pack.id, retrieval_query(session, user_text), profile_id=profile.id)
-        except Exception as e:  # noqa: BLE001 —— 检索失败不应影响回答
-            log.warning("检索失败：%s", e)
-        if hits:
-            references = retriever.format_references(hits)
+    hits = await _retrieve(pack, profile, session, user_text, is_lesson)
+    if hits:
+        references = retriever.format_references(hits)
+        if not summary_mode:
             citations = [retriever.to_citation(h) for h in hits]
             for c in citations:
                 yield {"type": "citation", "citation": c}
+    if not is_lesson and user_text:
+        for c in citations:
+            hint = lessons.lesson_hint(db, pack, profile.id, c.get("topic_id") or "")
+            if hint:
+                yield hint
+                break
 
-    # 3. 组装输入（开场不给工具，避免一上来就生成产物）
+    # 3. 组装输入
     try:
         learner_summary = learner.summary(db, pack, profile.id)
     except Exception as e:  # noqa: BLE001
         log.warning("学习记录摘要失败：%s", e)
         learner_summary = ""
-    gens = generators.generators_for(profile) if user_text else []
-    tools = [g.tool_spec() for g in gens]
-    instructions = build_system_prompt(pack, profile, learner_summary, references, [g.name for g in gens])
     history = _history(session, settings.chat.history_turns)
-    if user_text is None:
-        kickoff = prompts.render(pack.prompt_snippet("kickoff"), {"max_answer_chars": profile.max_answer_chars})
-        history.append({"role": "user", "content": kickoff})
+    summary_data: dict | None = None
+    if state is not None:
+        gens = lesson_generators(profile, state, summary_mode)
+        names = [g.name for g in gens]
+        instructions = build_lesson_prompt(
+            pack, profile, state, learner_summary=learner_summary, references=references,
+            tool_names=names, summary_mode=summary_mode,
+        )
+        if summary_mode:
+            summary_data = lessons.summary_payload(db, pack, session)
+            request = _lesson_summary_request(pack, profile, state, summary_data, lessons.quiz_review(db, session))
+            history.append({"role": "user", "content": request})
+        elif user_text is None:
+            history.append({"role": "user", "content": _lesson_kickoff(pack, profile, state, names)})
+    else:
+        # 自由提问的开场不给工具，避免一上来就生成产物
+        gens = generators.generators_for(profile) if user_text else []
+        instructions = build_system_prompt(pack, profile, learner_summary, references, [g.name for g in gens])
+        if user_text is None:
+            kickoff = prompts.render(pack.prompt_snippet("kickoff"), {"max_answer_chars": profile.max_answer_chars})
+            history.append({"role": "user", "content": kickoff})
+    tools = [g.tool_spec() for g in gens]
+    allowed = {g.name for g in gens}
 
     # 4. 流式调用（第一轮：可能带工具调用）
     text_parts: list[str] = []
@@ -182,7 +391,7 @@ async def respond(
     if tool_calls:
         outputs: list[dict] = []
         for call in tool_calls:
-            gen = generators.get(call["name"])
+            gen = generators.get(call["name"]) if call["name"] in allowed else None
             try:
                 args = json.loads(call["arguments"] or "{}")
             except json.JSONDecodeError:
@@ -190,6 +399,8 @@ async def respond(
             if gen is None:
                 outputs.append({"type": "function_call_output", "call_id": call["call_id"], "output": "未知工具"})
                 continue
+            if state is not None and (state["current"] is not None or not args.get("topic_id")):
+                args["topic_id"] = session.topic_id  # 上课推进步骤时产物一律记在本节知识点上
             status_base = {
                 "type": "status",
                 "text": gen.status_text,
@@ -213,9 +424,10 @@ async def respond(
                 yield {**status_base, **p}
             try:
                 art = task.result()
+                art.meta.setdefault("modality", gen.modality)  # 本节进度按产物模态判断步骤是否完成
                 artifacts.append(art.to_dict())
                 yield {"type": "artifact", "artifact": art.to_dict()}
-                result = f"已生成并展示在工作区：《{art.title}》。请用一两句话告诉学生怎么操作、重点看什么，不要复述内容。"
+                result = _tool_result_text(art.title, state, gen.modality)
             except Exception as e:  # noqa: BLE001
                 log.exception("生成器 %s 失败", gen.name)
                 yield {"type": "status", "text": "", "failed": True}
@@ -257,5 +469,16 @@ async def respond(
         session.title = user_text[:40]
     session.updated_at = _now()
     db.commit()
+
+    # 7. 上课：小结写学习事件；发本节进度（步骤可能推进了）
+    if summary_mode and summary_data is not None:
+        learner.record_event(
+            db, pack_id=pack.id, profile_id=profile.id, kind="lesson_summary",
+            topic_id=session.topic_id, payload=summary_data, session_id=session.id,
+        )
+    if is_lesson:
+        st = lessons.lesson_state(db, pack, session)
+        if st is not None:
+            yield {"type": "lesson", **st}
 
     yield {"type": "done", "message_id": assistant_msg.id, "usage": usage}

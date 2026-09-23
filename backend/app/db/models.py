@@ -13,6 +13,12 @@ from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Index, Intege
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
+# 消息内容约定：这两种 user 消息是系统触发的（开场 / 上课小结），不进模型历史、不在接口里输出
+KICKOFF_MARKER = "__kickoff__"
+SUMMARY_MARKER = "__lesson_summary__"
+HIDDEN_MARKERS = (KICKOFF_MARKER, SUMMARY_MARKER)
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -34,6 +40,9 @@ class ChatSession(Base):
     user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     pack_id: Mapped[str] = mapped_column(String(64))
     profile_id: Mapped[str] = mapped_column(String(64))
+    # 空 = 自由提问；非空 = 按路线上课，绑定 syllabus 里的一个知识点。
+    # 同一 (user_id, pack_id, profile_id, topic_id) 只有一个上课会话（由 learner/lesson.find_lesson_session 保证）
+    topic_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     title: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now, onupdate=_now)

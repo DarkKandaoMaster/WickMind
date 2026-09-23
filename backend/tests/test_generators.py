@@ -153,6 +153,7 @@ def test_storybook_config_and_media(tmp_path, monkeypatch):
     assert (tmp_path / "abc123" / "page-2.jpg").exists()
     html = storybook.render_html(cfg)
     assert "characters" not in html and "page-1.jpg" in html and html.count("<!DOCTYPE") == 1
+    assert "__THEME__" not in html and "--paper:#FFFDF8" in html
 
 
 def test_material_builds_pptx_and_docx(tmp_path, monkeypatch):

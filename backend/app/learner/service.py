@@ -6,7 +6,13 @@
   solution_viewed    观测 = 0.3，α = 0.2（看了答案说明还没掌握）
   animation_finished 观测 = 0.5，α = 0.15，且只升不降（看完动画只算"接触过"，
                      不能把掌握度抬太高；已经 ≥ 0.5 的不因为看动画被拉低）
-其余事件（含 animation_started）只记录不更新。
+其余事件（含 animation_started、lesson_summary）只记录不更新。
+
+会更新掌握度的事件，payload 里会补上 mastery_before / mastery_after（小结卡与"最近的学习"用）。
+上课会话里本节的闯关练习权重更高（α 由调用方传入，见 learner/lesson.event_alpha）。
+
+学习记录的读写都走本模块的函数（record_event / all_mastery / mastery_map / recent_events / session_events / reset），
+接登录时只需在这几处加 user_id 过滤。
 """
 
 from __future__ import annotations
@@ -32,18 +38,18 @@ _RULES: dict[str, tuple[float | None, float]] = {
 _ONLY_RAISE = {"animation_finished"}
 
 
-def _observation(kind: str, payload: dict) -> tuple[float, float] | None:
+def _observation(kind: str, payload: dict, alpha: float | None = None) -> tuple[float, float] | None:
     rule = _RULES.get(kind)
     if rule is None:
         return None
-    obs, alpha = rule
+    obs, default_alpha = rule
     if obs is None:
         total = payload.get("total") or 0
         correct = payload.get("correct") or 0
         if not total:
             return None
         obs = max(0.0, min(1.0, correct / total))
-    return obs, alpha
+    return obs, (alpha if alpha is not None else default_alpha)
 
 
 def record_event(
@@ -55,18 +61,12 @@ def record_event(
     topic_id: str | None,
     payload: dict | None,
     session_id: str | None = None,
+    alpha: float | None = None,
 ) -> tuple[LearnerEvent, Mastery | None]:
-    ev = LearnerEvent(
-        session_id=session_id,
-        pack_id=pack_id,
-        profile_id=profile_id,
-        kind=kind,
-        topic_id=topic_id,
-        payload=payload,
-    )
-    db.add(ev)
+    """记一条学习事件并按规则更新掌握度。alpha 不为 None 时覆盖该事件的默认平滑系数。"""
+    payload = dict(payload) if payload else None
     mastery = None
-    obs = _observation(kind, payload or {})
+    obs = _observation(kind, payload or {}, alpha)
     if topic_id and obs is not None:
         value, alpha = obs
         mastery = db.scalar(
@@ -78,8 +78,19 @@ def record_event(
         if kind in _ONLY_RAISE and value <= mastery.score:
             pass  # 不降低；也不算一次练习
         else:
-            mastery.score = round(mastery.score + alpha * (value - mastery.score), 4)
+            before = mastery.score or 0.0
+            mastery.score = round(before + alpha * (value - before), 4)
             mastery.attempts += 1
+            payload = {**(payload or {}), "mastery_before": round(before, 4), "mastery_after": mastery.score}
+    ev = LearnerEvent(
+        session_id=session_id,
+        pack_id=pack_id,
+        profile_id=profile_id,
+        kind=kind,
+        topic_id=topic_id,
+        payload=payload,
+    )
+    db.add(ev)
     db.commit()
     return ev, mastery
 
@@ -90,6 +101,25 @@ def all_mastery(db: Session, pack_id: str, profile_id: str | None = None) -> lis
     if profile_id:
         stmt = stmt.where(Mastery.profile_id == profile_id)
     return list(db.scalars(stmt.order_by(Mastery.updated_at.desc())))
+
+
+def mastery_map(db: Session, pack_id: str, profile_id: str) -> dict[str, Mastery]:
+    """topic_id → Mastery（某学段）。"""
+    return {m.topic_id: m for m in all_mastery(db, pack_id, profile_id)}
+
+
+def topic_mastery(db: Session, pack_id: str, profile_id: str, topic_id: str) -> Mastery | None:
+    return db.scalar(
+        select(Mastery).where(Mastery.pack_id == pack_id, Mastery.profile_id == profile_id, Mastery.topic_id == topic_id)
+    )
+
+
+def session_events(db: Session, session_id: str, kinds: tuple[str, ...] | None = None) -> list[LearnerEvent]:
+    """某个会话里的学习事件，按时间正序。"""
+    stmt = select(LearnerEvent).where(LearnerEvent.session_id == session_id)
+    if kinds:
+        stmt = stmt.where(LearnerEvent.kind.in_(kinds))
+    return list(db.scalars(stmt.order_by(LearnerEvent.created_at, LearnerEvent.id)))
 
 
 def reset(db: Session, pack_id: str, profile_id: str | None = None) -> int:
@@ -123,6 +153,7 @@ _KIND_LABEL = {
     "animation_started": "开始看动画讲解",
     "animation_finished": "看完了动画讲解",
     "story_finished": "读完了绘本",
+    "lesson_summary": "上完一节课并做了小结",
 }
 
 

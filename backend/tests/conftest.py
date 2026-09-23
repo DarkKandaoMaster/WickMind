@@ -6,6 +6,16 @@ from fastapi.testclient import TestClient
 from app.db import base as dbbase
 
 
+@pytest.fixture(autouse=True)
+def _no_network_embeddings(monkeypatch):
+    """测试不联网：查询向量化直接失败，编排器按"检索失败"处理（需要检索结果的用例自己替换 retriever.retrieve）。"""
+
+    async def _offline(*_a, **_k):
+        raise RuntimeError("测试环境不调用 embedding 接口")
+
+    monkeypatch.setattr("app.rag.retriever.embed_query", _offline)
+
+
 @pytest.fixture
 def client(monkeypatch):
     """内存 SQLite + 假 LLM 的测试客户端。"""

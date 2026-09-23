@@ -12,9 +12,9 @@ from sqlalchemy.orm import Session
 
 from ..agent import orchestrator
 from ..config import get_settings
-from ..agent.orchestrator import KICKOFF_MARKER
 from ..db.base import get_db
-from ..db.models import ChatSession, Message
+from ..db.models import HIDDEN_MARKERS, ChatSession, Message
+from ..learner import lesson as lessons
 from ..learner import service as learner
 from ..packs.loader import Pack, get_active_pack
 from ..speech import asr, tts
@@ -43,24 +43,56 @@ def get_syllabus(profile_id: str, pack: Pack = Depends(_pack)):
         pack.profile(profile_id)
     except KeyError as e:
         raise HTTPException(404, str(e))
+    nums = pack.topic_numbers(profile_id)
     out = []
-    for ch in pack.chapters:
-        topics = [t for t in ch.topics if not t.profiles or profile_id in t.profiles]
+    for ci, ch in enumerate(pack.chapters, start=1):
+        topics = [t for t in ch.topics if t.id in nums]
         if topics:
-            out.append(schemas.ChapterOut(id=ch.id, title=ch.title, topics=[schemas.TopicOut(**t.model_dump()) for t in topics]))
+            out.append(
+                schemas.ChapterOut(
+                    id=ch.id,
+                    index=ci,
+                    title=ch.title,
+                    topics=[
+                        schemas.TopicOut(
+                            id=t.id, title=t.title, summary=t.summary, number=nums[t.id][1],
+                            prerequisites=pack.prerequisites_for(profile_id, t),
+                        )
+                        for t in topics
+                    ],
+                )
+            )
+    return out
+
+
+def _session_out(s: ChatSession, pack: Pack) -> schemas.SessionOut:
+    """会话摘要（列表 / 详情 / 改名共用）：上课会话带知识点引用（节号按该会话自己的学段算）。"""
+    out = schemas.SessionOut.model_validate(s, from_attributes=True)
+    ref = pack.topic_ref(s.profile_id, s.topic_id) if s.topic_id else None
+    out.topic = schemas.TopicRef(**ref) if ref else None
     return out
 
 
 @router.post("/sessions", response_model=schemas.SessionOut)
 def create_session(body: schemas.SessionCreate, db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
+    """新建会话。带 topic_id = 上课会话：同一 (学段, 知识点) 已有就直接返回已有的，不新建。"""
     try:
         pack.profile(body.profile_id)
     except KeyError as e:
         raise HTTPException(400, str(e))
-    s = ChatSession(pack_id=pack.id, profile_id=body.profile_id)
+    topic_id = (body.topic_id or "").strip() or None
+    if topic_id:
+        if not pack.has_topic(body.profile_id, topic_id):
+            raise HTTPException(400, f"学段 {body.profile_id} 没有知识点 {topic_id}")
+        existing = lessons.find_lesson_session(db, pack.id, body.profile_id, topic_id)
+        if existing is not None:
+            return _session_out(existing, pack)
+    s = ChatSession(pack_id=pack.id, profile_id=body.profile_id, topic_id=topic_id)
+    if topic_id:
+        s.title = pack.topic(topic_id).title
     db.add(s)
     db.commit()
-    return s
+    return _session_out(s, pack)
 
 
 def _naive_utc(dt: datetime) -> datetime:
@@ -91,15 +123,22 @@ def list_sessions(
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
 ):
-    """游标分页（updated_at DESC, id DESC）。只有开场、没有真正用户消息的会话不进列表。"""
+    """游标分页（updated_at DESC, id DESC）。
+
+    自由提问：只有开场、没有真正用户消息的不进列表；上课会话：开过场（有任何消息）就进列表。
+    """
     limit = max(1, min(limit, 100))
     has_user_msg = (
         exists()
         .where(Message.session_id == ChatSession.id)
         .where(Message.role == "user")
-        .where(Message.content != KICKOFF_MARKER)
+        .where(Message.content.not_in(HIDDEN_MARKERS))
     )
-    stmt = select(ChatSession).where(ChatSession.pack_id == pack.id, has_user_msg)
+    has_any_msg = exists().where(Message.session_id == ChatSession.id)
+    stmt = select(ChatSession).where(
+        ChatSession.pack_id == pack.id,
+        or_(has_user_msg, and_(ChatSession.topic_id.is_not(None), has_any_msg)),
+    )
     if cursor:
         c_at, c_id = _decode_cursor(cursor)
         stmt = stmt.where(
@@ -112,25 +151,26 @@ def list_sessions(
     rows = list(db.scalars(stmt))
     next_cursor = _encode_cursor(rows[limit - 1]) if len(rows) > limit else None
     return schemas.SessionList(
-        items=[schemas.SessionOut.model_validate(s, from_attributes=True) for s in rows[:limit]],
+        items=[_session_out(s, pack) for s in rows[:limit]],
         next_cursor=next_cursor,
     )
 
 
 @router.get("/sessions/{session_id}", response_model=schemas.SessionDetail)
-def get_session(session_id: str, db: Session = Depends(get_db)):
+def get_session(session_id: str, db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
     s = db.get(ChatSession, session_id)
     if not s:
         raise HTTPException(404, "会话不存在")
-    data = schemas.SessionOut.model_validate(s, from_attributes=True).model_dump()
+    data = _session_out(s, pack).model_dump()
     data["messages"] = [
-        schemas.MessageOut.model_validate(m, from_attributes=True) for m in s.messages if m.content != KICKOFF_MARKER
+        schemas.MessageOut.model_validate(m, from_attributes=True) for m in s.messages if m.content not in HIDDEN_MARKERS
     ]
+    data["lesson"] = lessons.lesson_state(db, pack, s) if s.pack_id == pack.id else None
     return data
 
 
 @router.patch("/sessions/{session_id}", response_model=schemas.SessionOut)
-def rename_session(session_id: str, body: schemas.SessionPatch, db: Session = Depends(get_db)):
+def rename_session(session_id: str, body: schemas.SessionPatch, db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
     """改标题。刻意不动 updated_at——改名不该把会话顶到列表最前。
 
     updated_at 有 onupdate，Core update 会自动给它塞新值，所以显式把原值写回去。
@@ -149,7 +189,7 @@ def rename_session(session_id: str, body: schemas.SessionPatch, db: Session = De
     )
     db.commit()
     db.refresh(s)
-    return s
+    return _session_out(s, pack)
 
 
 @router.delete("/sessions/{session_id}")
@@ -172,10 +212,17 @@ def delete_session(session_id: str, db: Session = Depends(get_db)):
 
 @router.post("/learner/events")
 def post_learner_event(body: schemas.LearnerEventIn, db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
+    """记学习事件。返回 {ok, event_id, mastery: {…MasteryOut, before, after} | null, lesson: LessonState | null}。
+
+    上课会话里没带 topic_id 的事件记到本节知识点上；本节的闯关练习用更大的平滑系数（lesson.event_alpha）。
+    """
     session = db.get(ChatSession, body.session_id)
     if not session:
         raise HTTPException(404, "会话不存在")
-    topic_id = body.topic_id if body.topic_id and pack.topic(body.topic_id) else None
+    if body.topic_id:
+        topic_id = body.topic_id if pack.topic(body.topic_id) else None
+    else:
+        topic_id = session.topic_id if session.topic_id and pack.topic(session.topic_id) else None
     ev, mastery = learner.record_event(
         db,
         pack_id=pack.id,
@@ -184,12 +231,18 @@ def post_learner_event(body: schemas.LearnerEventIn, db: Session = Depends(get_d
         topic_id=topic_id,
         payload=body.payload,
         session_id=session.id,
+        alpha=lessons.event_alpha(session, body.kind, topic_id),
     )
-    return {
-        "ok": True,
-        "event_id": ev.id,
-        "mastery": _mastery_out(mastery, pack) if mastery else None,
-    }
+    m_out = None
+    if mastery is not None:
+        p = ev.payload or {}
+        m_out = {
+            **_mastery_out(mastery, pack).model_dump(mode="json"),
+            "before": p.get("mastery_before", mastery.score),
+            "after": p.get("mastery_after", mastery.score),
+        }
+    lesson = lessons.lesson_state(db, pack, session) if session.topic_id and session.pack_id == pack.id else None
+    return {"ok": True, "event_id": ev.id, "mastery": m_out, "lesson": lesson}
 
 
 def _mastery_out(m, pack: Pack) -> schemas.MasteryOut:
@@ -215,6 +268,27 @@ def reset_mastery(profile_id: str | None = None, db: Session = Depends(get_db), 
     """清空学习记录（掌握度 + 事件），可只清某个学段。"""
     n = learner.reset(db, pack.id, profile_id)
     return {"ok": True, "deleted": n}
+
+
+def _check_profile(pack: Pack, profile_id: str) -> None:
+    try:
+        pack.profile(profile_id)
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+
+
+@router.get("/learner/map")
+def get_learner_map(profile_id: str, db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
+    """学习地图：章 / 节 / 节号 / 掌握度 / 状态（mastered > current > next > learning > ready > blocked）+ 建议 + 最近的学习。"""
+    _check_profile(pack, profile_id)
+    return lessons.learner_map(db, pack, profile_id)
+
+
+@router.get("/learner/overview")
+def get_learner_overview(profile_id: str, db: Session = Depends(get_db), pack: Pack = Depends(_pack)):
+    """首页三卡（继续上课 / 下一节 / 该复习了）+ 已掌握 / 总节数。"""
+    _check_profile(pack, profile_id)
+    return lessons.overview(db, pack, profile_id)
 
 
 @router.get("/learner/events", response_model=list[schemas.LearnerEventOut])
@@ -288,13 +362,18 @@ async def chat(body: schemas.ChatIn, db: Session = Depends(get_db), pack: Pack =
         raise HTTPException(404, "会话不存在")
     if session.pack_id != pack.id:
         raise HTTPException(400, "会话属于另一个课程包")
-    text = body.text.strip() if body.text else None
-    if body.text is not None and not text:
-        raise HTTPException(400, "消息不能为空")
+    if body.intent == "summary":
+        if not session.topic_id:
+            raise HTTPException(400, "只有上课会话可以做小结")
+        text = None
+    else:
+        text = body.text.strip() if body.text else None
+        if body.text is not None and not text:
+            raise HTTPException(400, "消息不能为空")
 
     async def gen() -> AsyncIterator[str]:
         try:
-            async for ev in orchestrator.respond(db, session, pack, text, voice=body.voice):
+            async for ev in orchestrator.respond(db, session, pack, text, voice=body.voice, intent=body.intent):
                 yield _sse(ev)
         except Exception as e:  # noqa: BLE001 —— 流已经开始，只能把错误当事件发出去
             yield _sse({"type": "error", "message": f"{type(e).__name__}: {e}"})

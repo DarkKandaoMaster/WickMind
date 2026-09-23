@@ -2,10 +2,12 @@
 
 用途：没有网络 / 没有 API 额度时验证前端与演示 UI。会话与消息写到 data/wickmind-mock.db（SQLite）。
 - 对话：按关键词回固定文案并触发对应生成器（"动画" / "考考我" / "编程" / "故事" / "PPT"），逐字流式；
+  上课会话（系统提示里有"【上课】"）按"当前步骤"走：讲一讲 → 讲解文字；看动画 / 听故事 / 写代码 / 练习 → 一句话 + 调对应生成器；
+  小结（学生消息以"【小结】"开头）→ 小结文字；
 - 检索：用索引里的分块做词面匹配，不调 embedding；
 - 生成器：不调模型，返回内置的示例配置；sleep 模拟真实耗时（可用 --fast 缩短），绘本逐页汇报进度。
 
-    python tools/mock_server.py [--port 8000] [--fast]
+    python tools/mock_server.py [--port 8000] [--fast] [--db data/xxx.db]
 """
 from __future__ import annotations
 
@@ -14,19 +16,22 @@ import asyncio
 import contextvars
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
-os.environ["DATABASE_URL"] = f"sqlite:///{(ROOT / 'data' / 'wickmind-mock.db').as_posix()}"
-os.environ.setdefault("OPENAI_API_KEY", "mock")
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--port", type=int, default=8000)
 parser.add_argument("--fast", action="store_true", help="生成器等待缩短到 2～4 s")
+parser.add_argument("--db", default=str(ROOT / "data" / "wickmind-mock.db"), help="SQLite 文件（默认 data/wickmind-mock.db）")
 ARGS = parser.parse_args()
 SLOW = 0.1 if ARGS.fast else 1.0
+
+os.environ["DATABASE_URL"] = f"sqlite:///{Path(ARGS.db).resolve().as_posix()}"
+os.environ.setdefault("OPENAI_API_KEY", "mock")
 
 from app.agent import llm  # noqa: E402
 from app.agent import orchestrator  # noqa: E402
@@ -78,9 +83,65 @@ CODE_ANSWER = (
 )
 
 
+# ---------------------------------------------------------------- 上课
+LESSON_TOOL = {"animation": "create_animation", "storybook": "create_storybook", "codelab": "create_codelab", "game": "create_quiz"}
+LESSON_ARGS = {tool: args for _k, tool, _r, args in REPLIES}
+LESSON_ARGS["create_quiz"] = {**LESSON_ARGS["create_quiz"], "count": 6}
+_CUR = re.compile(r"当前步骤：(.+?)（(\w+)）")
+_TOPIC_ID = re.compile(r"知识点 id：([\w\-]+)")
+_TOPIC_TITLE = re.compile(r"- 本节：第 \d+ 章「.*?」· [\d.]+ (.+)")
+_NEXT = re.compile(r"引出下一步「(.+?)」")
+
+
+def lesson_reply(instructions: str, last: str, tools: set[str]):
+    """上课会话的假回复：返回 (文字, 工具调用或 None)；不是上课会话返回 None。"""
+    if "【上课】" not in instructions:
+        return None
+    m = _CUR.search(instructions)
+    label, kind = (m.group(1), m.group(2)) if m else ("", "done")
+    topic_id = (_TOPIC_ID.search(instructions) or [None, ""])[1]
+    title = (_TOPIC_TITLE.search(instructions) or [None, "这一节"])[1].strip()
+    if last.startswith("【小结】"):
+        nxt = re.search(r"可以开始下一节「(.+?)」", last)
+        ending = f"这一节你已经掌握啦，可以开始下一节「{nxt.group(1)}」了！" if nxt else (
+            "再练一次就能解锁下一节，小灯陪你～" if "再练一次" in last else "这一节你已经掌握啦！")
+        return (
+            f"这节课你表现得很认真，**选择题**做得又快又准！👍\n\n我们一起回顾「{title}」的要点：\n"
+            "1. **AI 擅长找规律**：认图、听声音、下棋，这些都是从大量例子里学出来的。\n"
+            "2. **AI 不懂常识**：它不知道“杯子掉地上会碎”，也不会真正理解笑话。\n"
+            "3. **会用工具的是人**：AI 很厉害，但要由人来判断它说得对不对。\n\n"
+            "刚才那道判断题有点绕：AI 并没有人的常识，它只是见过很多例子。下次遇到“AI 懂不懂”的题，先想想它是不是只在找规律～\n\n"
+            + ending,
+            None,
+        )
+    if kind == "explain":
+        return (
+            f"欢迎来到今天的课！我们学「{title}」。\n\n"
+            "想一想：手机相册能自动认出哪些照片里有小猫，这就是 AI 在**找规律**——它看过成千上万张猫的照片，"
+            "记住了猫耳朵、胡须的样子。\n\n"
+            "但 AI 也有做不到的事：它不懂**常识**。你问它“把冰淇淋放进烤箱会怎样”，它可能答得头头是道，却并不真正理解“会化掉”。\n\n"
+            "所以：AI 擅长**从例子里找规律**，不擅长**真正理解**。\n\n"
+            "接下来我们看个动画，看看 AI 是怎么一步步认出小猫的。准备好了就跟我说“继续”～",
+            None,
+        )
+    tool = LESSON_TOOL.get(kind)
+    if tool and tool in tools:
+        args = {**LESSON_ARGS[tool], "topic_id": topic_id, "title": f"{title}·{label}"}
+        return f"好，我们来{label}！做好会出现在右边 →", (tool, args)
+    if kind == "summary":
+        return "练习做完啦，小灯马上给这节课做个小结～你有什么想问的也可以直接问我。", None
+    return None
+
+
 async def fake_stream(**kw):
     if kw.get("previous_response_id"):
         text = "右边已经做好了，你先看看。**看完告诉我**哪里还不太懂。"
+        out = kw["input"][0].get("output", "") if kw["input"] else ""
+        nxt = _NEXT.search(out)
+        if nxt:
+            text = f"右边已经做好了，你先看看。看完跟我说一声“继续”，我们就{nxt.group(1)}。"
+        elif "小结" in out:
+            text = "认真做完每一题，做完之后结果会自动记下来，小灯会给这节课做个小结。加油！"
         for ch in text:
             yield {"type": "delta", "text": ch}
             await asyncio.sleep(0.02)
@@ -88,13 +149,17 @@ async def fake_stream(**kw):
         return
     last = kw["input"][-1]["content"] if kw["input"] else ""
     tools = {t["name"] for t in (kw.get("tools") or [])}
-    text, call = KICKOFF if not tools else ANSWER, None
-    if tools and "代码" in last and "编程" not in last:
-        text = CODE_ANSWER
-    for key, tool, reply, args in REPLIES:
-        if key in last and tool in tools:
-            text, call = reply, (tool, args)
-            break
+    lesson = lesson_reply(kw.get("instructions") or "", last, tools)
+    if lesson is not None:
+        text, call = lesson
+    else:
+        text, call = KICKOFF if not tools else ANSWER, None
+        if tools and "代码" in last and "编程" not in last:
+            text = CODE_ANSWER
+        for key, tool, reply, args in REPLIES:
+            if key in last and tool in tools:
+                text, call = reply, (tool, args)
+                break
     for ch in text:
         yield {"type": "delta", "text": ch}
         await asyncio.sleep(0.015)
@@ -107,18 +172,22 @@ orchestrator.llm.stream_text = fake_stream
 
 
 # ---------------------------------------------------------------- 检索：词面匹配
-async def fake_retrieve(pack_id, query, *, profile_id=None, top_k=None, min_score=None):
+async def fake_retrieve(pack_id, query, *, profile_id=None, top_k=None, min_score=None, topic_id=None):
     idx = VectorIndex.load(pack_id)
     if idx is None:
         return []
     grams = {query[i : i + 2] for i in range(len(query) - 1)}
+    # 限定知识点且不设下限（上课开场 / 小结取本节资料）时，本节的块全部算命中
+    need = 0 if topic_id and min_score == 0.0 else 2
     scored = []
     for c in idx.chunks:
         if c.profile and profile_id and c.profile != profile_id:
             continue
+        if topic_id and c.topic_id != topic_id:
+            continue
         hay = c.title + c.heading + c.text[:200]
         n = sum(1 for g in grams if g in hay)
-        if n >= 2:
+        if n >= need:
             scored.append((n, c))
     scored.sort(key=lambda x: -x[0])
     out, seen = [], set()

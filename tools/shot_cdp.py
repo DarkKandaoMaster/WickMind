@@ -176,7 +176,8 @@ def main() -> int:
             time.sleep(0.5)
             try:
                 tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json"))
-                page = [t for t in tabs if t["type"] == "page"]
+                # 新版 Edge 无头启动时会先挂一个 edge://sync-confirmation 页，要挑我们自己的 about:blank
+                page = [t for t in tabs if t["type"] == "page" and t.get("url", "").startswith("about:blank")]
                 if page:
                     ws_url = page[0]["webSocketDebuggerUrl"]
                     break
