@@ -92,7 +92,7 @@ export default function Home() {
             autoFocus
             sessionId={null}
             disabled={!profile || busy}
-            voice={profile?.modalities.includes("voice")}
+            profileId={profile?.id}
             placeholder="随便问点什么，或者说“做个动画 / 考考我 / 讲个故事”"
             onSend={(t, o) => void start(t, o)}
           />

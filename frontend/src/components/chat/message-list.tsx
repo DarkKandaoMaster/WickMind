@@ -42,11 +42,15 @@ interface Props {
 export function MessageList(props: Props) {
   const { messages, streamingId, status } = props;
   const bottomRef = useRef<HTMLDivElement>(null);
-  const lastContent = messages.at(-1)?.content;
+  const last = messages.at(-1);
+  const lastContent = last?.content;
+  // 文字之外，最后一条消息末尾还会陆续挂上产物引用 / 出处 / "去上这一节"卡 / 小结的掌握度卡，
+  // 流结束时还会冒出"读给我听"一行——这些都要跟着滚到底，否则小结卡会被压在输入框下面
+  const tail = [last?.artifacts?.length ?? 0, last?.citations?.length ?? 0, !!last?.lessonHint, !!last?.summary, !!streamingId].join("|");
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length, lastContent, status?.stageIndex, status?.done]);
+  }, [messages.length, lastContent, tail, status?.stageIndex, status?.done]);
 
   return (
     <div className="flex min-h-full w-full flex-col justify-end gap-6 pb-4 pt-6">

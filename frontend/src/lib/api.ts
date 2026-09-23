@@ -7,6 +7,8 @@ export interface Profile {
   audience: string;
   modalities: string[];
   theme: string;
+  /** 会话输入框默认"按住说话"（课程包 pack.yaml 的 voice_first；旧后端没有这个字段） */
+  voice_first?: boolean;
   /** 上课会话的步骤（课程包 pack.yaml 定义；旧后端没有这个字段） */
   lesson_steps?: LessonStepDef[];
 }
@@ -118,7 +120,7 @@ export interface SessionPage {
 /** 后端 SSE 事件 */
 export type ChatEvent =
   | { type: "delta"; text: string }
-  | { type: "done"; message_id: string; usage?: unknown }
+  | { type: "done"; message_id: string | null; usage?: unknown }
   | { type: "error"; message: string }
   | { type: "artifact"; artifact: Artifact }
   | { type: "citation"; citation: Citation }

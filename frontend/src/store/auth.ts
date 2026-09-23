@@ -4,6 +4,7 @@
 
 import { create } from "zustand";
 import { api, type AuthUser } from "@/lib/api";
+import { useChat } from "@/store/chat";
 import { useOverview } from "@/store/overview";
 import { useProfile } from "@/store/profile";
 import { useSessions } from "@/store/sessions";
@@ -23,8 +24,12 @@ interface AuthState {
 /** 账号切换后刷新依赖身份的数据 */
 function afterSwitch(user: AuthUser | null) {
   if (user?.profile_id) useProfile.getState().adopt(user.profile_id);
-  void useSessions.getState().load();
   const pid = useProfile.getState().profileId;
+  // 新注册的账号还没有学段偏好：把本机正在用的学段写上去，换台机器登录也是这个学段
+  if (user && !user.profile_id && pid) void api.auth.patchMe({ profile_id: pid }).catch(() => undefined);
+  // 身份变了：会话页缓存的会话属于上一个身份，清掉（否则直接回到那个地址会不经鉴权显示旧内容）
+  useChat.getState().reset();
+  void useSessions.getState().load();
   if (pid) void useOverview.getState().load(pid, true);
 }
 

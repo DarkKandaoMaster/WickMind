@@ -127,7 +127,8 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
               sessionId={sessionId}
               disabled={!ready}
               streaming={!!streamingId}
-              voice={profile?.modalities.includes("voice")}
+              voiceFirst={!!profile?.voice_first && profile.modalities.includes("voice")}
+              profileId={profile?.id}
               placeholder="继续问小灯…"
               onSend={(t, o) => send(t, o)}
               onStop={stop}

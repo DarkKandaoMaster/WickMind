@@ -73,6 +73,8 @@ interface ChatState {
   load: (sessionId: string) => Promise<void>;
   send: (text: string | null, opts?: SendOptions) => Promise<void>;
   stop: () => void;
+  /** 掐掉正在跑的流并清空当前会话（登录 / 退出后身份变了） */
+  reset: () => void;
   setActiveArtifact: (id: string | null) => void;
   setProgress: (artifactId: string, text: string) => void;
   /** 工作区产物上报的事件 → 写学习记录（练习完成时插系统行、必要时触发小结） */
@@ -263,12 +265,20 @@ export const useChat = create<ChatState>((set, get) => ({
             break;
           }
           case "done": {
-            patchAssistant((m) => ({ ...m, id: ev.message_id }));
-            set((s) => (s.status?.messageId === assistantId ? { status: { ...s.status, messageId: ev.message_id } } : {}));
+            // 后端判定这轮什么都不用做（比如重复发起的小结）：没有落库的助手消息，把占位的空消息收掉
+            const mid = ev.message_id;
+            if (!mid) {
+              set((s) =>
+                s.session?.id === session.id ? { messages: s.messages.filter((m) => m.id !== assistantId || m.content) } : {},
+              );
+              break;
+            }
+            patchAssistant((m) => ({ ...m, id: mid }));
+            set((s) => (s.status?.messageId === assistantId ? { status: { ...s.status, messageId: mid } } : {}));
             // 语音提问 → 语音回答（只在开了 voice 的学段会走到这里）
-            const reply = get().messages.find((m) => m.id === ev.message_id);
+            const reply = get().messages.find((m) => m.id === mid);
             if (opts?.voice && reply?.content && get().profile?.modalities.includes("voice")) {
-              void useSpeech.getState().speak(ev.message_id, reply.content, get().profile?.id);
+              void useSpeech.getState().speak(mid, reply.content, get().profile?.id);
             }
             // 标题由后端按首条用户消息生成 → 回读摘要，顶栏与侧边栏一起同步
             if (text !== null || session.topic_id) {
@@ -303,6 +313,12 @@ export const useChat = create<ChatState>((set, get) => ({
 
   stop() {
     abort?.abort();
+  },
+
+  reset() {
+    abort?.abort();
+    loadingId = null;
+    set({ session: null, messages: [], lesson: null, streamingId: null, status: null, error: null, artifacts: [], activeArtifactId: null, progress: {} });
   },
 
   setActiveArtifact(id) {

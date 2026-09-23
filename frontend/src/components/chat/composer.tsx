@@ -10,8 +10,13 @@ import { HOME_INPUT_ID } from "@/store/shell";
 interface Props {
   disabled?: boolean;
   streaming?: boolean;
-  /** profile 开了 voice：会话里默认"按住说话"模式（可切回键盘）；其它学段只在输入框里放一个麦克风 */
-  voice?: boolean;
+  /**
+   * profile 的 voice_first：会话里默认"按住说话"模式（可切回键盘，选择按学段记在本机）。
+   * 其它学段（包括开了 voice 但不是 voice_first 的）默认键盘，输入框里放一个麦克风直接录。
+   */
+  voiceFirst?: boolean;
+  /** 当前学段 id：按住说话 / 键盘的选择按学段记 */
+  profileId?: string | null;
   placeholder?: string;
   /** home = 首页空态里那只大输入框（自己不带外边距、两行高、进来就聚焦） */
   variant?: "chat" | "home";
@@ -37,31 +42,34 @@ const MAX_RECORD_SECONDS = 60;
 /**
  * 输入框（v2）：
  * - 会话里：单行 56 高（输入 + 麦克风 + 暖光发送），多行时自动长高；生成中发送位换成"停止"，输入框不禁用。
- * - 开了 voice 的学段：默认"键盘切换 + 按住说话（deep 底白字）"，下方提示"说完松开，小灯会把回答读给你听"。
+ * - voice_first 的学段：默认"键盘切换 + 按住说话（deep 底白字）"，下方提示"说完松开，小灯会把回答读给你听"。
  * - 首页（variant=home）：两行大输入框，工具行放麦克风 + 发送。
  * 麦克风手势两种：按住说话（松开识别并发送）/ 点一下开始、再点一下停止。
  */
-export function Composer({ disabled, streaming, voice, placeholder, variant = "chat", autoFocus, sessionId, onSend, onStop }: Props) {
+export function Composer({ disabled, streaming, voiceFirst, profileId, placeholder, variant = "chat", autoFocus, sessionId, onSend, onStop }: Props) {
   const home = variant === "home";
   const [text, setText] = useState("");
-  /** voice 学段在会话里默认"按住说话"，可以切到键盘；选择记在本机（wickmind.talk = "0" 表示用键盘） */
-  const [talkMode, setTalkModeState] = useState(true);
+  /** voice_first 学段在会话里默认"按住说话"，可以切到键盘；选择按学段记在本机（wickmind.talk.<学段> = "1" / "0"） */
+  const talkKey = `wickmind.talk.${profileId ?? ""}`;
+  const [talkMode, setTalkModeState] = useState(!!voiceFirst);
   useEffect(() => {
+    let saved: string | null = null;
     try {
-      if (window.localStorage.getItem("wickmind.talk") === "0") setTalkModeState(false);
+      saved = window.localStorage.getItem(talkKey);
     } catch {
       /* 隐私模式 */
     }
-  }, []);
+    setTalkModeState(saved === "1" ? true : saved === "0" ? false : !!voiceFirst);
+  }, [talkKey, voiceFirst]);
   const setTalkMode = (on: boolean) => {
     setTalkModeState(on);
     try {
-      window.localStorage.setItem("wickmind.talk", on ? "1" : "0");
+      window.localStorage.setItem(talkKey, on ? "1" : "0");
     } catch {
       /* 隐私模式 */
     }
   };
-  const holdMode = !!voice && !home && talkMode;
+  const holdMode = !!voiceFirst && !home && talkMode;
   const ref = useRef<HTMLTextAreaElement>(null);
   const [voiceState, setVoiceState] = useState<VoiceState>("idle");
   const [seconds, setSeconds] = useState(0);
@@ -388,7 +396,7 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
     );
   }
 
-  // ---- 会话里、voice 学段：键盘切换 + 按住说话
+  // ---- 会话里、voice_first 学段：键盘切换 + 按住说话
   if (holdMode) {
     const talkLabel = holdToTalk
       ? `松开发送 ${voiceState === "recording" ? clock : "0:00"}`
@@ -441,7 +449,7 @@ export function Composer({ disabled, streaming, voice, placeholder, variant = "c
     <div className="shrink-0 px-[22px] pb-5">
       <div className="flex min-h-14 items-end gap-2 rounded-[18px] border bg-card py-2 pl-[18px] pr-2 transition-[border-color,box-shadow] focus-within:border-primary/60">
         <div className="min-w-0 flex-1 self-center">{textarea}</div>
-        {voice ? (
+        {voiceFirst ? (
           <button
             type="button"
             onClick={() => setTalkMode(true)}
