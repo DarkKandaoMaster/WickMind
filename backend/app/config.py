@@ -22,8 +22,8 @@ TEMPLATES_DIR = Path(__file__).resolve().parent / "agent" / "templates"
 
 
 class ModelsConfig(BaseModel):
-    chat: str = "gpt-5.4-mini"
-    generator: str = "gpt-5.4"
+    chat: str = "gpt-6-luna"
+    generator: str = "gpt-6-sol"
     embedding: str = "text-embedding-3-small"
     image: str = "gpt-image-1-mini"
     image_quality: str = "low"

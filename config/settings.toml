@@ -2,8 +2,8 @@
 active_pack = "k12-ai"
 
 [models]
-chat = "gpt-5.4-mini"          # 编排器 / 日常问答
-generator = "gpt-5.4"          # 写大段 HTML 的生成器（动画 / 游戏 / 编程）
+chat = "gpt-6-luna"          # 编排器 / 日常问答
+generator = "gpt-6-sol"         # 写大段 HTML 的生成器（动画 / 游戏 / 编程）
 embedding = "text-embedding-3-small"
 image = "gpt-image-1-mini"     # 绘本配图；定稿可换 gpt-image-2
 image_quality = "low"          # low 快且便宜；定稿可换 medium

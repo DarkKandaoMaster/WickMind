@@ -1,4 +1,4 @@
-"""动画讲解生成器：编排器给出设计简报 → gpt-5.4 写自包含 HTML 动画。"""
+"""动画讲解生成器：编排器给出设计简报 → gpt-6-sol 写自包含 HTML 动画。"""
 
 from __future__ import annotations
 
