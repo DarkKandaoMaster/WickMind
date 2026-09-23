@@ -1,0 +1,1162 @@
+{
+ "scenes": [
+  {
+   "id": "s1",
+   "title": "首页",
+   "t": 0.0
+  },
+  {
+   "id": "s2",
+   "title": "按路线上课",
+   "t": 16.358
+  },
+  {
+   "id": "s3",
+   "title": "动画讲解",
+   "t": 26.975
+  },
+  {
+   "id": "s4",
+   "title": "闯关练习",
+   "t": 48.747
+  },
+  {
+   "id": "s5",
+   "title": "小结与解锁",
+   "t": 94.479
+  },
+  {
+   "id": "s6",
+   "title": "学习地图",
+   "t": 103.312
+  },
+  {
+   "id": "s7",
+   "title": "低年级：绘本 + 按住说话",
+   "t": 119.502
+  },
+  {
+   "id": "s8",
+   "title": "高中：编程实践",
+   "t": 154.054
+  },
+  {
+   "id": "s9",
+   "title": "初中：教学资料",
+   "t": 201.744
+  },
+  {
+   "id": "s10",
+   "title": "账号",
+   "t": 224.176
+  },
+  {
+   "id": "s11",
+   "title": "学习报告",
+   "t": 240.149
+  }
+ ],
+ "steps": [
+  {
+   "i": 1,
+   "op": "goto",
+   "desc": "goto \"\"",
+   "t0": 0.0,
+   "t1": 2.186
+  },
+  {
+   "i": 2,
+   "op": "wait",
+   "desc": "wait {\"css\": \"textarea[aria-label=\\\"输入消息\\\"]\"}",
+   "t0": 2.186,
+   "t1": 2.188
+  },
+  {
+   "i": 3,
+   "op": "wait",
+   "desc": "wait {\"text\": \"按路线上课\"}",
+   "t0": 2.188,
+   "t1": 2.189
+  },
+  {
+   "i": 4,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 2.189,
+   "t1": 4.19
+  },
+  {
+   "i": 5,
+   "op": "move",
+   "desc": "move {\"css\": \"main h1\"}",
+   "t0": 4.19,
+   "t1": 4.75
+  },
+  {
+   "i": 6,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 4.75,
+   "t1": 6.552
+  },
+  {
+   "i": 7,
+   "op": "move",
+   "desc": "move {\"css\": \"textarea[aria-label=\\\"输入消息\\\"]\"}",
+   "t0": 6.552,
+   "t1": 6.997
+  },
+  {
+   "i": 8,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 6.997,
+   "t1": 8.498
+  },
+  {
+   "i": 9,
+   "op": "move",
+   "desc": "move {\"css\": \"main .grid > button\", \"nth\": 0}",
+   "t0": 8.498,
+   "t1": 9.059
+  },
+  {
+   "i": 10,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 9.059,
+   "t1": 10.26
+  },
+  {
+   "i": 11,
+   "op": "move",
+   "desc": "move {\"css\": \"main .grid > button\", \"nth\": 3}",
+   "t0": 10.26,
+   "t1": 10.9
+  },
+  {
+   "i": 12,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 10.9,
+   "t1": 12.1
+  },
+  {
+   "i": 13,
+   "op": "move",
+   "desc": "move {\"text\": \"按路线上课\"}",
+   "t0": 12.1,
+   "t1": 12.836
+  },
+  {
+   "i": 14,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 12.836,
+   "t1": 14.337
+  },
+  {
+   "i": 15,
+   "op": "hover",
+   "desc": "hover {\"css\": \"main section button\", \"has_text\": \"开始这一节\"}",
+   "t0": 14.337,
+   "t1": 16.358
+  },
+  {
+   "i": 17,
+   "op": "click",
+   "desc": "click {\"css\": \"main section button\", \"has_text\": \"开始这一节\"}",
+   "t0": 16.358,
+   "t1": 16.647
+  },
+  {
+   "i": 18,
+   "op": "wait",
+   "desc": "wait {\"css\": \"[aria-current='step']\"}",
+   "t0": 16.647,
+   "t1": 17.294
+  },
+  {
+   "i": 19,
+   "op": "wait",
+   "desc": "wait {\"css\": \"button[aria-label=\\\"停止生成\\\"]\"}",
+   "t0": 17.295,
+   "t1": 17.295
+  },
+  {
+   "i": 20,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 17.295,
+   "t1": 18.51
+  },
+  {
+   "i": 21,
+   "op": "move",
+   "desc": "move {\"css\": \"[aria-current='step']\"}",
+   "t0": 18.525,
+   "t1": 19.336
+  },
+  {
+   "i": 22,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 19.336,
+   "t1": 20.837
+  },
+  {
+   "i": 23,
+   "op": "move",
+   "desc": "move {\"css\": \"header span[title^='本节掌握度到']\"}",
+   "t0": 20.837,
+   "t1": 21.826
+  },
+  {
+   "i": 24,
+   "op": "wait",
+   "desc": "wait {\"idle\": true}",
+   "t0": 21.826,
+   "t1": 21.878
+  },
+  {
+   "i": 25,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 21.878,
+   "t1": 23.379
+  },
+  {
+   "i": 26,
+   "op": "move",
+   "desc": "move {\"text\": \"出处：\"}",
+   "t0": 23.379,
+   "t1": 24.474
+  },
+  {
+   "i": 27,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 24.474,
+   "t1": 26.975
+  },
+  {
+   "i": 29,
+   "op": "type",
+   "desc": "type {\"css\": \"textarea[aria-label=\\\"输入消息\\\"]\"}",
+   "t0": 26.975,
+   "t1": 28.366
+  },
+  {
+   "i": 30,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 28.382,
+   "t1": 28.882
+  },
+  {
+   "i": 31,
+   "op": "click",
+   "desc": "click {\"css\": \"button[aria-label=\\\"发送\\\"]\"}",
+   "t0": 28.882,
+   "t1": 29.944
+  },
+  {
+   "i": 32,
+   "op": "wait",
+   "desc": "wait {\"css\": \"[aria-label^=\\\"动画草稿\\\"]\"}",
+   "t0": 29.944,
+   "t1": 30.419
+  },
+  {
+   "i": 33,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 30.419,
+   "t1": 31.421
+  },
+  {
+   "i": 34,
+   "op": "move",
+   "desc": "move {\"css\": \"[aria-label^=\\\"动画草稿\\\"]\"}",
+   "t0": 31.429,
+   "t1": 32.367
+  },
+  {
+   "i": 35,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 32.367,
+   "t1": 33.876
+  },
+  {
+   "i": 36,
+   "op": "wait",
+   "desc": "wait {\"frame_js\": \"[...document.querySelectorAll('button')].some(b => b.off",
+   "t0": 33.877,
+   "t1": 33.984
+  },
+  {
+   "i": 37,
+   "op": "wait",
+   "desc": "wait {\"idle\": true}",
+   "t0": 33.984,
+   "t1": 34.827
+  },
+  {
+   "i": 38,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 34.827,
+   "t1": 36.828
+  },
+  {
+   "i": 39,
+   "op": "click",
+   "desc": "click {\"css\": \"button\", \"has_text\": \"开始\", \"frame\": true}",
+   "t0": 36.828,
+   "t1": 37.819
+  },
+  {
+   "i": 40,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 37.819,
+   "t1": 43.82
+  },
+  {
+   "i": 41,
+   "op": "click",
+   "desc": "click {\"css\": \"button\", \"has_text\": \"单步\", \"frame\": true}",
+   "t0": 43.82,
+   "t1": 44.744
+  },
+  {
+   "i": 42,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 44.744,
+   "t1": 46.245
+  },
+  {
+   "i": 43,
+   "op": "slide",
+   "desc": "slide {\"css\": \"input[type=\\\"range\\\"]\", \"frame\": true}",
+   "t0": 46.245,
+   "t1": 46.246,
+   "error": "iframe 里找不到元素: {'css': 'input[type=\"range\"]'}（iframe 会话 1 个）"
+  },
+  {
+   "i": 44,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 46.246,
+   "t1": 48.747
+  },
+  {
+   "i": 46,
+   "op": "type",
+   "desc": "type {\"css\": \"textarea[aria-label=\\\"输入消息\\\"]\"}",
+   "t0": 48.747,
+   "t1": 50.962
+  },
+  {
+   "i": 47,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 50.974,
+   "t1": 51.492
+  },
+  {
+   "i": 48,
+   "op": "click",
+   "desc": "click {\"css\": \"button[aria-label=\\\"发送\\\"]\"}",
+   "t0": 51.5,
+   "t1": 52.596
+  },
+  {
+   "i": 49,
+   "op": "wait",
+   "desc": "wait {\"frame_css\": \"#submit-btn\"}",
+   "t0": 52.597,
+   "t1": 54.274
+  },
+  {
+   "i": 50,
+   "op": "wait",
+   "desc": "wait {\"idle\": true}",
+   "t0": 54.274,
+   "t1": 55.178
+  },
+  {
+   "i": 51,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 55.18,
+   "t1": 56.681
+  },
+  {
+   "i": 52,
+   "op": "quiz",
+   "desc": "quiz \"\"",
+   "t0": 56.681,
+   "t1": 91.979
+  },
+  {
+   "i": 53,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 91.979,
+   "t1": 94.479
+  },
+  {
+   "i": 55,
+   "op": "wait",
+   "desc": "wait {\"text\": \"本节掌握度\"}",
+   "t0": 94.479,
+   "t1": 94.48
+  },
+  {
+   "i": 56,
+   "op": "wait",
+   "desc": "wait {\"idle\": true}",
+   "t0": 94.48,
+   "t1": 94.481
+  },
+  {
+   "i": 57,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 94.481,
+   "t1": 95.983
+  },
+  {
+   "i": 58,
+   "op": "move",
+   "desc": "move {\"text\": \"本节掌握度\"}",
+   "t0": 95.983,
+   "t1": 97.068
+  },
+  {
+   "i": 59,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 97.068,
+   "t1": 99.569
+  },
+  {
+   "i": 60,
+   "op": "move",
+   "desc": "move {\"css\": \"header button.ink-button\"}",
+   "t0": 99.569,
+   "t1": 100.811
+  },
+  {
+   "i": 61,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 100.811,
+   "t1": 103.312
+  },
+  {
+   "i": 63,
+   "op": "click",
+   "desc": "click {\"css\": \"aside a[href=\\\"/map\\\"]\"}",
+   "t0": 103.312,
+   "t1": 104.958
+  },
+  {
+   "i": 64,
+   "op": "wait",
+   "desc": "wait {\"text\": \"小灯的建议\"}",
+   "t0": 104.958,
+   "t1": 105.352
+  },
+  {
+   "i": 65,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 105.352,
+   "t1": 107.352
+  },
+  {
+   "i": 66,
+   "op": "move",
+   "desc": "move {\"css\": \"main section button\", \"has_text\": \"AI 能做什么\"}",
+   "t0": 107.352,
+   "t1": 108.136
+  },
+  {
+   "i": 67,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 108.137,
+   "t1": 109.638
+  },
+  {
+   "i": 68,
+   "op": "move",
+   "desc": "move {\"text\": \"下一节 · 开始\"}",
+   "t0": 109.638,
+   "t1": 110.297
+  },
+  {
+   "i": 69,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 110.297,
+   "t1": 111.798
+  },
+  {
+   "i": 70,
+   "op": "move",
+   "desc": "move {\"text\": \"建议先学\", \"nth\": 0}",
+   "t0": 111.798,
+   "t1": 112.402
+  },
+  {
+   "i": 71,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 112.402,
+   "t1": 113.903
+  },
+  {
+   "i": 72,
+   "op": "hover",
+   "desc": "hover {\"text\": \"小灯的建议\"}",
+   "t0": 113.903,
+   "t1": 116.831
+  },
+  {
+   "i": 73,
+   "op": "move",
+   "desc": "move {\"text\": \"最近的学习\"}",
+   "t0": 116.832,
+   "t1": 117.499
+  },
+  {
+   "i": 74,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 117.5,
+   "t1": 119.502
+  },
+  {
+   "i": 76,
+   "op": "click",
+   "desc": "click {\"css\": \"button[aria-haspopup=\\\"menu\\\"]\"}",
+   "t0": 119.502,
+   "t1": 121.169
+  },
+  {
+   "i": 77,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 121.169,
+   "t1": 122.069
+  },
+  {
+   "i": 78,
+   "op": "click",
+   "desc": "click {\"css\": \"[role=\\\"menuitemradio\\\"]\", \"has_text\": \"小学低年级\"}",
+   "t0": 122.069,
+   "t1": 123.284
+  },
+  {
+   "i": 79,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 123.284,
+   "t1": 124.485
+  },
+  {
+   "i": 80,
+   "op": "wait",
+   "desc": "wait {\"css\": \"main[data-theme=\\\"sunrise\\\"] section\"}",
+   "t0": 124.485,
+   "t1": 124.485
+  },
+  {
+   "i": 81,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 124.485,
+   "t1": 125.686
+  },
+  {
+   "i": 82,
+   "op": "click",
+   "desc": "click {\"css\": \"main section button\", \"has_text\": \"计算机视觉\"}",
+   "t0": 125.686,
+   "t1": 127.025
+  },
+  {
+   "i": 83,
+   "op": "wait",
+   "desc": "wait {\"frame_css\": \"#next-btn\"}",
+   "t0": 127.025,
+   "t1": 129.299
+  },
+  {
+   "i": 84,
+   "op": "wait",
+   "desc": "wait {\"idle\": true}",
+   "t0": 129.3,
+   "t1": 129.962
+  },
+  {
+   "i": 85,
+   "op": "wait",
+   "desc": "wait {\"frame_js\": \"!!document.querySelector('#img') && document.querySelect",
+   "t0": 129.962,
+   "t1": 129.963
+  },
+  {
+   "i": 86,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 129.963,
+   "t1": 132.465
+  },
+  {
+   "i": 87,
+   "op": "click",
+   "desc": "click {\"css\": \"#next-btn\", \"frame\": true}",
+   "t0": 132.465,
+   "t1": 133.692
+  },
+  {
+   "i": 88,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 133.693,
+   "t1": 136.093
+  },
+  {
+   "i": 89,
+   "op": "click",
+   "desc": "click {\"css\": \"#next-btn\", \"frame\": true}",
+   "t0": 136.093,
+   "t1": 136.462
+  },
+  {
+   "i": 90,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 136.463,
+   "t1": 138.863
+  },
+  {
+   "i": 91,
+   "op": "move",
+   "desc": "move {\"css\": \"#read-btn\", \"frame\": true}",
+   "t0": 138.863,
+   "t1": 139.361
+  },
+  {
+   "i": 92,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 139.361,
+   "t1": 140.561
+  },
+  {
+   "i": 93,
+   "op": "move",
+   "desc": "move {\"css\": \"button[data-voice-state]\"}",
+   "t0": 140.561,
+   "t1": 141.456
+  },
+  {
+   "i": 94,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 141.456,
+   "t1": 142.657
+  },
+  {
+   "i": 95,
+   "op": "voice",
+   "desc": "voice \"机器是怎么认出小猫的？\"",
+   "t0": 142.657,
+   "t1": 146.169
+  },
+  {
+   "i": 96,
+   "op": "wait",
+   "desc": "wait {\"css\": \"button[aria-label=\\\"停止生成\\\"]\"}",
+   "t0": 146.169,
+   "t1": 146.265
+  },
+  {
+   "i": 97,
+   "op": "wait",
+   "desc": "wait {\"idle\": true}",
+   "t0": 146.265,
+   "t1": 148.704
+  },
+  {
+   "i": 98,
+   "op": "wait",
+   "desc": "wait {\"text\": \"正在朗读\"}",
+   "t0": 148.705,
+   "t1": 148.822
+  },
+  {
+   "i": 99,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 148.822,
+   "t1": 149.829
+  },
+  {
+   "i": 100,
+   "op": "move",
+   "desc": "move {\"text\": \"正在朗读\"}",
+   "t0": 149.842,
+   "t1": 150.542
+  },
+  {
+   "i": 101,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 150.542,
+   "t1": 154.054
+  },
+  {
+   "i": 103,
+   "op": "click",
+   "desc": "click {\"css\": \"button[aria-haspopup=\\\"menu\\\"]\"}",
+   "t0": 154.069,
+   "t1": 155.415
+  },
+  {
+   "i": 104,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 155.415,
+   "t1": 156.318
+  },
+  {
+   "i": 105,
+   "op": "click",
+   "desc": "click {\"css\": \"[role=\\\"menuitemradio\\\"]\", \"has_text\": \"高中\"}",
+   "t0": 156.328,
+   "t1": 157.798
+  },
+  {
+   "i": 106,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 157.798,
+   "t1": 159.007
+  },
+  {
+   "i": 107,
+   "op": "click",
+   "desc": "click {\"text\": \"新对话\"}",
+   "t0": 159.022,
+   "t1": 160.645
+  },
+  {
+   "i": 108,
+   "op": "wait",
+   "desc": "wait {\"css\": \"textarea[aria-label=\\\"输入消息\\\"]\"}",
+   "t0": 160.646,
+   "t1": 160.762
+  },
+  {
+   "i": 109,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 160.762,
+   "t1": 161.762
+  },
+  {
+   "i": 110,
+   "op": "type",
+   "desc": "type {\"css\": \"textarea[aria-label=\\\"输入消息\\\"]\"}",
+   "t0": 161.762,
+   "t1": 164.679
+  },
+  {
+   "i": 111,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 164.695,
+   "t1": 165.212
+  },
+  {
+   "i": 112,
+   "op": "click",
+   "desc": "click {\"css\": \"button[aria-label=\\\"发送\\\"]\"}",
+   "t0": 165.227,
+   "t1": 166.112
+  },
+  {
+   "i": 113,
+   "op": "wait",
+   "desc": "wait {\"frame_css\": \"#run-btn\"}",
+   "t0": 166.112,
+   "t1": 168.232
+  },
+  {
+   "i": 114,
+   "op": "wait",
+   "desc": "wait {\"idle\": true}",
+   "t0": 168.233,
+   "t1": 168.623
+  },
+  {
+   "i": 115,
+   "op": "wait",
+   "desc": "wait {\"frame_js\": \"(document.getElementById('status')||{}).textContent.inde",
+   "t0": 168.623,
+   "t1": 183.691
+  },
+  {
+   "i": 116,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 183.691,
+   "t1": 184.892
+  },
+  {
+   "i": 117,
+   "op": "click",
+   "desc": "click {\"css\": \"#run-btn\", \"frame\": true}",
+   "t0": 184.892,
+   "t1": 185.821
+  },
+  {
+   "i": 118,
+   "op": "wait",
+   "desc": "wait {\"frame_js\": \"/通过/.test((document.getElementById('pass-count')||{}).te",
+   "t0": 185.821,
+   "t1": 185.957
+  },
+  {
+   "i": 119,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 185.957,
+   "t1": 187.458
+  },
+  {
+   "i": 120,
+   "op": "move",
+   "desc": "move {\"css\": \"#tests\", \"frame\": true}",
+   "t0": 187.458,
+   "t1": 188.238
+  },
+  {
+   "i": 121,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 188.238,
+   "t1": 190.239
+  },
+  {
+   "i": 122,
+   "op": "code_fix",
+   "desc": "code_fix \"\"",
+   "t0": 190.239,
+   "t1": 194.712
+  },
+  {
+   "i": 123,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 194.712,
+   "t1": 195.512
+  },
+  {
+   "i": 124,
+   "op": "click",
+   "desc": "click {\"css\": \"#run-btn\", \"frame\": true}",
+   "t0": 195.512,
+   "t1": 196.584
+  },
+  {
+   "i": 125,
+   "op": "wait",
+   "desc": "wait {\"frame_css\": \"#result.pass\"}",
+   "t0": 196.585,
+   "t1": 196.716
+  },
+  {
+   "i": 126,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 196.718,
+   "t1": 199.218
+  },
+  {
+   "i": 127,
+   "op": "move",
+   "desc": "move {\"css\": \"button\", \"has_text\": \"去上这一节\"}",
+   "t0": 199.218,
+   "t1": 200.243
+  },
+  {
+   "i": 128,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 200.243,
+   "t1": 201.744
+  },
+  {
+   "i": 130,
+   "op": "click",
+   "desc": "click {\"css\": \"button[aria-haspopup=\\\"menu\\\"]\"}",
+   "t0": 201.744,
+   "t1": 203.084
+  },
+  {
+   "i": 131,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 203.084,
+   "t1": 203.985
+  },
+  {
+   "i": 132,
+   "op": "click",
+   "desc": "click {\"css\": \"[role=\\\"menuitemradio\\\"]\", \"has_text\": \"初中\"}",
+   "t0": 203.985,
+   "t1": 205.131
+  },
+  {
+   "i": 133,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 205.131,
+   "t1": 206.331
+  },
+  {
+   "i": 134,
+   "op": "click",
+   "desc": "click {\"text\": \"新对话\"}",
+   "t0": 206.331,
+   "t1": 207.684
+  },
+  {
+   "i": 135,
+   "op": "wait",
+   "desc": "wait {\"css\": \"textarea[aria-label=\\\"输入消息\\\"]\"}",
+   "t0": 207.684,
+   "t1": 207.824
+  },
+  {
+   "i": 136,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 207.824,
+   "t1": 208.625
+  },
+  {
+   "i": 137,
+   "op": "type",
+   "desc": "type {\"css\": \"textarea[aria-label=\\\"输入消息\\\"]\"}",
+   "t0": 208.625,
+   "t1": 211.621
+  },
+  {
+   "i": 138,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 211.621,
+   "t1": 212.134
+  },
+  {
+   "i": 139,
+   "op": "click",
+   "desc": "click {\"css\": \"button[aria-label=\\\"发送\\\"]\"}",
+   "t0": 212.149,
+   "t1": 213.057
+  },
+  {
+   "i": 140,
+   "op": "wait",
+   "desc": "wait {\"css\": \"a[download]\"}",
+   "t0": 213.057,
+   "t1": 214.895
+  },
+  {
+   "i": 141,
+   "op": "wait",
+   "desc": "wait {\"idle\": true}",
+   "t0": 214.895,
+   "t1": 215.888
+  },
+  {
+   "i": 142,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 215.888,
+   "t1": 217.388
+  },
+  {
+   "i": 143,
+   "op": "hover",
+   "desc": "hover {\"css\": \"a[download]\"}",
+   "t0": 217.388,
+   "t1": 219.959
+  },
+  {
+   "i": 144,
+   "op": "scroll",
+   "desc": "scroll {\"css\": \"section[aria-label='工作区'] ol > li\", \"nth\": 0}",
+   "t0": 219.959,
+   "t1": 221.676
+  },
+  {
+   "i": 145,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 221.676,
+   "t1": 224.176
+  },
+  {
+   "i": 147,
+   "op": "click",
+   "desc": "click {\"css\": \"button[aria-haspopup=\\\"menu\\\"]\"}",
+   "t0": 224.176,
+   "t1": 225.739
+  },
+  {
+   "i": 148,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 225.739,
+   "t1": 227.24
+  },
+  {
+   "i": 149,
+   "op": "hover",
+   "desc": "hover {\"css\": \"[role=\\\"menuitem\\\"]\", \"has_text\": \"导出学习报告\"}",
+   "t0": 227.24,
+   "t1": 228.822
+  },
+  {
+   "i": 150,
+   "op": "hover",
+   "desc": "hover {\"css\": \"[role=\\\"menuitem\\\"]\", \"has_text\": \"退出登录\"}",
+   "t0": 228.822,
+   "t1": 230.309
+  },
+  {
+   "i": 151,
+   "op": "click",
+   "desc": "click {\"css\": \"[role=\\\"menuitemradio\\\"]\", \"has_text\": \"小学高年级\"}",
+   "t0": 230.309,
+   "t1": 231.484
+  },
+  {
+   "i": 152,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 231.484,
+   "t1": 232.285
+  },
+  {
+   "i": 153,
+   "op": "goto",
+   "desc": "goto \"\"",
+   "t0": 232.285,
+   "t1": 234.466
+  },
+  {
+   "i": 154,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 234.466,
+   "t1": 236.966
+  },
+  {
+   "i": 155,
+   "op": "goto",
+   "desc": "goto \"\"",
+   "t0": 236.966,
+   "t1": 239.149
+  },
+  {
+   "i": 156,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 239.149,
+   "t1": 240.149
+  },
+  {
+   "i": 158,
+   "op": "click",
+   "desc": "click {\"css\": \"button[aria-haspopup=\\\"menu\\\"]\"}",
+   "t0": 240.149,
+   "t1": 240.99
+  },
+  {
+   "i": 159,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 240.991,
+   "t1": 241.891
+  },
+  {
+   "i": 160,
+   "op": "click",
+   "desc": "click {\"css\": \"[role=\\\"menuitem\\\"]\", \"has_text\": \"导出学习报告\"}",
+   "t0": 241.891,
+   "t1": 242.823
+  },
+  {
+   "i": 161,
+   "op": "wait",
+   "desc": "wait {\"js\": \"location.pathname === '/report' && !!document.querySelector('a",
+   "t0": 242.823,
+   "t1": 243.25
+  },
+  {
+   "i": 162,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 243.25,
+   "t1": 244.251
+  },
+  {
+   "i": 163,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 244.251,
+   "t1": 247.252
+  },
+  {
+   "i": 164,
+   "op": "move",
+   "desc": "move {\"css\": \"[aria-label=\\\"概览\\\"]\"}",
+   "t0": 247.252,
+   "t1": 248.178
+  },
+  {
+   "i": 165,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 248.178,
+   "t1": 249.678
+  },
+  {
+   "i": 166,
+   "op": "scroll",
+   "desc": "scroll {\"css\": \"article.report-paper\"}",
+   "t0": 249.678,
+   "t1": 250.868
+  },
+  {
+   "i": 167,
+   "op": "pause",
+   "desc": "pause \"\"",
+   "t0": 250.871,
+   "t1": 255.372
+  }
+ ],
+ "duration": 255.372
+}

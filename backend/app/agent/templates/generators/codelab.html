@@ -173,6 +173,12 @@
     curLine();
   }
   ta.addEventListener('input', refresh);
+  // 初次 refresh 时 iframe 可能还没布局（工作区刚展开，宽为 0），textarea 被量成 0 高、点不进去；
+  // 之后也不一定有 resize 事件，所以盯住编辑区宽度，变了就再量一次
+  if (window.ResizeObserver) {
+    var areaW = -1;
+    new ResizeObserver(function () { var w = $('area').clientWidth; if (w !== areaW) { areaW = w; refresh(); } }).observe($('area'));
+  }
   ta.addEventListener('keyup', curLine);
   ta.addEventListener('click', curLine);
   ta.addEventListener('focus', function () { $('ebody').classList.add('focus'); curLine(); });

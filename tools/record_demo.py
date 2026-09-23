@@ -3,6 +3,8 @@
     python tools/record_demo.py                      # 离线 mock（自己拉起 dev-up -Mock -Fast，录完 dev-down）
     python tools/record_demo.py --backend real       # 真实后端（先 start.bat 或 dev-up；产物慢，等待上限自动放大）
     python tools/record_demo.py --backend real --reset-real   # 同上，并先备份再重置真实库各学段学习记录
+    python tools/record_demo.py --backend real --no-start --keep-db --login 小明同学:demo1234 --mic-wav data/media/demo-voice/ask.wav
+                                                     # 正式录制（v2 界面，步骤见 tools/README.md）
     python tools/record_demo.py --list               # 只打印步骤表
     python tools/record_demo.py --only-scene s3      # 调试：只跑某一幕（前面的幕跳过，结果不保证连贯）
 
@@ -18,7 +20,9 @@
   （由脚本直接设位置，所以移到 iframe 上方也跟得上），点击时有涟漪；
 - sandbox iframe（产物）跨域：新版 Edge 把它放进独立进程（OOPIF），用 `Target.setAutoAttach(flatten)`
   拿到它的 session 执行 JS 定位元素；同进程时退回 `Page.createIsolatedWorld`；
-- 流程是 `STEPS` 列表里的数据，每步可带 `wait`（超时给出清楚的报错；`optional` 的步骤失败只警告）。
+- 流程是 `STEPS` 列表里的数据，每步可带 `wait`（超时给出清楚的报错；`optional` 的步骤失败只警告）；
+- 开录前在页面里用 fetch 做数据准备（PREP_JS）：可选登录 / 注册（--login），再把 p2 1.1、1.2 记成已掌握、2.2 待复习
+  （SEED_PROGRESS，已有记录的节跳过），这样首页"下一节"正好是 1.3，现场上这一节。
 """
 from __future__ import annotations
 
@@ -60,155 +64,211 @@ OUT_W, OUT_H, FPS = 1920, 1080, 30
 #           {"xy": [x, y]}；加 "frame": True 表示在右侧工作区的产物 iframe 里找。
 # wait：{"js": "主页面里的布尔表达式"} / {"text": "..."} / {"css": "..."} / {"frame_css": "..."} / {"frame_js": "..."} / {"idle": True}
 # timeout 是 mock 下的秒数；real 下乘 --real-factor（或用 real_timeout 单独指定）。
+# pause 可带 mock_ms：mock 下用它（例如动画草稿在 mock 里 3 s 就写完，不必停 9 s）。
+# 注意 cut_demo.py 只剪 op == "wait" 的段：想在成片里保留的画面（动画草稿）用 pause，别用 wait。
 COMPOSER = {"css": 'textarea[aria-label="输入消息"]'}
 SEND = {"css": 'button[aria-label="发送"]'}
-IDLE = {"idle": True}  # 回答流式结束（没有"停止"按钮、发送按钮回来了）
+IDLE = {"idle": True}  # 回答流式结束（没有"停止生成"按钮；输入框或按住说话按钮在）
+BUSY = {"css": 'button[aria-label="停止生成"]'}  # 开始生成（上课开场是自动发的，先等它出现再等 IDLE）
+ACCOUNT = {"css": 'button[aria-haspopup="menu"]'}
 
 
 def S(scene, title, narration):
     return {"op": "scene", "id": scene, "title": title, "narration": narration}
 
 
+def switch_profile(name: str) -> list[dict]:
+    """左下账号区 → 菜单里的学段（学段是用户属性，全局生效）。"""
+    return [
+        {"op": "click", "to": ACCOUNT},
+        {"op": "pause", "ms": 900},
+        {"op": "click", "to": {"css": '[role="menuitemradio"]', "has_text": name}},
+        {"op": "pause", "ms": 1200},
+    ]
+
+
+def ask(text: str) -> list[dict]:
+    return [
+        {"op": "type", "to": COMPOSER, "text": text},
+        {"op": "pause", "ms": 500},
+        {"op": "click", "to": SEND},
+    ]
+
+
+# 动画草稿的 aria-label 是“动画草稿：<阶段>”（构思画面 → 搭画面 → 上色 → 写动作）；草稿已经没了（mock 几秒就写完）也算过了
+DRAFT_PAST = "(() => { const d = document.querySelector('[aria-label^=\"动画草稿\"]'); return !d || !d.getAttribute('aria-label').endsWith('%s'); })()"
+DRAFT_AT = "(() => { const d = document.querySelector('[aria-label^=\"动画草稿\"]'); return !d || d.getAttribute('aria-label').endsWith('%s'); })()"
+FRAME_BTN = "[...document.querySelectorAll('button')].some(b => b.offsetWidth > 0 && /%s/.test(b.textContent))"
+
 STEPS: list[dict] = [
     # ---------------------------------------------------------------- 0:00 首页
-    S("s1", "首页", "WickMind：多模态 K12 人工智能通识课教学助手「小灯」。学生先选学段，系统自动匹配知识库、语气、难度和可用模态。"),
+    S("s1", "首页", "WickMind：多模态 K12 人工智能通识课教学助手「小灯」。两种学法：想到什么随便问，或者按路线一节一节上课。"),
     {"op": "goto", "path": "/"},
     {"op": "wait", "until": {"css": 'textarea[aria-label="输入消息"]'}, "timeout": 30},
-    {"op": "pause", "ms": 2500},
-    {"op": "move", "to": {"xy": [140, 60]}},
-    {"op": "pause", "ms": 1500},
-    {"op": "move", "to": {"css": "main h1, main h2", "nth": 0}, "optional": True},
-    {"op": "pause", "ms": 2500},
-    {"op": "move", "to": COMPOSER},
+    {"op": "wait", "until": {"text": "按路线上课"}, "timeout": 20, "optional": True},
     {"op": "pause", "ms": 2000},
+    {"op": "move", "to": {"css": "main h1"}, "optional": True},
+    {"op": "pause", "ms": 1800},
+    {"op": "move", "to": COMPOSER},
+    {"op": "pause", "ms": 1500},
     {"op": "move", "to": {"css": "main .grid > button", "nth": 0}, "optional": True},
-    {"op": "pause", "ms": 2500},
-    # ---------------------------------------------------------------- 选 p2
-    S("s2", "选学段", "侧边栏切换学段：选「小学高年级」，主题色随之变化，首页示例按该学段开放的模态生成；学段是用户属性，下次打开还在。"),
-    {"op": "click", "to": {"css": 'button[aria-haspopup="listbox"]'}},
-    {"op": "pause", "ms": 900},
-    {"op": "hover", "to": {"css": '[role="option"]', "nth": 0}, "ms": 700},
-    {"op": "hover", "to": {"css": '[role="option"]', "nth": 2}, "ms": 700},
-    {"op": "hover", "to": {"css": '[role="option"]', "nth": 3}, "ms": 700},
-    {"op": "click", "to": {"css": '[role="option"]', "has_text": "小学高年级"}},
-    {"op": "pause", "ms": 3500},
-    {"op": "move", "to": {"css": "main .grid > button", "nth": 3}, "optional": True},
-    {"op": "pause", "ms": 3000},
-    # ---------------------------------------------------------------- 动画
-    S("s3", "动画讲解", "输入问题，编排器决定调用动画生成器；等待态显示阶段与预计时长。动画是自包含 HTML，配色随学段，可以开始、暂停、单步。"),
-    {"op": "type", "to": COMPOSER, "text": "用动画演示机器是怎么从例子里学会分类的"},
-    {"op": "pause", "ms": 600},
-    {"op": "click", "to": SEND},
-    {"op": "wait", "until": {"frame_css": "#main-btn"}, "timeout": 60, "real_timeout": 360},
-    {"op": "wait", "until": IDLE, "timeout": 60, "real_timeout": 180},
-    {"op": "pause", "ms": 2000},
-    {"op": "click", "to": {"css": "#main-btn", "frame": True}},
-    {"op": "pause", "ms": 6000},
-    {"op": "click", "to": {"css": "#main-btn", "frame": True}},
     {"op": "pause", "ms": 1200},
-    {"op": "click", "to": {"css": "#step-btn", "frame": True}, "optional": True},
+    {"op": "move", "to": {"css": "main .grid > button", "nth": 3}, "optional": True},
+    {"op": "pause", "ms": 1200},
+    {"op": "move", "to": {"text": "按路线上课"}, "optional": True},
     {"op": "pause", "ms": 1500},
-    {"op": "click", "to": {"css": "#step-btn", "frame": True}, "optional": True},
+    {"op": "hover", "to": {"css": "main section button", "has_text": "开始这一节"}, "ms": 1500},
+    # ---------------------------------------------------------------- 进入上课 1.3
+    S("s2", "按路线上课", "点“下一节”进入上课：一节课绑定一个知识点，步骤写在课程包里，每个学段不同。小灯先讲一讲，并给出资料出处。"),
+    {"op": "click", "to": {"css": "main section button", "has_text": "开始这一节"}},
+    {"op": "wait", "until": {"css": "[aria-current='step']"}, "timeout": 30},
+    {"op": "wait", "until": BUSY, "timeout": 20, "real_timeout": 60, "optional": True},
+    {"op": "pause", "ms": 1200},
+    {"op": "move", "to": {"css": "[aria-current='step']"}, "optional": True},
     {"op": "pause", "ms": 1500},
-    {"op": "slide", "to": {"css": 'input[type="range"]', "frame": True}, "optional": True},
-    {"op": "pause", "ms": 1500},
-    S("s3b", "资料引用", "回答下方是课程知识库的引用胶囊，悬停就能看到原文摘录和出处，数据结构版这里显示教材页码。"),
-    {"op": "hover", "to": {"css": 'span[tabindex="0"] > span.rounded-full', "nth": -1}, "ms": 4500, "optional": True},
-    {"op": "move", "to": COMPOSER},
-    {"op": "pause", "ms": 800},
-    # ---------------------------------------------------------------- 游戏化练习
-    S("s4", "游戏化练习", "“考考我”生成游戏化练习：选择、判断、连线、排序四种题型，连击加分、即时解析；故意答错一题看解析，结算给星级并写入掌握度。"),
-    {"op": "type", "to": COMPOSER, "text": "考考我：AI 能做什么、不能做什么"},
-    {"op": "pause", "ms": 500},
-    {"op": "click", "to": SEND},
-    {"op": "wait", "until": {"frame_css": "#start-btn"}, "timeout": 60, "real_timeout": 240},
+    {"op": "move", "to": {"css": "header span[title^='本节掌握度到']"}, "optional": True},
     {"op": "wait", "until": IDLE, "timeout": 60, "real_timeout": 120},
     {"op": "pause", "ms": 1500},
-    {"op": "click", "to": {"css": "#start-btn", "frame": True}},
-    {"op": "pause", "ms": 1200},
-    {"op": "quiz", "wrong": [1], "max_items": 99, "gap_ms": 1400},  # 做完全部题才会结算、写入掌握度（真实模型常出 5～6 题）
-    {"op": "pause", "ms": 4500},
-    # ---------------------------------------------------------------- 学习记录
-    S("s5", "学习记录", "学习记录按学段、按知识点记掌握度；“小灯的建议”挑最薄弱的知识点推荐下一步，点一下就开新会话——自适应学习闭环。"),
-    {"op": "click", "to": {"css": "button[aria-expanded]", "has_text": "学习记录"}},
-    {"op": "pause", "ms": 3000},
-    {"op": "hover", "to": {"text": "小灯的建议"}, "ms": 2500, "optional": True},
-    {"op": "pause", "ms": 3000},
-    {"op": "click", "to": {"css": 'button[aria-label="关闭"]'}, "optional": True},
-    {"op": "pause", "ms": 800},
-    # ---------------------------------------------------------------- p1 绘本（语音）
-    S("s6", "低年级：语音 + 绘本", "换到小学低年级：按住麦克风说话，识别在本地完成，文字直接发出；回答自动朗读，并生成一本配图绘本，可以翻页、读给我听。"),
-    {"op": "click", "to": {"text": "新对话"}},
-    {"op": "pause", "ms": 1200},
-    {"op": "click", "to": {"css": 'button[aria-haspopup="listbox"]'}},
-    {"op": "pause", "ms": 700},
-    {"op": "click", "to": {"css": '[role="option"]', "has_text": "小学低年级"}},
+    {"op": "move", "to": {"text": "出处："}, "optional": True},
     {"op": "pause", "ms": 2500},
-    {"op": "voice", "text": "讲一个机器人学认水果的故事", "hold_ms": 3000},
+    # ---------------------------------------------------------------- 动画（流式草稿）
+    S("s3", "动画讲解", "说“继续”进入看动画：动画是模型整段写的 HTML，等待时纸面上是按真实字符数前进的草稿——搭画面、上色、写动作；每轮只给模型当前步骤的工具。"),
+    *ask("继续"),
+    {"op": "wait", "until": {"css": '[aria-label^="动画草稿"]'}, "timeout": 60, "real_timeout": 120},
+    # 草稿先是“构思画面”（一个字没出），等到开始写再停；再等到“写动作”停一次——成片里能看到 搭画面 → 上色 → 写动作 的进展
+    {"op": "wait", "until": {"js": DRAFT_PAST % "构思画面"}, "timeout": 30, "real_timeout": 120, "optional": True},
+    {"op": "move", "to": {"css": '[aria-label^="动画草稿"]'}, "optional": True},
+    {"op": "pause", "ms": 4500, "mock_ms": 1000},  # 成片保留这段草稿（cut_demo 不剪 pause）
+    {"op": "wait", "until": {"js": DRAFT_AT % "写动作"}, "timeout": 30, "real_timeout": 150, "optional": True},
+    {"op": "pause", "ms": 4500, "mock_ms": 500},  # 成片保留这段草稿（cut_demo 不剪 pause）
+    {"op": "wait", "until": {"frame_js": FRAME_BTN % "开始|播放"}, "timeout": 60, "real_timeout": 360},
+    {"op": "wait", "until": IDLE, "timeout": 60, "real_timeout": 180},
+    {"op": "pause", "ms": 2000},
+    {"op": "click", "to": {"css": "button", "has_text": "开始", "frame": True}},
+    {"op": "pause", "ms": 6000},
+    {"op": "click", "to": {"css": "button", "has_text": "单步", "frame": True}, "optional": True},
+    {"op": "pause", "ms": 1500},
+    {"op": "slide", "to": {"css": 'input[type="range"]', "frame": True}, "optional": True},
+    {"op": "pause", "ms": 2500},
+    # ---------------------------------------------------------------- 闯关练习
+    S("s4", "闯关练习", "“看完了，继续”进入闯关练习：选择、判断、连线、排序四种题型，先选再提交，即时解析；故意答错一题看解析，做完出成绩单，结果写入本节掌握度。"),
+    *ask("看完了，继续"),
+    {"op": "wait", "until": {"frame_css": "#submit-btn"}, "timeout": 60, "real_timeout": 240},
+    {"op": "wait", "until": IDLE, "timeout": 60, "real_timeout": 120},
+    {"op": "pause", "ms": 1500},
+    {"op": "quiz", "wrong": [1], "max_items": 99, "gap_ms": 1300},  # 做完全部题才会结算、写入掌握度
+    {"op": "pause", "ms": 2500},
+    # ---------------------------------------------------------------- 小结
+    S("s5", "小结与解锁", "练习一交卷就自动小结：先肯定答对的，再按题目内容点评错题；掌握度卡显示本节变化，掌握到 60% 就解锁下一节——学、练、测、评、荐的闭环。"),
+    {"op": "wait", "until": {"text": "本节掌握度"}, "timeout": 60, "real_timeout": 120},
+    {"op": "wait", "until": IDLE, "timeout": 60, "real_timeout": 120},
+    {"op": "pause", "ms": 1500},
+    {"op": "move", "to": {"text": "本节掌握度"}, "optional": True},
+    {"op": "pause", "ms": 2500},
+    {"op": "move", "to": {"css": "header button.ink-button"}, "optional": True},
+    {"op": "pause", "ms": 2500},
+    # ---------------------------------------------------------------- 学习地图
+    S("s6", "学习地图", "学习地图：已掌握、继续上课、下一节、建议先学一目了然；前置没学完只提示、不锁死。地图、首页三卡和学习报告用的是同一套推荐。"),
+    {"op": "click", "to": {"css": 'aside a[href="/map"]'}},
+    {"op": "wait", "until": {"text": "小灯的建议"}, "timeout": 30},
+    {"op": "pause", "ms": 2000},
+    {"op": "move", "to": {"css": "main section button", "has_text": "AI 能做什么"}, "optional": True},
+    {"op": "pause", "ms": 1500},
+    {"op": "move", "to": {"text": "下一节 · 开始"}, "optional": True},
+    {"op": "pause", "ms": 1500},
+    {"op": "move", "to": {"text": "建议先学", "nth": 0}, "optional": True},
+    {"op": "pause", "ms": 1500},
+    {"op": "hover", "to": {"text": "小灯的建议"}, "ms": 2000, "optional": True},
+    {"op": "move", "to": {"text": "最近的学习"}, "optional": True},
+    {"op": "pause", "ms": 2000},
+    # ---------------------------------------------------------------- p1 绘本 + 按住说话
+    S("s7", "低年级：绘本 + 按住说话", "换到小学低年级：上课第一步就是听故事，绘本配图配音；输入框默认“按住说话”，识别在本地完成，松开就发送，回答自动朗读。"),
+    *switch_profile("小学低年级"),
+    {"op": "wait", "until": {"css": 'main[data-theme="sunrise"] section'}, "timeout": 20},
+    {"op": "pause", "ms": 1200},
+    {"op": "click", "to": {"css": "main section button", "has_text": "计算机视觉"}},
     {"op": "wait", "until": {"frame_css": "#next-btn"}, "timeout": 60, "real_timeout": 300},
     {"op": "wait", "until": IDLE, "timeout": 60, "real_timeout": 120},
     {"op": "wait", "until": {"frame_js": "!!document.querySelector('#img') && document.querySelector('#img').complete && document.querySelector('#img').naturalWidth > 0"},
      "timeout": 20, "real_timeout": 120, "optional": True},
     {"op": "pause", "ms": 2500},
     {"op": "click", "to": {"css": "#next-btn", "frame": True}},
-    {"op": "pause", "ms": 2600},
+    {"op": "pause", "ms": 2400},
     {"op": "click", "to": {"css": "#next-btn", "frame": True}},
-    {"op": "pause", "ms": 2600},
-    {"op": "click", "to": {"css": "#next-btn", "frame": True}},
-    {"op": "pause", "ms": 2600},
+    {"op": "pause", "ms": 2400},
     {"op": "move", "to": {"css": "#read-btn", "frame": True}, "optional": True},
-    {"op": "pause", "ms": 2000},
-    # ---------------------------------------------------------------- p4 编程
-    S("s7", "高中：编程实践", "高中学段：浏览器里的 Python 编程环境（Pyodide），改代码、运行、检查，卡住了可以看提示；参考答案在服务端实跑校验过。"),
-    {"op": "click", "to": {"text": "新对话"}},
     {"op": "pause", "ms": 1200},
-    {"op": "click", "to": {"css": 'button[aria-haspopup="listbox"]'}},
-    {"op": "pause", "ms": 700},
-    {"op": "click", "to": {"css": '[role="option"]', "has_text": "高中"}},
-    {"op": "pause", "ms": 2000},
-    # mock 里"编程"触发 codelab，只有"代码"不触发，所以句子里带上"编程"
-    {"op": "type", "to": COMPOSER, "text": "给我一道编程题：用代码算神经元的加权求和"},
-    {"op": "pause", "ms": 500},
-    {"op": "click", "to": SEND},
+    {"op": "move", "to": {"css": "button[data-voice-state]"}, "optional": True},
+    {"op": "pause", "ms": 1200},
+    {"op": "voice", "text": "机器是怎么认出小猫的？", "hold_ms": 3000},
+    {"op": "wait", "until": BUSY, "timeout": 20, "real_timeout": 40, "optional": True},
+    {"op": "wait", "until": IDLE, "timeout": 60, "real_timeout": 180},
+    {"op": "wait", "until": {"text": "正在朗读"}, "timeout": 20, "real_timeout": 40, "optional": True},
+    {"op": "pause", "ms": 1000},
+    {"op": "move", "to": {"text": "正在朗读"}, "optional": True},
+    {"op": "pause", "ms": 3500},
+    # ---------------------------------------------------------------- p4 编程
+    S("s8", "高中：编程实践", "高中学段自由提问：浏览器里的 Python 编程环境（Pyodide），“运行”就逐条跑测试，失败时显示期望和实际；参考答案在服务端实跑校验过。回答末尾还会推荐“去上这一节”。"),
+    *switch_profile("高中"),
+    {"op": "click", "to": {"text": "新对话"}},
+    {"op": "wait", "until": {"css": 'textarea[aria-label="输入消息"]'}, "timeout": 20},
+    {"op": "pause", "ms": 1000},
+    *ask("给我一道用代码算神经元加权求和的题"),
     {"op": "wait", "until": {"frame_css": "#run-btn"}, "timeout": 60, "real_timeout": 300},
     {"op": "wait", "until": IDLE, "timeout": 60, "real_timeout": 120},
     {"op": "wait", "until": {"frame_js": "(document.getElementById('status')||{}).textContent.indexOf('就绪') >= 0"},
      "timeout": 90, "optional": True},
-    {"op": "pause", "ms": 1500},
-    {"op": "code_fix"},
-    {"op": "pause", "ms": 1000},
+    {"op": "pause", "ms": 1200},
     {"op": "click", "to": {"css": "#run-btn", "frame": True}},
-    {"op": "wait", "until": {"frame_js": "(document.getElementById('output')||{}).textContent.trim().length > 0"}, "timeout": 30, "optional": True},
-    {"op": "pause", "ms": 2500},
-    {"op": "click", "to": {"css": "#check-btn", "frame": True}},
+    {"op": "wait", "until": {"frame_js": "/通过/.test((document.getElementById('pass-count')||{}).textContent)"}, "timeout": 30, "optional": True},
+    {"op": "pause", "ms": 1500},
+    {"op": "move", "to": {"css": "#tests", "frame": True}, "optional": True},
+    {"op": "pause", "ms": 2000},
+    {"op": "code_fix"},
+    {"op": "pause", "ms": 800},
+    {"op": "click", "to": {"css": "#run-btn", "frame": True}},
     {"op": "wait", "until": {"frame_css": "#result.pass"}, "timeout": 30, "optional": True},
     {"op": "pause", "ms": 2500},
-    {"op": "click", "to": {"css": "#hint-btn", "frame": True}, "optional": True},
-    {"op": "pause", "ms": 3000},
+    {"op": "move", "to": {"css": "button", "has_text": "去上这一节"}, "optional": True},
+    {"op": "pause", "ms": 1500},
     # ---------------------------------------------------------------- p3 PPT
-    S("s8", "教学资料", "初中学段也服务老师备课：一句话把知识点整理成 PPT 课件，右侧预览大纲与讲者备注，可以直接下载 pptx。"),
+    S("s9", "初中：教学资料", "也服务老师备课：一句话把知识点整理成 PPT，模型只写内容、程序排版，纸面上预览大纲与讲者备注，可以直接下载 pptx。"),
+    *switch_profile("初中"),
     {"op": "click", "to": {"text": "新对话"}},
-    {"op": "pause", "ms": 1200},
-    {"op": "click", "to": {"css": 'button[aria-haspopup="listbox"]'}},
-    {"op": "pause", "ms": 700},
-    {"op": "click", "to": {"css": '[role="option"]', "has_text": "初中"}},
-    {"op": "pause", "ms": 2000},
-    {"op": "type", "to": COMPOSER, "text": "把神经网络是怎么工作的整理成 PPT"},
-    {"op": "pause", "ms": 500},
-    {"op": "click", "to": SEND},
+    {"op": "wait", "until": {"css": 'textarea[aria-label="输入消息"]'}, "timeout": 20},
+    {"op": "pause", "ms": 800},
+    *ask("把神经网络是怎么工作的整理成 PPT"),
     {"op": "wait", "until": {"css": "a[download]"}, "timeout": 60, "real_timeout": 300},
     {"op": "wait", "until": IDLE, "timeout": 60, "real_timeout": 120},
-    {"op": "pause", "ms": 2000},
-    {"op": "hover", "to": {"css": "a[download]"}, "ms": 2500},
-    {"op": "scroll", "to": {"css": "ol li", "nth": 0}, "dy": 360, "optional": True},
-    {"op": "pause", "ms": 3500},
-    # ---------------------------------------------------------------- 结尾
-    S("s9", "结尾", "FastAPI 编排 + 课程包驱动：代码里没有学段字面量，换一个课程包就能迁移到其它课程。WickMind，点亮每一次提问。"),
-    {"op": "click", "to": {"css": "button[aria-expanded]", "has_text": "学习记录"}},
     {"op": "pause", "ms": 1500},
-    # 抽屉默认显示当前学段（初中，没练过）；切到做过练习的小学高年级看掌握度
-    {"op": "click", "to": {"css": '[aria-label="学习记录"]:not(button) button', "has_text": "小学高年级"}, "optional": True},
-    {"op": "pause", "ms": 5000},
+    {"op": "hover", "to": {"css": "a[download]"}, "ms": 2000},
+    {"op": "scroll", "to": {"css": "section[aria-label='工作区'] ol > li", "nth": 0}, "dy": 420, "optional": True},
+    {"op": "pause", "ms": 2500},
+    # ---------------------------------------------------------------- 账号
+    S("s10", "账号", "不登录也能用；登录后会话、学习记录、学段偏好按账号隔离，注册时本机的记录并入新账号。账号区可以切学段、导出学习报告、退出。"),
+    {"op": "click", "to": ACCOUNT},
+    {"op": "pause", "ms": 1500},
+    {"op": "hover", "to": {"css": '[role="menuitem"]', "has_text": "导出学习报告"}, "ms": 1000},
+    {"op": "hover", "to": {"css": '[role="menuitem"]', "has_text": "退出登录"}, "ms": 900, "optional": True},
+    # 切回小学高年级（顺便收起菜单），下一幕的学习报告默认就是这个学段
+    {"op": "click", "to": {"css": '[role="menuitemradio"]', "has_text": "小学高年级"}},
+    {"op": "pause", "ms": 800},
+    {"op": "goto", "path": "/login", "login_page": True, "optional": True},
+    {"op": "pause", "ms": 2500},
+    {"op": "goto", "path": "/"},
+    {"op": "pause", "ms": 1000},
+    # ---------------------------------------------------------------- 学习报告
+    S("s11", "学习报告", "“导出学习报告”生成给家长和老师的一页 A4：练习次数、答对率、各节掌握度变化、每日活动和小灯的话。课程包驱动，换课程只换目录。WickMind，点亮每一次提问。"),
+    {"op": "click", "to": ACCOUNT},
+    {"op": "pause", "ms": 900},
+    {"op": "click", "to": {"css": '[role="menuitem"]', "has_text": "导出学习报告"}},
+    {"op": "wait", "until": {"js": "location.pathname === '/report' && !!document.querySelector('article.report-paper header')"}, "timeout": 30},
+    {"op": "pause", "ms": 1000},
+    {"op": "pause", "ms": 3000},
+    {"op": "move", "to": {"css": '[aria-label="概览"]'}, "optional": True},
+    {"op": "pause", "ms": 1500},
+    {"op": "scroll", "to": {"css": "article.report-paper"}, "dy": 220, "optional": True},
+    {"op": "pause", "ms": 4500},
 ]
 
 
@@ -364,11 +424,53 @@ IFRAME_RECT_JS = r"""
   if (!f) return null; const r = f.getBoundingClientRect(); return {x: r.x, y: r.y, w: r.width, h: r.height}; })()
 """
 
-# 输入框的"停止"（生成中）会替换掉发送按钮；"读给我听"朗读中也显示"停止"，但它不算生成中，要排除
+# 生成中输入框右侧是"停止生成"按钮；空闲时有"发送"按钮，或（voice_first 学段）"按住说话"大按钮。
+# "读给我听"朗读中的"停止朗读"不算生成中。
 IDLE_JS = r"""
-(() => !![...document.querySelectorAll('button[aria-label="发送"]')].length &&
-        ![...document.querySelectorAll('button')].some(b => b.textContent.trim() === '停止' && b.getAttribute('aria-label') !== '停止朗读'))()
+(() => !document.querySelector('button[aria-label="停止生成"]') && !document.querySelector('[aria-label="正在思考"]') &&
+        !!document.querySelector('button[aria-label="发送"], button[data-voice-state]'))()
 """
+
+# 录制前的数据准备（在页面里用 fetch 调，cookie 跟着浏览器走，所以登录后的数据归这个账号）：
+# 可选登录（没有这个账号就注册），学段偏好设成开场学段，再把"已经上完的几节"记成已掌握。幂等：已掌握的节跳过。
+PREP_JS = r"""
+(async (cfg) => {
+  const j = async (url, method, body) => {
+    const r = await fetch(url, {method: method || 'GET', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+    let data = null; try { data = await r.json(); } catch (e) {}
+    return {ok: r.ok, status: r.status, data};
+  };
+  const out = {user: null, seeded: [], skipped: []};
+  if (cfg.login) {
+    let r = await j('/api/auth/login', 'POST', cfg.login);
+    if (!r.ok) r = await j('/api/auth/register', 'POST', cfg.login);
+    if (!r.ok) throw new Error('登录 / 注册失败 ' + r.status + ' ' + JSON.stringify(r.data));
+    out.user = r.data.user.username;
+    await j('/api/auth/me', 'PATCH', {profile_id: cfg.profile});
+  }
+  for (const [pid, tid, correct, total, lesson] of cfg.seed) {
+    const ms = await j('/api/learner/mastery?profile_id=' + pid);
+    const m = (ms.data || []).find(x => x.topic_id === tid);
+    if (m && m.attempts > 0) { out.skipped.push(pid + ':' + tid); continue; }
+    const s = await j('/api/sessions', 'POST', lesson ? {profile_id: pid, topic_id: tid} : {profile_id: pid});
+    if (!s.ok) throw new Error('建会话失败 ' + s.status);
+    const e = await j('/api/learner/events', 'POST', {session_id: s.data.id, kind: 'quiz_result', topic_id: tid,
+      payload: {correct, total}});
+    if (!e.ok) throw new Error('记学习事件失败 ' + e.status);
+    out.seeded.push(pid + ':' + tid);
+  }
+  return out;
+})(%s)
+"""
+# 开录前预置的学习记录：(学段, 知识点, 答对, 总题数, 是否上课会话)。上课会话里的练习 α=0.8，5/5 → 80%、4/5 → 64%（已掌握）；
+# 自由会话 α=0.5，1/5 → 10%（首页"该复习了"；别用 1/4，12.5% 环上显示 13%、说明里写 12%）。这样 p2 首页"下一节"正好是 1.3，现场上这一节。
+SEED_PROGRESS = [
+    ["p2", "what-is-ai", 5, 5, True],
+    ["p2", "ai-around-us", 4, 5, True],
+    ["p2", "pixels", 1, 5, False],
+]
+START_PROFILE = "p2"
 
 # --mic-wav：把 getUserMedia 换成"播放一段 wav 的音频流"，让真实 ASR 能识别出字。
 # wav 放在 data/media/ 下，经后端 /api/media/ 取；每次 getUserMedia 都从头播一遍。
@@ -531,7 +633,7 @@ class Driver:
             if not ok:
                 raise StepFailed("右侧工作区没有产物 iframe")
             if not r:
-                raise StepFailed(f"iframe 里找不到元素: {q}")
+                raise StepFailed(f"iframe 里找不到元素: {q}（iframe 会话 {len(self.iframe_sessions)} 个）")
             fr = self.cdp.evaluate(IFRAME_RECT_JS)
             if not fr:
                 raise StepFailed("主页面里找不到 iframe")
@@ -571,8 +673,13 @@ class Driver:
             e = u * u * (3 - 2 * u)
             off = math.sin(math.pi * u) * bow
             px, py = x0 + (x - x0) * e + nx * off, y0 + (y - y0) * e + ny * off
-            self._mouse("mouseMoved", px, py, buttons)
-            self.cursor(px, py)
+            if i < n:  # 中间点不等响应（每步同步往返要 20～40 ms，dev 前端下一次移动会拖到 2～3 s）
+                self.cdp.send_nowait("Input.dispatchMouseEvent", type="mouseMoved", x=px, y=py, button="none",
+                                     buttons=buttons, clickCount=0, pointerType="mouse")
+                self.cdp.send_nowait("Runtime.evaluate", expression=f"window.__recMove && window.__recMove({px:.1f},{py:.1f})")
+            else:
+                self._mouse("mouseMoved", px, py, buttons)
+                self.cursor(px, py)
             lag = t_start + dur * u - time.time()
             if lag > 0:
                 time.sleep(lag)
@@ -645,7 +752,7 @@ class Driver:
             print(f"    第 {i + 1} 题 {typ}{'（故意答错）' if bad else ''}", flush=True)
             if typ == "truefalse":
                 ans = bool(it.get("answer")) != bad
-                self.click({"css": ".opts.tf .opt", "nth": 0 if ans else 1, "frame": True})
+                self.click({"css": "#body .opts.tf .opt", "nth": 0 if ans else 1, "frame": True})
             elif typ == "match":
                 pairs = it.get("pairs", [])
                 if bad and len(pairs) >= 2:  # 先连错一次再连对
@@ -665,15 +772,19 @@ class Driver:
                 for s in steps:
                     self.click({"css": "#body > .opts .opt", "has_text": s, "frame": True})
                     time.sleep(0.4)
-                self.click({"css": "#confirm-btn", "frame": True})
+                time.sleep(0.3)
+                self.click({"css": "#submit-btn", "frame": True})
             else:  # choice
                 n = len(it.get("options", []))
                 idx = int(it.get("answer", 0))
                 if bad:
                     idx = (idx + 1) % max(n, 1)
-                self.click({"css": ".opts .opt", "nth": idx, "frame": True})
+                self.click({"css": "#body .opts .opt", "nth": idx, "frame": True})
+            if typ in ("truefalse", "choice"):  # 先选、再提交（连线题即点即判，排序题上面已提交）
+                time.sleep(0.6)
+                self.click({"css": "#submit-btn", "frame": True})
             time.sleep(gap * (1.8 if bad else 1))
-            self.click({"css": "#next-btn", "frame": True})
+            self.click({"css": "#next-btn", "frame": True})  # 最后一题按钮文字是"看结果"，id 不变
             time.sleep(0.9)
 
     def code_fix(self) -> None:
@@ -762,7 +873,8 @@ class Driver:
             time.sleep(0.5)
             self.cursor(*self.pos)
         elif op == "pause":
-            time.sleep(step["ms"] / 1000 / self.speed)
+            ms = step["mock_ms"] if not self.real and "mock_ms" in step else step["ms"]
+            time.sleep(ms / 1000 / self.speed)
         elif op == "move":
             x, y, _ = self.locate(step["to"])
             self.move_to(x, y)
@@ -800,6 +912,12 @@ class Driver:
             self.code_fix()
         elif op == "voice":
             self.voice(step)
+        elif op == "key":
+            key = step["key"]
+            code = {"Escape": 27, "Enter": 13, "Tab": 9}.get(key, 0)
+            for kind in ("keyDown", "keyUp"):
+                self.cdp.send("Input.dispatchKeyEvent", type=kind, key=key, code=key, windowsVirtualKeyCode=code)
+                time.sleep(0.05)
         elif op == "eval":
             self.cdp.evaluate(step["js"])
         else:
@@ -895,7 +1013,7 @@ def reset_mastery() -> None:
 def warmup() -> None:
     """dev 模式首次访问会现编译：先把首页、会话页、/api/chat 这条 Route Handler 编译好。"""
     t = time.time()
-    for path in ("/", "/chat/warmup"):
+    for path in ("/", "/chat/warmup", "/map", "/report", "/login"):
         try:
             http("GET", FRONT + path, timeout=180)
         except Exception:  # noqa: BLE001
@@ -983,6 +1101,8 @@ def main() -> int:
     ap.add_argument("--only-scene", help="调试：只跑这一幕")
     ap.add_argument("--list", action="store_true", help="只打印步骤表")
     ap.add_argument("--timeline", help="把每一步的开始/结束时刻（相对录制开始，秒）写成 JSON，剪辑等待段用")
+    ap.add_argument("--login", help="用户名:密码——开录前在浏览器里登录（账号不存在就注册），账号区显示用户名；不填 = 未登录录制")
+    ap.add_argument("--no-seed", action="store_true", help="不预置 p2 1.1 / 1.2 已掌握、2.2 待复习（默认预置，已有记录的节跳过）")
     a = ap.parse_args()
 
     if a.list:
@@ -1054,9 +1174,26 @@ def main() -> int:
         warmup()
 
         # ------------------------------------------------ 浏览器
-        proc, prof, ws_url = launch_edge(a.headed)
+        # 刚起的无头 Edge 偶尔会把第一个 page 目标换掉（连上的 websocket 随即被关，视口也停在 400×394），
+        # 所以连上后等一下再验一次，不行就换一个浏览器重来
+        for attempt in range(3):
+            proc, prof, ws_url = launch_edge(a.headed)
+            cdp = CDP(ws_url)
+            time.sleep(2)
+            try:
+                if cdp.alive and cdp.evaluate("1") == 1:
+                    break
+            except Exception:  # noqa: BLE001
+                pass
+            print(f"Edge 的 CDP 连接被关，重开浏览器（第 {attempt + 1} 次）", flush=True)
+            cdp.alive = False
+            proc.kill()
+            shutil.rmtree(prof, ignore_errors=True)
+            proc = prof = None
+            time.sleep(1)
+        else:
+            raise SystemExit("连续 3 次连不稳 Edge 的 CDP")
         frames_dir = Path(tempfile.mkdtemp(prefix="wickmind-rec-"))
-        cdp = CDP(ws_url)
         cdp.send("Page.enable")
         cdp.send("Runtime.enable")
         cdp.send("Target.setAutoAttach", autoAttach=True, waitForDebuggerOnStart=False, flatten=True)
@@ -1079,10 +1216,19 @@ def main() -> int:
         cdp.send("Page.addScriptToEvaluateOnNewDocument", source=PAGE_JS)
         if mic_url:
             cdp.send("Page.addScriptToEvaluateOnNewDocument", source=MIC_JS % json.dumps(mic_url))
-        # 起始学段设成初中，这样"选小学高年级"时能看到主题色变化
+        # 开录前：登录（可选）→ 预置学习记录 → 起始学段设成小学高年级
         cdp.send("Page.navigate", url=FRONT + "/")
-        time.sleep(2)
-        cdp.evaluate("localStorage.setItem('wickmind.profile','p3'); localStorage.removeItem('wickmind.durations'); 1")
+        time.sleep(3)
+        login = None
+        if a.login:
+            name, _, pwd = a.login.partition(":")
+            if not name or not pwd:
+                raise SystemExit("--login 的格式是 用户名:密码")
+            login = {"username": name, "password": pwd}
+        prep = cdp.evaluate(PREP_JS % json.dumps({"login": login, "profile": START_PROFILE,
+                                                  "seed": [] if a.no_seed else SEED_PROGRESS}, ensure_ascii=False))
+        print(f"数据准备：{prep}", flush=True)
+        cdp.evaluate(f"localStorage.setItem('wickmind.profile',{json.dumps(START_PROFILE)}); localStorage.removeItem('wickmind.durations'); 1")
         cdp.send("Page.navigate", url=FRONT + "/")
         time.sleep(3)
 
