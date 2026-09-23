@@ -9,6 +9,7 @@ import {
   type Profile,
   type SessionDetail,
   type StatusEvent,
+  type StatusPartial,
   type WidgetEvent,
 } from "@/lib/api";
 import { expectedSeconds, recordDuration } from "@/lib/waiting";
@@ -39,6 +40,10 @@ export interface WaitingStatus {
   /** 当前阶段下标（无阶段信息时 -1） */
   stageIndex: number;
   detail?: string | null;
+  /** 产物标题（工具参数里给的；产物还没到时纸面先写上） */
+  title?: string;
+  /** 流式生成器的真实进度（动画）；有它时进度按字符数算，不按时间 */
+  partial?: StatusPartial | null;
   startedAt: number;
   /** 挂在哪条助手消息下面（流结束后 id 会换成后端的） */
   messageId: string;
@@ -96,7 +101,15 @@ function nextStatus(prev: WaitingStatus | null, ev: StatusEvent, messageId: stri
   const stages = ev.stages ?? prev?.stages ?? [];
   const idx = typeof ev.index === "number" ? ev.index : prev?.stageIndex ?? -1;
   if (prev && prev.modality === ev.modality && !prev.done) {
-    return { ...prev, text: ev.text, stages, stageIndex: idx, detail: ev.detail ?? prev.detail };
+    return {
+      ...prev,
+      text: ev.text,
+      stages,
+      stageIndex: idx,
+      detail: ev.detail ?? prev.detail,
+      title: ev.title ?? prev.title,
+      partial: ev.partial ?? prev.partial,
+    };
   }
   return {
     text: ev.text,
@@ -105,6 +118,8 @@ function nextStatus(prev: WaitingStatus | null, ev: StatusEvent, messageId: stri
     stages,
     stageIndex: idx,
     detail: ev.detail,
+    title: ev.title,
+    partial: ev.partial ?? null,
     startedAt: Date.now(),
     messageId,
   };

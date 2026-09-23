@@ -49,10 +49,10 @@ def test_chat_with_tool_call_emits_artifact(client, monkeypatch):
 
     async def fake_generate(**kw):
         assert "动画" in kw["instructions"] and "冒泡排序" in kw["input"]
-        return "<!DOCTYPE html><html><body><canvas id=\"canvas\"></canvas></body></html>"
+        yield "<!DOCTYPE html><html><body><canvas id=\"canvas\"></canvas></body></html>"
 
     monkeypatch.setattr("app.agent.orchestrator.llm.stream_text", fake_stream)
-    monkeypatch.setattr("app.agent.generators.animation.llm.generate_text", fake_generate)
+    monkeypatch.setattr("app.agent.generators.animation.llm.stream_generate", fake_generate)
 
     async def no_rag(*a, **k):
         return []
@@ -62,11 +62,14 @@ def test_chat_with_tool_call_emits_artifact(client, monkeypatch):
     r = client.post("/api/chat", json={"session_id": s["id"], "text": "给我看看冒泡排序的动画"})
     evs = _events(r)
     types = [e["type"] for e in evs]
-    assert types == ["delta", "status", "artifact", "status", "delta", "delta", "done"]
-    # 等待态：status 带模态 / 预计时长；动画没有阶段列表
+    # 第二个 status 是动画开写前的"构思画面"进度（HTML 太短，没到汇报间隔，之后不再有 writing 进度）
+    assert types == ["delta", "status", "status", "artifact", "status", "delta", "delta", "done"]
+    # 等待态：status 带模态 / 预计时长 / 产物标题；动画没有阶段列表
     assert evs[1]["modality"] == "animation" and evs[1]["expected_seconds"] == 40 and evs[1]["stages"] == []
-    assert evs[3]["text"] == ""
-    art = evs[2]["artifact"]
+    assert evs[1]["title"] == "冒泡排序" and "partial" not in evs[1]
+    assert evs[2]["stage"] == "writing" and evs[2]["partial"]["phase"] == "plan" and evs[2]["title"] == "冒泡排序"
+    assert evs[4]["text"] == ""
+    art = evs[3]["artifact"]
     assert art["kind"] == "html" and art["title"] == "冒泡排序" and art["html"].startswith("<!DOCTYPE")
     assert art["meta"]["topic_id"] == "sorting"
     assert "工作区工具" in calls[0]["instructions"]
@@ -196,9 +199,9 @@ def test_animation_prompt_has_widget_event_contract(monkeypatch):
 
     async def fake_generate(**kw):
         seen.update(kw)
-        return "<!DOCTYPE html><html><body></body></html>"
+        yield "<!DOCTYPE html><html><body></body></html>"
 
-    monkeypatch.setattr("app.agent.generators.animation.llm.generate_text", fake_generate)
+    monkeypatch.setattr("app.agent.generators.animation.llm.stream_generate", fake_generate)
     pack = get_active_pack()
     profile = next(p for p in pack.profiles if "animation" in p.modalities)
     ctx = GenContext(pack=pack, profile=profile, topic=pack.topic("sorting"), references="")
@@ -222,9 +225,9 @@ def test_animation_run_handles_missing_topic_id(monkeypatch, caplog):
     from app.agent.generators.base import GenContext
 
     async def fake_generate(**kw):
-        return "<!DOCTYPE html><html><body></body></html>"
+        yield "<!DOCTYPE html><html><body></body></html>"
 
-    monkeypatch.setattr("app.agent.generators.animation.llm.generate_text", fake_generate)
+    monkeypatch.setattr("app.agent.generators.animation.llm.stream_generate", fake_generate)
     pack = get_active_pack()
     profile = next(p for p in pack.profiles if "animation" in p.modalities)
     ctx = GenContext(pack=pack, profile=profile, topic=None, references="")
@@ -237,3 +240,170 @@ def test_animation_run_handles_missing_topic_id(monkeypatch, caplog):
         )
     assert art.meta["topic_id"] is None
     assert any("topic_id" in r.message for r in caplog.records)
+
+
+# ---------------------------------------------------------------- 动画流式预览
+_ANIM_HTML = (
+    "```html\n<!DOCTYPE html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>冒泡排序</title>\n"
+    "<style>\n" + "".join(f".c{i}{{margin:{i}px;padding:{i}px;border-radius:{i}px}}\n" for i in range(80)) + "</style></head>\n"
+    "<body><h1>冒泡排序：大的往后冒</h1><div id=\"stage\"></div>\n"
+    "<p id=\"caption\">比较第 1 和第 2 个数</p>\n"
+    "<script type=\"application/json\" id=\"widget-config\">{\"type\":\"animation\"}</script>\n"
+    "<script>\n" + "".join(f"function step{i}(a){{ return a.map(x => x + {i}); }}\n" for i in range(60)) + "</script>\n"
+    "</body></html>\n```"
+)
+
+
+def test_writing_phase_and_headline():
+    from app.agent.generators import animation
+
+    assert animation.writing_phase("") == "plan"
+    assert animation.writing_phase("<!DOCTYPE html><html><head>") == "layout"
+    assert animation.writing_phase("<html><head><style>body{") == "style"
+    assert animation.writing_phase("<style>a{}</style></head><body><div>") == "layout"
+    # JSON 配置不算写动作；主脚本一开写就算，写完收尾也还是
+    assert animation.writing_phase('<body><script type="application/json" id="widget-config">{}</script>') == "layout"
+    assert animation.writing_phase("<body><script>const a = 1") == "script"
+    assert animation.writing_phase("<body><script>1</script></body></html>") == "script"
+    assert animation.written_parts("<html><head><style>a{") == ["style"]
+    assert animation.written_parts('<style></style><body><script type="application/json">{}</script>') == ["layout", "style"]
+    assert animation.written_parts("<style></style><body><script>go()") == ["layout", "style", "script"]
+    assert animation.latest_headline("<h1>冒泡排序</h1><p id='caption'>第 1 步 &amp; 比较</p>") == "第 1 步 & 比较"
+    assert animation.latest_headline("<h1>冒泡") is None  # 没写完的不算
+    assert animation.latest_headline('<p id="caption">${text}</p>') is None  # 模板字符串不算
+
+
+def test_animation_streams_writing_progress(monkeypatch):
+    """假流式：按 400 字符一段吐出 HTML → 至少 2 次 writing 进度，字符数递增、阶段按 上色 → 写动作 走，
+    最后产物是清洗后的完整 HTML。"""
+    import asyncio
+
+    from app.agent.generators import animation
+    from app.agent.generators.base import GenContext
+
+    assert len(_ANIM_HTML) > 2 * animation.REPORT_EVERY_CHARS
+
+    async def fake_stream(**kw):
+        assert kw["max_output_tokens"] == 16000 and "冒泡排序" in kw["input"]
+        for i in range(0, len(_ANIM_HTML), 400):
+            yield _ANIM_HTML[i : i + 400]
+
+    monkeypatch.setattr("app.agent.generators.animation.llm.stream_generate", fake_stream)
+    pack = get_active_pack()
+    profile = next(p for p in pack.profiles if "animation" in p.modalities)
+    reports: list[dict] = []
+    ctx = GenContext(pack=pack, profile=profile, topic=pack.topic("sorting"), progress=reports.append)
+    art = asyncio.run(
+        animation.AnimationGenerator().run(
+            {"topic_id": "sorting", "title": "冒泡排序", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}, ctx
+        )
+    )
+    assert art.kind == "html" and art.title == "冒泡排序" and art.meta["topic_id"] == "sorting"
+    assert art.html.startswith("<!DOCTYPE html>") and art.html.endswith("</html>") and "```" not in art.html
+
+    first = reports[0]
+    assert first["stage"] == "writing" and first["partial"]["phase"] == "plan" and first["partial"]["chars"] == 0
+    writing = [r for r in reports if r["partial"]["chars"] > 0]
+    assert len(writing) >= 2 and all(r["stage"] == "writing" for r in writing)
+    chars = [r["partial"]["chars"] for r in writing]
+    assert chars == sorted(chars) and chars[-1] <= len(_ANIM_HTML)
+    for r in writing:
+        p = r["partial"]
+        assert p["estimated_total"] >= animation.ESTIMATED_CHARS
+        assert p["phase_label"] == dict(animation.PHASES)[p["phase"]]
+        assert r["index"] == animation.PHASE_INDEX[p["phase"]] and p["phase_label"] in r["detail"]
+        assert [x["id"] for x in p["phases"]] == ["layout", "style", "script"]
+    phases = [r["partial"]["phase"] for r in writing]
+    assert "style" in phases and phases[-1] == "script"
+    assert writing[-1]["partial"]["seen"] == ["layout", "style", "script"]  # 正文标记夹在两次汇报之间也不漏
+    assert writing[-1]["partial"].get("headline") in {"冒泡排序：大的往后冒", "比较第 1 和第 2 个数"}
+
+
+def test_writing_progress_time_based_and_estimate_grows():
+    """字符不够但过了 1.5 s 也要汇报；写得比估计多时 estimated_total 往上抬，已写 / 总量 < 0.92。"""
+    from app.agent.generators import animation
+    from app.agent.generators.base import GenContext
+
+    pack = get_active_pack()
+    reports: list[dict] = []
+    t = [0.0]
+    w = animation.WritingProgress(
+        GenContext(pack=pack, profile=pack.profiles[0], progress=reports.append), estimated_total=1000, clock=lambda: t[0]
+    )
+    w.feed("<html>")
+    assert reports == []
+    t[0] = 2.0
+    w.feed("<head>")
+    assert len(reports) == 1 and reports[0]["partial"]["chars"] == 12
+    t[0] = 5.0
+    w.feed("x" * 1200)
+    p = reports[-1]["partial"]
+    assert p["chars"] == 1212 and p["estimated_total"] > 1212 and p["chars"] / p["estimated_total"] < 0.92
+
+
+def test_status_events_carry_partial_for_animation(client, monkeypatch):
+    """SSE：动画的 status 事件带 partial（字符数递增），且保留旧字段 text / modality / expected_seconds / stages。"""
+    pack = client.get("/api/pack").json()
+    pid = next(p["id"] for p in pack["profiles"] if "animation" in p["modalities"])
+    s = client.post("/api/sessions", json={"profile_id": pid}).json()
+
+    async def fake_stream(**kw):
+        if kw.get("previous_response_id"):
+            yield {"type": "done", "text": "", "usage": None, "response_id": "r2"}
+            return
+        yield {
+            "type": "tool_call", "call_id": "c1", "name": "create_animation",
+            "arguments": json.dumps({"topic_id": "sorting", "title": "冒泡排序", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}),
+        }
+        yield {"type": "done", "text": "", "usage": None, "response_id": "r1"}
+
+    async def fake_generate(**kw):
+        for i in range(0, len(_ANIM_HTML), 500):
+            yield _ANIM_HTML[i : i + 500]
+
+    async def no_rag(*a, **k):
+        return []
+
+    monkeypatch.setattr("app.agent.orchestrator.llm.stream_text", fake_stream)
+    monkeypatch.setattr("app.agent.generators.animation.llm.stream_generate", fake_generate)
+    monkeypatch.setattr("app.agent.orchestrator.retriever.retrieve", no_rag)
+
+    evs = _events(client.post("/api/chat", json={"session_id": s["id"], "text": "做个冒泡排序动画"}))
+    partial = [e for e in evs if e["type"] == "status" and "partial" in e]
+    assert len(partial) >= 3  # 构思 + ≥2 次写作进度
+    for e in partial:
+        assert e["text"] and e["modality"] == "animation" and e["expected_seconds"] == 40 and e["stages"] == []
+        assert e["title"] == "冒泡排序" and e["stage"] == "writing"
+        assert {"chars", "estimated_total", "phase"} <= set(e["partial"])
+    chars = [e["partial"]["chars"] for e in partial]
+    assert chars[0] == 0 and chars == sorted(chars) and chars[-1] > 0
+    types = [e["type"] for e in evs]
+    art = evs[types.index("artifact")]["artifact"]
+    assert types.index("artifact") > types.index("status") and art["title"] == "冒泡排序" and art["html"].endswith("</html>")
+
+
+def test_non_streaming_generators_have_no_partial(client, monkeypatch):
+    """练习等非流式生成器：status 不带 partial（前端仍按时间估算）。"""
+    pack = client.get("/api/pack").json()
+    pid = next(p["id"] for p in pack["profiles"] if "game" in p["modalities"])
+    s = client.post("/api/sessions", json={"profile_id": pid}).json()
+
+    async def fake_stream(**kw):
+        if kw.get("previous_response_id"):
+            yield {"type": "done", "text": "", "usage": None, "response_id": "r2"}
+            return
+        yield {"type": "tool_call", "call_id": "c1", "name": "create_quiz", "arguments": json.dumps({"topic_id": "sorting", "title": "小测"})}
+        yield {"type": "done", "text": "", "usage": None, "response_id": "r1"}
+
+    async def boom(**kw):
+        raise RuntimeError("离线")
+
+    async def no_rag(*a, **k):
+        return []
+
+    monkeypatch.setattr("app.agent.orchestrator.llm.stream_text", fake_stream)
+    monkeypatch.setattr("app.agent.llm.generate_text", boom)
+    monkeypatch.setattr("app.agent.orchestrator.retriever.retrieve", no_rag)
+    evs = _events(client.post("/api/chat", json={"session_id": s["id"], "text": "考考我"}))
+    st = [e for e in evs if e["type"] == "status"]
+    assert st and st[0]["modality"] == "game" and st[0]["title"] == "小测" and all("partial" not in e for e in st)

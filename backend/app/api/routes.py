@@ -12,11 +12,12 @@ from sqlalchemy import and_, delete as sa_delete, exists, or_, select, update as
 from sqlalchemy.orm import Session
 
 from ..agent import orchestrator
-from ..auth.service import current_user_id
+from ..auth.service import current_user, current_user_id
 from ..config import get_settings
 from ..db.base import get_db
 from ..db.models import HIDDEN_MARKERS, ChatSession, Message
 from ..learner import lesson as lessons
+from ..learner import report as reports
 from ..learner import service as learner
 from ..packs.loader import Pack, get_active_pack
 from ..speech import asr, tts
@@ -340,6 +341,21 @@ def get_learner_overview(
     """首页三卡（继续上课 / 下一节 / 该复习了）+ 已掌握 / 总节数。"""
     _check_profile(pack, profile_id)
     return lessons.overview(db, pack, profile_id, uid)
+
+
+@router.get("/learner/report")
+def get_learner_report(
+    profile_id: str,
+    days: int = Query(7, ge=1, le=90),
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    user=Depends(current_user),
+):
+    """一页学习报告：最近 days 天（按本机本地日期，含今天）的练习、掌握度变化、每日活动、小灯的话。纯规则生成。"""
+    _check_profile(pack, profile_id)
+    return reports.build_report(
+        db, pack, profile_id, days=days, user_id=user.id if user else None, username=user.username if user else None
+    )
 
 
 @router.get("/learner/events", response_model=list[schemas.LearnerEventOut])

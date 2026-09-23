@@ -1,13 +1,13 @@
 "use client";
 
 // 侧边栏底部账号区：头像 + 用户名（未登录 = "本地使用 / 未登录"）+ 学段胶囊。
-// 点击整块展开向上弹出的菜单：切换学段（学段是用户属性）/ 登录、注册 / 退出登录。
+// 点击整块展开向上弹出的菜单：切换学段（学段是用户属性）/ 导出学习报告 / 登录、注册 / 退出登录。
 // 课程包只有一个学段时（将来的数据结构版）不显示胶囊和学段列表。
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, LogIn, LogOut, User, UserPlus } from "lucide-react";
+import { Check, ChevronDown, FileText, LogIn, LogOut, User, UserPlus } from "lucide-react";
 import { useAuth } from "@/store/auth";
 import { useCurrentProfile, useProfile } from "@/store/profile";
 import { cn } from "@/lib/utils";
@@ -121,6 +121,17 @@ export function AccountMenu() {
               <div className="mx-1.5 my-1.5 border-t" />
             </>
           )}
+          <Link
+            href={`/report?profile=${encodeURIComponent(profileId ?? "")}`}
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex h-10 items-center gap-2.5 rounded-[10px] px-2.5 text-[14px] transition-colors hover:bg-muted"
+          >
+            <FileText className="size-4 text-foreground-2" aria-hidden />
+            导出学习报告
+            <span className="ml-auto text-[12px] text-muted-foreground">给家长 / 老师</span>
+          </Link>
+          <div className="mx-1.5 my-1.5 border-t" />
           {user ? (
             <button
               type="button"

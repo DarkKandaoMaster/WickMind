@@ -21,6 +21,8 @@ iframe 里的组件）时用这个。做法是起一个带 --remote-debugging-po
   key:<Enter|Escape|...>    按一个键
   shot:<path>               中途截一张图（最后仍会按 --out 截一张）
   until:<js>                反复求值直到为真（最多 30 s），比固定 wait 稳
+  media:<print|screen|>     模拟 CSS 媒体类型（print = 按打印样式渲染后再截屏；空 = 恢复）
+  pdf:<path>                Page.printToPDF 打印成 PDF（用页面的 @page 尺寸，带背景色）
 
 --steps-file <file>：步骤一行一个（JS 里可以有分号，# 开头的行是注释）。
 --profile <dir>：用固定的浏览器用户目录（不删），多次运行之间保留登录 cookie 与 localStorage。
@@ -219,6 +221,14 @@ def run_steps(cdp: CDP, steps: str | list[str]) -> None:
             with open(arg, "wb") as f:
                 f.write(base64.b64decode(shot["data"]))
             print(f"  SHOT {arg}", flush=True)
+            continue
+        elif op == "media":
+            cdp.send("Emulation.setEmulatedMedia", media=arg)
+        elif op == "pdf":
+            res = cdp.send("Page.printToPDF", printBackground=True, preferCSSPageSize=True)
+            with open(arg, "wb") as f:
+                f.write(base64.b64decode(res["data"]))
+            print(f"  PDF {arg}", flush=True)
             continue
         elif op == "until":
             t0 = time.time()

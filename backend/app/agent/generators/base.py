@@ -26,9 +26,13 @@ class GenContext:
     # 生成器汇报阶段进度：progress({"stage": 名称, "index": 第几段, "detail": "3 / 5"})；编排器把它转成 status 事件
     progress: Callable[[dict], None] | None = None
 
-    def report(self, stage: str, index: int, detail: str | None = None) -> None:
+    def report(self, stage: str, index: int, detail: str | None = None, partial: dict | None = None) -> None:
+        """partial：流式生成器的真实进度 {chars, estimated_total, phase, ...}，原样放进 status 事件的 partial 字段。"""
         if self.progress:
-            self.progress({"stage": stage, "index": index, "detail": detail})
+            p: dict = {"stage": stage, "index": index, "detail": detail}
+            if partial is not None:
+                p["partial"] = partial
+            self.progress(p)
 
 
 @dataclass

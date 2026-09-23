@@ -6,7 +6,8 @@
   小结（学生消息以"【小结】"开头）→ 小结文字；上课练习只出选择 / 判断题（1.3 是设计稿那套"能与不能"），
   6.2 计算机视觉的绘本是设计稿的"小机认水果"；自由提问"加权"→ 神经元加权求和编程题，"胡说"→ 幻觉的解释；
 - 检索：用索引里的分块做词面匹配，不调 embedding；
-- 生成器：不调模型，返回内置的示例配置；sleep 模拟真实耗时（可用 --fast 缩短），绘本逐页汇报进度。
+- 生成器：不调模型，返回内置的示例配置；sleep 模拟真实耗时（可用 --fast 缩短），绘本逐页汇报进度；
+  动画走假流式（内置 HTML 补注释到约 12k 字符、分段吐出），前端能看到"已写 x.xk / ≈13k"与写作阶段。
 
     python tools/mock_server.py [--port 8000] [--fast] [--db data/xxx.db]
 """
@@ -322,7 +323,7 @@ MATERIAL_JSON = json.dumps({
 }, ensure_ascii=False)
 
 
-# 所有生成器共用同一个 llm 模块，所以用 contextvar 标记"当前是哪个生成器在跑"，generate_text 按它返回内置内容
+# 所有生成器共用同一个 llm 模块，所以用 contextvar 标记"当前是哪个生成器在跑"，generate_text / stream_generate 按它返回内置内容
 CURRENT: contextvars.ContextVar[tuple[str, float]] = contextvars.ContextVar("current_gen")
 
 
@@ -343,7 +344,29 @@ async def fake_generate(**kw):
     return text
 
 
+def _padded_animation(html: str) -> str:
+    """内置动画只有 3k 字符；流式 mock 时在 <style> / 主 <script> 里补注释凑到真实产物的量级（约 12k），
+    这样前端"已写 x.xk / ≈13k"和 搭画面 → 上色 → 写动作 的阶段都能看到。"""
+    css = "".join(f"/* 草稿 {i:02d}：柱子、说明条、按钮的样式先占个位 */\n" for i in range(150))
+    js = "".join(f"// 草稿 {i:02d}：每一步比较、交换、重画都在这里安排\n" for i in range(190))
+    html = html.replace("</style>", "\n" + css + "</style>", 1)
+    at = html.rfind("</script>")
+    return html[:at] + "\n" + js + html[at:]
+
+
+async def fake_stream_generate(**kw):
+    """动画生成器走流式：把内置 HTML 切成小段，在 seconds × SLOW 内均匀吐完（真实生成器据此汇报 writing 进度）。"""
+    text, seconds = CURRENT.get()
+    text = _padded_animation(text)
+    size = 200
+    n = max(1, (len(text) + size - 1) // size)
+    for k in range(n):
+        await asyncio.sleep(seconds * SLOW / n)
+        yield text[k * size : (k + 1) * size]
+
+
 llm.generate_text = fake_generate
+llm.stream_generate = fake_stream_generate
 canned(animation.AnimationGenerator, ANIMATION_HTML, 30)
 def _in_lesson(args) -> bool:
     return "·" in (args.get("title") or "")  # lesson_reply 给的标题是"知识点·步骤名"

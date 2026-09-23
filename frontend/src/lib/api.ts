@@ -135,10 +135,29 @@ export interface StatusEvent {
   modality?: string;
   expected_seconds?: number | null;
   stages?: string[];
+  /** 工具参数里的产物标题（产物做好之前纸面就能先写上） */
+  title?: string;
   stage?: string;
   index?: number;
   detail?: string | null;
+  /** 流式生成器（目前只有动画）的真实进度；没有就按时间估算 */
+  partial?: StatusPartial;
   failed?: boolean;
+}
+
+/** 动画边写边报的进度：已写字符数 / 估计总量 / 正在写哪一段 */
+export interface StatusPartial {
+  chars: number;
+  estimated_total: number;
+  /** plan = 还在构思（一个字没出）；layout / style / script = 搭画面 / 上色 / 写动作 */
+  phase: string;
+  phase_label?: string;
+  /** 写作阶段（顺序即步骤条顺序） */
+  phases?: { id: string; label: string }[];
+  /** 已经动笔的阶段 id */
+  seen?: string[];
+  /** 最近写完的标题 / 说明条文案 */
+  headline?: string;
 }
 
 export interface MaterialData {
@@ -232,6 +251,38 @@ export interface Overview {
   mastered: number;
   total: number;
   cards: { continue: OverviewCard | null; next: OverviewCard | null; review: OverviewCard | null };
+}
+
+// ---------------------------------------------------------------- 学习报告（GET /api/learner/report，纯规则生成）
+
+export interface ReportTopic {
+  id: string;
+  number: string;
+  title: string;
+  /** 本期第一条改过掌握度的事件之前的掌握度（本期没变化 = after） */
+  before: number;
+  /** 现在的掌握度 */
+  after: number;
+  /** 本期改过掌握度的次数（练习 / 看完动画 / 编程通过…） */
+  attempts: number;
+  events: { at: string; kind: string; label: string; detail: string }[];
+}
+
+export interface LearnerReport {
+  profile: { id: string; name: string };
+  course_title: string;
+  /** 本机本地日期 YYYY-MM-DD，含首尾 */
+  range: { from: string; to: string; days: number };
+  /** 用户名；未登录为"本地学习者" */
+  student: string;
+  totals: { sessions: number; lessons_done: number; quizzes: number; correct: number; total: number; minutes_estimate: number };
+  mastered_now: number;
+  mastered_gain: number;
+  topics_total: number;
+  topics: ReportTopic[];
+  highlights: string[];
+  suggestions: { kind: string; topic: TopicRef | null; text: string }[];
+  daily: { date: string; events: number; minutes: number }[];
 }
 
 // ---------------------------------------------------------------- 登录
@@ -330,6 +381,8 @@ export const api = {
   getLessonMap: (profileId: string) => fetch(`/api/learner/map?${q(profileId)}`).then(json<LearnerMap>),
   /** 首页三卡 + 侧边栏"已掌握 / 总节数" */
   getOverview: (profileId: string) => fetch(`/api/learner/overview?${q(profileId)}`).then(json<Overview>),
+  /** 一页学习报告：最近 days 天（7 / 30） */
+  getReport: (profileId: string, days = 7) => fetch(`/api/learner/report?${q(profileId)}&days=${days}`).then(json<LearnerReport>),
   speechStatus: () => fetch("/api/speech/status").then(json<SpeechStatus>),
   /** 录音 → 文字（本地 funasr） */
   asr: (file: File) => {

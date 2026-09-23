@@ -4,13 +4,14 @@
 // 纸面顶部：衬线弱色模态名 + 衬线粗体产物名 + 右侧等宽计数（iframe 发 WIDGET_PROGRESS {text} 更新，收不到就不显示），
 // 下面一条细线；再下面是产物本身（html 类 = sandbox iframe，material 类 = 原生组件）。
 // 没有选项卡、没有"新窗口打开"；同一会话多个产物时，纸下方一行"‹ 本节上一个：动画 · xxx"切换。
+// 生成中：动画（status 带 partial）画"纸面上的动画草稿"（AnimationDraft，真实字符进度 + 随阶段变化的线稿），其它模态画通用骨架。
 
 import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, Download, FileText, Presentation } from "lucide-react";
-import type { Artifact, LessonStepDef, MaterialData, WidgetEvent } from "@/lib/api";
+import type { Artifact, LessonStepDef, MaterialData, StatusPartial, WidgetEvent } from "@/lib/api";
 import type { WaitingStatus } from "@/store/chat";
 import { MODALITY_META, modalityOf, type WorkspaceModality } from "@/lib/theme";
-import { EXPANDED_THRESHOLD } from "@/lib/waiting";
+import { EXPANDED_THRESHOLD, partialPercent, writtenCounter } from "@/lib/waiting";
 import { Mascot } from "@/components/mascot";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +34,7 @@ interface Props {
 /** 生成器正在做的东西要不要在纸面上画骨架 */
 export function showsSkeleton(status?: WaitingStatus | null): boolean {
   const pending = status && !status.done && !status.failed ? status : null;
-  return !!pending && (pending.stages.length > 0 || (pending.expected !== null && pending.expected >= EXPANDED_THRESHOLD));
+  return !!pending && (!!pending.partial || pending.stages.length > 0 || (pending.expected !== null && pending.expected >= EXPANDED_THRESHOLD));
 }
 
 export function WorkspacePanel({ artifacts, activeId, theme, status, lessonSteps, progress, onSelect, onProgress, onWidgetEvent }: Props) {
@@ -62,16 +63,17 @@ export function WorkspacePanel({ artifacts, activeId, theme, status, lessonSteps
     <section aria-label="工作区" className="flex h-full min-w-0 flex-1 flex-col items-center gap-3.5 bg-desk px-8 pb-5 pt-7">
       <div className="flex min-h-0 w-full max-w-[760px] flex-1 flex-col overflow-hidden rounded-[6px] bg-card shadow-paper">
         {skeleton ? (
-          <Skeleton status={status!} theme={theme} />
+          status!.partial ? <AnimationDraft status={status!} theme={theme} /> : <Skeleton status={status!} theme={theme} />
         ) : active ? (
-          <>
+          // 产物到了：草稿纸面换成成品并淡入（key 换了才重播，切换产物时同样平滑）
+          <div key={active.id} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 duration-500">
             <PaperHeader
               modality={MODALITY_META[modalityOf(active)].label}
               title={active.title}
               counter={progress[active.id] ?? materialCounter(active)}
             />
             <ArtifactView artifact={active} iframeRef={iframeRef} />
-          </>
+          </div>
         ) : (
           <EmptyPaper theme={theme} steps={lessonSteps} />
         )}
@@ -159,8 +161,12 @@ function Skeleton({ status, theme }: { status: WaitingStatus; theme?: string | n
   return (
     <div className="flex flex-1 flex-col gap-5 px-11 py-9">
       <div className="flex items-baseline gap-3 border-b border-border-soft pb-4">
-        {label && <span className="font-serif text-[15px] text-muted-foreground">{label}</span>}
-        <span className="h-6 w-1/3 rounded-md shimmer" />
+        {label && <span className="shrink-0 font-serif text-[15px] text-muted-foreground">{label}</span>}
+        {status.title ? (
+          <span className="min-w-0 flex-1 truncate font-serif text-[22px] font-bold">{status.title}</span>
+        ) : (
+          <span className="h-6 w-1/3 rounded-md shimmer" />
+        )}
       </div>
       <div className="relative flex flex-1 items-center justify-center rounded-md border border-dashed">
         <div className="absolute inset-6 flex items-end justify-center gap-6 opacity-40" aria-hidden>
@@ -185,6 +191,149 @@ function Skeleton({ status, theme }: { status: WaitingStatus; theme?: string | n
         <div className="h-10 w-28 rounded-xl shimmer" />
       </div>
     </div>
+  );
+}
+
+/**
+ * 动画生成中的纸面草稿（status 带 partial 时）：纸面顶部 = 模态名 + 产物标题 + 等宽"已写 8.2k / ≈13k"，
+ * 顶部细线是真实进度（已写 / 估计总量，封顶 92%）；主体是一张随写作阶段变化的线稿：
+ * 画布框（搭画面后变实线）→ 柱子与说明条上色（上色后填主色浅底）→ 控件条（写动作时变成实心按钮）。
+ * 正在写的那一块有一道 1.6 s 的高光扫过，与头像脉动同步。
+ */
+function AnimationDraft({ status, theme }: { status: WaitingStatus; theme?: string | null }) {
+  const p = status.partial!;
+  const label = MODALITY_META[status.modality as WorkspaceModality]?.label ?? "动画";
+  const pct = partialPercent(p);
+  const phaseLabel = p.phase_label ?? "写作";
+  return (
+    <div className="flex min-h-0 flex-1 flex-col" aria-busy="true" aria-label={`${label}草稿：${phaseLabel}`}>
+      <div className="relative mx-11 mt-9 flex shrink-0 items-baseline gap-3 border-b border-border-soft pb-4">
+        <span className="shrink-0 font-serif text-[15px] text-muted-foreground">{label}</span>
+        {status.title ? (
+          <span className="min-w-0 flex-1 truncate font-serif text-[22px] font-bold">{status.title}</span>
+        ) : (
+          <span className="h-6 w-1/3 self-center rounded-md shimmer" />
+        )}
+        <span className="shrink-0 font-mono text-[13px] text-muted-foreground">{writtenCounter(p)}</span>
+        <span
+          className="absolute -bottom-px left-0 h-0.5 rounded-full bg-glow-deep transition-[width] duration-700 ease-linear"
+          style={{ width: `${pct}%` }}
+          aria-hidden
+        />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col px-8 pb-6 pt-4">
+        <DraftSketch partial={p} />
+        <div className="mt-3 flex shrink-0 items-center gap-3 px-3">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-card glow-ring-pulse">
+            <Mascot theme={theme} size={24} />
+          </span>
+          <p className="min-w-0 flex-1 truncate text-[14px]">
+            <span className="font-serif font-semibold">小灯正在{phaseLabel}……</span>
+            <span className="ml-2 text-muted-foreground">
+              {p.headline ? `刚写到“${p.headline}”` : "动画写完才会动起来，先看看草稿"}
+            </span>
+          </p>
+          <span className="shrink-0 font-mono text-[12px] text-muted-foreground">{pct}%</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const BARS = [0.42, 0.72, 0.56, 0.3, 0.64];
+
+/** 草稿线稿（viewBox 640×400，随容器等比缩放）。颜色全走主题 token（fill-* / stroke-* 类），学段换色自动跟随。 */
+function DraftSketch({ partial }: { partial: StatusPartial }) {
+  const seen = new Set(partial.seen ?? []);
+  const cur = partial.phase;
+  const framed = seen.has("layout") || seen.has("style") || cur === "layout";
+  const colored = seen.has("style");
+  const scripted = seen.has("script");
+  const sheen = "url(#draft-sheen)";
+  // 画布区：x 24..616，y 16..252
+  const baseY = 232;
+  const barW = 56;
+  const gap = 28;
+  const startX = 320 - (BARS.length * barW + (BARS.length - 1) * gap) / 2;
+  return (
+    <svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMin meet" className="min-h-0 w-full flex-1" aria-hidden>
+      <defs>
+        <linearGradient id="draft-sheen" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.5" stopColor="#fff" stopOpacity="0.75" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          <animateTransform attributeName="gradientTransform" type="translate" from="-1 0" to="1 0" dur="1.6s" repeatCount="indefinite" />
+        </linearGradient>
+      </defs>
+
+      {/* 画布框：搭画面之后变实线 */}
+      <rect
+        x="24" y="16" width="592" height="236" rx="12"
+        className={cn("fill-card stroke-border transition-all duration-500", framed ? "" : "opacity-70")}
+        strokeWidth="1.5"
+        strokeDasharray={framed ? undefined : "8 7"}
+      />
+      {/* 柱子：上色前是桌面色的空位，上色后填主色（第二根用暖光表示"正在比较"） */}
+      {BARS.map((h, i) => {
+        const x = startX + i * (barW + gap);
+        const bh = h * 190;
+        return (
+          <rect
+            key={i}
+            x={x} y={baseY - bh} width={barW} height={bh} rx="8"
+            className={cn(
+              "transition-all duration-700",
+              colored ? (i === 1 ? "fill-glow" : "fill-primary") : "fill-desk",
+              colored && i !== 1 && "opacity-60",
+            )}
+          />
+        );
+      })}
+      {(cur === "layout" || cur === "style") && <rect x="24" y="16" width="592" height="236" rx="12" fill={sheen} />}
+
+      {/* 说明条 */}
+      <rect
+        x="24" y="272" width="592" height="46" rx="10"
+        className={cn("transition-all duration-700", colored ? "fill-primary-soft" : "fill-desk")}
+      />
+      {partial.headline ? (
+        <text x="44" y="301" className={cn("font-sans text-[15px]", colored ? "fill-primary-deep" : "fill-muted-foreground")}>
+          {partial.headline.length > 34 ? `${partial.headline.slice(0, 34)}…` : partial.headline}
+        </text>
+      ) : (
+        <rect x="44" y="289" width="260" height="12" rx="6" className="fill-card opacity-70" />
+      )}
+      {cur === "style" && <rect x="24" y="272" width="592" height="46" rx="10" fill={sheen} />}
+
+      {/* 控件条：写动作前是虚线空位，写动作时变实（墨色主按钮 + 描边次按钮） */}
+      {[
+        { x: 24, w: 104, text: "开始", main: true },
+        { x: 140, w: 88, text: "单步", main: false },
+        { x: 240, w: 88, text: "重置", main: false },
+      ].map((b) => (
+        <g key={b.text}>
+          <rect
+            x={b.x} y="338" width={b.w} height="42" rx="12"
+            className={cn(scripted ? (b.main ? "fill-foreground" : "fill-card stroke-border") : "fill-transparent stroke-border")}
+            strokeWidth="1.5"
+            strokeDasharray={scripted ? undefined : "6 6"}
+          />
+          {scripted && (
+            <text
+              x={b.x + b.w / 2} y="364" textAnchor="middle"
+              className={cn("font-sans text-[14px] font-semibold", b.main ? "fill-white" : "fill-foreground")}
+            >
+              {b.text}
+            </text>
+          )}
+        </g>
+      ))}
+      <rect
+        x="452" y="354" width="164" height="10" rx="5"
+        className={cn("transition-all duration-500", scripted ? "fill-primary opacity-40" : "fill-desk")}
+      />
+      {cur === "script" && <rect x="24" y="338" width="592" height="42" rx="12" fill={sheen} />}
+    </svg>
   );
 }
 

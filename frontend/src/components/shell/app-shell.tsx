@@ -70,16 +70,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div data-theme={theme} className="flex h-dvh overflow-hidden bg-background text-foreground">
-      {!collapsed && <Sidebar />}
-      <div className="relative flex min-w-0 flex-1 flex-col">
+    <div data-theme={theme} className="flex h-dvh overflow-hidden bg-background text-foreground print:block print:h-auto print:overflow-visible print:bg-white">
+      {!collapsed && (
+        <div className="contents print:hidden">
+          <Sidebar />
+        </div>
+      )}
+      <div className="relative flex min-w-0 flex-1 flex-col print:block">
         {collapsed && (
           <button
             type="button"
             onClick={toggle}
             aria-label="展开侧边栏"
             title="展开侧边栏"
-            className="absolute left-3 top-[21px] z-30 flex size-[34px] items-center justify-center rounded-[9px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="absolute left-3 top-[21px] z-30 flex print:hidden size-[34px] items-center justify-center rounded-[9px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <PanelLeftOpen className="size-[18px]" aria-hidden />
           </button>

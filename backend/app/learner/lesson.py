@@ -299,21 +299,28 @@ _TYPE_NAME = {"choice": "选择", "truefalse": "判断", "match": "连线", "ord
 
 
 def quiz_review(db: Session, session: ChatSession) -> dict:
-    """最近一次本节练习的结果与错题说明（注入小结提示词）。"""
+    """最近一次本节练习的结果、错题说明与答对的题（注入小结提示词）。
+
+    right = 答对的题（题型 + 题干）：小结开头的表扬要落在真答对的题上——真实模型实测只给错题时，
+    它会凭印象夸到学生恰好答错的那个点。
+    """
     quizzes = learner.session_events(db, session.id, ("quiz_result",), topic_id=session.topic_id)
     if not quizzes:
-        return {"correct": None, "total": None, "wrong": ""}
+        return {"correct": None, "total": None, "wrong": "", "right": ""}
     p = quizzes[-1].payload or {}
     items = _quiz_items(session, p.get("artifact_id"))
-    lines = []
+    lines, right = [], []
     for r in p.get("items") or []:
-        if not isinstance(r, dict) or r.get("correct"):
+        if not isinstance(r, dict):
             continue
         i = r.get("i")
         it = items[i] if isinstance(i, int) and 0 <= i < len(items) else {}
         kind = _TYPE_NAME.get(r.get("type") or it.get("type") or "", "")
         stem = (it.get("question") or it.get("statement") or it.get("prompt") or "").rstrip("。；;")
         line = f"- 第 {i + 1 if isinstance(i, int) else '?'} 题" + (f"（{kind}题）" if kind else "") + (f"：{stem}" if stem else "")
+        if r.get("correct"):
+            right.append(line)
+            continue
         ans = _answer_text(it)
         if ans:
             line += f"；正确答案：{ans}"
@@ -322,7 +329,7 @@ def quiz_review(db: Session, session: ChatSession) -> dict:
         if r.get("mistakes"):
             line += f"（试错 {r['mistakes']} 次）"
         lines.append(line)
-    return {"correct": p.get("correct"), "total": p.get("total"), "wrong": "\n".join(lines)}
+    return {"correct": p.get("correct"), "total": p.get("total"), "wrong": "\n".join(lines), "right": "\n".join(right)}
 
 
 # ---------------------------------------------------------------- 学习地图与首页三卡

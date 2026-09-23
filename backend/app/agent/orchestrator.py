@@ -182,6 +182,7 @@ def _lesson_summary_request(pack: Pack, profile: Profile, state: dict, payload: 
             "before_pct": _pct(payload.get("before")),
             "after_pct": _pct(payload.get("after")),
             "wrong": review.get("wrong", ""),
+            "right": review.get("right", ""),
             "all_right": has_quiz and not review.get("wrong") and payload.get("correct") == payload.get("total"),
             "closing_next": mastered and bool(nxt),
             "closing_last": mastered and not nxt,
@@ -290,8 +291,10 @@ async def respond(
       {"type": "lesson_hint", topic, mastery, steps_count, session_id}
                                          自由提问里本轮最相关的知识点（在 citation 之后、文字之前）
       {"type": "delta", "text"}
-      {"type": "status", "text", modality, expected_seconds, stages, stage?, index?, detail?}
-                                         生成器工作中的提示；text 为空串表示清除（failed=True 表示生成失败）
+      {"type": "status", "text", modality, expected_seconds, stages, title?, stage?, index?, detail?, partial?}
+                                         生成器工作中的提示；text 为空串表示清除（failed=True 表示生成失败）；
+                                         title = 工具参数里的产物标题；partial = 流式生成器（动画）的真实进度
+                                         {chars, estimated_total, phase, phase_label, phases, seen, headline?}
       {"type": "artifact", "artifact"}   工作区产物
       {"type": "lesson", ...LessonState} 上课会话的本节进度（每轮 done 之前）
       {"type": "done", "message_id", "usage"}
@@ -417,6 +420,8 @@ async def respond(
                 "expected_seconds": settings.expected_seconds.for_modality(gen.modality),
                 "stages": gen.stages,
             }
+            if isinstance(args.get("title"), str) and args["title"].strip():
+                status_base["title"] = args["title"].strip()  # 工作区骨架的纸面标题：产物还没做好就先写上
             yield status_base
             topic = pack.topic(args.get("topic_id", "")) if args.get("topic_id") else None
             if topic is None and hits:

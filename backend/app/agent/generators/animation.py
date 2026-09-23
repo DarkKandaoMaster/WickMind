@@ -1,14 +1,124 @@
-"""动画讲解生成器：编排器给出设计简报 → gpt-6-sol 写自包含 HTML 动画。"""
+"""动画讲解生成器：编排器给出设计简报 → gpt-6-sol 写自包含 HTML 动画。
+
+HTML 是流式收的（llm.stream_generate）：每收到约 1.6k 字符或每 1.5 s 经 ctx.report(stage="writing", …, partial=…)
+汇报一次真实进度（已写字符数 / 估计总量 / 正在写哪一段 / 最近写到的标题），前端据此画"纸面上的动画草稿"。
+"""
 
 from __future__ import annotations
 
+import html as htmllib
 import logging
+import re
+import time
+from collections.abc import Callable
 
 from ...config import get_settings
 from .. import llm, prompts
 from .base import Artifact, GenContext, Generator, clean_html, palette_brief, topic_brief
 
 log = logging.getLogger("wickmind.animation")
+
+# 历史产物平均约 13k 字符：前端进度 = chars / estimated_total（封顶 92%）
+ESTIMATED_CHARS = 13000
+REPORT_EVERY_CHARS = 1600
+REPORT_EVERY_SECONDS = 1.5
+# 写作阶段（顺序即前端步骤条顺序）；plan = 模型还在构思、一个字没出
+PHASES: list[tuple[str, str]] = [("layout", "搭画面"), ("style", "上色"), ("script", "写动作")]
+PHASE_LABELS = {"plan": "构思画面", **dict(PHASES)}
+PHASE_INDEX = {"plan": 0, "layout": 1, "style": 2, "script": 3}
+
+_SCRIPT_OPEN = re.compile(r"<script\b[^>]*>", re.I)
+_HEADLINE = re.compile(
+    r"<h[12]\b[^>]*>\s*([^<>]{1,60}?)\s*<"
+    r"|\bid\s*=\s*[\"'](?:caption|subtitle|explain|narration|desc)[\w-]*[\"'][^>]*>\s*([^<>]{1,80}?)\s*<",
+    re.I,
+)
+
+
+def _main_script_started(low: str) -> bool:
+    return any("application/json" not in m.group(0) and "src=" not in m.group(0) for m in _SCRIPT_OPEN.finditer(low))
+
+
+def writing_phase(text: str) -> str:
+    """按写到哪里判断阶段：在 <style> 里 = 上色；主脚本（非 JSON 配置、非外链的 <script>）开写之后 = 写动作；
+    其余标记 = 搭画面。主脚本总在文档最后，所以一旦开写就一直算写动作。"""
+    if not text.strip():
+        return "plan"
+    low = text.lower()
+    if _main_script_started(low):
+        return "script"
+    if low.rfind("<style") > low.rfind("</style"):
+        return "style"
+    return "layout"
+
+
+def written_parts(text: str) -> list[str]:
+    """已经动笔的部分（按 PHASES 顺序）：有 <body> = 搭过画面，有 <style> = 上过色，主脚本开写 = 写过动作。
+    按内容判断而不是按采样到的阶段，免得两次汇报之间一闪而过的正文标记被漏掉。"""
+    low = text.lower()
+    got = {"layout": "<body" in low, "style": "<style" in low, "script": _main_script_started(low)}
+    return [k for k, _ in PHASES if got[k]]
+
+
+def latest_headline(text: str) -> str | None:
+    """最近写完的一个标题 / 说明条文案（<h1>/<h2> 或 id=caption 之类的元素），没有就 None。"""
+    last = None
+    for m in _HEADLINE.finditer(text):
+        got = (m.group(1) or m.group(2) or "").strip()
+        if got and "{" not in got and "$" not in got:
+            last = got
+    return htmllib.unescape(last)[:40] if last else None
+
+
+class WritingProgress:
+    """边收 HTML 边决定何时汇报：够 REPORT_EVERY_CHARS 个新字符，或距上次 ≥ REPORT_EVERY_SECONDS 且有新内容。"""
+
+    def __init__(self, ctx: GenContext, estimated_total: int = ESTIMATED_CHARS, clock: Callable[[], float] = time.monotonic):
+        self.ctx = ctx
+        self.estimated = estimated_total
+        self.clock = clock
+        self.parts: list[str] = []
+        self.chars = 0
+        self.last_chars = 0
+        self.last_t = clock()
+
+    @property
+    def text(self) -> str:
+        return "".join(self.parts)
+
+    def start(self) -> None:
+        """模型还没出字（构思阶段）先报一次，前端立刻切到草稿纸面。"""
+        self._report("")
+
+    def feed(self, delta: str) -> None:
+        self.parts.append(delta)
+        self.chars += len(delta)
+        now = self.clock()
+        due = self.chars - self.last_chars >= REPORT_EVERY_CHARS or (
+            now - self.last_t >= REPORT_EVERY_SECONDS and self.chars > self.last_chars
+        )
+        if due:
+            self._report(self.text)
+
+    def _report(self, text: str) -> None:
+        phase = writing_phase(text)
+        # 写超了就把估计总量往上抬（取整到 500），"已写 / 总量"不超过 90%
+        est = self.estimated if self.chars < self.estimated * 0.9 else int(round(self.chars / 0.9 / 500) * 500)
+        label = PHASE_LABELS[phase]
+        partial = {
+            "chars": self.chars,
+            "estimated_total": est,
+            "phase": phase,
+            "phase_label": label,
+            "phases": [{"id": k, "label": v} for k, v in PHASES],
+            "seen": written_parts(text),
+        }
+        headline = latest_headline(text)
+        if headline:
+            partial["headline"] = headline
+        detail = label if self.chars == 0 else f"{label} · 已写 {self.chars / 1000:.1f}k 字符"
+        self.ctx.report("writing", PHASE_INDEX[phase], detail, partial=partial)
+        self.last_chars, self.last_t = self.chars, self.clock()
 
 
 class AnimationGenerator(Generator):
@@ -67,14 +177,17 @@ class AnimationGenerator(Generator):
         )
         if ctx.references:
             brief += f"\n## 课程资料（讲法与深度以此为准）\n{ctx.references}\n"
-        raw = await llm.generate_text(
+        writing = WritingProgress(ctx)
+        writing.start()
+        async for delta in llm.stream_generate(
             model=s.models.generator,
             instructions=instructions,
             input=brief,
             reasoning_effort=s.models.generator_reasoning_effort,
             max_output_tokens=16000,
-        )
-        html = clean_html(raw)
+        ):
+            writing.feed(delta)
+        html = clean_html(writing.text)
         return Artifact(
             kind="html",
             title=args["title"],

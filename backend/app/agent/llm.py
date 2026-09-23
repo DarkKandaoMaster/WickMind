@@ -85,3 +85,29 @@ async def generate_text(
         kwargs["max_output_tokens"] = max_output_tokens
     resp = await get_client().responses.create(**kwargs)
     return resp.output_text or ""
+
+
+async def stream_generate(
+    *,
+    model: str,
+    instructions: str | None,
+    input: list[dict[str, Any]] | str,
+    reasoning_effort: str | None = None,
+    max_output_tokens: int | None = None,
+) -> AsyncIterator[str]:
+    """流式版 generate_text：逐段产出文字增量（不带工具）。
+
+    生成器写大段 HTML 时用它边收边汇报真实进度；和 stream_text 分开，免得测试 / mock 替换编排器的
+    stream_text 时连生成器一起被换掉。
+    """
+    kwargs: dict[str, Any] = {"model": model, "input": input}
+    if instructions:
+        kwargs["instructions"] = instructions
+    if reasoning_effort:
+        kwargs["reasoning"] = {"effort": reasoning_effort}
+    if max_output_tokens:
+        kwargs["max_output_tokens"] = max_output_tokens
+    async with get_client().responses.stream(**kwargs) as stream:
+        async for event in stream:
+            if event.type == "response.output_text.delta" and event.delta:
+                yield event.delta

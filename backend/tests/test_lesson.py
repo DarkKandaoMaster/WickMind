@@ -208,6 +208,9 @@ def test_lesson_flow_p2(client, lesson_llm, rag_calls):
     req = call["input"][-1]["content"]
     assert "【小结】" in req and "答对 5 / 6" in req and "从 0% 变成了 67%" in req
     assert "AI 和人一样有常识" in req and "正确答案：错" in req and "信息与数据" in req
+    # 答对的题也列出来（表扬要落在真答对的题上），且不带答案 / 解析
+    right = req[req.index("答对的题：") : req.index("答错的题")]
+    assert "- 第 1 题（选择题）" in right and "正确答案" not in right and "第 2 题" not in right
     types = [e["type"] for e in evs]
     assert types[-2:] == ["lesson", "done"] and "citation" not in types
     lesson = evs[-2]

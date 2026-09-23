@@ -2,12 +2,13 @@
 
 // 学习地图（/map）：标题 + 摘要 + 右侧学段分段控件（只切换查看，不改全局学段）；
 // 章卡两栏瀑布（CSS columns）：章号 + 衬线章名 + 章进度细条；节行 42 高：节号 + 掌握度环 + 名称 + 右侧状态（六种）。
-// 右栏 300：小灯的建议（3 条）/ 最近的学习（3 条）/ 重置本学段记录 · 按学段分开保存。点任一节 = 进入该节的上课会话。
+// 右栏 300：小灯的建议（3 条）/ 最近的学习（3 条）/ 导出学习报告（/report）/ 重置本学段记录 · 按学段分开保存。点任一节 = 进入该节的上课会话。
 // 后端 /api/learner/map 未就绪（404）时，用 syllabus + mastery 拼一份简化地图（只有 已掌握 / 学习中 / 可以开始 三种状态）。
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, Clapperboard, Gamepad2, RotateCcw } from "lucide-react";
+import { Check, ChevronRight, Clapperboard, FileText, Gamepad2, RotateCcw } from "lucide-react";
 import { api, type LearnerMap, type MapChapter, type MapTopic, type MapSuggestion, type Pack } from "@/lib/api";
 import { AssistantAvatar } from "@/components/mascot";
 import { Ring, pct } from "@/components/ring";
@@ -187,6 +188,19 @@ export default function MapPage() {
           )}
 
           <div className="flex-1" />
+          {view && (
+            <Link
+              href={`/report?profile=${encodeURIComponent(view.id)}`}
+              className="flex items-center gap-3 rounded-xl border bg-card py-3 pl-3.5 pr-3 transition-colors hover:border-primary/50"
+            >
+              <FileText className="size-[18px] shrink-0 text-foreground-2" aria-hidden />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-[14.5px] font-medium leading-[1.5]">导出学习报告</span>
+                <span className="text-[12.5px] text-muted-foreground">一页 A4，给家长或老师看</span>
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            </Link>
+          )}
           <div className="flex items-center gap-2 px-1 text-[13px] text-muted-foreground">
             <button type="button" onClick={() => void reset()} className="flex items-center gap-1.5 text-danger transition-opacity hover:opacity-80">
               <RotateCcw className="size-3.5" aria-hidden />
