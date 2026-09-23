@@ -133,7 +133,8 @@ export function Sidebar() {
 function MasteryRing({ value }: { value: number }) {
   const c = 2 * Math.PI * 7.5;
   return (
-    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden className="shrink-0">
+    <svg width="20" height="20" viewBox="0 0 20 20" role="img" className="shrink-0">
+      <title>{`当前学段平均掌握度 ${Math.round(Math.max(0, Math.min(1, value)) * 100)}%`}</title>
       <circle cx="10" cy="10" r="7.5" fill="none" stroke="var(--border)" strokeWidth="2.6" />
       <circle
         cx="10"
@@ -142,8 +143,9 @@ function MasteryRing({ value }: { value: number }) {
         fill="none"
         stroke="var(--primary)"
         strokeWidth="2.6"
-        strokeLinecap="round"
+        strokeLinecap="butt"
         strokeDasharray={`${(c * Math.max(0, Math.min(1, value))).toFixed(1)} ${c.toFixed(1)}`}
+        opacity={value > 0 ? 1 : 0}
         transform="rotate(-90 10 10)"
       />
     </svg>
