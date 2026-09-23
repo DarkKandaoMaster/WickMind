@@ -1,6 +1,7 @@
 """关系数据：会话、消息、学习事件、知识点掌握度。
 
-单机单用户，所以没有 user 表；学习画像按 (pack_id, profile_id, topic_id) 记——换学段互不干扰。
+账号（users / auth_tokens）可选：未登录时各表 user_id 为 NULL，行为与单机单用户一致；
+学习画像按 (user_id, pack_id, profile_id, topic_id) 记——换学段、换账号互不干扰。
 向量索引不在这里（见 rag/），放 data/index/。
 """
 
@@ -36,7 +37,7 @@ class ChatSession(Base):
     __table_args__ = {"mysql_charset": "utf8mb4"}
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
-    # 为将来的登录留的口子：现在全部为空，不读不写（见 db/base._migrate）
+    # 所属账号；NULL = 本机未登录使用。注册时 NULL 的行并入新账号（auth/service.register）
     user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     pack_id: Mapped[str] = mapped_column(String(64))
     profile_id: Mapped[str] = mapped_column(String(64))
@@ -78,7 +79,7 @@ class LearnerEvent(Base):
     __table_args__ = {"mysql_charset": "utf8mb4"}
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
-    user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # 预留，暂不使用
+    user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # NULL = 未登录
     session_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     pack_id: Mapped[str] = mapped_column(String(64))
     profile_id: Mapped[str] = mapped_column(String(64))
@@ -93,16 +94,41 @@ class Mastery(Base):
 
     __tablename__ = "mastery"
     __table_args__ = (
-        # 将来接入登录后改为 (user_id, pack_id, profile_id, topic_id)
-        Index("ux_mastery_pack_profile_topic", "pack_id", "profile_id", "topic_id", unique=True),
+        # 注意：唯一索引里 NULL 互不相等，未登录（user_id NULL）的行靠 learner.service 先查后插保证唯一
+        Index("ux_mastery_user_pack_profile_topic", "user_id", "pack_id", "profile_id", "topic_id", unique=True),
         {"mysql_charset": "utf8mb4"},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # 预留，暂不使用
+    user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # NULL = 未登录
     pack_id: Mapped[str] = mapped_column(String(64))
     profile_id: Mapped[str] = mapped_column(String(64), default="")
     topic_id: Mapped[str] = mapped_column(String(64))
     score: Mapped[float] = mapped_column(Float, default=0.0)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now, onupdate=_now)
+
+
+class User(Base):
+    """账号：用户名 + 密码（密码只存 scrypt 哈希，见 auth/passwords.py）。"""
+
+    __tablename__ = "users"
+    __table_args__ = {"mysql_charset": "utf8mb4"}
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    username: Mapped[str] = mapped_column(String(32), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    profile_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # 学段偏好
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+class AuthToken(Base):
+    """登录令牌：Cookie 里是明文 token，库里只存它的 sha256。"""
+
+    __tablename__ = "auth_tokens"
+    __table_args__ = (Index("ix_auth_tokens_user", "user_id"), {"mysql_charset": "utf8mb4"})
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime)

@@ -330,14 +330,14 @@ async def respond(
                 yield {"type": "citation", "citation": c}
     if not is_lesson and user_text:
         for c in citations:
-            hint = lessons.lesson_hint(db, pack, profile.id, c.get("topic_id") or "")
+            hint = lessons.lesson_hint(db, pack, profile.id, c.get("topic_id") or "", session.user_id)
             if hint:
                 yield hint
                 break
 
     # 3. 组装输入
     try:
-        learner_summary = learner.summary(db, pack, profile.id)
+        learner_summary = learner.summary(db, pack, profile.id, user_id=session.user_id)
     except Exception as e:  # noqa: BLE001
         log.warning("学习记录摘要失败：%s", e)
         learner_summary = ""
@@ -474,7 +474,7 @@ async def respond(
     if summary_mode and summary_data is not None:
         learner.record_event(
             db, pack_id=pack.id, profile_id=profile.id, kind="lesson_summary",
-            topic_id=session.topic_id, payload=summary_data, session_id=session.id,
+            topic_id=session.topic_id, payload=summary_data, session_id=session.id, user_id=session.user_id,
         )
     if is_lesson:
         st = lessons.lesson_state(db, pack, session)

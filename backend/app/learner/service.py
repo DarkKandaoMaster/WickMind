@@ -11,8 +11,8 @@
 会更新掌握度的事件，payload 里会补上 mastery_before / mastery_after（小结卡与"最近的学习"用）。
 上课会话里本节的闯关练习权重更高（α 由调用方传入，见 learner/lesson.event_alpha）。
 
-学习记录的读写都走本模块的函数（record_event / all_mastery / mastery_map / recent_events / session_events / reset），
-接登录时只需在这几处加 user_id 过滤。
+学习记录的读写都走本模块的函数（record_event / all_mastery / mastery_map / topic_mastery / recent_events / reset / summary），
+全部带 user_id 参数（默认 None = 未登录，按 user_id IS NULL 过滤）。session_events 按会话取，会话本身已按用户隔离。
 """
 
 from __future__ import annotations
@@ -36,6 +36,11 @@ _RULES: dict[str, tuple[float | None, float]] = {
 }
 # 这些事件只在会提高掌握度时才更新（观测值低于当前分数就不动）
 _ONLY_RAISE = {"animation_finished"}
+
+
+def owner(column, user_id: str | None):
+    """按账号过滤：None = 未登录数据（IS NULL）。"""
+    return column.is_(None) if user_id is None else column == user_id
 
 
 def _observation(kind: str, payload: dict, alpha: float | None = None) -> tuple[float, float] | None:
@@ -62,6 +67,7 @@ def record_event(
     payload: dict | None,
     session_id: str | None = None,
     alpha: float | None = None,
+    user_id: str | None = None,
 ) -> tuple[LearnerEvent, Mastery | None]:
     """记一条学习事件并按规则更新掌握度。alpha 不为 None 时覆盖该事件的默认平滑系数。"""
     payload = dict(payload) if payload else None
@@ -69,11 +75,11 @@ def record_event(
     obs = _observation(kind, payload or {}, alpha)
     if topic_id and obs is not None:
         value, alpha = obs
-        mastery = db.scalar(
-            select(Mastery).where(Mastery.pack_id == pack_id, Mastery.profile_id == profile_id, Mastery.topic_id == topic_id)
-        )
+        mastery = topic_mastery(db, pack_id, profile_id, topic_id, user_id=user_id)
         if mastery is None:
-            mastery = Mastery(pack_id=pack_id, profile_id=profile_id, topic_id=topic_id, score=0.0, attempts=0)
+            mastery = Mastery(
+                user_id=user_id, pack_id=pack_id, profile_id=profile_id, topic_id=topic_id, score=0.0, attempts=0
+            )
             db.add(mastery)
         if kind in _ONLY_RAISE and value <= mastery.score:
             pass  # 不降低；也不算一次练习
@@ -83,6 +89,7 @@ def record_event(
             mastery.attempts += 1
             payload = {**(payload or {}), "mastery_before": round(before, 4), "mastery_after": mastery.score}
     ev = LearnerEvent(
+        user_id=user_id,
         session_id=session_id,
         pack_id=pack_id,
         profile_id=profile_id,
@@ -95,22 +102,31 @@ def record_event(
     return ev, mastery
 
 
-def all_mastery(db: Session, pack_id: str, profile_id: str | None = None) -> list[Mastery]:
+def all_mastery(db: Session, pack_id: str, profile_id: str | None = None, *, user_id: str | None = None) -> list[Mastery]:
     """profile_id 为 None 时返回课程包下所有学段的记录。"""
-    stmt = select(Mastery).where(Mastery.pack_id == pack_id)
+    stmt = select(Mastery).where(Mastery.pack_id == pack_id, owner(Mastery.user_id, user_id))
     if profile_id:
         stmt = stmt.where(Mastery.profile_id == profile_id)
     return list(db.scalars(stmt.order_by(Mastery.updated_at.desc())))
 
 
-def mastery_map(db: Session, pack_id: str, profile_id: str) -> dict[str, Mastery]:
+def mastery_map(db: Session, pack_id: str, profile_id: str, *, user_id: str | None = None) -> dict[str, Mastery]:
     """topic_id → Mastery（某学段）。"""
-    return {m.topic_id: m for m in all_mastery(db, pack_id, profile_id)}
+    return {m.topic_id: m for m in all_mastery(db, pack_id, profile_id, user_id=user_id)}
 
 
-def topic_mastery(db: Session, pack_id: str, profile_id: str, topic_id: str) -> Mastery | None:
+def topic_mastery(
+    db: Session, pack_id: str, profile_id: str, topic_id: str, *, user_id: str | None = None
+) -> Mastery | None:
     return db.scalar(
-        select(Mastery).where(Mastery.pack_id == pack_id, Mastery.profile_id == profile_id, Mastery.topic_id == topic_id)
+        select(Mastery)
+        .where(
+            Mastery.pack_id == pack_id,
+            Mastery.profile_id == profile_id,
+            Mastery.topic_id == topic_id,
+            owner(Mastery.user_id, user_id),
+        )
+        .limit(1)
     )
 
 
@@ -122,11 +138,11 @@ def session_events(db: Session, session_id: str, kinds: tuple[str, ...] | None =
     return list(db.scalars(stmt.order_by(LearnerEvent.created_at, LearnerEvent.id)))
 
 
-def reset(db: Session, pack_id: str, profile_id: str | None = None) -> int:
-    """删除掌握度与学习事件（可只删某个学段），返回删除的行数。"""
+def reset(db: Session, pack_id: str, profile_id: str | None = None, *, user_id: str | None = None) -> int:
+    """删除当前账号的掌握度与学习事件（可只删某个学段），返回删除的行数。"""
     n = 0
     for model in (Mastery, LearnerEvent):
-        stmt = select(model).where(model.pack_id == pack_id)
+        stmt = select(model).where(model.pack_id == pack_id, owner(model.user_id, user_id))
         if profile_id:
             stmt = stmt.where(model.profile_id == profile_id)
         for row in db.scalars(stmt):
@@ -136,8 +152,10 @@ def reset(db: Session, pack_id: str, profile_id: str | None = None) -> int:
     return n
 
 
-def recent_events(db: Session, pack_id: str, profile_id: str | None = None, limit: int = 20) -> list[LearnerEvent]:
-    stmt = select(LearnerEvent).where(LearnerEvent.pack_id == pack_id)
+def recent_events(
+    db: Session, pack_id: str, profile_id: str | None = None, limit: int = 20, *, user_id: str | None = None
+) -> list[LearnerEvent]:
+    stmt = select(LearnerEvent).where(LearnerEvent.pack_id == pack_id, owner(LearnerEvent.user_id, user_id))
     if profile_id:
         stmt = stmt.where(LearnerEvent.profile_id == profile_id)
     return list(db.scalars(stmt.order_by(LearnerEvent.created_at.desc()).limit(limit)))
@@ -184,10 +202,10 @@ def next_topics(pack: Pack, profile_id: str, scores: dict[str, float]) -> list[s
     return [tid for _, _, tid in cands[:3]]
 
 
-def summary(db: Session, pack: Pack, profile_id: str) -> str:
+def summary(db: Session, pack: Pack, profile_id: str, *, user_id: str | None = None) -> str:
     """给模型看的学习记录摘要；没有任何记录时返回空串。"""
-    masteries = all_mastery(db, pack.id, profile_id)
-    events = recent_events(db, pack.id, profile_id, limit=6)
+    masteries = all_mastery(db, pack.id, profile_id, user_id=user_id)
+    events = recent_events(db, pack.id, profile_id, limit=6, user_id=user_id)
     if not masteries and not events:
         return ""
     scores = {m.topic_id: m.score for m in masteries}

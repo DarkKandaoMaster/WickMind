@@ -13,6 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from .api.auth import router as auth_router
 from .api.routes import router
 from .config import DATA_DIR, get_settings
 from .db.base import init_db
@@ -45,6 +46,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(router)
+app.include_router(auth_router)
 # 生成器产出的图片/音频（绘本等）
 (DATA_DIR / "media").mkdir(parents=True, exist_ok=True)
 app.mount("/api/media", StaticFiles(directory=DATA_DIR / "media"), name="media")
