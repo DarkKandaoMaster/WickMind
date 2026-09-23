@@ -109,14 +109,26 @@ class Mastery(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now, onupdate=_now)
 
 
+def _lower_username(ctx) -> str:
+    return (ctx.get_current_parameters().get("username") or "").lower()
+
+
 class User(Base):
-    """账号：用户名 + 密码（密码只存 scrypt 哈希，见 auth/passwords.py）。"""
+    """账号：用户名 + 密码（密码只存 scrypt 哈希，见 auth/passwords.py）。
+
+    username 存原样（显示用）；username_lower 是它的小写，带唯一索引——用户名不区分大小写，
+    查找与唯一性都靠它（SQLite 比较区分大小写、MySQL 默认不区分，不能依赖 username 本身的唯一索引）。
+    """
 
     __tablename__ = "users"
-    __table_args__ = {"mysql_charset": "utf8mb4"}
+    __table_args__ = (
+        Index("ux_users_username_lower", "username_lower", unique=True),
+        {"mysql_charset": "utf8mb4"},
+    )
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
     username: Mapped[str] = mapped_column(String(32), unique=True)
+    username_lower: Mapped[str | None] = mapped_column(String(32), nullable=True, default=_lower_username)
     password_hash: Mapped[str] = mapped_column(String(255))
     profile_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # 学段偏好
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)

@@ -20,6 +20,8 @@ profiles:
     max_answer_chars: 200
     theme: sunrise
     difficulty: 1
+    # 会话输入框默认"按住说话"（其它开了 voice 的学段默认键盘，麦克风按钮仍在）
+    voice_first: true
     # 按路线上课时一节课的步骤（顺序即推进顺序）。kind ∈ explain | animation | storybook | codelab | game | summary，
     # 生成器类 kind 必须在 modalities 里开放。
     lesson_steps:

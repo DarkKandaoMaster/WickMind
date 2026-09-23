@@ -43,6 +43,8 @@ class Profile(BaseModel):
     max_answer_chars: int = 600
     theme: str = "default"        # 前端主题色 token
     difficulty: int = 1           # 1~4，练习题难度梯度
+    # 会话输入框默认"按住说话"（需开放 voice）；其它开了 voice 的学段默认键盘、只放一个麦克风按钮
+    voice_first: bool = False
     # 按路线上课的步骤；课程包没写就用"讲一讲 →（练习）→ 小结"
     lesson_steps: list[LessonStep] = Field(default_factory=list)
 
@@ -54,6 +56,8 @@ class Profile(BaseModel):
                 steps.append(LessonStep(id="quiz", label="练习", kind="game"))
             steps.append(LessonStep(id="summary", label="小结", kind="summary"))
             self.lesson_steps = steps
+        if self.voice_first and "voice" not in self.modalities:
+            raise ValueError(f"学段 {self.id} 设了 voice_first 但没有开放 voice")
         for s in self.lesson_steps:
             if s.kind in GENERATOR_KINDS and s.kind not in self.modalities:
                 raise ValueError(f"学段 {self.id} 的上课步骤 {s.id} 用了没开放的模态 {s.kind}")

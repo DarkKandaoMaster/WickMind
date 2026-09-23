@@ -4,8 +4,11 @@
 会话里的消息 / 产物 / 学习事件推算（lesson_state 是唯一事实来源）：
   explain                         会话里已有非空的 assistant 消息
   animation / storybook / codelab 会话里出现过该模态的产物
-  game                            该会话有 quiz_result 事件
-  summary                         该会话有 lesson_summary 事件
+  game                            该会话有本节知识点的 quiz_result 事件
+  summary                         该会话有本节知识点的 lesson_summary 事件
+上课会话里的学习事件只统计 topic_id == 会话知识点的（全部完成后模型可能出别的知识点的练习，
+那些只算掌握度、不算本节进度）。小结只能在"当前步骤 = 小结"时做一次（见 orchestrator.respond）；
+小结后又做了本节练习，LessonState.summary 置 None（旧小结卡不再代表现在的成绩）。
 
 按账号隔离：地图 / 首页三卡 / lesson_hint 由调用方传 user_id（None = 未登录）；
 本节进度 / 小结按会话自己的 session.user_id 取掌握度（会话本身已按账号隔离）。
@@ -73,6 +76,37 @@ def event_alpha(session: ChatSession | None, kind: str, topic_id: str | None) ->
     if session is not None and session.topic_id and kind == "quiz_result" and topic_id == session.topic_id:
         return LESSON_QUIZ_ALPHA
     return None
+
+
+def _artifact_topic(session: ChatSession, artifact_id: str | None) -> str | None:
+    """会话里某个产物记在哪个知识点上（meta.topic_id）；找不到产物或没记返回 None。"""
+    if not artifact_id:
+        return None
+    for m in session.messages:
+        for a in m.artifacts or []:
+            if a.get("id") == artifact_id:
+                return (a.get("meta") or {}).get("topic_id") or None
+    return None
+
+
+def event_topic(pack: Pack, session: ChatSession, topic_id: str | None, payload: dict | None) -> str | None:
+    """学习事件记到哪个知识点上（POST /api/learner/events 用）。
+
+    - 自由会话：topic_id 不在本会话学段的范围内 → None（只记事件、不动掌握度）。
+    - 上课会话：topic_id 为空、不在本学段、或与事件所指产物（payload.artifact_id）的 meta.topic_id 不符
+      → 以会话知识点为准；只有"本学段的知识点且与产物一致"时才按传入的记（全部完成后模型可能出别的知识点的练习）。
+    """
+    tid = (topic_id or "").strip() or None
+    if tid is not None and not pack.has_topic(session.profile_id, tid):
+        tid = None
+    if not session.topic_id:
+        return tid
+    art_topic = _artifact_topic(session, (payload or {}).get("artifact_id"))
+    if tid is not None and art_topic is not None and tid != art_topic:
+        tid = None
+    if tid is None:
+        return session.topic_id if pack.has_topic(session.profile_id, session.topic_id) else None
+    return tid
 
 
 # ---------------------------------------------------------------- 工具
@@ -163,7 +197,7 @@ def lesson_state(db: Session, pack: Pack, session: ChatSession) -> dict | None:
     ref = pack.topic_ref(profile.id, session.topic_id)
     if ref is None:
         return None
-    events = learner.session_events(db, session.id, ("quiz_result", "lesson_summary"))
+    events = learner.session_events(db, session.id, ("quiz_result", "lesson_summary"), topic_id=session.topic_id)
     steps = steps_with_state(profile, step_done(session, events))
     mm = learner.mastery_map(db, pack.id, profile.id, user_id=session.user_id)
     score = mm[session.topic_id].score if session.topic_id in mm else 0.0
@@ -183,8 +217,17 @@ def lesson_state(db: Session, pack: Pack, session: ChatSession) -> dict | None:
     summary = None
     summaries = [e for e in events if e.kind == "lesson_summary"]
     if summaries:
-        p = summaries[-1].payload or {}
-        summary = {k: p.get(k) for k in ("before", "after", "mastered", "correct", "total")}
+        last = summaries[-1]
+        quizzes = [e for e in events if e.kind == "quiz_result"]
+        covered = (last.payload or {}).get("quizzes")
+        if isinstance(covered, int):  # 小结时记下了当时有几次本节练习：多出来的就是小结后又练的
+            redone = len(quizzes) > covered
+        else:  # 老数据按时间比较
+            at = _naive(last.created_at)
+            redone = any(_naive(e.created_at) > at for e in quizzes)
+        if not redone:
+            p = last.payload or {}
+            summary = {k: p.get(k) for k in ("before", "after", "mastered", "correct", "total")}
     return {
         "session_id": session.id,
         "topic": ref,
@@ -201,8 +244,9 @@ def lesson_state(db: Session, pack: Pack, session: ChatSession) -> dict | None:
 
 # ---------------------------------------------------------------- 小结
 def summary_payload(db: Session, pack: Pack, session: ChatSession) -> dict:
-    """小结卡数据：before = 本节第一次练习前的掌握度，after = 现在的掌握度，correct/total = 最近一次练习。"""
-    quizzes = learner.session_events(db, session.id, ("quiz_result",))
+    """小结卡数据：before = 本节第一次练习前的掌握度，after = 现在的掌握度，correct/total = 最近一次练习，
+    quizzes = 小结时本节已有几次练习（lesson_state 据此判断小结后是否又练过；不进 LessonState.summary）。"""
+    quizzes = learner.session_events(db, session.id, ("quiz_result",), topic_id=session.topic_id)
     m = learner.topic_mastery(db, pack.id, session.profile_id, session.topic_id or "", user_id=session.user_id)
     after = m.score if m else 0.0
     first = (quizzes[0].payload or {}) if quizzes else {}
@@ -214,6 +258,7 @@ def summary_payload(db: Session, pack: Pack, session: ChatSession) -> dict:
         "mastered": after >= MASTERED,
         "correct": last.get("correct"),
         "total": last.get("total"),
+        "quizzes": len(quizzes),
     }
 
 
@@ -254,8 +299,8 @@ _TYPE_NAME = {"choice": "选择", "truefalse": "判断", "match": "连线", "ord
 
 
 def quiz_review(db: Session, session: ChatSession) -> dict:
-    """最近一次练习的结果与错题说明（注入小结提示词）。"""
-    quizzes = learner.session_events(db, session.id, ("quiz_result",))
+    """最近一次本节练习的结果与错题说明（注入小结提示词）。"""
+    quizzes = learner.session_events(db, session.id, ("quiz_result",), topic_id=session.topic_id)
     if not quizzes:
         return {"correct": None, "total": None, "wrong": ""}
     p = quizzes[-1].payload or {}

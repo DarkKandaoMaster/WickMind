@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import json
+import threading
 from collections.abc import AsyncIterator
 from datetime import datetime, timezone
 
@@ -29,6 +30,11 @@ router = APIRouter(prefix="/api")
 
 def _pack() -> Pack:
     return get_active_pack()
+
+
+# 上课会话"先查后插"：同一 (账号, 学段, 知识点) 并发创建（前端双击 / StrictMode 双发）会建出两个，
+# 进程内串行化这一段（单机单进程部署足够）。
+_LESSON_CREATE_LOCK = threading.Lock()
 
 
 def _owned_session(db: Session, session_id: str, user_id: str | None) -> ChatSession:
@@ -97,17 +103,26 @@ def create_session(
     except KeyError as e:
         raise HTTPException(400, str(e))
     topic_id = (body.topic_id or "").strip() or None
-    if topic_id:
-        if not pack.has_topic(body.profile_id, topic_id):
-            raise HTTPException(400, f"学段 {body.profile_id} 没有知识点 {topic_id}")
+    if not topic_id:
+        s = ChatSession(user_id=uid, pack_id=pack.id, profile_id=body.profile_id)
+        db.add(s)
+        db.commit()
+        return _session_out(s, pack)
+    if not pack.has_topic(body.profile_id, topic_id):
+        raise HTTPException(400, f"学段 {body.profile_id} 没有知识点 {topic_id}")
+    existing = lessons.find_lesson_session(db, pack.id, body.profile_id, topic_id, uid)
+    if existing is not None:
+        return _session_out(existing, pack)
+    with _LESSON_CREATE_LOCK:
+        db.rollback()  # 结束之前的读事务，锁内的重查才看得到别的请求刚提交的会话（MySQL 可重复读）
         existing = lessons.find_lesson_session(db, pack.id, body.profile_id, topic_id, uid)
         if existing is not None:
             return _session_out(existing, pack)
-    s = ChatSession(user_id=uid, pack_id=pack.id, profile_id=body.profile_id, topic_id=topic_id)
-    if topic_id:
-        s.title = pack.topic(topic_id).title
-    db.add(s)
-    db.commit()
+        s = ChatSession(
+            user_id=uid, pack_id=pack.id, profile_id=body.profile_id, topic_id=topic_id, title=pack.topic(topic_id).title
+        )
+        db.add(s)
+        db.commit()
     return _session_out(s, pack)
 
 
@@ -239,13 +254,11 @@ def post_learner_event(
 ):
     """记学习事件。返回 {ok, event_id, mastery: {…MasteryOut, before, after} | null, lesson: LessonState | null}。
 
-    上课会话里没带 topic_id 的事件记到本节知识点上；本节的闯关练习用更大的平滑系数（lesson.event_alpha）。
+    知识点取值见 lesson.event_topic：只接受本学段的知识点；上课会话里缺省 / 越界 / 与产物不符的记到本节知识点上。
+    本节的闯关练习用更大的平滑系数（lesson.event_alpha）。
     """
     session = _owned_session(db, body.session_id, uid)
-    if body.topic_id:
-        topic_id = body.topic_id if pack.topic(body.topic_id) else None
-    else:
-        topic_id = session.topic_id if session.topic_id and pack.topic(session.topic_id) else None
+    topic_id = lessons.event_topic(pack, session, body.topic_id, body.payload)
     ev, mastery = learner.record_event(
         db,
         pack_id=pack.id,

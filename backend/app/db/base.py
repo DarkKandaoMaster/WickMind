@@ -66,6 +66,8 @@ def _migrate(engine: Engine) -> None:
     3. messages.voice：标记是不是语音输入，老数据一律当 False。
     4. chat_sessions.topic_id：上课会话绑定的知识点，老会话一律是自由提问（NULL）。
     5. mastery 唯一索引 (pack, profile, topic) → (user, pack, profile, topic)（2026-09-24 接登录）。
+    6. 未登录（user_id NULL）的 mastery 重复行去重（唯一索引管不到 NULL，并发写入可能多出一行），保留分数高的。
+    7. users.username_lower：用户名小写副本 + 唯一索引，回填老账号。
     users / auth_tokens 是新表，create_all 直接建。
     """
     from sqlalchemy import inspect
@@ -95,6 +97,51 @@ def _migrate(engine: Engine) -> None:
 
     if "mastery" in tables:
         _migrate_mastery_user_index(engine)
+        _dedupe_anonymous_mastery(engine)
+
+    if "users" in tables:
+        _migrate_username_lower(engine)
+
+
+def _migrate_username_lower(engine: Engine) -> None:
+    """补 users.username_lower 列、回填（幂等：只填空值）、建唯一索引。失败只记 warning。"""
+    from sqlalchemy import inspect
+
+    insp = inspect(engine)
+    try:
+        if "username_lower" not in {c["name"] for c in insp.get_columns("users")}:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE users ADD COLUMN username_lower VARCHAR(32) NULL"))
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE users SET username_lower = LOWER(username) WHERE username_lower IS NULL"))
+        if "ux_users_username_lower" not in {ix["name"] for ix in inspect(engine).get_indexes("users")}:
+            with engine.begin() as conn:
+                conn.execute(text("CREATE UNIQUE INDEX ux_users_username_lower ON users (username_lower)"))
+    except Exception as e:  # noqa: BLE001 —— 迁移失败不阻塞启动（比如老库里已有只差大小写的重名账号）
+        log.warning("users.username_lower 迁移失败（跳过）：%s: %s", type(e).__name__, e)
+
+
+def _dedupe_anonymous_mastery(engine: Engine) -> None:
+    """未登录掌握度同一 (pack, profile, topic) 多行时只留一行：分数高的，同分留 id 小的。"""
+    try:
+        with engine.begin() as conn:
+            rows = conn.execute(
+                text("SELECT id, pack_id, profile_id, topic_id, score FROM mastery WHERE user_id IS NULL")
+            ).all()
+            best: dict[tuple, tuple[float, int]] = {}
+            for mid, pack_id, profile_id, topic_id, score in rows:
+                key = (pack_id, profile_id, topic_id)
+                cand = (float(score or 0.0), -int(mid))
+                if key not in best or cand > best[key]:
+                    best[key] = cand
+            keep = {-v[1] for v in best.values()}
+            drop = [int(r[0]) for r in rows if int(r[0]) not in keep]
+            for mid in drop:
+                conn.execute(text("DELETE FROM mastery WHERE id = :id"), {"id": mid})
+        if drop:
+            log.info("未登录掌握度去重：删除 %d 行重复记录", len(drop))
+    except Exception as e:  # noqa: BLE001
+        log.warning("未登录掌握度去重失败（跳过）：%s: %s", type(e).__name__, e)
 
 
 OLD_MASTERY_INDEX = "ux_mastery_pack_profile_topic"
@@ -102,23 +149,26 @@ NEW_MASTERY_INDEX = "ux_mastery_user_pack_profile_topic"
 
 
 def _migrate_mastery_user_index(engine: Engine) -> None:
-    """mastery 唯一索引加上 user_id：先删旧索引再建新索引（新库 create_all 已建好，这里什么都不做）。
+    """mastery 唯一索引加上 user_id：先建新索引、建成了再删旧索引（新库 create_all 已建好，这里只可能删旧的）。
 
-    旧索引是 (pack, profile, topic) 的子集，数据不可能违反新索引；任何一步失败只记 warning、不阻塞启动
+    MySQL 的 DDL 不在事务里、各自立即生效，先建后删保证任何时刻至少有一个唯一索引在；
+    旧索引是 (pack, profile, topic) 的子集，数据不可能违反新索引。任何一步失败只记 warning、不阻塞启动
     （旧索引删不掉的后果：不同账号不能在同一知识点上各有一条掌握度，登录前后的单人使用不受影响）。
     """
     from sqlalchemy import inspect
 
     names = {ix["name"] for ix in inspect(engine).get_indexes("mastery")}
     try:
-        with engine.begin() as conn:
-            if OLD_MASTERY_INDEX in names:
-                drop = f"DROP INDEX {OLD_MASTERY_INDEX}" + (" ON mastery" if engine.dialect.name == "mysql" else "")
-                conn.execute(text(drop))
-            if NEW_MASTERY_INDEX not in names:
+        if NEW_MASTERY_INDEX not in names:
+            with engine.begin() as conn:
                 conn.execute(
                     text(f"CREATE UNIQUE INDEX {NEW_MASTERY_INDEX} ON mastery (user_id, pack_id, profile_id, topic_id)")
                 )
+            names.add(NEW_MASTERY_INDEX)
+        if OLD_MASTERY_INDEX in names:
+            with engine.begin() as conn:
+                drop = f"DROP INDEX {OLD_MASTERY_INDEX}" + (" ON mastery" if engine.dialect.name == "mysql" else "")
+                conn.execute(text(drop))
     except Exception as e:  # noqa: BLE001 —— 迁移失败不阻塞启动
         log.warning("mastery 唯一索引迁移失败（跳过）：%s: %s", type(e).__name__, e)
 

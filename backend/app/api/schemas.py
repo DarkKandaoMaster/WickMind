@@ -28,6 +28,7 @@ class ProfileOut(BaseModel):
     audience: str
     modalities: list[str]
     theme: str
+    voice_first: bool = False             # 会话输入框默认"按住说话"
     lesson_steps: list[LessonStepOut] = []
 
 

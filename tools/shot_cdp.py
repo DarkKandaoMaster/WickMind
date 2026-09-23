@@ -14,7 +14,16 @@ iframe 里的组件）时用这个。做法是起一个带 --remote-debugging-po
   clickxy:<x>,<y>           在绝对坐标点击（sandbox iframe 跨域，只能按坐标点）
   frameclick:<sel>,<dx>,<dy>  在某元素（通常是 iframe）左上角偏移 (dx,dy) 处点击
   eval:<js>                 在页面里执行 JS（比如写 localStorage）
+  frameeval:<js>            在产物 iframe（带 #widget-config 的那个，sandbox 跨域 / 独立进程也行）里执行 JS
   scroll:<sel>,<dy>         在元素上滚轮
+  goto:<url>                在同一个浏览器里跳到另一个地址（cookie / localStorage 保留）
+  type:<text>               往当前焦点输入文字（先 click 输入框）
+  key:<Enter|Escape|...>    按一个键
+  shot:<path>               中途截一张图（最后仍会按 --out 截一张）
+  until:<js>                反复求值直到为真（最多 30 s），比固定 wait 稳
+
+--steps-file <file>：步骤一行一个（JS 里可以有分号，# 开头的行是注释）。
+--profile <dir>：用固定的浏览器用户目录（不删），多次运行之间保留登录 cookie 与 localStorage。
 
 <sel> 支持两种写法：`text=某段文字`（按可见文本找最内层元素）或普通 CSS 选择器。
 
@@ -43,24 +52,67 @@ class CDP:
     def __init__(self, ws_url: str) -> None:
         self.ws = websocket.create_connection(ws_url, timeout=60)
         self.seq = 0
+        # sandbox iframe 在新版 Edge 里是独立进程（OOPIF）：Target.setAutoAttach 后记下它们的 sessionId
+        self.iframe_sessions: list[str] = []
 
-    def send(self, method: str, **params):
+    def _event(self, msg: dict) -> None:
+        if msg.get("method") == "Target.attachedToTarget":
+            p = msg.get("params", {})
+            if p.get("targetInfo", {}).get("type") == "iframe":
+                self.iframe_sessions.append(p["sessionId"])
+        elif msg.get("method") == "Target.detachedFromTarget":
+            sid = msg.get("params", {}).get("sessionId")
+            if sid in self.iframe_sessions:
+                self.iframe_sessions.remove(sid)
+
+    def send(self, method: str, session: str | None = None, **params):
         self.seq += 1
         mid = self.seq
-        self.ws.send(json.dumps({"id": mid, "method": method, "params": params}))
+        body = {"id": mid, "method": method, "params": params}
+        if session:
+            body["sessionId"] = session
+        self.ws.send(json.dumps(body))
         while True:
             msg = json.loads(self.ws.recv())
             if msg.get("id") == mid:
                 if "error" in msg:
                     raise RuntimeError(f"{method}: {msg['error']}")
                 return msg.get("result", {})
+            if "method" in msg:
+                self._event(msg)
 
-    def evaluate(self, expr: str):
-        r = self.send("Runtime.evaluate", expression=expr, returnByValue=True,
-                      awaitPromise=True)
+    def evaluate(self, expr: str, session: str | None = None, context_id: int | None = None):
+        kw = {"contextId": context_id} if context_id else {}
+        r = self.send("Runtime.evaluate", session=session, expression=expr, returnByValue=True,
+                      awaitPromise=True, **kw)
         if r.get("exceptionDetails"):
             raise RuntimeError(str(r["exceptionDetails"]))
         return r["result"].get("value")
+
+    def frame_eval(self, expr: str):
+        """在带 #widget-config 的产物 iframe 里求值（先试独立进程的 iframe 会话，再试同进程子 frame）。"""
+        wrapped = f"(document.getElementById('widget-config') ? {{ok: 1, v: ({expr})}} : null)"
+        last_err = None
+        for sid in reversed(list(self.iframe_sessions)):
+            try:
+                r = self.evaluate(wrapped, session=sid)
+            except Exception as e:  # noqa: BLE001
+                last_err = e
+                continue
+            if r:
+                return r.get("v")
+        tree = self.send("Page.getFrameTree")["frameTree"]
+        for child in reversed(tree.get("childFrames", [])):
+            try:
+                ctx = self.send("Page.createIsolatedWorld", frameId=child["frame"]["id"], worldName="shot",
+                                grantUniveralAccess=True)["executionContextId"]
+                r = self.evaluate(wrapped, context_id=ctx)
+            except Exception as e:  # noqa: BLE001
+                last_err = e
+                continue
+            if r:
+                return r.get("v")
+        raise RuntimeError(f"找不到产物 iframe（#widget-config）或求值出错：{last_err}")
 
 
 FIND_JS = r"""
@@ -116,8 +168,9 @@ def free_port() -> int:
     return p
 
 
-def run_steps(cdp: CDP, steps: str) -> None:
-    for raw in [s for s in steps.split(";") if s.strip()]:
+def run_steps(cdp: CDP, steps: str | list[str]) -> None:
+    items = steps if isinstance(steps, list) else steps.split(";")
+    for raw in [s for s in items if s.strip() and not s.lstrip().startswith("#")]:
         op, _, arg = raw.strip().partition(":")
         if op == "wait":
             time.sleep(int(arg) / 1000)
@@ -146,6 +199,33 @@ def run_steps(cdp: CDP, steps: str) -> None:
         elif op == "eval":
             print("  eval ->", json.dumps(cdp.evaluate(arg), ensure_ascii=False))
             continue
+        elif op == "frameeval":
+            print("  frameeval ->", json.dumps(cdp.frame_eval(arg), ensure_ascii=False))
+            continue
+        elif op == "goto":
+            cdp.send("Page.navigate", url=arg)
+            time.sleep(2.5)
+        elif op == "type":
+            cdp.send("Input.insertText", text=arg)
+        elif op == "key":
+            codes = {"Enter": 13, "Escape": 27, "Tab": 9, "Backspace": 8}
+            vk = codes.get(arg, 0)
+            extra = {"text": chr(13)} if arg == "Enter" else {}
+            cdp.send("Input.dispatchKeyEvent", type="keyDown", key=arg, code=arg,
+                     windowsVirtualKeyCode=vk, **extra)
+            cdp.send("Input.dispatchKeyEvent", type="keyUp", key=arg, code=arg, windowsVirtualKeyCode=vk)
+        elif op == "shot":
+            shot = cdp.send("Page.captureScreenshot", format="png")
+            with open(arg, "wb") as f:
+                f.write(base64.b64decode(shot["data"]))
+            print(f"  SHOT {arg}", flush=True)
+            continue
+        elif op == "until":
+            t0 = time.time()
+            while not cdp.evaluate(arg):
+                if time.time() - t0 > 30:
+                    raise RuntimeError(f"等不到: {arg}")
+                time.sleep(0.3)
         else:
             raise SystemExit(f"未知步骤: {raw}")
         print(f"  step {op}:{arg[:40]}", flush=True)
@@ -159,10 +239,14 @@ def main() -> int:
     ap.add_argument("--width", type=int, default=1440)
     ap.add_argument("--height", type=int, default=900)
     ap.add_argument("--settle", type=int, default=2500, help="导航后先等多少毫秒再执行步骤")
+    ap.add_argument("--steps-file", default="", help="步骤写在文件里，一行一步（JS 里可以有分号；# 开头是注释）")
+    ap.add_argument("--profile", default="", help="固定的浏览器用户目录（保留 cookie / localStorage，不删）")
     a = ap.parse_args()
 
     port = free_port()
-    prof = tempfile.mkdtemp(prefix="edge-cdp-")
+    prof = a.profile or tempfile.mkdtemp(prefix="edge-cdp-")
+    if a.profile:
+        os.makedirs(prof, exist_ok=True)
     proc = subprocess.Popen(
         [EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
          "--no-default-browser-check", f"--user-data-dir={prof}",
@@ -189,6 +273,7 @@ def main() -> int:
         cdp = CDP(ws_url)
         cdp.send("Page.enable")
         cdp.send("Runtime.enable")
+        cdp.send("Target.setAutoAttach", autoAttach=True, waitForDebuggerOnStart=False, flatten=True)
         # 不调 Emulation.setDeviceMetricsOverride：那会让 vh 单位按覆盖前的窗口算，
         # 底部输入框被挤出视口。改成量一次 innerWidth/Height，把窗口放大到浏览器
         # 边框那点差值，让视口正好是 --width × --height（缩放随系统 DPI，本机 1.5）。
@@ -200,7 +285,11 @@ def main() -> int:
                              "height": a.height + (a.height - ih)})
         cdp.send("Page.navigate", url=a.url)
         time.sleep(a.settle / 1000)
-        run_steps(cdp, a.steps)
+        if a.steps_file:
+            with open(a.steps_file, encoding="utf-8") as f:
+                run_steps(cdp, f.read().splitlines())
+        else:
+            run_steps(cdp, a.steps)
         shot = cdp.send("Page.captureScreenshot", format="png")
         with open(a.out, "wb") as f:
             f.write(base64.b64decode(shot["data"]))
@@ -212,7 +301,8 @@ def main() -> int:
             proc.wait(timeout=10)
         except Exception:  # noqa: BLE001
             proc.kill()
-        shutil.rmtree(prof, ignore_errors=True)
+        if not a.profile:
+            shutil.rmtree(prof, ignore_errors=True)
 
 
 if __name__ == "__main__":

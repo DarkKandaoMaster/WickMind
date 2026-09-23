@@ -3,7 +3,8 @@
 - token = secrets.token_urlsafe(32)，放 Cookie `wm_session`；库里只存 sha256（auth_tokens.token_hash），30 天过期。
 - 过期令牌在每次登录 / 注册时顺手清掉；读取时过期的一律当未登录。
 - 注册时把本机未登录（user_id IS NULL）的会话 / 学习事件 / 掌握度全部并入新账号（messages 经会话关联，不用改）。
-- 用户名不区分大小写（MySQL 默认排序规则本来就不区分，SQLite 区分，统一按 lower 比较）。
+- 用户名不区分大小写：users.username_lower（小写副本，唯一索引）负责查找与去重。
+- 登录时用户不存在也空跑一次 scrypt（假哈希），失败耗时一致。
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, Request
-from sqlalchemy import delete as sa_delete, func, or_, select, update as sa_update
+from sqlalchemy import delete as sa_delete, or_, select, update as sa_update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -26,6 +27,8 @@ COOKIE_NAME = "wm_session"
 TOKEN_TTL = timedelta(days=30)
 USERNAME_RE = re.compile(r"^[一-鿿A-Za-z0-9_]{2,20}$")
 PASSWORD_MIN, PASSWORD_MAX = 6, 128
+# 用户不存在时拿来空跑一次 scrypt 的假哈希（格式合法，永远校验不过；盐与哈希值是多少不影响耗时）
+_DUMMY_HASH = "scrypt$" + "00" * 16 + "$" + "00" * 32
 
 
 class AuthError(Exception):
@@ -68,7 +71,8 @@ def check_password(password: str) -> str:
 
 
 def find_user(db: Session, username: str) -> User | None:
-    return db.scalar(select(User).where(func.lower(User.username) == username.lower()))
+    """按 username_lower 查（有唯一索引）；老库迁移时已回填。"""
+    return db.scalar(select(User).where(User.username_lower == (username or "").lower()))
 
 
 # ---------------------------------------------------------------- 注册 / 登录
@@ -78,7 +82,7 @@ def register(db: Session, username: str, password: str) -> User:
     password = check_password(password)
     if find_user(db, name) is not None:
         raise AuthError(409, "这个用户名已经有人用了")
-    user = User(username=name, password_hash=hash_password(password))
+    user = User(username=name, username_lower=name.lower(), password_hash=hash_password(password))
     db.add(user)
     try:
         db.flush()
@@ -91,9 +95,15 @@ def register(db: Session, username: str, password: str) -> User:
 
 
 def login(db: Session, username: str, password: str) -> User:
-    """用户名或密码不对都回 401（不区分是哪一个）。"""
+    """用户名或密码不对都回 401（不区分是哪一个）。
+
+    用户不存在时也对一个固定的假哈希跑一次 scrypt，两种失败耗时一致，不能靠响应时间枚举用户名。
+    """
     user = find_user(db, (username or "").strip())
-    if user is None or not verify_password(password or "", user.password_hash):
+    if user is None:
+        verify_password(password or "", _DUMMY_HASH)
+        raise AuthError(401, "用户名或密码不对")
+    if not verify_password(password or "", user.password_hash):
         raise AuthError(401, "用户名或密码不对")
     return user
 

@@ -282,6 +282,8 @@ async def respond(
 ) -> AsyncIterator[dict[str, Any]]:
     """user_text 为 None 表示由智能体主动开场。voice 表示这条用户消息是不是语音输入。
     intent="summary" 只用于上课会话：练习结算后由前端发起，给本节做小结（user_text 忽略）。
+    只有当前步骤 = 小结（练习已做、还没小结）时才真正小结；否则（没练习 / 已经小结过）不写标记、不调模型、
+    不落库，只发一个 lesson（当前进度）+ done（message_id 为 None），所以重复发起或提前发起都是无操作。
 
     事件：
       {"type": "citation", "citation"}   检索命中的资料（在文字之前发出）
@@ -300,6 +302,13 @@ async def respond(
     summary_mode = is_lesson and intent == "summary"
     if summary_mode:
         user_text = None
+        state = lessons.lesson_state(db, pack, session)
+        cur = state["current"] if state else None
+        if cur is None or cur["kind"] != "summary":
+            if state is not None:
+                yield {"type": "lesson", **state}
+            yield {"type": "done", "message_id": None, "usage": None}
+            return
 
     # 1. 记录用户消息
     user_msg = Message(

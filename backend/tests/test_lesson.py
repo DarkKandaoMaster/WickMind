@@ -352,3 +352,181 @@ def test_migrate_adds_topic_id(tmp_path):
     dbbase._migrate(eng)  # 幂等
     cols = {c["name"] for c in inspect(eng).get_columns("chat_sessions")}
     assert {"topic_id", "user_id"} <= cols
+
+
+# ---------------------------------------------------------------- 审查修复（2026-09-24）
+LESSON_TOPIC = "ai-can-cannot"
+
+
+def _to_summary_step(client, correct=5, total=6):
+    """p2 上课会话走到"当前步骤 = 小结"：开场讲一讲 → 继续（动画）→ 练习结算。返回会话 id。"""
+    sid = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": LESSON_TOPIC}).json()["id"]
+    client.post("/api/chat", json={"session_id": sid, "text": None})
+    client.post("/api/chat", json={"session_id": sid, "text": "继续"})
+    r = client.post("/api/learner/events", json={
+        "session_id": sid, "kind": "quiz_result", "topic_id": LESSON_TOPIC, "payload": {"correct": correct, "total": total},
+    }).json()
+    assert r["lesson"]["current"]["kind"] == "summary"
+    return sid
+
+
+def _summary_counts(sid):
+    """(lesson_summary 事件数, 小结标记消息数, 消息总数)"""
+    with dbbase.get_session_factory()() as db:
+        n_ev = db.query(LearnerEvent).filter(LearnerEvent.session_id == sid, LearnerEvent.kind == "lesson_summary").count()
+        n_marker = db.query(Message).filter(Message.session_id == sid, Message.content == SUMMARY_MARKER).count()
+        n_msgs = db.query(Message).filter(Message.session_id == sid).count()
+    return n_ev, n_marker, n_msgs
+
+
+def test_summary_refused_before_practice(client, lesson_llm, rag_calls):
+    """还没做练习就发 intent=summary：不写标记、不调模型、不落库，只回 lesson + done。"""
+    sid = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": LESSON_TOPIC}).json()["id"]
+    client.post("/api/chat", json={"session_id": sid, "text": None})
+    n_calls, before = len(lesson_llm), _summary_counts(sid)
+    evs = _events(client.post("/api/chat", json={"session_id": sid, "text": None, "intent": "summary"}))
+    assert [e["type"] for e in evs] == ["lesson", "done"]
+    assert evs[-1]["message_id"] is None
+    assert evs[0]["current"]["kind"] == "animation" and evs[0]["summary"] is None
+    assert len(lesson_llm) == n_calls  # 没调模型
+    assert before[:2] == (0, 0) and _summary_counts(sid) == before
+
+
+def test_summary_is_idempotent(client, lesson_llm, rag_calls):
+    """小结只做一次：第二次 intent=summary 不再调模型、不再记 lesson_summary、不再写标记。"""
+    sid = _to_summary_step(client)
+    evs = _events(client.post("/api/chat", json={"session_id": sid, "text": None, "intent": "summary"}))
+    assert evs[-1]["message_id"] is not None and evs[-2]["summary"]["mastered"] is True
+    first = _summary_counts(sid)
+    assert first[:2] == (1, 1)
+    n_calls = len(lesson_llm)
+    evs = _events(client.post("/api/chat", json={"session_id": sid, "text": None, "intent": "summary"}))
+    assert [e["type"] for e in evs] == ["lesson", "done"] and evs[-1]["message_id"] is None
+    assert evs[0]["summary"]["after"] == pytest.approx(0.6667, abs=1e-3)
+    assert len(lesson_llm) == n_calls and _summary_counts(sid) == first
+
+
+def test_practice_again_after_summary_clears_summary(client, lesson_llm, rag_calls):
+    """小结后又做了本节练习：LessonState.summary 置 None；步骤仍都算完成，不会再触发一次小结。"""
+    sid = _to_summary_step(client)
+    client.post("/api/chat", json={"session_id": sid, "text": None, "intent": "summary"})
+    assert client.get(f"/api/sessions/{sid}").json()["lesson"]["summary"] is not None
+    # 别的知识点的练习不算"本节又练了"
+    r = client.post("/api/learner/events", json={
+        "session_id": sid, "kind": "quiz_result", "topic_id": "what-is-ai", "payload": {"correct": 2, "total": 2},
+    }).json()
+    assert r["lesson"]["summary"] is not None
+    r = client.post("/api/learner/events", json={
+        "session_id": sid, "kind": "quiz_result", "topic_id": LESSON_TOPIC, "payload": {"correct": 6, "total": 6},
+    }).json()
+    assert r["lesson"]["summary"] is None and r["lesson"]["current"] is None
+    assert client.get(f"/api/sessions/{sid}").json()["lesson"]["summary"] is None
+    evs = _events(client.post("/api/chat", json={"session_id": sid, "text": None, "intent": "summary"}))
+    assert [e["type"] for e in evs] == ["lesson", "done"] and _summary_counts(sid)[:2] == (1, 1)
+
+
+def test_other_topic_events_do_not_advance_lesson(client, lesson_llm, rag_calls):
+    """上课会话里别的（本学段内的）知识点的练习只记掌握度，不把本节"练习"标成完成，也不进小结卡 / 错题。"""
+    sid = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": LESSON_TOPIC}).json()["id"]
+    client.post("/api/chat", json={"session_id": sid, "text": None})
+    client.post("/api/chat", json={"session_id": sid, "text": "继续"})
+    r = client.post("/api/learner/events", json={
+        "session_id": sid, "kind": "quiz_result", "topic_id": "what-is-ai", "payload": {"correct": 4, "total": 4},
+    }).json()
+    assert r["mastery"]["topic_id"] == "what-is-ai"
+    assert {s["kind"]: s["state"] for s in r["lesson"]["steps"]}["game"] == "current"
+    # 本节练习之后再小结：before 取本节第一次练习前的掌握度，成绩是本节的
+    r = client.post("/api/learner/events", json={
+        "session_id": sid, "kind": "quiz_result", "topic_id": LESSON_TOPIC, "payload": {"correct": 5, "total": 6},
+    }).json()
+    assert r["lesson"]["current"]["kind"] == "summary"
+    evs = _events(client.post("/api/chat", json={"session_id": sid, "text": None, "intent": "summary"}))
+    assert evs[-2]["summary"] == {"before": 0.0, "after": 0.6667, "mastered": True, "correct": 5, "total": 6}
+    assert "答对 5 / 6" in lesson_llm[-1]["input"][-1]["content"]
+
+
+def test_lesson_event_topic_falls_back_to_lesson(client, lesson_llm, rag_calls):
+    """上课会话：topic_id 不在本学段、或与产物 meta 不符 → 记到本节知识点。"""
+    sid = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": LESSON_TOPIC}).json()["id"]
+    client.post("/api/chat", json={"session_id": sid, "text": None})
+    evs = _events(client.post("/api/chat", json={"session_id": sid, "text": "继续"}))
+    art = next(e for e in evs if e["type"] == "artifact")["artifact"]
+    assert art["meta"]["topic_id"] == LESSON_TOPIC
+    # complexity 只有 p4 学：越界
+    r = client.post("/api/learner/events", json={
+        "session_id": sid, "kind": "animation_finished", "topic_id": "complexity", "payload": {},
+    }).json()
+    assert r["mastery"]["topic_id"] == LESSON_TOPIC and r["mastery"]["profile_id"] == "p2"
+    # sorting 在 p2 范围内，但事件指向的动画记在本节上：以本节为准
+    r = client.post("/api/learner/events", json={
+        "session_id": sid, "kind": "quiz_result", "topic_id": "sorting",
+        "payload": {"correct": 1, "total": 2, "artifact_id": art["id"]},
+    }).json()
+    assert r["mastery"]["topic_id"] == LESSON_TOPIC
+    with dbbase.get_session_factory()() as db:
+        topics = {e.topic_id for e in db.query(LearnerEvent).filter(LearnerEvent.session_id == sid).all()}
+    assert topics == {LESSON_TOPIC}
+
+
+def test_free_session_event_topic_outside_profile_is_dropped(client):
+    """自由会话：知识点不在本学段 → topic 置 None，只记事件不动掌握度。"""
+    sid = client.post("/api/sessions", json={"profile_id": "p1"}).json()["id"]
+    r = client.post("/api/learner/events", json={
+        "session_id": sid, "kind": "quiz_result", "topic_id": "complexity", "payload": {"correct": 1, "total": 1},
+    }).json()
+    assert r["ok"] and r["mastery"] is None
+    assert client.get("/api/learner/mastery", params={"profile_id": "p1"}).json() == []
+    # 本学段内的照常记
+    r = client.post("/api/learner/events", json={
+        "session_id": sid, "kind": "quiz_result", "topic_id": "what-is-ai", "payload": {"correct": 1, "total": 1},
+    }).json()
+    assert r["mastery"]["topic_id"] == "what-is-ai"
+
+
+def _file_db(monkeypatch, tmp_path, name):
+    """并发用例换成文件库（内存库 StaticPool 是单连接，复现不了真实并发）。"""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from app.db.models import Base
+
+    eng = create_engine(f"sqlite:///{(tmp_path / name).as_posix()}", connect_args={"check_same_thread": False, "timeout": 10})
+    Base.metadata.create_all(eng)
+    monkeypatch.setattr(dbbase, "_engine", eng)
+    monkeypatch.setattr(dbbase, "_SessionLocal", sessionmaker(bind=eng, expire_on_commit=False))
+    return eng
+
+
+def _run_threads(n, fn):
+    import threading
+
+    ts = [threading.Thread(target=fn) for _ in range(n)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+
+
+def test_lesson_session_create_is_serialized(client, monkeypatch, tmp_path):
+    """并发的"去上这一节"只建出一个上课会话（放慢查询，复现先查后插的竞态）。"""
+    import time
+
+    from app.db.models import ChatSession
+    from app.learner import lesson as lessons
+
+    eng = _file_db(monkeypatch, tmp_path, "race.db")
+    orig = lessons.find_lesson_session
+
+    def slow(*a, **k):
+        r = orig(*a, **k)
+        time.sleep(0.2)
+        return r
+
+    monkeypatch.setattr(lessons, "find_lesson_session", slow)
+    ids: list[str] = []
+    _run_threads(3, lambda: ids.append(
+        client.post("/api/sessions", json={"profile_id": "p2", "topic_id": LESSON_TOPIC}).json()["id"]))
+    with dbbase.get_session_factory()() as db:
+        assert db.query(ChatSession).filter_by(topic_id=LESSON_TOPIC).count() == 1
+    assert len(ids) == 3 and len(set(ids)) == 1
+    eng.dispose()

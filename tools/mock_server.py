@@ -3,7 +3,8 @@
 用途：没有网络 / 没有 API 额度时验证前端与演示 UI。会话与消息写到 data/wickmind-mock.db（SQLite）。
 - 对话：按关键词回固定文案并触发对应生成器（"动画" / "考考我" / "编程" / "故事" / "PPT"），逐字流式；
   上课会话（系统提示里有"【上课】"）按"当前步骤"走：讲一讲 → 讲解文字；看动画 / 听故事 / 写代码 / 练习 → 一句话 + 调对应生成器；
-  小结（学生消息以"【小结】"开头）→ 小结文字；
+  小结（学生消息以"【小结】"开头）→ 小结文字；上课练习只出选择 / 判断题（1.3 是设计稿那套"能与不能"），
+  6.2 计算机视觉的绘本是设计稿的"小机认水果"；自由提问"加权"→ 神经元加权求和编程题，"胡说"→ 幻觉的解释；
 - 检索：用索引里的分块做词面匹配，不调 embedding；
 - 生成器：不调模型，返回内置的示例配置；sleep 模拟真实耗时（可用 --fast 缩短），绘本逐页汇报进度。
 
@@ -42,6 +43,9 @@ from app.rag.index import Hit, VectorIndex  # noqa: E402
 # ---------------------------------------------------------------- 对话
 KICKOFF = "你好，我是小灯！今天我们继续一起学人工智能与编程。\n\n你想先看个**动画**，还是直接**考考自己**？"
 REPLIES = [
+    ("加权", "create_codelab", "**人工神经元**把输入按权重相加、再加上偏置，最后经过激活函数输出：\n\n$$y = f(w_1x_1 + \\cdots + w_nx_n + b)$$\n\n"
+     "这题只做括号里的**加权求和**。右边的代码写了一半，第 3 个测试会失败——先想想少了哪一项。",
+     {"topic_id": "neuron", "title": "加权求和", "task": "补全 weighted_sum", "focus": "偏置 b"}),
     ("动画", "create_animation", "好，我来做一个**冒泡排序**的动画，做好会出现在右边 →",
      {"topic_id": "sorting", "title": "冒泡排序动画", "concept_overview": "相邻比较交换", "key_points": ["相邻比较", "大的往后冒"], "design_idea": "柱状图"}),
     ("考", "create_quiz", "来，试试这几道题：", {"topic_id": "sorting", "title": "排序小测", "focus": "冒泡排序", "count": 4}),
@@ -49,6 +53,13 @@ REPLIES = [
     ("故事", "create_storybook", "好呀！我来画一本《小猫咪咪排玩具》📖", {"topic_id": "sorting", "title": "小猫咪咪排玩具", "lesson": "排序", "pages": 5}),
     ("PPT", "create_material", "我把决策树整理成课件：", {"topic_id": "decision-tree", "title": "决策树课件", "format": "pptx", "scope": "入门"}),
 ]
+HALLUCINATION = (
+    "这种现象叫**幻觉**：话说得很流畅，内容却是错的。原因主要有三点：\n\n"
+    "1. **它在预测下一个词，而不是查资料**。模型根据前文，一个词一个词地挑“最可能接下去”的词。通顺不等于正确。\n"
+    "2. **没见过的问题，它也会“补”**。它很少说“不知道”，而是按语言规律拼出一个像样的答案。\n"
+    "3. **它没有核对事实这一步**。除非接入搜索或资料库，它无法判断自己说的是否属实。\n\n"
+    "所以用 AI 查资料时，关键信息要到可靠来源再核对一遍。"
+)
 ANSWER = (
     "**冒泡排序**就是一种把数字从小到大排好的办法。它像水里的泡泡一样，**大的数会一轮一轮“冒”到后面**。\n\n"
     "### 怎么做\n1. 从头开始，**相邻两个数**比较\n2. 如果前面比后面大，就**交换**\n3. 一整轮下来，最大的数会跑到最后\n4. 再重复几轮，直到排好\n\n"
@@ -127,7 +138,8 @@ def lesson_reply(instructions: str, last: str, tools: set[str]):
     tool = LESSON_TOOL.get(kind)
     if tool and tool in tools:
         args = {**LESSON_ARGS[tool], "topic_id": topic_id, "title": f"{title}·{label}"}
-        return f"好，我们来{label}！做好会出现在右边 →", (tool, args)
+        lead = f"今天我们学：\n{title}。\n\n先{label}吧！做好会出现在右边 →" if kind == "storybook" else f"好，我们来{label}！做好会出现在右边 →"
+        return lead, (tool, args)
     if kind == "summary":
         return "练习做完啦，小灯马上给这节课做个小结～你有什么想问的也可以直接问我。", None
     return None
@@ -154,8 +166,10 @@ async def fake_stream(**kw):
         text, call = lesson
     else:
         text, call = KICKOFF if not tools else ANSWER, None
-        if tools and "代码" in last and "编程" not in last:
+        if tools and "代码" in last and "编程" not in last and "加权" not in last:
             text = CODE_ANSWER
+        if "胡说" in last or "幻觉" in last:
+            text = HALLUCINATION
         for key, tool, reply, args in REPLIES:
             if key in last and tool in tools:
                 text, call = reply, (tool, args)
@@ -239,12 +253,57 @@ QUIZ_JSON = json.dumps({
     ],
 }, ensure_ascii=False)
 
+# 上课练习（设计稿 Quiz / LessonEnd 屏的"能与不能"）：只有选择题和判断题，便于脚本按答案作答
+LESSON_QUIZ_CAN = json.dumps({
+    "title": "能与不能", "intro": "", "praise": "闯关成功！",
+    "items": [
+        {"type": "choice", "question": "下面哪件事最像 AI 擅长做的事？", "options": ["看很多车牌照片后，快速认出车牌号", "判断一个同学说的话是不是伤人", "第一次见到外星动物就马上了解它的习惯", "像老师一样真正懂每个笑话为什么好笑"], "answer": 0, "explanation": "认车牌是从大量例子里找规律，正是 AI 的强项。"},
+        {"type": "truefalse", "statement": "扫地机器人会自己想去公园玩。", "answer": False, "explanation": "它只会按程序和学到的规律工作，没有自己的想法。"},
+        {"type": "choice", "question": "AI 第一次见到一种从没见过的动物，会怎样？", "options": ["一定认得出", "常常认错，因为没见过这样的例子", "会去问动物园"], "answer": 1, "explanation": "AI 只能从见过的例子里找规律，全新的东西它常常认错。"},
+        {"type": "choice", "question": "语音助手“听懂”你说话，靠的是什么？", "options": ["它真的理解了你的心情", "从大量录音里学到的声音规律", "有人在后台帮它听"], "answer": 1, "explanation": "语音识别靠的是从海量录音里学到的规律。"},
+        {"type": "truefalse", "statement": "AI 可以替我们判断谁对谁错。", "answer": False, "explanation": "对和错要靠人来判断，AI 只能提供参考。"},
+        {"type": "choice", "question": "视频网站给你推荐视频，靠的是什么？", "options": ["你以前看过、点过的记录", "随便抽一个", "工作人员一个个挑"], "answer": 0, "explanation": "推荐系统从你的观看记录里找规律。"},
+    ],
+}, ensure_ascii=False)
+LESSON_QUIZ = json.dumps({
+    "title": "小练习", "intro": "", "praise": "闯关成功！",
+    "items": [
+        {"type": "choice", "question": "这一节最重要的一句话是？", "options": ["AI 从很多例子里找规律", "AI 什么都懂", "AI 不需要数据"], "answer": 0, "explanation": "AI 的本事来自大量例子。"},
+        {"type": "truefalse", "statement": "例子越多、越多样，AI 通常学得越好。", "answer": True, "explanation": "见得多，规律找得更准。"},
+        {"type": "choice", "question": "下面哪一个是数据？", "options": ["一张猫的照片", "一个想法还没说出来", "明天的天气"], "answer": 0, "explanation": "照片能被记录和存储，是数据。"},
+        {"type": "truefalse", "statement": "AI 做出的判断永远是对的。", "answer": False, "explanation": "AI 也会出错，要由人来核对。"},
+    ],
+}, ensure_ascii=False)
+
 CODELAB_JSON = json.dumps({
     "title": "for 循环练习", "goal": "用 for 循环打印 1 到 5 的平方。",
     "starterCode": "# 把下面补完整\nfor i in range(1, 6):\n    print(???)\n",
     "solution": "for i in range(1, 6):\n    print(i * i)\n",
     "expectedOutput": "1\n4\n9\n16\n25\n",
     "checkCode": "", "hints": ["i 的平方就是 i 乘 i", "print(i * i)"], "successMessage": "漂亮！", "packages": [],
+}, ensure_ascii=False)
+
+# 神经元加权求和（设计稿 Code 屏）：3 个测试，起始代码漏了偏置 b，第 3 个会失败
+CODELAB_NEURON = json.dumps({
+    "title": "加权求和", "goal": "补全 `weighted_sum`，让它返回 w·x + b。三个测试全部通过即完成。",
+    "starterCode": "def weighted_sum(x, w, b):\n    total = 0\n    for xi, wi in zip(x, w):\n        total += xi * wi\n    return total  # 还差一步？\n\nx = [1.0, 0.5, 2.0]\nw = [0.2, -0.4, 0.3]\nprint(weighted_sum(x, w, 0.5))\n",
+    "solution": "def weighted_sum(x, w, b):\n    total = 0\n    for xi, wi in zip(x, w):\n        total += xi * wi\n    return total + b\n",
+    "expectedOutput": "",
+    "checkCode": "# 没有偏置\nassert abs(weighted_sum([1, 0.5, 2], [0.2, -0.4, 0.3], 0) - 0.6) < 1e-9\n# 全零输入\nassert weighted_sum([0, 0, 0], [0.2, -0.4, 0.3], 0) == 0\n# 带偏置 b = 0.5\nassert abs(weighted_sum([1, 0.5, 2], [0.2, -0.4, 0.3], 0.5) - 1.1) < 1e-9, 'b 还没加进去'\n",
+    "hints": ["公式里除了 w·x 还有一项", "return total + b"], "successMessage": "三个测试全过，这就是神经元的第一步。", "packages": [],
+}, ensure_ascii=False)
+
+# 上课绘本（设计稿 Story 屏，计算机视觉）
+STORY_VISION = json.dumps({
+    "title": "小机认水果", "characters": "a small white round robot named Xiaoji, a boy Lele, a kind shopkeeper", "style": "watercolor",
+    "pages": [
+        {"text": "乐乐来到水果店。小机也摇摇晃晃跟着来。桌上有苹果、香蕉和橙子。小机会认识它们吗？", "scene": "fruit shop"},
+        {"text": "小机看过好多好多苹果的照片。红红的，圆圆的，上面有个小把儿。", "scene": "photos of apples"},
+        {"text": "小机眨眨眼睛：“这个红红圆圆的，是苹果！”乐乐拍手说：“答对啦！”", "scene": "robot points at apple"},
+        {"text": "老板拿来一个青苹果。小机愣住了：“绿绿的……是橙子吗？”", "scene": "green apple"},
+        {"text": "乐乐笑了：“多看几张青苹果的照片，你就认得啦！”", "scene": "learning more photos"},
+    ],
+    "takeaway": "机器靠看很多很多照片，学会认东西。",
 }, ensure_ascii=False)
 
 STORY_JSON = json.dumps({
@@ -267,11 +326,12 @@ MATERIAL_JSON = json.dumps({
 CURRENT: contextvars.ContextVar[tuple[str, float]] = contextvars.ContextVar("current_gen")
 
 
-def canned(cls, text: str, seconds: float):
+def canned(cls, text, seconds: float):
+    """text 可以是字符串，也可以是 args -> 字符串（按生成器参数挑内置内容）。"""
     orig = cls.run
 
     async def run(self, args, ctx):
-        CURRENT.set((text, seconds))
+        CURRENT.set((text(args) if callable(text) else text, seconds))
         return await orig(self, args, ctx)
 
     cls.run = run
@@ -285,15 +345,28 @@ async def fake_generate(**kw):
 
 llm.generate_text = fake_generate
 canned(animation.AnimationGenerator, ANIMATION_HTML, 30)
-canned(quiz.QuizGenerator, QUIZ_JSON, 8)
-canned(codelab.CodelabGenerator, CODELAB_JSON, 6)
-canned(storybook.StorybookGenerator, STORY_JSON, 6)
+def _in_lesson(args) -> bool:
+    return "·" in (args.get("title") or "")  # lesson_reply 给的标题是"知识点·步骤名"
+
+
+canned(quiz.QuizGenerator, lambda a: LESSON_QUIZ_CAN if a.get("topic_id") == "ai-can-cannot" else (LESSON_QUIZ if _in_lesson(a) else QUIZ_JSON), 8)
+canned(codelab.CodelabGenerator, lambda a: CODELAB_NEURON if a.get("topic_id") == "neuron" else CODELAB_JSON, 6)
+canned(storybook.StorybookGenerator, lambda a: STORY_VISION if a.get("topic_id") == "vision" else STORY_JSON, 6)
 canned(material.MaterialGenerator, MATERIAL_JSON, 10)
+
+
+STORY_IMG = ROOT / "design" / "assets" / "story-1.jpg"
 
 
 async def fake_img(prompt, out, **kw):
     await asyncio.sleep(4 * SLOW)
     from PIL import Image, ImageDraw
+
+    if "fruit shop" in prompt and STORY_IMG.exists():  # 设计稿里的那张示例图
+        import shutil
+
+        shutil.copyfile(STORY_IMG, out)
+        return True
 
     im = Image.new("RGB", (768, 768), "#ffefe0")
     ImageDraw.Draw(im).ellipse((234, 234, 534, 534), fill="#f5ae39")

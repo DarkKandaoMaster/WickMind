@@ -20,6 +20,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..db.models import LearnerEvent, Mastery
@@ -69,7 +70,30 @@ def record_event(
     alpha: float | None = None,
     user_id: str | None = None,
 ) -> tuple[LearnerEvent, Mastery | None]:
-    """记一条学习事件并按规则更新掌握度。alpha 不为 None 时覆盖该事件的默认平滑系数。"""
+    """记一条学习事件并按规则更新掌握度。alpha 不为 None 时覆盖该事件的默认平滑系数。
+
+    掌握度是"先查后插"：登录用户两个并发的首个事件会有一个撞唯一索引（IntegrityError），
+    这时回滚、重查（另一个请求已经插好了那一行）再更新一次。未登录（user_id NULL）的行唯一索引管不到，
+    并发时可能多出一行：读取一律按 id 取最早那行（topic_mastery / mastery_map / all_mastery），启动迁移时去重。
+    """
+    try:
+        return _record_event_once(db, pack_id, profile_id, kind, topic_id, payload, session_id, alpha, user_id)
+    except IntegrityError:
+        db.rollback()
+        return _record_event_once(db, pack_id, profile_id, kind, topic_id, payload, session_id, alpha, user_id)
+
+
+def _record_event_once(
+    db: Session,
+    pack_id: str,
+    profile_id: str,
+    kind: str,
+    topic_id: str | None,
+    payload: dict | None,
+    session_id: str | None,
+    alpha: float | None,
+    user_id: str | None,
+) -> tuple[LearnerEvent, Mastery | None]:
     payload = dict(payload) if payload else None
     mastery = None
     obs = _observation(kind, payload or {}, alpha)
@@ -86,7 +110,7 @@ def record_event(
         else:
             before = mastery.score or 0.0
             mastery.score = round(before + alpha * (value - before), 4)
-            mastery.attempts += 1
+            mastery.attempts = (mastery.attempts or 0) + 1
             payload = {**(payload or {}), "mastery_before": round(before, 4), "mastery_after": mastery.score}
     ev = LearnerEvent(
         user_id=user_id,
@@ -103,15 +127,23 @@ def record_event(
 
 
 def all_mastery(db: Session, pack_id: str, profile_id: str | None = None, *, user_id: str | None = None) -> list[Mastery]:
-    """profile_id 为 None 时返回课程包下所有学段的记录。"""
+    """profile_id 为 None 时返回课程包下所有学段的记录（最近更新的在前）。
+
+    同一 (profile, topic) 有重复行（未登录并发写入）时只保留 id 最小的那行，与 topic_mastery 取的是同一行。
+    """
     stmt = select(Mastery).where(Mastery.pack_id == pack_id, owner(Mastery.user_id, user_id))
     if profile_id:
         stmt = stmt.where(Mastery.profile_id == profile_id)
-    return list(db.scalars(stmt.order_by(Mastery.updated_at.desc())))
+    rows = list(db.scalars(stmt.order_by(Mastery.updated_at.desc(), Mastery.id.desc())))
+    first_id: dict[tuple[str, str], int] = {}
+    for m in rows:
+        key = (m.profile_id, m.topic_id)
+        first_id[key] = min(first_id.get(key, m.id), m.id)
+    return [m for m in rows if first_id[(m.profile_id, m.topic_id)] == m.id]
 
 
 def mastery_map(db: Session, pack_id: str, profile_id: str, *, user_id: str | None = None) -> dict[str, Mastery]:
-    """topic_id → Mastery（某学段）。"""
+    """topic_id → Mastery（某学段；重复行按 id 取第一行，见 all_mastery）。"""
     return {m.topic_id: m for m in all_mastery(db, pack_id, profile_id, user_id=user_id)}
 
 
@@ -126,15 +158,20 @@ def topic_mastery(
             Mastery.topic_id == topic_id,
             owner(Mastery.user_id, user_id),
         )
+        .order_by(Mastery.id)
         .limit(1)
     )
 
 
-def session_events(db: Session, session_id: str, kinds: tuple[str, ...] | None = None) -> list[LearnerEvent]:
-    """某个会话里的学习事件，按时间正序。"""
+def session_events(
+    db: Session, session_id: str, kinds: tuple[str, ...] | None = None, *, topic_id: str | None = None
+) -> list[LearnerEvent]:
+    """某个会话里的学习事件，按时间正序。topic_id 非空时只取该知识点的事件（上课会话的本节进度用）。"""
     stmt = select(LearnerEvent).where(LearnerEvent.session_id == session_id)
     if kinds:
         stmt = stmt.where(LearnerEvent.kind.in_(kinds))
+    if topic_id:
+        stmt = stmt.where(LearnerEvent.topic_id == topic_id)
     return list(db.scalars(stmt.order_by(LearnerEvent.created_at, LearnerEvent.id)))
 
 

@@ -289,3 +289,139 @@ def test_merge_anonymous_mastery_keeps_higher_score(client):
         s = db.get(ChatSession, "s-anon")
         db.refresh(s)
         assert s.user_id == "u1" and s.updated_at == t0
+
+
+# ---------------------------------------------------------------- 审查修复（2026-09-24）
+def _file_db(monkeypatch, tmp_path, name):
+    """并发用例换成文件库（内存库 StaticPool 是单连接，复现不了真实并发）。"""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from app.db import base as dbbase
+    from app.db.models import Base
+
+    eng = create_engine(f"sqlite:///{(tmp_path / name).as_posix()}", connect_args={"check_same_thread": False, "timeout": 10})
+    Base.metadata.create_all(eng)
+    monkeypatch.setattr(dbbase, "_engine", eng)
+    monkeypatch.setattr(dbbase, "_SessionLocal", sessionmaker(bind=eng, expire_on_commit=False))
+    return eng
+
+
+def test_logged_in_first_event_race_retries(client, monkeypatch, tmp_path):
+    """登录用户两个并发的首个事件：一个撞唯一索引 → 回滚重查再更新；都 200，只有一行，两次都算上。"""
+    import threading
+    import time
+
+    from app.db import base as dbbase
+    from app.db.models import LearnerEvent, Mastery
+    from app.learner import service
+
+    eng = _file_db(monkeypatch, tmp_path, "race.db")
+    assert _register(client, "racer").status_code == 200
+    sid = client.post("/api/sessions", json={"profile_id": "p2"}).json()["id"]
+    orig = service.topic_mastery
+
+    def slow(*a, **k):
+        r = orig(*a, **k)
+        time.sleep(0.2)
+        return r
+
+    monkeypatch.setattr(service, "topic_mastery", slow)
+    res: list = []
+    body = {"session_id": sid, "kind": "quiz_result", "topic_id": TOPIC, "payload": {"correct": 1, "total": 1}}
+
+    def go():
+        try:
+            res.append(client.post("/api/learner/events", json=body).status_code)
+        except Exception as e:  # noqa: BLE001
+            res.append(type(e).__name__)
+
+    ts = [threading.Thread(target=go) for _ in range(2)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert res == [200, 200]
+    with dbbase.get_session_factory()() as db:
+        rows = db.query(Mastery).filter_by(topic_id=TOPIC).all()
+        assert len(rows) == 1 and rows[0].attempts == 2 and rows[0].user_id is not None
+        assert db.query(LearnerEvent).filter_by(session_id=sid).count() == 2
+    eng.dispose()
+
+
+def test_anonymous_duplicate_mastery_read_stably(client):
+    """未登录重复行（唯一索引管不到 NULL）：接口只给一行、取 id 最小的那行，后续更新也落在那一行。"""
+    from app.db import base as dbbase
+    from app.db.models import Mastery
+
+    with dbbase.get_session_factory()() as db:
+        db.add(Mastery(user_id=None, pack_id="k12-ai", profile_id="p2", topic_id=TOPIC, score=0.9, attempts=1))
+        db.commit()
+        db.add(Mastery(user_id=None, pack_id="k12-ai", profile_id="p2", topic_id=TOPIC, score=0.1, attempts=1))
+        db.commit()
+    ms = client.get("/api/learner/mastery", params={"profile_id": "p2"}).json()
+    assert [m["score"] for m in ms] == [0.9]
+    sid = client.post("/api/sessions", json={"profile_id": "p2"}).json()["id"]
+    r = _quiz(client, sid, correct=1, total=1)
+    assert r["mastery"]["before"] == 0.9 and r["mastery"]["attempts"] == 2
+    with dbbase.get_session_factory()() as db:
+        scores = sorted((m.id, m.score) for m in db.query(Mastery).filter_by(topic_id=TOPIC))
+    assert scores[0][1] == r["mastery"]["after"] and scores[1][1] == 0.1
+
+
+def test_migrate_dedupes_anonymous_mastery_and_backfills_username_lower(tmp_path):
+    """启动迁移：未登录掌握度重复行只留分数高的；老 users 表补 username_lower 并回填、建唯一索引；可重复跑。"""
+    from sqlalchemy import create_engine, inspect, text
+
+    from app.db import base
+
+    eng = create_engine(f"sqlite:///{(tmp_path / 'old.db').as_posix()}")
+    with eng.begin() as c:
+        c.execute(text(
+            "CREATE TABLE users (id VARCHAR(32) PRIMARY KEY, username VARCHAR(32) UNIQUE, password_hash VARCHAR(255), "
+            "profile_id VARCHAR(64), created_at DATETIME)"
+        ))
+        c.execute(text("INSERT INTO users VALUES ('u1', 'Alice', 'x', NULL, '2026-09-24 00:00:00')"))
+    base.Base.metadata.create_all(eng)
+    with eng.begin() as c:
+        for mid, uid, score in [(1, None, 0.3), (2, None, 0.8), (3, None, 0.8), (4, "u1", 0.1)]:
+            c.execute(text(
+                "INSERT INTO mastery (id, user_id, pack_id, profile_id, topic_id, score, attempts, updated_at) "
+                "VALUES (:id, :u, 'k12-ai', 'p2', 'sorting', :s, 1, '2026-09-20 00:00:00')"
+            ), {"id": mid, "u": uid, "s": score})
+    base._migrate(eng)
+    base._migrate(eng)
+    with eng.begin() as c:
+        rows = c.execute(text("SELECT id, user_id, score FROM mastery ORDER BY id")).all()
+        assert [tuple(r) for r in rows] == [(2, None, 0.8), (4, "u1", 0.1)]
+        assert c.execute(text("SELECT username_lower FROM users WHERE id='u1'")).scalar() == "alice"
+    assert "ux_users_username_lower" in {ix["name"] for ix in inspect(eng).get_indexes("users")}
+    eng.dispose()
+
+
+def test_username_case_insensitive_via_username_lower(client):
+    from app.db import base as dbbase
+    from app.db.models import User
+
+    assert _register(client, "Alice").status_code == 200
+    client.post("/api/auth/logout")
+    assert _register(client, "ALICE").status_code == 409
+    r = _login(client, "alice")
+    assert r.status_code == 200 and r.json()["user"]["username"] == "Alice"
+    with dbbase.get_session_factory()() as db:
+        assert db.query(User).one().username_lower == "alice"
+
+
+def test_login_unknown_user_still_runs_scrypt(client, monkeypatch):
+    """用户不存在时也跑一次密码校验（假哈希），消除"用户存不存在"的耗时差。"""
+    from app.auth import service as auth_service
+
+    seen: list[str] = []
+    orig = auth_service.verify_password
+
+    def spy(password, stored):
+        seen.append(stored)
+        return orig(password, stored)
+
+    monkeypatch.setattr(auth_service, "verify_password", spy)
+    assert _login(client, "nobody", "whatever1").status_code == 401
+    assert seen == [auth_service._DUMMY_HASH]
+    assert verify_password("whatever1", auth_service._DUMMY_HASH) is False
