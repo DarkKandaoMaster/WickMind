@@ -13,6 +13,8 @@
   - 其它：`--speed 1.2` 整体加快停顿/鼠标/打字；`--headed` 有头窗口看着录；`--keep-servers` 录完不关服务；`--keep-frames` 保留原始帧目录（`%TEMP%\wickmind-rec-*`）；`--only-scene s7` 只跑某一幕调试。
   - 坑：前端是 dev 模式，Next.js 开发指示器靠注入 CSS（`nextjs-portal{display:none}`）隐藏；产物 iframe 是独立进程（OOPIF），靠 `Target.setAutoAttach(flatten)` 进去定位元素；`dev-up.ps1` 的输出不能用管道收（子进程继承句柄，管道等不到 EOF）；帧合成不用 concat demuxer（<0.04 s 的帧会被抬长，总时长越拼越长），改为按时间戳硬链接成 30 fps 序列。
 
+- `seed_demo.py [--db <连接串>] [--user <用户名>] [--refresh]`：**演示课预生成**。把 `packs/<pack>/prebuilt/animations/*.html`（手写动画，见该目录 README）按 `widget-config` 的 `profile_id + topic_id` 种进对应的上课会话（没有就建），每节插一条 assistant 消息 + 一个 animation 产物（`meta.prebuilt = true`），前端工作区和本节“看动画”步骤都认。幂等（再跑跳过，`--refresh` 覆盖成文件新内容）；不带 `--db` 用 `config/.env` 的 `DATABASE_URL`；`--user` 不填 = 未登录用户，填了账号必须已注册。例：`& $PY tools\seed_demo.py --user demo`、`& $PY tools\seed_demo.py --db sqlite:///D:/tmp/demo.db`。
+
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\dev-up.ps1
 & $PY tools\chat.py new:p2 -
