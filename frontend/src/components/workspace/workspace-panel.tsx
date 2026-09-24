@@ -8,8 +8,8 @@
 
 import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, Download, FileText, Presentation } from "lucide-react";
-import type { Artifact, LessonStepDef, MaterialData, StatusPartial, WidgetEvent } from "@/lib/api";
-import type { WaitingStatus } from "@/store/chat";
+import type { Artifact, LessonStepDef, MaterialData, StatusPartial, WidgetEvent, WorkspaceState } from "@/lib/api";
+import { activeArtifactOf, type WaitingStatus } from "@/store/chat";
 import { MODALITY_META, modalityOf, type WorkspaceModality } from "@/lib/theme";
 import { EXPANDED_THRESHOLD, partialPercent, writtenCounter } from "@/lib/waiting";
 import { Mascot } from "@/components/mascot";
@@ -29,6 +29,24 @@ interface Props {
   onProgress: (artifactId: string, text: string) => void;
   /** 产物里的运行器（练习 / 代码 / 绘本）上报事件时回调；用于写学习记录 */
   onWidgetEvent?: (artifact: Artifact, ev: WidgetEvent) => void;
+  /** 产物上报的实时状态（WIDGET_STATE），随下一句话发给小灯 */
+  onState?: (artifactId: string, state: WorkspaceState) => void;
+}
+
+/** 把 iframe 发来的 WIDGET_STATE 收拾成 {summary, detail}：只留字符串，限长，防止产物乱发把请求撑大 */
+function parseWidgetState(data: { summary?: unknown; detail?: unknown }): WorkspaceState | null {
+  const state: WorkspaceState = {};
+  if (typeof data.summary === "string" && data.summary.trim()) state.summary = data.summary.trim().slice(0, 120);
+  if (data.detail && typeof data.detail === "object" && !Array.isArray(data.detail)) {
+    const detail: Record<string, string> = {};
+    for (const [k, v] of Object.entries(data.detail as Record<string, unknown>).slice(0, 20)) {
+      if (v === null || v === undefined || typeof v === "object") continue;
+      const s = String(v);
+      if (s) detail[k.slice(0, 40)] = s.slice(0, 4000);
+    }
+    if (Object.keys(detail).length) state.detail = detail;
+  }
+  return state.summary || state.detail ? state : null;
 }
 
 /** 生成器正在做的东西要不要在纸面上画骨架 */
@@ -37,22 +55,26 @@ export function showsSkeleton(status?: WaitingStatus | null): boolean {
   return !!pending && (!!pending.partial || pending.stages.length > 0 || (pending.expected !== null && pending.expected >= EXPANDED_THRESHOLD));
 }
 
-export function WorkspacePanel({ artifacts, activeId, theme, status, lessonSteps, progress, onSelect, onProgress, onWidgetEvent }: Props) {
-  const active = artifacts.find((a) => a.id === activeId) ?? artifacts.at(-1) ?? null;
+export function WorkspacePanel({ artifacts, activeId, theme, status, lessonSteps, progress, onSelect, onProgress, onWidgetEvent, onState }: Props) {
+  const active = activeArtifactOf(artifacts, activeId);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const skeleton = showsSkeleton(status);
 
   // sandbox iframe 的 origin 是 "null"，只认来自当前 iframe 窗口的消息
   useEffect(() => {
     const handler = (e: MessageEvent) => {
-      const data = e.data as { type?: string; text?: unknown } | null;
+      const data = e.data as { type?: string; text?: unknown; summary?: unknown; detail?: unknown } | null;
       if (!data || !active || e.source !== iframeRef.current?.contentWindow) return;
       if (data.type === "WIDGET_EVENT") onWidgetEvent?.(active, data as WidgetEvent);
       else if (data.type === "WIDGET_PROGRESS" && typeof data.text === "string") onProgress(active.id, data.text);
+      else if (data.type === "WIDGET_STATE" && onState) {
+        const state = parseWidgetState(data);
+        if (state) onState(active.id, state);
+      }
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [active, onWidgetEvent, onProgress]);
+  }, [active, onWidgetEvent, onProgress, onState]);
 
   const idx = active ? artifacts.findIndex((a) => a.id === active.id) : -1;
   const prev = idx > 0 ? artifacts[idx - 1] : null;

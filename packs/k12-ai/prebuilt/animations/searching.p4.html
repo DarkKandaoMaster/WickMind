@@ -233,6 +233,37 @@ document.addEventListener('keydown',function(e){if(e.target===slider)return;if(e
 reset();
 </script>
 <script>
+// 学生此刻看到哪一步 → 父页面 WIDGET_STATE（小灯据此理解"这一步 / 那根柱子"；输入框上方小标签也用 summary）
+(function(){
+var cap=document.getElementById('caption'),btn=document.getElementById('main-btn'),meta=document.getElementById('meta'),prog='',last='',timer=0;
+var STATUS={'开始':'未开始','暂停':'播放中','继续':'已暂停','重新开始':'已结束'};
+function clip(s,n){s=String(s);return s.length>n?s.slice(0,n-1)+'…':s}
+function emit(){
+  var st=STATUS[(btn.textContent||'').trim()]||'';
+  var text=(cap.textContent||'').replace(/\s+/g,' ').trim();
+  var step=prog||(meta?meta.textContent.trim():'');
+  var head=step?step+'：':'',tail=st?' · '+st:'';
+  var summary=head+clip(text||'（还没有说明）',Math.max(12,60-head.length-tail.length))+tail;
+  var detail={};
+  if(text)detail['当前说明']=text;
+  if(step)detail['进度']=step;
+  if(st)detail['播放状态']=st;
+  var ps=[].map.call(document.querySelectorAll('input[type=range]'),function(el){return (el.id||el.name||'参数').replace(/-slider$/,'')+'='+el.value});
+  if(ps.length)detail['参数']=ps.join(', ');
+  var msg={type:'WIDGET_STATE',widget:'animation',summary:summary,detail:detail},key=JSON.stringify(msg);
+  if(key===last)return;last=key;
+  try{parent.postMessage(msg,'*')}catch(e){}
+}
+function soon(){clearTimeout(timer);timer=setTimeout(emit,60)}
+if(typeof progress==='function'){var _p=progress;progress=function(t){prog=String(t);_p(t);soon()}}
+var mo=new MutationObserver(soon);
+mo.observe(cap,{childList:true,characterData:true,subtree:true});
+mo.observe(btn,{childList:true,characterData:true,subtree:true});
+document.addEventListener('input',soon);
+emit();
+})();
+</script>
+<script>
 window.addEventListener('message',function(event){var d=event.data||{};
 if(d.type==='SET_WIDGET_STATE'&&d.state){Object.keys(d.state).forEach(function(k){var el=document.getElementById(k+'-slider')||document.querySelector('[data-var="'+k+'"]');if(el){el.value=d.state[k];el.dispatchEvent(new Event('input',{bubbles:true}))}})}
 else if(d.type==='HIGHLIGHT_ELEMENT'&&d.target){var h=document.querySelector(d.target);if(h){h.style.outline='3px solid rgba(245,174,57,.9)';h.style.outlineOffset='4px';setTimeout(function(){h.style.outline=''},3000)}}});

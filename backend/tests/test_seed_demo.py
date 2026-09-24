@@ -38,7 +38,7 @@ def test_prebuilt_files_follow_contract():
                        "animation_'+event", f"var TOPIC='{tid}'", "SET_WIDGET_STATE", "requestAnimationFrame"):
             assert needle in html, (name, needle)
         assert "<script src" not in html and "http" not in html.replace("http://www.w3.org/2000/svg", "")
-        assert len(html) <= 16_500, (name, len(html))
+        assert len(html) <= 18_000, (name, len(html))
 
 
 def test_seed_is_idempotent_and_marks_animation_step():

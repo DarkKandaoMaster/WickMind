@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ...packs.loader import Profile
 from .animation import AnimationGenerator
-from .base import Artifact, GenContext, Generator
+from .base import MODALITY_LABELS, Artifact, GenContext, Generator, artifact_modality, brief_of
 from .codelab import CodelabGenerator
 from .quiz import QuizGenerator
 from .material import MaterialGenerator
@@ -32,4 +32,7 @@ def get(name: str) -> Generator | None:
     return _BY_NAME.get(name)
 
 
-__all__ = ["Artifact", "GenContext", "Generator", "generators_for", "tools_for", "get"]
+__all__ = [
+    "MODALITY_LABELS", "Artifact", "GenContext", "Generator", "artifact_modality", "brief_of",
+    "generators_for", "tools_for", "get",
+]

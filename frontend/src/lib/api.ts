@@ -177,7 +177,22 @@ export interface Artifact {
   title: string;
   html?: string;
   data?: MaterialData | unknown;
-  meta?: { generator?: string; topic_id?: string | null } & Record<string, unknown>;
+  /** brief = 后端生成器写的纯文本产物说明（给模型看；老产物没有） */
+  meta?: { generator?: string; topic_id?: string | null; brief?: string } & Record<string, unknown>;
+}
+
+/**
+ * 工作区产物的实时状态：iframe 运行器每次状态变化时 postMessage `WIDGET_STATE {summary, detail}`。
+ * summary 一句话（输入框上方小标签与模型共用）；detail 的键是中文标签、值是字符串，模型按"- 标签：值"读。
+ */
+export interface WorkspaceState {
+  summary?: string;
+  detail?: Record<string, string>;
+}
+
+/** POST /api/chat 的 workspace 字段：学生右侧正在看的产物 + 它的实时状态（没收到过状态的产物只带 id） */
+export interface WorkspaceContext extends WorkspaceState {
+  artifact_id: string;
 }
 
 /** 对应 backend/app/rag/retriever.py 的 to_citation */
@@ -427,12 +442,18 @@ export async function* streamChat(
   sessionId: string,
   text: string | null,
   signal?: AbortSignal,
-  opts?: { voice?: boolean; intent?: "chat" | "summary" },
+  opts?: { voice?: boolean; intent?: "chat" | "summary"; workspace?: WorkspaceContext | null },
 ): AsyncGenerator<ChatEvent> {
   const res = await fetch("/api/chat", {
     method: "POST",
     headers: JSON_HEADERS,
-    body: JSON.stringify({ session_id: sessionId, text, voice: !!opts?.voice, intent: opts?.intent ?? "chat" }),
+    body: JSON.stringify({
+      session_id: sessionId,
+      text,
+      voice: !!opts?.voice,
+      intent: opts?.intent ?? "chat",
+      ...(opts?.workspace ? { workspace: opts.workspace } : {}),
+    }),
     signal,
   });
   if (!res.ok || !res.body) {

@@ -100,6 +100,15 @@
     });
     progress();
     if (last && !finished) { finished = true; notify('story_finished', { topicId: cfg.topicId || null, pages: pages.length }); }
+    emitState();
+  }
+  // 学生此刻翻到哪一页 → 父页面（小灯据此理解"这页"；输入框上方小标签也用 summary）
+  function emitState() {
+    var p = pages[i], n = pages.length, last = i === n - 1;
+    var summary = last ? '已读完，停在最后一页（第 ' + n + ' 页 / ' + n + '）' : '第 ' + (i + 1) + ' 页 / ' + n + (finished ? '（已经读完过一遍）' : '');
+    var detail = { '本页正文': p.text || '' };
+    if (last && cfg.takeaway) detail['最后的小结'] = cfg.takeaway;
+    try { window.parent.postMessage({ type: 'WIDGET_STATE', widget: 'storybook', summary: summary, detail: detail }, '*'); } catch (e) {}
   }
   $('prev-btn').onclick = function () { if (i > 0) { i--; render(); } };
   $('next-btn').onclick = function () { i = (i + 1) % pages.length; render(); };

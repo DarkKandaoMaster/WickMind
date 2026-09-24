@@ -134,6 +134,38 @@
   function progress(text) {
     try { window.parent.postMessage({ type: 'WIDGET_PROGRESS', widget: 'codelab', text: text }, '*'); } catch (e) {}
   }
+  // 学生此刻的状态 → 父页面（小灯据此理解"我的代码 / 这个报错"；输入框上方小标签也用 summary）
+  var last = null;          // 最近一次运行：{ stdout, error, passed, total, tests, code }
+  var envError = '', solutionShown = false, lastState = '', stateTimer = 0;
+  function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+  function emitState() {
+    clearTimeout(stateTimer);
+    var code = ta.value, edited = code !== (cfg.starterCode || ''), summary;
+    if (envError) summary = 'Python 环境没加载出来，暂时不能运行';
+    else if (!last) summary = edited ? '正在写代码，还没运行过' : '还没动手写，也还没运行';
+    else if (last.passed === last.total && !last.error) summary = '已全部通过（' + last.passed + ' / ' + last.total + '），运行了 ' + runs + ' 次';
+    else if (last.error) summary = '正在写代码，已运行 ' + runs + ' 次，最近一次报错';
+    else summary = '已运行 ' + runs + ' 次，通过 ' + last.passed + ' / ' + last.total + ' 个测试';
+    if (last && code !== last.code) summary += '（之后又改过代码）';
+    var detail = { '当前代码': clip(code, 3000) };
+    if (last) {
+      if (last.stdout) detail['最近一次输出'] = clip(last.stdout, 800);
+      if (last.error) detail['最近一次报错'] = clip(last.error, 400);
+      detail['测试结果'] = clip('通过 ' + last.passed + ' / ' + last.total + '：' + last.tests, 800);
+      if (code !== last.code) detail['运行之后'] = '又改过代码，还没重新运行';
+    }
+    var hints = cfg.hints || [];
+    if (hints.length) detail['已看提示'] = hintIdx + ' / ' + hints.length;
+    if (solutionShown) detail['已看参考答案'] = '是';
+    if (envError) detail['环境'] = envError;
+    var msg = { type: 'WIDGET_STATE', widget: 'codelab', summary: clip(summary, 60), detail: detail };
+    var key = JSON.stringify(msg);
+    if (key === lastState) return;
+    lastState = key;
+    try { window.parent.postMessage(msg, '*'); } catch (e) {}
+  }
+  // 打字时别每个键都发：停 400 ms 再报
+  function emitStateSoon() { clearTimeout(stateTimer); stateTimer = setTimeout(emitState, 400); }
   // 测试个数 = assert 条数（+1 条期望输出）；没有任何检查时算 1 个"能运行不报错"
   function testCount() {
     var n = tests.length || ((cfg.checkCode || '').match(/^assert\b/mg) || []).length;
@@ -171,6 +203,7 @@
     ta.style.width = Math.max(hl.scrollWidth, area.clientWidth) + 'px';
     ta.style.height = Math.max(hl.offsetHeight, ta.scrollHeight) + 'px';
     curLine();
+    emitStateSoon();
   }
   ta.addEventListener('input', refresh);
   // 初次 refresh 时 iframe 可能还没布局（工作区刚展开，宽为 0），textarea 被量成 0 高、点不进去；
@@ -302,6 +335,8 @@
     } catch (e) {
       status.textContent = 'Python 环境加载失败：' + e.message;
       status.className = 'err';
+      envError = 'Python 环境加载失败：' + e.message;
+      emitState();
     }
   }
   init();
@@ -309,6 +344,12 @@
   function lastLine(err) {
     var lines = String(err).trim().split('\n');
     return lines.slice(-1)[0] || String(err);
+  }
+  // 给小灯看的报错：带上学生代码里出错的行号（Pyodide 的 traceback 里学生代码记作 "<exec>"）
+  function errorForModel(err) {
+    var s = String(err), m = s.match(/File "<exec>", line (\d+)/g);
+    var ln = m ? /line (\d+)/.exec(m[m.length - 1])[1] : null;
+    return (ln ? '第 ' + ln + ' 行：' : '') + lastLine(s);
   }
 
   async function runCode() {
@@ -319,9 +360,9 @@
     out.className = 'idle'; out.textContent = '运行中…';
     await pyodide.runPythonAsync('import sys, io\nsys.stdout = io.StringIO()');
     var ns = pyodide.globals.get('dict')();
-    var err = null, stdout = '', checks = [];
-    try { await pyodide.runPythonAsync(ta.value, { globals: ns }); }
-    catch (e) { err = lastLine(e.message || e); }
+    var err = null, errFull = '', stdout = '', checks = [], code = ta.value;
+    try { await pyodide.runPythonAsync(code, { globals: ns }); }
+    catch (e) { err = lastLine(e.message || e); errFull = errorForModel(e.message || e); }
     stdout = pyodide.runPython('sys.stdout.getvalue()');
     if (!err && tests.length) {
       try { checks = JSON.parse(pyodide.globals.get('_wm_check')(cfg.checkCode || '', ns)); }
@@ -374,6 +415,9 @@
       finished = true;
     }
     progress(pass ? '已完成' : passed + ' / ' + total + ' 通过');
+    last = { stdout: text, error: errFull, passed: passed, total: total, code: code,
+      tests: rows.map(function (r, k) { return '测试 ' + (k + 1) + (r.label ? ' · ' + r.label : '') + (r.ok ? ' ✓' : ' ✗' + (r.detail ? '（' + r.detail + '）' : '')); }).join('、') };
+    emitState();
     notify('code_run', { ok: !err, runs: runs });
     if (pass && !passedOnce) { passedOnce = true; notify('check_passed', { runs: runs }); }
     else if (!pass && !failedOnce && !passedOnce) { failedOnce = true; notify('check_failed', { runs: runs }); }
@@ -390,6 +434,8 @@
     $('pass-count').textContent = ''; $('pass-count').className = '';
     renderTests();
     progress(finished ? '已完成' : 'Python · ' + testCount() + ' 个测试');
+    last = null;
+    emitState();
   });
   // 提示逐条给；给完了按钮变成"看答案"
   function syncHintBtn() {
@@ -397,6 +443,7 @@
     $('hint-label').textContent = hintIdx < hints.length ? '提示' + (hintIdx ? ' ' + (hintIdx + 1) : '') : '看答案';
   }
   syncHintBtn();
+  emitState();
   $('hint-btn').addEventListener('click', function () {
     var hints = cfg.hints || [];
     if (hintIdx < hints.length) {
@@ -406,9 +453,12 @@
       $('hints').appendChild(d); hintIdx++;
       notify('hint_used', { n: hintIdx });
       syncHintBtn();
+      emitState();
     } else if ($('solution').style.display !== 'block') {
       $('solution').style.display = 'block'; notify('solution_viewed', {});
       $('hint-btn').disabled = true;
+      solutionShown = true;
+      emitState();
     }
   });
 

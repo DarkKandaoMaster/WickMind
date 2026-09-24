@@ -10,7 +10,7 @@ import uuid
 
 from ...config import DATA_DIR, get_settings
 from .. import llm, prompts
-from .base import Artifact, GenContext, Generator, topic_brief
+from .base import BRIEF_LIMIT, Artifact, GenContext, Generator, topic_brief, truncate
 
 log = logging.getLogger("wickmind.material")
 
@@ -43,6 +43,19 @@ def parse_config(raw: str) -> dict:
     cfg.setdefault("title", "教学资料")
     cfg.setdefault("subtitle", "")
     return cfg
+
+
+def build_brief(data: dict, title: str = "") -> str:
+    """给小灯看的资料说明：格式 + 大纲（每节标题与要点）。data = 产物的 data（或 parse_config 的结果）。"""
+    sections = data.get("sections") or []
+    head = f"{data.get('format_name') or '教学资料'}《{title or data.get('title', '')}》"
+    if data.get("subtitle"):
+        head += f"（{data['subtitle']}）"
+    lines = [head + f"，共 {len(sections)} 节，大纲："]
+    for k, sec in enumerate(sections, start=1):
+        bullets = "；".join(str(b) for b in sec.get("bullets") or [] if b)
+        lines.append(f"{k}. {sec.get('heading', '')}" + (f"：{bullets}" if bullets else ""))
+    return truncate("\n".join(lines), BRIEF_LIMIT)
 
 
 def _safe_name(title: str) -> str:
@@ -166,19 +179,23 @@ class MaterialGenerator(Generator):
         artifact_id = uuid.uuid4().hex[:12]
         url, filename = await asyncio.to_thread(build_file, cfg, fmt, artifact_id)
         topic_id = args.get("topic_id") or (ctx.topic.id if ctx.topic else None)
+        data = {
+            "format": fmt,
+            "format_name": FORMATS[fmt],
+            "url": url,
+            "filename": filename,
+            "subtitle": cfg.get("subtitle", ""),
+            "pages": len(cfg["sections"]) + (1 if fmt == "pptx" else 0),
+            "size_bytes": (MEDIA_DIR / artifact_id / filename).stat().st_size,
+            "sections": [{"heading": x["heading"], "bullets": x["bullets"], "notes": x.get("notes", "")} for x in cfg["sections"]],
+        }
         return Artifact(
             id=artifact_id,
             kind="material",
             title=cfg["title"],
-            data={
-                "format": fmt,
-                "format_name": FORMATS[fmt],
-                "url": url,
-                "filename": filename,
-                "subtitle": cfg.get("subtitle", ""),
-                "pages": len(cfg["sections"]) + (1 if fmt == "pptx" else 0),
-                "size_bytes": (MEDIA_DIR / artifact_id / filename).stat().st_size,
-                "sections": [{"heading": x["heading"], "bullets": x["bullets"], "notes": x.get("notes", "")} for x in cfg["sections"]],
+            data=data,
+            meta={
+                "generator": self.name, "topic_id": topic_id, "format": fmt, "sections": len(cfg["sections"]),
+                "brief": build_brief(data, cfg["title"]),
             },
-            meta={"generator": self.name, "topic_id": topic_id, "format": fmt, "sections": len(cfg["sections"])},
         )

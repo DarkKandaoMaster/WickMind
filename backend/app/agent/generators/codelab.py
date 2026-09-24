@@ -17,12 +17,13 @@ from pathlib import Path
 
 from ...config import TEMPLATES_DIR, get_settings
 from .. import llm, prompts
-from .base import Artifact, GenContext, Generator, theme_css, topic_brief
+from .base import BRIEF_LIMIT, Artifact, GenContext, Generator, theme_css, topic_brief, truncate
 
 log = logging.getLogger("wickmind.codelab")
 
 _TEMPLATE = TEMPLATES_DIR / "generators" / "codelab.html"
 _FENCE = re.compile(r"^\s*```(?:json)?\s*\n(.*?)\n```\s*$", re.S)
+MAX_HINTS = 2
 
 
 def parse_config(raw: str) -> dict:
@@ -39,7 +40,9 @@ def parse_config(raw: str) -> dict:
             raise ValueError(f"练习配置缺少 {key}")
     cfg.setdefault("expectedOutput", "")
     cfg.setdefault("checkCode", "")
-    cfg.setdefault("hints", [])
+    hints = cfg.get("hints")
+    # 提示最多两条：运行器的"看答案"在提示用完之后出现，也就是提示两次后才给参考答案
+    cfg["hints"] = [str(h) for h in hints if h][:MAX_HINTS] if isinstance(hints, list) else []
     cfg.setdefault("successMessage", "")
     cfg.setdefault("packages", [])
     return cfg
@@ -84,6 +87,20 @@ def verify_config(cfg: dict) -> dict:
             cfg["checkCode"] = ""
     cfg["_verified"] = True
     return cfg
+
+
+def build_brief(cfg: dict) -> str:
+    """给小灯看的编程练习说明：题目、起始代码、参考答案、检查代码、提示、期望输出（各段先各自截断）。"""
+    parts = [f"编程练习《{cfg.get('title', '')}》", f"题目：{truncate(str(cfg.get('goal', '')), 300)}"]
+    for label, key, limit in (("起始代码", "starterCode", 400), ("参考答案", "solution", 500), ("检查代码", "checkCode", 300)):
+        if cfg.get(key):
+            parts.append(f"{label}：\n{truncate(str(cfg[key]), limit)}")
+    hints = [str(h) for h in cfg.get("hints") or [] if h]
+    if hints:
+        parts.append("提示：" + "；".join(f"{i}. {h}" for i, h in enumerate(hints, start=1)))
+    if cfg.get("expectedOutput"):
+        parts.append(f"期望输出：\n{truncate(str(cfg['expectedOutput']), 200)}")
+    return truncate("\n".join(parts), BRIEF_LIMIT)
 
 
 def render_html(cfg: dict, theme: str = "") -> str:
@@ -138,5 +155,6 @@ class CodelabGenerator(Generator):
                 "generator": self.name,
                 "topic_id": args.get("topic_id") or (ctx.topic.id if ctx.topic else None),
                 "verified": cfg.get("_verified", False),
+                "brief": build_brief(cfg),
             },
         )

@@ -33,6 +33,7 @@
 6. **文字说明区** `id="caption"`：随动画进度更新一句话，告诉学生"现在在发生什么"。这对教学至关重要——动画不能只是动，要边动边讲。
 7. 文末的 `postMessage` 监听器（下面原样抄）。
 8. **学习事件**（用于记录学习记录，必须实现，见下面"学习事件"一节）：学生第一次点"开始"或"单步"时发一次 `animation_started`；演示走到最后一步 / 播放完成时发一次 `animation_finished`。
+9. **实时状态**（必须实现，见下面"实时状态"一节）：说明文字或播放状态每变一次，就把"现在第几步、在干什么、播放中还是暂停"告诉父页面。
 
 ## 布局
 
@@ -53,6 +54,7 @@
 ## 教学要求
 
 - 动画要**逐步**演示，每一步配 `#caption` 里的一句话；步骤数和 widget-config 的 `steps` 一致。
+- widget-config 的 `description` 与 `steps` 必须写全：AI 老师看不到画面，学生问起动画时全靠它们知道演示了什么、每一步在做什么。
 - 尽量提供"单步"按钮（`id="step-btn"`），让学生一步一步看。
 - 用学生身边的例子和具象的元素（排队的小人、卡片、水杯……），不要抽象的圆点；文字全部用简体中文。
 - 不要出现任何知识点 id、学段名。
@@ -76,6 +78,34 @@ function report(event) {
 - 演示**走到最后一步 / 播放完成**（也就是显示结束提示的那一刻）调用 `report('finished')`；无论是自动播放还是单步走完都要调用。
 - `reset()` 里把 `reported.finished = false`，这样重置后重新播完可以再发一次 `animation_finished`；`reported.started` 不用重置。
 - 这些事件只发给父页面，界面上不要显示任何东西。
+
+## 实时状态（必须实现）
+
+学生可能指着动画问"这一步在干嘛""那个箭头是什么"，AI 老师要知道学生此刻看到的是哪一步。在脚本里放这个函数：
+
+```js
+var lastState = '';
+function reportState() {
+  var cap = document.getElementById('caption');
+  var text = cap ? cap.textContent.replace(/\s+/g, ' ').trim() : '';
+  var phase = state.ended ? '已结束' : state.running ? '播放中' : (reported.started ? '已暂停' : '未开始');
+  var summary = (text ? text + ' · ' : '') + phase;
+  if (summary.length > 60) summary = summary.slice(0, 59) + '…';
+  var params = [];
+  document.querySelectorAll('input[id$="-slider"]').forEach(function (el) { params.push(el.id.replace(/-slider$/, '') + '=' + el.value); });
+  var key = summary + '|' + params.join(',');
+  if (key === lastState) return;
+  lastState = key;
+  var msg = { type: 'WIDGET_STATE', widget: 'animation', summary: summary };
+  if (params.length) msg.detail = { '参数': params.join(', ') };
+  try { parent.postMessage(msg, '*'); } catch (e) {}
+}
+```
+
+- **每次更新 `#caption` 的文字之后**、以及播放状态变化（开始 / 暂停 / 继续 / 结束 / `reset()`）之后，都调用一次 `reportState()`；滑块改变、应用预设后也调用一次。页面初始化完成时调用一次（这时是"未开始"）。
+- `#caption` 里的文字最好带上步骤序号，例如"第 2 步 / 5：比较 5 和 3，交换"，这样 AI 老师和学生说的是同一步。
+- 它内部已经去重，多调几次没关系；不要在每一帧里调用。
+- 这个函数引用了上面的 `state` 和 `reported`，放在它们声明之后。
 
 ## postMessage 监听器（原样放在 body 末尾）
 

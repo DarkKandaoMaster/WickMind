@@ -14,7 +14,7 @@ from collections.abc import Callable
 
 from ...config import get_settings
 from .. import llm, prompts
-from .base import Artifact, GenContext, Generator, clean_html, palette_brief, topic_brief
+from .base import Artifact, GenContext, Generator, animation_brief, clean_html, palette_brief, topic_brief
 
 log = logging.getLogger("wickmind.animation")
 
@@ -192,5 +192,5 @@ class AnimationGenerator(Generator):
             kind="html",
             title=args["title"],
             html=html,
-            meta={"generator": self.name, "topic_id": topic_id},
+            meta={"generator": self.name, "topic_id": topic_id, "brief": animation_brief(html, args["title"])},
         )

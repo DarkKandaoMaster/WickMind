@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+import html as htmllib
+import json
 import re
 import uuid
 from collections.abc import Callable
@@ -159,3 +161,143 @@ def topic_brief(ctx: GenContext) -> str:
     if ctx.topic is None:
         return ""
     return f"知识点：{ctx.topic.title}——{ctx.topic.summary}"
+
+
+# ---------------------------------------------------------------- 产物说明（brief）
+# 每个生成器产出 Artifact 时往 meta["brief"] 写一段纯文本，给小灯看"右侧工作区这张纸上是什么"：
+# 学生问"这道题 / 我的代码 / 这一步"时，编排器把它和前端发来的实时状态一起注入系统提示。
+BRIEF_LIMIT = 1500
+
+# 模态的中文名（与前端 lib/theme.ts 的工作区标签对应）
+MODALITY_LABELS: dict[str, str] = {
+    "animation": "动画",
+    "game": "练习",
+    "codelab": "编程",
+    "storybook": "绘本",
+    "material": "资料",
+}
+# 生成器名 → 模态（老产物 meta 里可能没有 modality，只有 generator）
+GENERATOR_MODALITY: dict[str, str] = {
+    "create_animation": "animation",
+    "create_quiz": "game",
+    "create_codelab": "codelab",
+    "create_storybook": "storybook",
+    "create_material": "material",
+}
+
+_WIDGET_CONFIG = re.compile(r"<script\b[^>]*\bid\s*=\s*[\"']widget-config[\"'][^>]*>(.*?)</script>", re.S | re.I)
+_INVISIBLE = re.compile(r"<(script|style|noscript|template)\b[^>]*>.*?</\1\s*>", re.S | re.I)
+_ANY_TAG = re.compile(r"<[^>]+>")
+
+
+def truncate(text: str, limit: int) -> str:
+    """去掉首尾空白；超过 limit 个字符就截断并加"……"。"""
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return text
+    return text[:limit].rstrip() + "……"
+
+
+def widget_config(html: str | None) -> dict | None:
+    """取 HTML 里 `<script type="application/json" id="widget-config">` 的 JSON；没有或解析失败返回 None。"""
+    if not html:
+        return None
+    m = _WIDGET_CONFIG.search(html)
+    if not m:
+        return None
+    try:
+        cfg = json.loads(m.group(1).strip())
+    except (json.JSONDecodeError, ValueError):
+        return None
+    return cfg if isinstance(cfg, dict) else None
+
+
+def visible_text(html: str | None) -> str:
+    """HTML 去掉 script / style 与标签后的可见文字（空白压成单个空格）。"""
+    if not html:
+        return ""
+    text = _ANY_TAG.sub(" ", _INVISIBLE.sub(" ", html))
+    return re.sub(r"\s+", " ", htmllib.unescape(text)).strip()
+
+
+def _variable_text(v: Any) -> str:
+    if isinstance(v, str):
+        return v
+    if not isinstance(v, dict):
+        return str(v)
+    name = v.get("label") or v.get("name") or ""
+    lo, hi, unit = v.get("min"), v.get("max"), v.get("unit") or ""
+    rng = f" {lo}～{hi}{unit}" if lo is not None and hi is not None else ""
+    default = f"，默认 {v['default']}{unit}" if v.get("default") is not None else ""
+    return f"{name}{rng}{default}".strip()
+
+
+def animation_brief(html: str | None, title: str = "") -> str:
+    """动画：从 widget-config 取 title / description / steps / variables；取不到就退回可见文字前 800 字。"""
+    cfg = widget_config(html)
+    steps = cfg.get("steps") if cfg else None
+    if cfg and (cfg.get("description") or steps):
+        lines = [f"动画《{cfg.get('title') or title}》"]
+        if cfg.get("description"):
+            lines.append(f"演示了什么：{cfg['description']}")
+        if isinstance(steps, list) and steps:
+            lines.append(f"分 {len(steps)} 步：")
+            lines += [f"第 {i} 步：{s}" for i, s in enumerate(steps, start=1)]
+        variables = [t for t in (_variable_text(v) for v in cfg.get("variables") or []) if t]
+        if variables:
+            lines.append("可调参数：" + "；".join(variables))
+        return truncate("\n".join(lines), BRIEF_LIMIT)
+    text = truncate(visible_text(html), 800)
+    return f"动画《{title}》页面上的文字：{text}" if text else f"动画《{title}》"
+
+
+def artifact_modality(artifact: dict) -> str:
+    """产物的模态：meta.modality → meta.generator 对照 → kind 推断（material / 其余按 html 里的配置猜）。"""
+    meta = artifact.get("meta") or {}
+    if meta.get("modality") in MODALITY_LABELS:
+        return meta["modality"]
+    if meta.get("generator") in GENERATOR_MODALITY:
+        return GENERATOR_MODALITY[meta["generator"]]
+    if artifact.get("kind") == "material":
+        return "material"
+    cfg = widget_config(artifact.get("html")) or {}
+    if isinstance(cfg.get("items"), list):
+        return "game"
+    if cfg.get("starterCode") is not None or cfg.get("goal"):
+        return "codelab"
+    if isinstance(cfg.get("pages"), list):
+        return "storybook"
+    return "animation"
+
+
+def brief_of(artifact: dict) -> str:
+    """产物说明：有 meta.brief 就用；老产物（库里没存 brief，如 tools/seed_demo.py 种入的手写动画）按内容现算。"""
+    meta = artifact.get("meta") or {}
+    if isinstance(meta.get("brief"), str) and meta["brief"].strip():
+        return meta["brief"]
+    title = artifact.get("title") or ""
+    modality = artifact_modality(artifact)
+    try:
+        if modality == "material":
+            from .material import build_brief as material_brief
+
+            return material_brief(artifact.get("data") or {}, title)
+        cfg = widget_config(artifact.get("html"))
+        if modality == "game" and cfg and cfg.get("items"):
+            from .quiz import build_brief as quiz_brief
+
+            return quiz_brief(cfg)
+        if modality == "codelab" and cfg and cfg.get("goal"):
+            from .codelab import build_brief as codelab_brief
+
+            return codelab_brief(cfg)
+        if modality == "storybook" and cfg and cfg.get("pages"):
+            from .storybook import build_brief as storybook_brief
+
+            return storybook_brief(cfg)
+    except Exception:  # noqa: BLE001 —— 兜底只求有东西可看，配置格式不对就退回去标签文本
+        pass
+    if modality == "animation":
+        return animation_brief(artifact.get("html"), title)
+    text = truncate(visible_text(artifact.get("html")), 800)
+    return f"《{title}》页面上的文字：{text}" if text else f"《{title}》"

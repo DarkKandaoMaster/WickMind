@@ -112,11 +112,20 @@ class TtsIn(BaseModel):
     profile_id: str | None = None
 
 
+class WorkspaceIn(BaseModel):
+    """学生发消息时右侧工作区正显示的产物与它的实时状态（iframe 的 WIDGET_STATE）。"""
+
+    artifact_id: str
+    summary: str | None = None             # 一句话状态，如"第 3 题 / 6，本题已答：选了 B，答错"
+    detail: dict[str, str] | None = None   # 中文标签 → 值（可多行），如 {"本题作答": "选了 B（错，正确答案 C）"}
+
+
 class ChatIn(BaseModel):
     session_id: str
     text: str | None = None  # None = 让智能体主动开场
     voice: bool = False  # 这条消息是不是语音输入（用户按麦克风说出来的）
     intent: Literal["chat", "summary"] = "chat"  # summary = 上课会话练习结算后请求小结（text 为 null）
+    workspace: WorkspaceIn | None = None  # 右侧工作区正在看的产物；找不到对应产物时后端忽略
 
 
 class LearnerEventIn(BaseModel):

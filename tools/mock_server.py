@@ -5,6 +5,8 @@
   上课会话（系统提示里有"【上课】"）按"当前步骤"走：讲一讲 → 讲解文字；看动画 / 听故事 / 写代码 / 练习 → 一句话 + 调对应生成器；
   小结（学生消息以"【小结】"开头）→ 小结文字；上课练习只出选择 / 判断题（1.3 是设计稿那套"能与不能"），
   6.2 计算机视觉的绘本是设计稿的"小机认水果"；自由提问"加权"→ 神经元加权求和编程题，"胡说"→ 幻觉的解释；
+  带着工作区发消息（系统提示里有"学生右侧正在看的内容"）且话里有"这题 / 答案 / 报错 / 我的代码 / 这一步 / 这页 / 确认"
+  → 引用"学生此刻的状态"那一行先引导，同一题第二次问或说"确认"就从内容说明里取答案（workspace_reply）；
 - 检索：用索引里的分块做词面匹配，不调 embedding；
 - 生成器：不调模型，返回内置的示例配置；sleep 模拟真实耗时（可用 --fast 缩短），绘本逐页汇报进度；
   动画走假流式（内置 HTML 补注释到约 12k 字符、分段吐出），前端能看到"已写 x.xk / ≈13k"与写作阶段。
@@ -146,6 +148,79 @@ def lesson_reply(instructions: str, last: str, tools: set[str]):
     return None
 
 
+# ---------------------------------------------------------------- 工作区（学生问右侧的内容）
+WS_KEYS = ("这题", "这道题", "答案", "报错", "我的代码", "这一步", "这页", "确认")
+_WS_STATE = re.compile(r"^学生此刻的状态：(.*)$", re.M)
+_WS_DETAIL = re.compile(r"^- (.+?)：(.*)$", re.M)
+_WS_NO = re.compile(r"第 ?(\d+) ?题")
+
+
+def _ws_block(instructions: str) -> str:
+    """系统提示里"学生右侧正在看的内容"一节：从"模态："开始到"用法："之前。"""
+    start = instructions.find("模态：", instructions.find("学生右侧正在看的内容"))
+    end = instructions.find("\n用法：", start)
+    return instructions[start:end if end > 0 else None] if start >= 0 else ""
+
+
+def _quiz_answer(brief: str, k: str) -> str:
+    """从练习说明里取第 k 题的正确答案 / 正确配对 / 正确顺序 + 解析。"""
+    m = re.search(rf"^第 {k} 题（.*?$(.*?)(?=^第 \d+ 题（|\Z)", brief, re.M | re.S)
+    if not m:
+        return ""
+    got = [ln.strip() for ln in m.group(1).splitlines() if ln.strip().startswith(("正确", "解析"))]
+    return "\n".join(f"- {ln}" for ln in got)
+
+
+def workspace_reply(instructions: str, last: str, history: list) -> str | None:
+    """系统提示里有工作区一节、学生话里指着右侧内容时的假回复：引用状态摘要；同一题第二次问 / 说"确认"就从说明里取答案。"""
+    if "学生右侧正在看的内容" not in instructions or not any(k in last for k in WS_KEYS):
+        return None
+    block = _ws_block(instructions)
+    state = (_WS_STATE.search(block) or [None, ""])[1].strip()
+    detail: dict[str, str] = {}
+    key = None
+    tail = block.split("\n学生此刻的状态", 1)[1] if "\n学生此刻的状态" in block else ""
+    for ln in tail.splitlines()[1:]:  # 状态行之后：- 标签：值（值可能换行续写）
+        m = _WS_DETAIL.match(ln)
+        if m:
+            key = m.group(1)
+            detail[key] = m.group(2).strip()
+        elif key:
+            detail[key] = (detail[key] + "\n" + ln).strip()
+    brief = block.split("内容说明：", 1)[-1].split("\n学生此刻的状态", 1)[0].strip()
+    modality = (re.match(r"模态：(\S+)", block) or [None, ""])[1]
+    earlier = " ".join(m.get("content", "") for m in history[:-1] if isinstance(m, dict))
+    where = (f"你现在在{state}。" if modality == "练习" else f"我看到你这边：{state}。") if state else ""
+    if modality == "练习":
+        k = (_WS_NO.search(last) or _WS_NO.search(state) or [None, ""])[1]
+        asked_before = bool(k) and f"第 {k} 题" in earlier and "「确认」" in earlier
+        if "确认" in last or asked_before:
+            ans = _quiz_answer(brief, k) if k else ""
+            return f"好，直接告诉你第 {k} 题：\n\n{ans or '（说明里没找到这题的答案）'}\n\n记住这个思路，下次遇到类似的题就不怕啦。"
+        q = detail.get("本题", "")
+        return (
+            f"{where}{('题目是：' + q + '。') if q else ''}\n\n"
+            "先想想这题考的是哪个知识点？把明显说不通的选项先排除掉，再比一比剩下的。\n\n"
+            "要是真想直接看答案，回我一句「确认」就告诉你。"
+        )
+    if modality == "编程":
+        err = detail.get("最近一次报错", "")
+        if "报错" in last and err:
+            err = err.strip().splitlines()[-1]
+            return f"{where}\n\n你这次运行的报错是：`{err}`。\n\n它的意思是代码在这一行出了问题，先看报错指的那一行，检查变量名和括号有没有写对。"
+        hints_given = earlier.count("【提示】")
+        if "确认" in last or hints_given >= 2:
+            sol = brief.split("参考答案：", 1)[-1].split("\n检查代码：", 1)[0].split("\n提示：", 1)[0].strip() if "参考答案：" in brief else ""
+            return f"好，这是完整的参考代码：\n\n```python\n{sol}\n```\n\n对照一下你的代码，看看差在哪一步。"
+        return f"{where}\n\n【提示】先看看你的代码离题目要求还差哪一步，公式里的每一项都算进去了吗？\n\n再试两次还不行，跟我说「确认」我就给你参考代码。"
+    if modality == "动画":
+        return f"{where}\n\n这一步就是在演示画面上正在变化的那一处，注意看说明条上的那句话，它说的就是现在发生了什么。"
+    if modality == "绘本":
+        page = detail.get("本页正文", "")
+        return f"{where}\n\n这一页讲的是：{page or '（没收到本页正文）'}\n\n你觉得主角接下来会怎么做？"
+    return f"{where}我看到你右边正打开着这份内容，你想问哪一部分？"
+
+
 async def fake_stream(**kw):
     if kw.get("previous_response_id"):
         text = "右边已经做好了，你先看看。**看完告诉我**哪里还不太懂。"
@@ -162,8 +237,11 @@ async def fake_stream(**kw):
         return
     last = kw["input"][-1]["content"] if kw["input"] else ""
     tools = {t["name"] for t in (kw.get("tools") or [])}
-    lesson = lesson_reply(kw.get("instructions") or "", last, tools)
-    if lesson is not None:
+    ws = workspace_reply(kw.get("instructions") or "", last, kw.get("input") or [])
+    lesson = None if ws is not None else lesson_reply(kw.get("instructions") or "", last, tools)
+    if ws is not None:
+        text, call = ws, None
+    elif lesson is not None:
         text, call = lesson
     else:
         text, call = KICKOFF if not tools else ANSWER, None

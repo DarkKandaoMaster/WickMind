@@ -11,6 +11,8 @@ import {
   type StatusEvent,
   type StatusPartial,
   type WidgetEvent,
+  type WorkspaceContext,
+  type WorkspaceState,
 } from "@/lib/api";
 import { expectedSeconds, recordDuration } from "@/lib/waiting";
 import { useSpeech } from "@/lib/speech";
@@ -74,6 +76,8 @@ interface ChatState {
   activeArtifactId: string | null;
   /** 工作区纸面右上角的计数（iframe 发 WIDGET_PROGRESS {text}），按产物 id 存 */
   progress: Record<string, string>;
+  /** 工作区产物的实时状态（iframe 发 WIDGET_STATE {summary, detail}），按产物 id 存；发消息时随请求带给小灯 */
+  workspaceState: Record<string, WorkspaceState>;
 
   load: (sessionId: string) => Promise<void>;
   send: (text: string | null, opts?: SendOptions) => Promise<void>;
@@ -82,6 +86,7 @@ interface ChatState {
   reset: () => void;
   setActiveArtifact: (id: string | null) => void;
   setProgress: (artifactId: string, text: string) => void;
+  setWorkspaceState: (artifactId: string, state: WorkspaceState) => void;
   /** 工作区产物上报的事件 → 写学习记录（练习完成时插系统行、必要时触发小结） */
   reportWidgetEvent: (artifact: Artifact, ev: WidgetEvent) => void;
 }
@@ -140,6 +145,19 @@ function needsSummary(lesson: LessonState | null | undefined): boolean {
   return gameDone && cur?.kind === "summary";
 }
 
+/** 工作区正显示的产物：选中的那个，否则最后一个（WorkspacePanel 与发消息时共用这条规则） */
+export function activeArtifactOf(artifacts: Artifact[], activeId: string | null): Artifact | null {
+  return artifacts.find((a) => a.id === activeId) ?? artifacts.at(-1) ?? null;
+}
+
+/** 随这句话带给小灯的工作区上下文；工作区没有产物时为 null。没收到过 WIDGET_STATE 的产物（资料、老动画）只带 id */
+function workspaceContext(s: Pick<ChatState, "artifacts" | "activeArtifactId" | "workspaceState">): WorkspaceContext | null {
+  const active = activeArtifactOf(s.artifacts, s.activeArtifactId);
+  if (!active) return null;
+  const st = s.workspaceState[active.id];
+  return { artifact_id: active.id, ...(st?.summary ? { summary: st.summary } : {}), ...(st?.detail ? { detail: st.detail } : {}) };
+}
+
 const noteText = (correct: number, total: number) => `练习完成 · 答对 ${correct} / ${total} · 已记入学习记录`;
 
 /** 历史回放：小结已完成但消息里没有掌握度卡 → 挂到最后一条助手消息上，前面补上系统行 */
@@ -164,6 +182,7 @@ export const useChat = create<ChatState>((set, get) => ({
   artifacts: [],
   activeArtifactId: null,
   progress: {},
+  workspaceState: {},
 
   async load(sessionId) {
     // 已经加载过 / 正在加载同一个会话就别重来（重来会把乐观插入的消息冲掉）
@@ -192,6 +211,7 @@ export const useChat = create<ChatState>((set, get) => ({
         artifacts,
         activeArtifactId: artifacts.at(-1)?.id ?? null,
         progress: {},
+        workspaceState: {},
         error: null,
       });
       // 上课会话在开场阶段还没有用户消息，后端列表里可能查不到——先放进侧边栏
@@ -223,6 +243,9 @@ export const useChat = create<ChatState>((set, get) => ({
     pending.push({ id: assistantId, role: "assistant", content: "", created_at: now });
     set((s) => ({ messages: [...s.messages, ...pending], streamingId: assistantId, error: null, status: null }));
 
+    // 学生右侧此刻正在看的产物（发出这句话时的快照）
+    const workspace = workspaceContext(get());
+
     const ctl = new AbortController();
     abort = ctl;
     /** 这轮流还属于当前会话吗？切走了就不能再往 store 里写 */
@@ -231,7 +254,7 @@ export const useChat = create<ChatState>((set, get) => ({
       set((s) => (s.session?.id === session.id ? { messages: s.messages.map((m) => (m.id === assistantId ? fn(m) : m)) } : {}));
 
     try {
-      for await (const ev of streamChat(session.id, text, ctl.signal, { voice: opts?.voice, intent: opts?.intent })) {
+      for await (const ev of streamChat(session.id, text, ctl.signal, { voice: opts?.voice, intent: opts?.intent, workspace })) {
         // 用户已经切到别的会话：停掉这轮，别把产物 / 文字写到新会话上
         if (!mine()) {
           ctl.abort();
@@ -333,7 +356,18 @@ export const useChat = create<ChatState>((set, get) => ({
   reset() {
     abort?.abort();
     loadingId = null;
-    set({ session: null, messages: [], lesson: null, streamingId: null, status: null, error: null, artifacts: [], activeArtifactId: null, progress: {} });
+    set({
+      session: null,
+      messages: [],
+      lesson: null,
+      streamingId: null,
+      status: null,
+      error: null,
+      artifacts: [],
+      activeArtifactId: null,
+      progress: {},
+      workspaceState: {},
+    });
   },
 
   setActiveArtifact(id) {
@@ -342,6 +376,15 @@ export const useChat = create<ChatState>((set, get) => ({
 
   setProgress(artifactId, text) {
     set((s) => (s.progress[artifactId] === text ? {} : { progress: { ...s.progress, [artifactId]: text } }));
+  },
+
+  setWorkspaceState(artifactId, state) {
+    set((s) => {
+      const prev = s.workspaceState[artifactId];
+      // 运行器已经去重过，这里再挡一次同样的内容，免得无谓重渲染
+      if (prev && prev.summary === state.summary && JSON.stringify(prev.detail) === JSON.stringify(state.detail)) return {};
+      return { workspaceState: { ...s.workspaceState, [artifactId]: state } };
+    });
   },
 
   reportWidgetEvent(artifact, ev) {

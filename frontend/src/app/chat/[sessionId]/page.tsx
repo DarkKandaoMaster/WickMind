@@ -8,10 +8,11 @@ import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Composer } from "@/components/chat/composer";
 import { MessageList } from "@/components/chat/message-list";
+import { WorkspaceContextLine } from "@/components/chat/workspace-context-line";
 import { FreeHeader, LessonHeader, StepBar } from "@/components/lesson/lesson-header";
 import { WorkspacePanel, showsSkeleton } from "@/components/workspace/workspace-panel";
 import { openLesson } from "@/lib/lesson";
-import { useChat } from "@/store/chat";
+import { activeArtifactOf, useChat } from "@/store/chat";
 import { useShell } from "@/store/shell";
 import { cn } from "@/lib/utils";
 
@@ -29,11 +30,13 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
     artifacts,
     activeArtifactId,
     progress,
+    workspaceState,
     load,
     send,
     stop,
     setActiveArtifact,
     setProgress,
+    setWorkspaceState,
     reportWidgetEvent,
   } = useChat();
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -48,7 +51,10 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
   const topic = ready ? (session.topic ?? lesson?.topic ?? null) : null;
   const isLesson = !!topic;
   const steps = lesson?.steps ?? (isLesson ? (profile?.lesson_steps ?? []) : []);
-  const withWorkspace = ready && (isLesson || artifacts.length > 0 || showsSkeleton(status));
+  const skeleton = showsSkeleton(status);
+  const withWorkspace = ready && (isLesson || artifacts.length > 0 || skeleton);
+  // 纸面上正显示的产物（生成中画骨架时不算）：输入框上方"正在看"那一行
+  const shownArtifact = withWorkspace && !skeleton ? activeArtifactOf(artifacts, activeArtifactId) : null;
   const lastUserText = [...messages].reverse().find((m) => m.role === "user")?.content ?? null;
 
   // 等待超时 / 失败：再试一次 = 停掉当前流、重发上一句；换个方式讲 = 让模型改用文字
@@ -123,6 +129,7 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
                 出错了，请再试一次。
               </p>
             )}
+            {shownArtifact && <WorkspaceContextLine artifact={shownArtifact} state={workspaceState[shownArtifact.id]} />}
             <Composer
               sessionId={sessionId}
               disabled={!ready}
@@ -149,6 +156,7 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
               onSelect={setActiveArtifact}
               onProgress={setProgress}
               onWidgetEvent={reportWidgetEvent}
+              onState={setWorkspaceState}
             />
           </div>
         )}

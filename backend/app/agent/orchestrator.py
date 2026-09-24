@@ -30,11 +30,15 @@ from ..learner import service as learner
 from ..packs.loader import GENERATOR_KINDS, Pack, Profile
 from ..rag import retriever
 from . import generators, llm, prompts
+from .generators.base import truncate
 
 log = logging.getLogger("wickmind.agent")
 
 # KICKOFF_MARKER / SUMMARY_MARKER 定义在 db.models（learner 也要用），这里再导出一次保持旧的 import 路径可用
-__all__ = ["KICKOFF_MARKER", "SUMMARY_MARKER", "respond", "build_system_prompt", "build_lesson_prompt", "retrieval_query"]
+__all__ = [
+    "KICKOFF_MARKER", "SUMMARY_MARKER", "respond", "build_system_prompt", "build_lesson_prompt", "retrieval_query",
+    "workspace_text",
+]
 
 
 def build_system_prompt(
@@ -43,6 +47,7 @@ def build_system_prompt(
     learner_summary: str = "",
     references: str = "",
     tool_names: list[str] | None = None,
+    workspace: str = "",
 ) -> str:
     return prompts.build(
         "system",
@@ -55,6 +60,7 @@ def build_system_prompt(
             "references": references,
             "has_tools": bool(tool_names),
             "tool_list": "、".join(tool_names or []),
+            "workspace": workspace,
         },
     )
 
@@ -83,8 +89,9 @@ def build_lesson_prompt(
     references: str = "",
     tool_names: list[str] | None = None,
     summary_mode: bool = False,
+    workspace: str = "",
 ) -> str:
-    """上课会话的系统提示。state = learner.lesson.lesson_state()。"""
+    """上课会话的系统提示。state = learner.lesson.lesson_state()。workspace = workspace_text() 的结果。"""
     steps = state["steps"]
     cur = state["current"]
     if summary_mode:
@@ -130,6 +137,7 @@ def build_lesson_prompt(
             "references": references,
             "has_tools": bool(tool_names),
             "tool_list": "、".join(tool_names or []),
+            "workspace": workspace,
         },
     )
 
@@ -206,6 +214,43 @@ def _tool_result_text(art_title: str, lesson_state: dict | None, modality: str) 
     return base + f"最后一句自然地引出下一步「{nxt['label']}」，比如“看完跟我说一声，我们就{nxt['label']}”。"
 
 
+# ---------------------------------------------------------------- 工作区
+WORKSPACE_LIMIT = 4000       # 注入系统提示的工作区段总长上限（字符）
+_DETAIL_VALUE_LIMIT = 1200   # detail 里单个值的上限（当前代码、输出这类可能很长）
+
+
+def find_artifact(session: ChatSession, artifact_id: str) -> dict | None:
+    """在本会话的助手消息里找产物（新的优先）；找不到返回 None。"""
+    for m in reversed(session.messages):
+        for a in m.artifacts or []:
+            if isinstance(a, dict) and a.get("id") == artifact_id:
+                return a
+    return None
+
+
+def workspace_text(session: ChatSession, workspace: dict | None) -> str:
+    """学生右侧工作区正显示的产物 + 实时状态 → 注入系统提示的一段文字；没有 / 找不到产物返回空串。
+
+    workspace = {artifact_id, summary?, detail?}（前端随 /chat 带上，状态来自 iframe 的 WIDGET_STATE）。
+    brief 与 detail 各自截断，总长不超过 WORKSPACE_LIMIT。
+    """
+    if not workspace or not workspace.get("artifact_id"):
+        return ""
+    art = find_artifact(session, str(workspace["artifact_id"]))
+    if art is None:
+        return ""
+    label = generators.MODALITY_LABELS.get(generators.artifact_modality(art), "内容")
+    lines = [f"模态：{label} · 标题：《{art.get('title') or ''}》", "内容说明：", generators.brief_of(art)]
+    summary = truncate(str(workspace.get("summary") or ""), 120)
+    detail = {str(k).strip(): str(v).strip() for k, v in (workspace.get("detail") or {}).items() if str(v).strip()}
+    if summary or detail:
+        lines.append(f"学生此刻的状态：{summary or '（见下）'}")
+        for k, v in detail.items():
+            v = truncate(v, _DETAIL_VALUE_LIMIT)
+            lines.append(f"- {k}：\n{v}" if "\n" in v else f"- {k}：{v}")
+    return truncate("\n".join(lines), WORKSPACE_LIMIT)
+
+
 # ---------------------------------------------------------------- 历史与检索
 def _history(session: ChatSession, limit_turns: int) -> list[dict[str, Any]]:
     msgs = [m for m in session.messages if m.content not in HIDDEN_MARKERS]
@@ -280,8 +325,11 @@ async def respond(
     user_text: str | None,
     voice: bool = False,
     intent: str = "chat",
+    workspace: dict | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """user_text 为 None 表示由智能体主动开场。voice 表示这条用户消息是不是语音输入。
+    workspace = {artifact_id, summary?, detail?}：学生右侧工作区正显示的产物与实时状态，找得到产物就注入系统提示
+    （"学生右侧正在看的内容"一节），找不到忽略。
     intent="summary" 只用于上课会话：练习结算后由前端发起，给本节做小结（user_text 忽略）。
     只有当前步骤 = 小结（练习已做、还没小结）时才真正小结；否则（没练习 / 已经小结过）不写标记、不调模型、
     不落库，只发一个 lesson（当前进度）+ done（message_id 为 None），所以重复发起或提前发起都是无操作。
@@ -354,13 +402,14 @@ async def respond(
         log.warning("学习记录摘要失败：%s", e)
         learner_summary = ""
     history = _history(session, settings.chat.history_turns)
+    ws_text = workspace_text(session, workspace)
     summary_data: dict | None = None
     if state is not None:
         gens = lesson_generators(profile, state, summary_mode)
         names = [g.name for g in gens]
         instructions = build_lesson_prompt(
             pack, profile, state, learner_summary=learner_summary, references=references,
-            tool_names=names, summary_mode=summary_mode,
+            tool_names=names, summary_mode=summary_mode, workspace=ws_text,
         )
         if summary_mode:
             summary_data = lessons.summary_payload(db, pack, session)
@@ -371,7 +420,9 @@ async def respond(
     else:
         # 自由提问的开场不给工具，避免一上来就生成产物
         gens = generators.generators_for(profile) if user_text else []
-        instructions = build_system_prompt(pack, profile, learner_summary, references, [g.name for g in gens])
+        instructions = build_system_prompt(
+            pack, profile, learner_summary, references, [g.name for g in gens], workspace=ws_text
+        )
         if user_text is None:
             kickoff = prompts.render(pack.prompt_snippet("kickoff"), {"max_answer_chars": profile.max_answer_chars})
             history.append({"role": "user", "content": kickoff})

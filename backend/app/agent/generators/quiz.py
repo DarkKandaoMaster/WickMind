@@ -8,7 +8,7 @@ import re
 
 from ...config import TEMPLATES_DIR, get_settings
 from .. import llm, prompts
-from .base import Artifact, GenContext, Generator, theme_css, topic_brief
+from .base import BRIEF_LIMIT, Artifact, GenContext, Generator, theme_css, topic_brief, truncate
 
 log = logging.getLogger("wickmind.quiz")
 
@@ -58,6 +58,39 @@ def parse_config(raw: str) -> dict:
     cfg.setdefault("intro", "")
     cfg.setdefault("praise", "")
     return cfg
+
+
+_TYPE_CN = {"choice": "单选", "truefalse": "判断", "match": "连线", "order": "排序"}
+
+
+def build_brief(cfg: dict) -> str:
+    """给小灯看的练习说明：逐题题干 / 选项（字母与学生界面一致）/ 正确答案 / 解析。"""
+    items = cfg.get("items") or []
+    lines = [f"练习《{cfg.get('title', '')}》，共 {len(items)} 题（选项字母与学生看到的一致）："]
+    for k, it in enumerate(items, start=1):
+        t = it.get("type")
+        head = f"第 {k} 题（{_TYPE_CN.get(t, t)}）："
+        if t == "choice":
+            opts = it.get("options") or []
+            ans = it.get("answer")
+            lines.append(head + str(it.get("question", "")))
+            lines.append("选项：" + " / ".join(f"{chr(65 + i)}. {o}" for i, o in enumerate(opts)))
+            if isinstance(ans, int) and 0 <= ans < len(opts):
+                lines.append(f"正确答案：{chr(65 + ans)}（{opts[ans]}）")
+        elif t == "truefalse":
+            lines.append(head + str(it.get("statement", "")))
+            lines.append("正确答案：" + ("对" if it.get("answer") else "错"))
+        elif t == "match":
+            lines.append(head + str(it.get("prompt") or "把左右两边对应的连起来"))
+            lines.append("正确配对：" + "；".join(f"{a} — {b}" for a, b in it.get("pairs") or []))
+        elif t == "order":
+            lines.append(head + str(it.get("prompt") or "按正确顺序排好"))
+            lines.append("正确顺序：" + " → ".join(str(x) for x in it.get("steps") or []))
+        else:
+            continue
+        if it.get("explanation"):
+            lines.append(f"解析：{it['explanation']}")
+    return truncate("\n".join(lines), BRIEF_LIMIT)
 
 
 def render_html(cfg: dict, theme: str = "") -> str:
@@ -110,5 +143,5 @@ class QuizGenerator(Generator):
             kind="html",
             title=cfg["title"],
             html=render_html(cfg, theme_css(ctx.profile)),
-            meta={"generator": self.name, "topic_id": topic_id, "count": len(cfg["items"])},
+            meta={"generator": self.name, "topic_id": topic_id, "count": len(cfg["items"]), "brief": build_brief(cfg)},
         )

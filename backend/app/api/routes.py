@@ -448,7 +448,10 @@ async def chat(
 
     async def gen() -> AsyncIterator[str]:
         try:
-            async for ev in orchestrator.respond(db, session, pack, text, voice=body.voice, intent=body.intent):
+            async for ev in orchestrator.respond(
+                db, session, pack, text, voice=body.voice, intent=body.intent,
+                workspace=body.workspace.model_dump() if body.workspace else None,
+            ):
                 yield _sse(ev)
         except Exception as e:  # noqa: BLE001 —— 流已经开始，只能把错误当事件发出去
             yield _sse({"type": "error", "message": f"{type(e).__name__}: {e}"})

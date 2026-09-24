@@ -17,7 +17,7 @@ import uuid
 
 from ...config import DATA_DIR, TEMPLATES_DIR, get_settings
 from .. import llm, prompts
-from .base import Artifact, GenContext, Generator, theme_css, topic_brief
+from .base import BRIEF_LIMIT, Artifact, GenContext, Generator, theme_css, topic_brief, truncate
 
 log = logging.getLogger("wickmind.storybook")
 
@@ -146,6 +146,20 @@ async def produce_media(cfg: dict, artifact_id: str, *, with_audio: bool = True,
     return cfg
 
 
+def build_brief(cfg: dict) -> str:
+    """给小灯看的绘本说明：逐页正文（页内 takeaway 如有也带上）+ 全书点题的一句话。"""
+    pages = cfg.get("pages") or []
+    lines = [f"绘本《{cfg.get('title', '')}》，共 {len(pages)} 页："]
+    for k, p in enumerate(pages, start=1):
+        text = " ".join(str(p.get("text", "")).split())
+        lines.append(f"第 {k} 页：{text}")
+        if p.get("takeaway"):
+            lines.append(f"（这一页想让学生明白：{p['takeaway']}）")
+    if cfg.get("takeaway"):
+        lines.append(f"读完点题：{cfg['takeaway']}")
+    return truncate("\n".join(lines), BRIEF_LIMIT)
+
+
 def render_html(cfg: dict, theme: str = "") -> str:
     public = {k: v for k, v in cfg.items() if k not in ("characters", "style")}
     payload = json.dumps(public, ensure_ascii=False).replace("</", "<\\/")
@@ -203,5 +217,6 @@ class StorybookGenerator(Generator):
                 "topic_id": topic_id,
                 "pages": len(cfg["pages"]),
                 "images": sum(1 for p in cfg["pages"] if p.get("image")),
+                "brief": build_brief(cfg),
             },
         )

@@ -90,6 +90,40 @@
     var text = state.finished ? '已完成' : Math.min(state.i + 1, items.length) + ' / ' + items.length + ' · ' + state.score + ' 分';
     try { window.parent.postMessage({ type: 'WIDGET_PROGRESS', widget: 'quiz', text: text }, '*'); } catch (e) {}
   }
+  // 学生此刻的状态 → 父页面（小灯据此理解"这道题"；输入框上方小标签也用 summary）。
+  // 未作答 / 未提交时 detail 里不放正确答案；作答后纸面上已经亮出答案，才写进去。
+  var TYPE_NAME = { choice: '单选', truefalse: '判断', match: '连线', order: '排序' };
+  var cur = null;       // 本题界面：{ options: '选项文字', pending: '选中了 B，还没提交' | null }
+  var lastState = '';
+  function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+  function emitState() {
+    var total = items.length, done = state.results.length;
+    var ok = state.results.filter(function (r) { return r.correct; }).length;
+    var answered = state.results.map(function (r) {
+      return '第' + (r.i + 1) + '题 ' + (r.correct ? '对' : '错' + (r.short ? '（' + r.short + '）' : ''));
+    }).join('；');
+    var summary, detail = {};
+    if (state.finished) {
+      summary = '已完成，答对 ' + ok + ' / ' + total;
+      detail['得分'] = state.score + ' 分';
+    } else {
+      var it = items[state.i];
+      var r = state.results.filter(function (x) { return x.i === state.i; })[0];
+      var head = '第 ' + (state.i + 1) + ' 题 / ' + total;
+      if (r) summary = head + '，本题已答：' + r.brief + '，' + (r.correct ? '答对' : '答错');
+      else summary = head + (done ? '，已答 ' + done + ' 题（对 ' + ok + ' 错 ' + (done - ok) + '）' : '') + '，本题' + (cur && cur.pending ? cur.pending : '还没作答');
+      detail['本题'] = qtext(it) + '（' + (TYPE_NAME[it.type] || '单选') + '）';
+      if (cur && cur.options) detail['本题选项'] = cur.options;
+      detail['本题作答'] = r ? r.line : (cur && cur.pending ? cur.pending : '未作答');
+    }
+    if (answered) detail['已答情况'] = answered;
+    var msg = { type: 'WIDGET_STATE', widget: 'quiz', summary: clip(summary, 60), detail: detail };
+    var key = JSON.stringify(msg);
+    if (key === lastState) return;
+    lastState = key;
+    try { window.parent.postMessage(msg, '*'); } catch (e) {}
+  }
+  function pending(text) { if (cur) { cur.pending = text; emitState(); } }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function opt(badge, text) {
@@ -115,6 +149,7 @@
     } else { state.streak = 0; }
     state.results.push(Object.assign({ i: state.i, type: it.type, correct: !!correct, mistakes: 0 }, detail || {}));
     progress();
+    emitState();
   }
   function feedback(ok, text) {
     var fb = $('fb'); fb.className = 'fb ' + (ok ? 'ok' : 'no');
@@ -147,14 +182,16 @@
     if (state.i >= items.length) return finish();
     progress();
     var it = items[state.i];
-    if (it.type === 'truefalse') return renderTF(it);
-    if (it.type === 'match') return renderMatch(it);
-    if (it.type === 'order') return renderOrder(it);
-    return renderChoice(it);
+    cur = { options: '', pending: null };
+    if (it.type === 'truefalse') renderTF(it);
+    else if (it.type === 'match') renderMatch(it);
+    else if (it.type === 'order') renderOrder(it);
+    else renderChoice(it);
+    emitState();
   }
 
-  // 选择 / 判断：先选中，再"提交答案"
-  function pickable(f, opts, correctIdx, labels, detailOf) {
+  // 选择 / 判断：先选中，再"提交答案"。names = 作答时的叫法（A / B… 或「对」「错」）
+  function pickable(f, opts, correctIdx, labels, names) {
     var chosen = -1;
     Array.prototype.forEach.call(opts.children, function (b, idx) {
       b.onclick = function () {
@@ -162,8 +199,14 @@
         chosen = idx;
         Array.prototype.forEach.call(opts.children, function (c, k) { c.classList.toggle('sel', k === idx); });
         f.submit.disabled = false;
+        pending('选中了 ' + names[idx] + '，还没提交');
       };
     });
+    function detailOf(k) {
+      var ok = k === correctIdx, you = names[k], ans = names[correctIdx];
+      return { yours: labels[k], answer: labels[correctIdx], brief: '选了 ' + you,
+        line: '选了 ' + you + (ok ? '（对）' : '（错，正确答案 ' + ans + '）'), short: ok ? '' : '选 ' + you + '，应为 ' + ans };
+    }
     f.submit.onclick = function () {
       if (chosen < 0 || opts.classList.contains('done')) return;
       opts.classList.add('done');
@@ -184,7 +227,8 @@
     var opts = el('div', 'opts'); f.body.appendChild(opts);
     it.options.forEach(function (o, idx) { opts.appendChild(opt(String.fromCharCode(65 + idx), o)); });
     var labels = it.options.map(function (o, idx) { return String.fromCharCode(65 + idx) + ' ' + o; });
-    pickable(f, opts, it.answer, labels, function (k) { return { yours: labels[k], answer: labels[it.answer] }; });
+    cur.options = it.options.map(function (o, idx) { return String.fromCharCode(65 + idx) + '. ' + o; }).join(' / ');
+    pickable(f, opts, it.answer, labels, it.options.map(function (o, idx) { return String.fromCharCode(65 + idx); }));
   }
 
   function renderTF(it) {
@@ -193,7 +237,8 @@
     opts.appendChild(opt('✓', '对'));
     opts.appendChild(opt('✗', '错'));
     var correctIdx = it.answer ? 0 : 1, labels = ['对', '错'];
-    pickable(f, opts, correctIdx, labels, function (k) { return { yours: labels[k], answer: labels[correctIdx] }; });
+    cur.options = '对 / 错';
+    pickable(f, opts, correctIdx, labels, ['「对」', '「错」']);
   }
 
   function renderMatch(it) {
@@ -203,7 +248,11 @@
     var left = el('div', 'opts'), right = el('div', 'opts');
     cols.appendChild(left); cols.appendChild(right);
     var pairs = it.pairs, selected = null, matched = 0, mistakes = 0;
-    shuffle(pairs.map(function (p, i) { return i; })).forEach(function (i, n) {
+    var leftOrder = shuffle(pairs.map(function (p, i) { return i; })), rightOrder = shuffle(pairs.map(function (p, i) { return i; }));
+    cur.options = '左边：' + leftOrder.map(function (i, n) { return (n + 1) + '. ' + pairs[i][0]; }).join('；')
+      + ' ｜ 右边：' + rightOrder.map(function (i, n) { return String.fromCharCode(97 + n) + '. ' + pairs[i][1]; }).join('；');
+    function matchPending() { pending('已连好 ' + matched + ' / ' + pairs.length + ' 对' + (mistakes ? '，连错过 ' + mistakes + ' 次' : '') + '，还没连完'); }
+    leftOrder.forEach(function (i, n) {
       var b = opt(String(n + 1), pairs[i][0]); b.dataset.i = i;
       b.onclick = function () {
         if (b.classList.contains('locked')) return;
@@ -212,7 +261,7 @@
       };
       left.appendChild(b);
     });
-    shuffle(pairs.map(function (p, i) { return i; })).forEach(function (i, n) {
+    rightOrder.forEach(function (i, n) {
       var b = opt(String.fromCharCode(97 + n), pairs[i][1]); b.dataset.i = i;
       b.onclick = function () {
         if (!selected || b.classList.contains('locked')) return;
@@ -221,13 +270,16 @@
           selected.firstChild.innerHTML = ICON_OK; b.firstChild.innerHTML = ICON_OK;
           selected = null; matched++;
           if (matched === pairs.length) {
-            var ok = mistakes === 0;
-            record(ok, { mistakes: mistakes, yours: '连错了 ' + mistakes + ' 次', answer: pairs.map(function (p) { return p[0] + ' — ' + p[1]; }).join('；') });
+            var ok = mistakes === 0, brief = '全部连完' + (mistakes ? '，中间连错 ' + mistakes + ' 次' : '');
+            record(ok, { mistakes: mistakes, yours: '连错了 ' + mistakes + ' 次', answer: pairs.map(function (p) { return p[0] + ' — ' + p[1]; }).join('；'),
+              brief: brief, line: brief + (ok ? '（对）' : '（算错）') + '；正确连法：' + pairs.map(function (p) { return p[0] + ' — ' + p[1]; }).join('；'),
+              short: ok ? '' : '连错 ' + mistakes + ' 次' });
             feedback(ok, (mistakes ? '中间连错了 ' + mistakes + ' 次。' : '') + (it.explanation || ''));
-          }
+          } else matchPending();
         } else {
           mistakes++; b.classList.add('wrong'); selected.classList.add('wrong');
           var s = selected; setTimeout(function () { b.classList.remove('wrong'); s.classList.remove('wrong'); }, 500);
+          matchPending();
         }
       };
       right.appendChild(b);
@@ -241,7 +293,10 @@
     var steps = it.steps, chosen = [], done = false;
     var order = shuffle(steps.map(function (s, i) { return i; }));
     if (steps.length > 1 && order.every(function (v, i) { return v === i; })) order.reverse();
+    // 选项按打乱后的顺序给，不泄露正确顺序
+    cur.options = order.map(function (i) { return steps[i]; }).join(' / ');
     function redraw() {
+      if (!done) pending(chosen.length ? '已排 ' + chosen.length + ' / ' + steps.length + '：' + chosen.map(function (i) { return steps[i]; }).join(' → ') + '，还没提交' : null);
       seq.innerHTML = ''; pool.innerHTML = '';
       chosen.forEach(function (i, n) {
         var b = opt(String(n + 1), steps[i]);
@@ -264,7 +319,9 @@
         var good = chosen[n] === n;
         b.classList.add(good ? 'right' : 'wrong'); b.firstChild.innerHTML = good ? ICON_OK : ICON_NO; b.style.pointerEvents = 'none';
       });
-      record(right, { yours: chosen.map(function (i) { return steps[i]; }).join(' → '), answer: steps.join(' → ') });
+      var yours = chosen.map(function (i) { return steps[i]; }).join(' → ');
+      record(right, { yours: yours, answer: steps.join(' → '), brief: '排成 ' + yours,
+        line: '排成 ' + yours + (right ? '（对）' : '（错，正确顺序 ' + steps.join(' → ') + '）'), short: right ? '' : '顺序不对' });
       feedback(right, (right ? '' : '正确顺序：' + steps.join(' → ') + '。') + (it.explanation || ''));
     };
     redraw();
@@ -306,6 +363,7 @@
     foot.appendChild(again);
     card.appendChild(foot);
     progress();
+    emitState();
     notify('quiz_result', { topicId: cfg.topicId || null, score: state.score, correct: correct, total: total, stars: stars,
       items: state.results.map(function (r) { return { i: r.i, type: r.type, correct: r.correct, mistakes: r.mistakes || 0 }; }) });
   }
