@@ -29,6 +29,7 @@ class ProfileOut(BaseModel):
     modalities: list[str]
     theme: str
     voice_first: bool = False             # 会话输入框默认"按住说话"
+    composer_hint: str = ""               # 首页输入框提示文字（课程包按学段配置）
     lesson_steps: list[LessonStepOut] = []
 
 

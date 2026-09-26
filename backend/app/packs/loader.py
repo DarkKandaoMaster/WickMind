@@ -45,6 +45,8 @@ class Profile(BaseModel):
     difficulty: int = 1           # 1~4，练习题难度梯度
     # 会话输入框默认"按住说话"（需开放 voice）；其它开了 voice 的学段默认键盘、只放一个麦克风按钮
     voice_first: bool = False
+    # 首页输入框的提示文字（按学段语气举例说能让小灯做什么）；空 = 前端用默认句
+    composer_hint: str = ""
     # 按路线上课的步骤；课程包没写就用"讲一讲 →（练习）→ 小结"
     lesson_steps: list[LessonStep] = Field(default_factory=list)
 

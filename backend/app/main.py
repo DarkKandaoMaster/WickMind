@@ -30,8 +30,8 @@ async def lifespan(app: FastAPI):
     init_db()
     pack = get_active_pack()
     log.info("课程包 %s（%s）：%d 个学段，%d 个知识点", pack.id, pack.name, len(pack.profiles), sum(len(c.topics) for c in pack.chapters))
-    # 有学段开了 voice 才预加载本地 ASR 模型（后台线程，不阻塞启动）
-    if settings.speech.asr_preload and any("voice" in p.modalities for p in pack.profiles):
+    # 预加载本地 ASR 模型（后台线程，不阻塞启动）。麦克风对所有学段都显示，所以不看学段是否开了 voice
+    if settings.speech.asr_preload:
         from .speech import asr
 
         asr.preload()

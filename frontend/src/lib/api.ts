@@ -9,6 +9,8 @@ export interface Profile {
   theme: string;
   /** 会话输入框默认"按住说话"（课程包 pack.yaml 的 voice_first；旧后端没有这个字段） */
   voice_first?: boolean;
+  /** 首页输入框的提示文字（课程包 pack.yaml 的 composer_hint；旧后端没有这个字段） */
+  composer_hint?: string;
   /** 上课会话的步骤（课程包 pack.yaml 定义；旧后端没有这个字段） */
   lesson_steps?: LessonStepDef[];
 }
@@ -356,8 +358,11 @@ export interface WidgetEvent {
 /** GET /api/speech/status */
 export interface SpeechStatus {
   ready: boolean;
+  /** 预加载线程已启动、还没完成、也没失败 */
+  loading?: boolean;
   error: string | null;
-  device: string;
+  /** auto 且模型还没开始加载时为 null（后端不为查设备去导入 torch） */
+  device: string | null;
   tts_engine: "openai" | "browser" | string;
   tts_fallback_seconds: number;
 }

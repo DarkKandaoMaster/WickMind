@@ -23,6 +23,9 @@ function greet(d = new Date()) {
   return h < 5 ? "晚上好" : h < 11 ? "早上好" : h < 13 ? "中午好" : h < 18 ? "下午好" : "晚上好";
 }
 
+/** 课程包没配 composer_hint（或旧后端）时的首页输入框提示 */
+const DEFAULT_HINT = "随便问点什么，或者说“做个动画 / 考考我 / 讲个故事”";
+
 const CARD_META = {
   continue: { label: "继续上课", action: "接着上" },
   next: { label: "下一节", action: "开始这一节" },
@@ -93,7 +96,7 @@ export default function Home() {
             sessionId={null}
             disabled={!profile || busy}
             profileId={profile?.id}
-            placeholder="随便问点什么，或者说“做个动画 / 考考我 / 讲个故事”"
+            placeholder={profile?.composer_hint || DEFAULT_HINT}
             onSend={(t, o) => void start(t, o)}
           />
         </div>

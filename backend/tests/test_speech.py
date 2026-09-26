@@ -93,3 +93,47 @@ def test_tts_stream_and_cache(client, monkeypatch, tmp_path):
     assert (tmp_path / "tts" / r2["url"].rsplit("/", 1)[-1]).read_bytes() == audio
     assert client.post("/api/speech/tts", json={"text": "   "}).status_code == 400
     assert client.get("/api/speech/tts/nope.mp3").status_code == 404
+
+
+def test_asr_status_fields(client, monkeypatch):
+    """status 的 ready / loading / error / device 组合；不能触发 torch 导入（device 用 _device_known）。"""
+    from app.speech import asr
+
+    monkeypatch.setattr(asr, "_model", None)
+    monkeypatch.setattr(asr, "_load_error", None)
+    monkeypatch.setattr(asr, "_loading_started", False)
+    monkeypatch.setattr(asr, "_device_cache", None)
+    monkeypatch.setattr(asr, "_device", lambda: (_ for _ in ()).throw(AssertionError("status 不应触发 _device()")))
+
+    # 没在加载
+    s = client.get("/api/speech/status").json()
+    assert s["ready"] is False and s["loading"] is False and s["error"] is None
+
+    # 预加载线程已启动、还没完成
+    monkeypatch.setattr(asr, "_loading_started", True)
+    s = client.get("/api/speech/status").json()
+    assert s["ready"] is False and s["loading"] is True and s["error"] is None
+
+    # 加载失败
+    monkeypatch.setattr(asr, "_load_error", "RuntimeError: boom")
+    s = client.get("/api/speech/status").json()
+    assert s["ready"] is False and s["loading"] is False and s["error"] == "RuntimeError: boom"
+
+    # 加载完成：ready，且设备用的是缓存值
+    monkeypatch.setattr(asr, "_load_error", None)
+    monkeypatch.setattr(asr, "_model", object())
+    monkeypatch.setattr(asr, "_device_cache", "cpu")
+    s = client.get("/api/speech/status").json()
+    assert s["ready"] is True and s["loading"] is False and s["device"] == "cpu"
+    assert "tts_engine" in s
+
+
+def test_asr_preload_not_gated_by_voice_modality(monkeypatch):
+    """main.py 预加载只看 settings.speech.asr_preload，不看学段有没有开 voice。"""
+    import inspect
+
+    from app import main
+
+    src = inspect.getsource(main.lifespan)
+    assert "settings.speech.asr_preload" in src
+    assert '"voice" in p.modalities' not in src

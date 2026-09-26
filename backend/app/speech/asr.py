@@ -27,6 +27,10 @@ log = logging.getLogger("wickmind.speech")
 _model: Any = None
 _lock = threading.Lock()
 _load_error: str | None = None
+# 设备只算一次：`torch.cuda.is_available()` 要 import torch（几秒），status 接口轮询时绝不能触发
+_device_cache: str | None = None
+# 预加载线程是否已启动（status 里区分"正在加载"和"根本没在加载"）
+_loading_started = False
 
 
 def ffmpeg_path() -> str:
@@ -39,15 +43,29 @@ def ffmpeg_path() -> str:
 
 
 def _device() -> str:
+    """真正要用的设备；`auto` 时首次 import torch 判断 CUDA，结果缓存在模块变量里复用。"""
+    global _device_cache
+    if _device_cache is not None:
+        return _device_cache
     dev = get_settings().speech.asr_device
     if dev != "auto":
+        _device_cache = dev
         return dev
     try:
         import torch
 
-        return "cuda:0" if torch.cuda.is_available() else "cpu"
+        _device_cache = "cuda:0" if torch.cuda.is_available() else "cpu"
     except Exception:  # noqa: BLE001
-        return "cpu"
+        _device_cache = "cpu"
+    return _device_cache
+
+
+def _device_known() -> str | None:
+    """不触发 torch 导入的设备名：已算出来就给缓存值；配置写死的直接给；auto 且没算过给 None。"""
+    if _device_cache is not None:
+        return _device_cache
+    dev = get_settings().speech.asr_device
+    return None if dev == "auto" else dev
 
 
 def _load() -> Any:
@@ -81,6 +99,7 @@ def _load() -> Any:
 
 def preload() -> None:
     """后台线程预加载；失败只记日志，识别接口会再报错。"""
+    global _loading_started
 
     def run() -> None:
         try:
@@ -88,6 +107,7 @@ def preload() -> None:
         except Exception:  # noqa: BLE001
             pass
 
+    _loading_started = True
     threading.Thread(target=run, name="asr-preload", daemon=True).start()
 
 
@@ -96,7 +116,19 @@ def is_ready() -> bool:
 
 
 def status() -> dict:
-    return {"ready": _model is not None, "error": _load_error, "device": _device()}
+    """给 /api/speech/status 用；不能触发 torch 导入（前端会轮询）。
+
+    - ready：模型已加载；
+    - loading：预加载线程已启动、还没加载完、也没失败；
+    - device：已知设备（auto 且还没算出来时为 None）。
+    """
+    ready = _model is not None
+    return {
+        "ready": ready,
+        "loading": _loading_started and not ready and _load_error is None,
+        "error": _load_error,
+        "device": _device_known(),
+    }
 
 
 _TAG = re.compile(r"<\|[^|]*\|>")
