@@ -1,4 +1,4 @@
-"""把 docs/报告/报告正文.md 按模板生成 docx。"""
+"""把 提交材料/报告/报告正文.md 按模板生成 docx。"""
 import copy
 import re
 import shutil
@@ -16,8 +16,8 @@ from docx.shared import Cm, Pt, RGBColor
 
 ROOT = Path(r"D:\Release\WickMind")
 TPL = ROOT / "通知" / "附件2：各赛题报告模版.docx"
-MD = ROOT / "docs" / "报告" / "报告正文.md"
-OUT = ROOT / "docs" / "报告" / "WickMind-项目报告.docx"
+MD = ROOT / "提交材料" / "报告" / "报告正文.md"
+OUT = ROOT / "提交材料" / "报告" / "WickMind-项目报告.docx"
 MDDIR = MD.parent
 
 BODY_FONT = "宋体"

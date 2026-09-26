@@ -3,3 +3,7 @@ config/.env
 data/
 通知/
 start.bat
+提交材料/最终提交材料/
+提交材料/**/*.mp4
+提交材料/**/*.docx
+提交材料/**/*.pdf

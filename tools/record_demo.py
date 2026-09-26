@@ -1,4 +1,4 @@
-"""自动录制演示视频：按 docs/演示视频脚本.md 的流程驱动无头 Edge，CDP 录屏，ffmpeg 合成 mp4。
+"""自动录制演示视频：按 提交材料/视频/演示视频脚本.md 的流程驱动无头 Edge，CDP 录屏，ffmpeg 合成 mp4。
 
     python tools/record_demo.py                      # 离线 mock（自己拉起 dev-up -Mock -Fast，录完 dev-down）
     python tools/record_demo.py --backend real       # 真实后端（先 start.bat 或 dev-up；产物慢，等待上限自动放大）
@@ -8,7 +8,7 @@
     python tools/record_demo.py --list               # 只打印步骤表
     python tools/record_demo.py --only-scene s3      # 调试：只跑某一幕（前面的幕跳过，结果不保证连贯）
 
-产物：docs/视频/demo-<backend>.mp4（1920×1080 / 30 fps / H.264 yuv420p / faststart）+ 同名 .srt 字幕
+产物：提交材料/视频/demo-<backend>.mp4（1920×1080 / 30 fps / H.264 yuv420p / faststart）+ 同名 .srt 字幕
 （每一幕的旁白要点，时间 = 实际录制时该幕开始时刻，不烧进画面）。
 
 做法：
@@ -1084,7 +1084,7 @@ def fmt_mmss(t: float) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--backend", choices=["mock", "real"], default="mock")
-    ap.add_argument("--out", help="输出 mp4，默认 docs/视频/demo-<backend>.mp4")
+    ap.add_argument("--out", help="输出 mp4，默认 提交材料/视频/demo-<backend>.mp4")
     ap.add_argument("--keep-db", action="store_true", help="不清空 mock 库 / 不重置学习记录")
     ap.add_argument("--reset-real", action="store_true",
                     help="real 下开录前重置各学段学习记录（默认不动真实库；重置前导出到 %%TEMP%%\\wickmind-rec-backup-*\\mastery-backup.json）")
@@ -1129,7 +1129,7 @@ def main() -> int:
             mic_seconds = w.getnframes() / w.getframerate()
         mic_url = "/api/media/" + wav.relative_to(media).as_posix()
         print(f"假麦克风：{mic_url}（{mic_seconds:.1f}s）", flush=True)
-    out = Path(a.out) if a.out else ROOT / "docs" / "视频" / f"demo-{a.backend}.mp4"
+    out = Path(a.out) if a.out else ROOT / "提交材料" / "视频" / f"demo-{a.backend}.mp4"
     out.parent.mkdir(parents=True, exist_ok=True)
 
     # ------------------------------------------------ 服务
