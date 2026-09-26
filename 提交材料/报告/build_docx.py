@@ -700,7 +700,7 @@ while i < len(lines):
         m = re.match(r"!\[(.*?)\]\((.*?)\)", line)
         fig_n += 1
         add_image(resolve_image(m.group(2)), m.group(1))
-    elif re.match(r"^表 \d+  ", line):
+    elif re.match(r"^表 ?\d+  ", line):
         c = new_para(CAP)
         c.paragraph_format.space_before = Pt(8)
         c.paragraph_format.space_after = Pt(4)
