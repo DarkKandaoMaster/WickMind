@@ -1,0 +1,17 @@
+Create a polished Chinese software architecture diagram for WickMind, for an academic competition project report. NO OVERALL TITLE, no caption, no footer. Use reference image only for its clean illustrated infographic visual language: thin colored rounded borders, white background, tasteful blue/teal/purple accents, elegant simple line icons, large readable short Chinese labels. Do NOT copy biomedical content. Landscape 3:2 high resolution, ample white space, crisp precise text. Architecture not a linear pipeline.
+
+Layout: left column frontend (25% width), middle large backend (45%), right model services (20%); a shallow bottom row local resources across width. Clear orthogonal connectors, no overlaps, no excessive decorative arrows. Exactly these short labels, no long explanatory sentences or model version strings.
+
+LEFT rounded blue panel heading "交互界面" sublabel "Next.js". Inside a simple browser illustration split into two equal panes labeled "对话" and "工作区". Beneath, two compact icon labels "学习地图" "学习报告", then microphone icon label "语音交互".
+Two separate horizontal arrows between left and center: left→center labeled "请求"; center→left labeled "SSE". Sufficient gutter.
+
+CENTER large pale violet panel heading "教学引擎" sublabel "FastAPI". At top central prominent chip with AI icon "智能编排". Three compact pills immediately beneath it, linked to it: "课程检索" "学段适配" "学习画像". Below these a thin down arrow from the orchestration area to a neatly enclosed section "内容生成", with FIVE equally sized icon cells in a row or clean 3+2 arrangement labeled "动画" "练习" "编程" "绘本" "资料". At bottom of backend a small horizontal band "学习反馈" with a looping arrow that returns upward to "学习画像", illustrating adaptive feedback. Do not imply model services are hosted locally.
+
+RIGHT teal panel heading "模型服务" sublabel "OpenAI". Three neatly stacked icon rows labeled "对话与生成", "向量嵌入", "图像与语音". One clean bidirectional connector between model panel and center orchestration area labeled "API".
+
+BOTTOM: four neat rounded resource cards under the main panels, visually grouped lightly with small label "本地资源" (not a title). Cards labels:
+"可替换课程包" with small subtitle "知识 · 学段 · 提示词";
+"向量索引" with small subtitle "来源 · 页码";
+"MySQL" with small subtitle "账号 · 会话 · 学习记录";
+"FunASR" with small subtitle "语音识别".
+Use a common neat bus line that connects bottom resources to backend only, no database arrows to OpenAI. Course pack supplies configuration and knowledge; vectors support RAG, MySQL persists records, FunASR recognition. Avoid extra captions, technical implementation parameters, logo watermarks, avatars, numbering, dense paragraphs. Render all Simplified Chinese labels accurately. White background suited to print, sophisticated academic infographic, flat line icons with subtle fill, restrained shadows.
