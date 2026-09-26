@@ -112,6 +112,45 @@ def test_learner_summary_reaches_prompt(client, fake_llm):
     assert {x["title"] for x in m} == {"什么是算法", "排序算法"}
 
 
+def test_next_topics_ignores_prerequisite_outside_profile():
+    """回归测试：t.prerequisites 未按学段过滤会导致有效前置已掌握的知识点永远进不了候选。
+
+    构造一个知识点树：t-c 在学段 px 里可见，但它的一个前置 t-b 只属于另一个学段（px 学不到、
+    也就永远拿不到 t-b 的掌握度）。next_topics 必须像 lesson._topic_status 一样，用
+    pack.prerequisites_for() 过滤后的前置判断"能不能开始"，而不是原始的 t.prerequisites。
+    """
+    from pathlib import Path
+
+    from app.learner import lesson, service
+    from app.packs.loader import Chapter, Pack, Profile, Topic
+
+    profile = Profile(id="px", name="测试学段")
+    t_a = Topic(id="t-a", title="A", profiles=["px"])
+    t_b = Topic(id="t-b", title="B（另一个学段专属）", profiles=["other"])
+    # 排在 t-c 前面、同样"有前置且已掌握"，好让 t-c 落在候选列表的第二位而不是第一位，
+    # 这样 _topic_status 才会走到 ready 分支，而不是被 nexts[0] 提前判成 next。
+    t_e = Topic(id="t-e", title="E", profiles=["px"], prerequisites=["t-a"])
+    t_c = Topic(id="t-c", title="C（前置含跨学段知识点）", profiles=["px"], prerequisites=["t-a", "t-b"])
+    pack = Pack(
+        id="fake-pack", name="假课程包", default_profile="px", profiles=[profile],
+        chapters=[Chapter(id="ch1", title="第一章", topics=[t_a, t_b, t_e, t_c])], dir=Path("."),
+    )
+
+    # px 学不到 t-b：prerequisites_for 应该把它过滤掉
+    assert pack.prerequisites_for("px", t_c) == ["t-a"]
+
+    scores = {"t-a": 0.9}  # t-a（px 里唯一的真实前置）已掌握；t-b 没有、也不可能有掌握度
+    nexts = service.next_topics(pack, "px", scores)
+    assert "t-c" in nexts, "有效前置（学段内）已掌握时，t-c 应该进入下一节候选"
+    assert nexts[0] == "t-e" and nexts[1] == "t-c"
+
+    plan = {
+        "profile": profile, "scores": scores, "nums": pack.topic_numbers("px"),
+        "mm": {}, "current": None, "nexts": nexts,
+    }
+    assert lesson._topic_status(pack, plan, t_c) == ("ready", None)
+
+
 def test_mastery_isolated_by_profile(client, fake_llm):
     """同一知识点在不同学段各记各的；摘要、查询、重置都只看当前学段。"""
     s2 = client.post("/api/sessions", json={"profile_id": "p2"}).json()

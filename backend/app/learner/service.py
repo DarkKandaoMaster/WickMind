@@ -233,8 +233,9 @@ def next_topics(pack: Pack, profile_id: str, scores: dict[str, float]) -> list[s
     for idx, (_ch, t) in enumerate(pack.topics_for(profile_id)):
         if scores.get(t.id, 0.0) >= MASTERED:
             continue
-        if all(scores.get(p, 0.0) >= MASTERED for p in t.prerequisites):
-            cands.append((0 if t.prerequisites else 1, idx, t.id))
+        prereqs = pack.prerequisites_for(profile_id, t)
+        if all(scores.get(p, 0.0) >= MASTERED for p in prereqs):
+            cands.append((0 if prereqs else 1, idx, t.id))
     cands.sort()
     return [tid for _, _, tid in cands[:3]]
 
