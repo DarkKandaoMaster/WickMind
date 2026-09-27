@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>第 5 页 · 学段写进课程包</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* 满宽 12.1 × 4.0 in，120 px/in（1 px ≈ 0.6 pt） */
+  .canvas { width: 1452px; height: 480px; }
+  .formula { position: absolute; left: 0; right: 0; top: 0; height: 56px; display: flex; align-items: center;
+             justify-content: center; font: 500 25px/1 var(--serif); color: var(--ink-2); letter-spacing: .02em; }
+  .formula i { font-family: "Cambria Math", Cambria, serif; font-size: 28px; color: var(--ink); }
+  .formula sub { font: italic 19px "Cambria Math", Cambria, serif; vertical-align: -0.45em; margin-left: 1px; }
+  .formula .br { font-family: "Cambria Math", Cambria, serif; font-size: 28px; color: var(--ink); margin: 0 4px; }
+  .col { position: absolute; top: 80px; width: 354px; height: 392px; padding: 0 16px;
+         background: var(--card); border: 1.5px solid var(--border); border-top: 6px solid; border-radius: 10px;
+         display: flex; flex-direction: column; }
+  .head { display: flex; align-items: center; height: 112px; border-bottom: 1.5px solid var(--border-soft); }
+  .head img { width: 46px; height: 46px; margin-right: 10px; margin-left: -4px; }
+  .head .name { font: 600 23px/1 var(--sans); flex: 1; }
+  .head .num { font: 700 52px/1 var(--mono); color: var(--ink); letter-spacing: -.02em; }
+  .head .unit { font: 500 20px/1 var(--sans); color: var(--muted); margin-left: 4px; align-self: flex-end; padding-bottom: 36px; }
+  .steps { position: relative; display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; height: 100px; border-bottom: 1.5px solid var(--border-soft); }
+  .step { position: relative; padding: 5px 8px; border-radius: 999px; border: 1.5px solid; font: 500 18px/1.2 var(--sans); white-space: nowrap; }
+  .steps::before { content: ""; position: absolute; left: 10px; right: 10px; top: 50%; height: 0; border-top: 2px solid; border-color: inherit; }
+  .arr { width: 14px; height: 12px; flex: none; margin: 0 1px; }
+  .arr path { fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .quote { flex: 1; display: flex; align-items: center; padding-bottom: 6px; font: 500 21px/1.7 var(--serif); color: var(--ink-2); }
+  .c1 { border-top-color: var(--p1); } .c1 .steps::before { border-color: var(--p1); } .c1 .step { border-color: var(--p1); background: var(--p1-soft); }
+  .c2 { border-top-color: var(--p2); } .c2 .steps::before { border-color: var(--p2); } .c2 .step { border-color: var(--p2); background: var(--p2-soft); }
+  .c3 { border-top-color: var(--p3); } .c3 .steps::before { border-color: var(--p3); } .c3 .step { border-color: var(--p3); background: var(--p3-soft); }
+  .c4 { border-top-color: var(--p4); } .c4 .steps::before { border-color: var(--p4); } .c4 .step { border-color: var(--p4); background: var(--p4-soft); }
+</style>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="chev" viewBox="0 0 16 12"><path d="M2 6H13M9 2L13 6L9 10"/></symbol>
+</defs></svg>
+<div class="canvas" data-shot>
+  <div class="formula"><span><i>π</i><sub>k</sub>&nbsp;=&nbsp;<span class="br">⟨</span>人设, 语气, 深度, 字数上限, 模态, 步骤<span class="br">⟩</span></span></div>
+
+  <div class="col c1" style="left:0">
+    <div class="head"><img src="../assets/mascot_p1.svg" alt=""><span class="name">小学低年级</span><span class="num">200</span><span class="unit">字</span></div>
+    <div class="steps"><span class="step">听故事</span><span class="step">小练习</span><span class="step">小结</span></div>
+    <div class="quote">“它像是会学本领的<br>小机器。”</div>
+  </div>
+  <div class="col c2" style="left:366px">
+    <div class="head"><img src="../assets/mascot_p2.svg" alt=""><span class="name">小学高年级</span><span class="num">400</span><span class="unit">字</span></div>
+    <div class="steps"><span class="step">讲一讲</span><span class="step">看动画</span><span class="step">闯关练习</span><span class="step">小结</span></div>
+    <div class="quote">“AI是看很多例子后<br>自己找规律。”</div>
+  </div>
+  <div class="col c3" style="left:732px">
+    <div class="head"><img src="../assets/mascot_p3.svg" alt=""><span class="name">初中</span><span class="num">700</span><span class="unit">字</span></div>
+    <div class="steps"><span class="step">讲一讲</span><span class="step">看动画</span><span class="step">练习</span><span class="step">小结</span></div>
+    <div class="quote">“AI很擅长模式识别，<br>但不一定真的‘理解’。”</div>
+  </div>
+  <div class="col c4" style="left:1098px">
+    <div class="head"><img src="../assets/mascot_p4.svg" alt=""><span class="name">高中</span><span class="num">1200</span><span class="unit">字</span></div>
+    <div class="steps"><span class="step">讲一讲</span><span class="step">写代码</span><span class="step">练习</span><span class="step">小结</span></div>
+    <div class="quote">“今天我们常见的AI，<br>大多数属于弱人工智能。”</div>
+  </div>
+</div>
+</body>
+</html>

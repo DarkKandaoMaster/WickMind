@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>第 4 页 · 总体架构</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* 12.1 × 4.0 in：1452 × 480 CSS px（1 px ≈ 0.6 pt） */
+  .canvas { width: 1452px; height: 480px; }
+  .sat { width: 176px; height: 62px; padding: 0; display: flex; align-items: center; justify-content: center; }
+  .steps { margin-top: 14px; display: flex; flex-direction: column; gap: 23px; }
+  .steps .row { display: flex; align-items: center; gap: 12px; }
+  .steps .label { font-size: 21px; white-space: nowrap; }
+  .mini { position: absolute; width: 96px; height: 56px; display:flex; align-items:center; justify-content:center; padding:0; }
+</style>
+<body>
+<div class="canvas" data-shot>
+  <!-- FastAPI 后端 -->
+  <div class="paper desk" style="left:322px;top:14px;width:740px;height:346px">
+    <div class="h">FastAPI 后端</div>
+  </div>
+  <!-- 本地资源条 -->
+  <div class="paper desk" style="left:322px;top:398px;width:740px;height:70px;display:flex;align-items:center;justify-content:center;gap:34px;padding:0 40px">
+    <span class="label">课程包</span><span class="label" style="color:var(--muted)">·</span>
+    <span class="label">向量索引</span><span class="label" style="color:var(--muted)">·</span>
+    <span class="label">MySQL</span>
+  </div>
+
+  <svg class="wires" viewBox="0 0 1452 480">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M1 1L8 5L1 9" fill="none" stroke="#221e19" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+      <marker id="ahg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M1 1L8 5L1 9" fill="none" stroke="#f5ae39" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+    <!-- 浏览器 → 编排器（请求） -->
+    <path class="wire" d="M258 170H552" marker-end="url(#ah)"/>
+    <!-- 编排器 → 浏览器（SSE，暖光虚线） -->
+    <path class="wire glow" style="stroke-dasharray:10 9" d="M552 226H262" marker-end="url(#ahg)"/>
+    <text class="wire-label" x="291" y="258" text-anchor="middle" style="font-size:19px;fill:#b8741a;font-family:Consolas,monospace">SSE</text>
+    <!-- 编排器 ⇄ OpenAI -->
+    <path class="wire" d="M846 198H1206" marker-start="url(#ah)" marker-end="url(#ah)"/>
+    <text class="wire-label mono" x="1140" y="183" text-anchor="middle" style="font-size:18px">Responses API</text>
+    <!-- 周边小框 ↔ 编排器 -->
+    <path class="wire soft" d="M522 102H552"/>
+    <path class="wire soft" d="M522 296H552"/>
+    <path class="wire soft" d="M846 102H876"/>
+    <path class="wire soft" d="M846 296H876"/>
+    <!-- 编排器 ↓ 本地资源 -->
+    <path class="wire soft dash" d="M699 340V394" marker-end="url(#ah)"/>
+    <!-- OpenAI 云 -->
+    <path d="M1250 290 C1212 290 1200 256 1222 238 C1204 212 1226 180 1256 188 C1262 150 1310 138 1334 162 C1352 128 1410 134 1414 176 C1446 178 1452 214 1436 236 C1454 258 1436 292 1404 290 Z"
+          fill="#fffdf8" stroke="#221e19" stroke-width="2.5" stroke-linejoin="round"/>
+    <text x="1328" y="246" text-anchor="middle" style="font:700 30px var(--serif);fill:#221e19">OpenAI</text>
+  </svg>
+
+  <!-- 浏览器 -->
+  <div class="paper" style="left:0;top:106px;width:258px;height:184px">
+        <div class="h" style="font-size:25px;white-space:nowrap">浏览器 · Next.js</div>
+    <div style="display:flex;gap:12px;margin-top:26px">
+      <div class="paper soft" style="position:static;flex:1;height:64px;display:flex;align-items:center;justify-content:center;padding:0"><span class="label">对话</span></div>
+      <div class="paper soft" style="position:static;flex:1;height:64px;display:flex;align-items:center;justify-content:center;padding:0"><span class="label">工作区</span></div>
+    </div>
+  </div>
+
+  <!-- 周边小框 -->
+  <div class="paper soft sat" style="left:346px;top:71px"><span class="label">课程检索</span></div>
+  <div class="paper soft sat" style="left:346px;top:265px"><span class="label">学习记录</span></div>
+  <div class="paper soft sat" style="left:876px;top:71px"><span class="label">生成器 ×5</span></div>
+  <div class="paper soft sat" style="left:876px;top:265px"><span class="label">账号</span></div>
+
+  <!-- 编排器 -->
+  <div class="paper" style="left:552px;top:58px;width:294px;height:282px;border-color:var(--glow);box-shadow:0 4px 0 var(--glow-soft);padding:16px 20px">
+    <div class="h center">编排器</div>
+    <div class="steps">
+      <div class="row"><span class="dot">1</span><span class="label">检索</span></div>
+      <div class="row"><span class="dot">2</span><span class="label">组装提示词</span></div>
+      <div class="row"><span class="dot">3</span><span class="label">调用模型</span></div>
+      <div class="row"><span class="dot">4</span><span class="label">运行生成器并续接</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

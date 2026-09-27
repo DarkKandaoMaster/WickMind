@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>第 8 页 · 知识库与检索</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* 12.1 × 4.0 in：1452 × 480 CSS px（1 px ≈ 0.6 pt） */
+  .canvas { width: 1452px; height: 480px; }
+  .pipe { top: 6px; width: 236px; height: 96px; padding: 0; display: flex; flex-direction: column;
+          align-items: center; justify-content: center; text-align: center; }
+  .pipe .sub { font-size: 19px; margin-top: 2px; }
+  .num { font-family: var(--sans); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .math { position: absolute; left: 0; right: 0; top: 134px; text-align: center;
+          font-family: "Cambria Math", Cambria, "Times New Roman", serif; font-size: 29px; color: var(--ink); white-space: nowrap; }
+  .math i { font-family: Cambria, "Times New Roman", serif; font-style: italic; }
+  .math sub { font-size: 0.66em; vertical-align: -0.28em; line-height: 0; }
+  .card { top: 222px; width: 706px; height: 232px; padding: 28px 30px; }
+  .q { display: flex; align-items: center; gap: 12px; font-family: var(--serif); font-weight: 600; font-size: 25px; }
+  .res { position: absolute; left: 30px; right: 30px; bottom: 32px; display: flex; align-items: center; gap: 0; }
+  .chip { height: 78px; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 0 22px; font-size: 23px; font-weight: 500; }
+  .chip.before { background: var(--desk); color: var(--muted); flex: 0 0 250px; }
+  .chip.after  { background: var(--glow-soft); border: 2.5px solid var(--glow); color: var(--ink); flex: 1; }
+  .chip .big { font-family: var(--sans); font-variant-numeric: tabular-nums; font-weight: 700; font-size: 30px; margin-right: 10px; }
+  .chip.before .big { font-size: 26px; font-weight: 400; margin: 0 0 0 10px; }
+  .arrow { flex: 0 0 90px; height: 78px; }
+</style>
+<body>
+<div class="canvas" data-shot>
+  <svg class="wires" viewBox="0 0 1452 480">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M1 1L8 5L1 9" fill="none" stroke="#221e19" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+    <path class="wire" d="M240 54H284" marker-end="url(#ah)"/>
+    <path class="wire" d="M544 54H588" marker-end="url(#ah)"/>
+    <path class="wire" d="M848 54H892" marker-end="url(#ah)"/>
+    <path class="wire" d="M1152 54H1196" marker-end="url(#ah)"/>
+  </svg>
+
+  <div class="paper pipe" style="left:0"><div class="label"><span class="num">30</span> 篇知识文档</div></div>
+  <div class="paper pipe" style="left:304px"><div class="label">按学段 / 小节切块</div><div class="sub"><span class="num" style="color:var(--ink)">476</span> 块</div></div>
+  <div class="paper pipe" style="left:608px"><div class="label">向量化 <span class="num">1536</span> 维</div></div>
+  <div class="paper pipe" style="left:912px"><div class="label">进程内索引</div></div>
+  <div class="paper pipe" style="left:1216px;background:var(--ink);"><div class="label" style="color:var(--card)">混合检索</div></div>
+
+  <div class="math">
+    <i>r</i>(<i>q</i>,<i>c</i>) = cos(<i>z</i><sub><i>q</i></sub>, <i>z</i><sub><i>c</i></sub>) + min(0.3, 0.08·|Γ(<i>q</i>)∩Γ(<i>h</i><sub><i>c</i></sub>)| + 0.02·|Γ(<i>q</i>)∩Γ(<i>b</i><sub><i>c</i></sub>)|)
+  </div>
+
+  <!-- 卡 A -->
+  <div class="paper card" style="left:0">
+    <div class="q">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#221e19" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+      用动画演示二分查找怎么缩小范围
+    </div>
+    <div class="res">
+      <div class="chip before">首位“卷积”</div>
+      <svg class="arrow" viewBox="0 0 90 78"><path class="wire" d="M18 39H70" marker-end="url(#ah2)"/><defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5L1 9" fill="none" stroke="#221e19" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs></svg>
+      <div class="chip after"><span class="big">0.60</span>命中“二分查找”</div>
+    </div>
+  </div>
+
+  <!-- 卡 B -->
+  <div class="paper card" style="left:746px">
+    <div class="q">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#221e19" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+      那它为什么慢
+    </div>
+    <div class="res">
+      <div class="chip before">最高<span class="big">0.33</span></div>
+      <svg class="arrow" viewBox="0 0 90 78"><path class="wire" d="M18 39H70" marker-end="url(#ah3)"/><defs><marker id="ah3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5L1 9" fill="none" stroke="#221e19" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs></svg>
+      <div class="chip after"><span class="big" style="margin:0">1.00</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

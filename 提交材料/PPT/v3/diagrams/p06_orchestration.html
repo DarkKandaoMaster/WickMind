@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>第 6 页 · 快慢分工，两轮续接</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* 8.2 × 5.1 in，120 px/in（1 px ≈ 0.6 pt） */
+  .canvas { width: 984px; height: 612px; }
+  .lane { position: absolute; left: 0; width: 984px; height: 110px; border-radius: 10px; background: var(--desk); }
+  .lane .who { position: absolute; left: 16px; top: 0; bottom: 0; width: 132px; display: flex; flex-direction: column;
+               justify-content: center; font: 600 19px/1.35 var(--mono); color: var(--ink); }
+  .lane .who .zh { font: 600 19px/1.35 var(--sans); }
+  .box { position: absolute; padding: 10px 14px; }
+  .box .t { display: flex; align-items: center; gap: 8px; font: 600 20px/1.2 var(--sans); }
+  .box .sub { margin-top: 5px; font-size: 18px; color: var(--ink-2); white-space: nowrap; }
+  .bar { margin-top: 10px; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+  .bar i { display: block; width: 62%; height: 100%; background: var(--muted); border-radius: 4px; }
+  .sheet { position: absolute; width: 46px; height: 58px; background: var(--card); border: 2.5px solid var(--ink);
+           border-radius: 5px; box-shadow: 0 3px 0 var(--border); }
+  .sheet i { position: absolute; left: 8px; right: 8px; height: 0; border-top: 2px solid var(--muted); }
+  .card { position: absolute; top: 332px; width: 184px; height: 264px; padding: 20px 14px 22px; display: flex; flex-direction: column; }
+  .card .use { font: 700 24px/1.25 var(--serif); }
+  .card .model { margin-top: 10px; font: 500 18px/1.4 var(--mono); letter-spacing: -.03em; color: var(--ink-2); white-space: nowrap; }
+  .card .model .zh { font-family: var(--sans); }
+  .card .time { margin-top: auto; font: 700 36px/1 var(--mono); color: var(--ink); white-space: nowrap; }
+  .card .time small { font: 500 19px var(--sans); color: var(--muted); }
+  .card .time .u { font-size: 20px; color: var(--muted); font-weight: 500; }
+  .card .gap { margin-top: 20px; }
+</style>
+<body>
+<div class="canvas" data-shot>
+  <!-- 两条泳道 -->
+  <div class="lane" style="top:64px"><div class="who">gpt-6-luna</div></div>
+  <div class="lane" style="top:188px"><div class="who"><span class="zh">后端 +</span><span>gpt-6-sol</span></div></div>
+
+  <svg class="wires" viewBox="0 0 984 612">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M1 1L8 5L1 9" fill="none" stroke="#221e19" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+      <marker id="ahg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M1 1L8 5L1 9" fill="none" stroke="#f5ae39" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+    <!-- ① → ② -->
+    <path class="wire" d="M296 160V243H398" marker-end="url(#ah)"/>
+    <!-- ② → 纸面（③ 推送产物，暖光数据流） -->
+    <path class="wire glow" d="M574 258H712" marker-end="url(#ahg)"/>
+    <!-- 纸面 → ④ -->
+    <path class="wire" d="M743 220V168" marker-end="url(#ah)"/>
+    <!-- ① ⋯ ④ 响应编号续接 -->
+    <path class="wire dash" d="M250 78C250 26 860 26 860 76" marker-end="url(#ah)"/>
+  </svg>
+  <div class="wire-label" style="position:absolute;left:0;right:0;top:4px;text-align:center;font:500 18px/1 var(--sans);color:var(--muted)">
+    <span style="background:transparent;padding:0 8px">响应编号续接</span></div>
+
+  <div class="paper box" style="left:160px;top:80px;width:252px;height:78px">
+    <div class="t"><span class="dot">1</span>首轮</div><div class="sub">先说一句，发出工具调用</div></div>
+  <div class="paper box" style="left:402px;top:204px;width:172px;height:78px">
+    <div class="t"><span class="dot">2</span>运行生成器</div><div class="bar"><i></i></div></div>
+  <div style="position:absolute;left:590px;top:208px;font:600 20px/1.2 var(--sans);display:flex;align-items:center;gap:8px">
+    <span class="dot glow">3</span>推送产物</div>
+  <div class="sheet" style="left:720px;top:224px"><i style="top:12px"></i><i style="top:22px;right:14px"></i><i style="top:32px"></i></div>
+  <div class="paper box" style="left:736px;top:80px;width:232px;height:78px">
+    <div class="t"><span class="dot">4</span>次轮</div><div class="sub">续接结果，说明怎么看</div></div>
+
+  <!-- 五张模型小卡 -->
+  <div class="paper soft card" style="left:0">
+    <div class="use">编排讲课</div><div class="model">gpt-6-luna</div>
+    <div class="time">3～5<span class="u"> s</span></div></div>
+  <div class="paper soft card" style="left:200px">
+    <div class="use">动画与配置</div><div class="model">gpt-6-sol</div></div>
+  <div class="paper soft card" style="left:400px">
+    <div class="use">向量化</div><div class="model">text-embedding-<br>3-small</div>
+    <div class="time">0.4<span class="u"> s</span></div></div>
+  <div class="paper soft card" style="left:600px">
+    <div class="use">绘本插图</div><div class="model">gpt-image-1-mini</div>
+    <div class="time"><span class="u">5 张 </span>11<span class="u"> s</span></div></div>
+  <div class="paper soft card" style="left:800px">
+    <div class="use">朗读</div><div class="model">gpt-4o-mini-tts</div>
+    <div class="use gap">识别</div><div class="model"><span class="zh">本地</span><br>SenseVoiceSmall</div></div>
+</div>
+</body>
+</html>

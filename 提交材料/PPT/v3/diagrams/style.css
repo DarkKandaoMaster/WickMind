@@ -1,0 +1,101 @@
+/* WickMind 答辩 PPT v3 · 示意图统一样式（「灯下书页」：扁平纸片 + 细墨线）
+   用法：<link rel="stylesheet" href="style.css">，画布 <div class="canvas" data-shot style="width:..;height:..">
+   渲染：python ../build/svg2png.py xxx.html --dpr 3 --transparent
+   只用本机字体（file:// / local()），不引任何 CDN。 */
+
+@font-face {
+  font-family: "WM Serif";
+  src: url("file:///C:/Windows/Fonts/NotoSerifSC-VF.ttf") format("truetype");
+  font-weight: 200 900;
+}
+@font-face {
+  font-family: "WM Sans";
+  src: url("file:///C:/Windows/Fonts/NotoSansSC-VF.ttf") format("truetype");
+  font-weight: 100 900;
+}
+
+:root {
+  /* 与 frontend/src/app/globals.css 同步 */
+  --background: #f7f3ec;   /* 暖纸（页面底） */
+  --desk: #ece5d8;         /* 桌面 / 分区底 */
+  --card: #fffdf8;         /* 纸片 */
+  --border: #e3dacb;
+  --border-soft: #eae3d6;
+  --ink: #221e19;          /* 墨线、正文 */
+  --ink-2: #554c42;
+  --muted: #6b6258;        /* 次级墨 */
+  --glow: #f5ae39;         /* 暖光：只表"高亮 / 当前 / 数据流" */
+  --glow-inner: #ffe196;
+  --glow-soft: #fff1d6;
+  --glow-deep: #b8741a;
+  /* 学段主色：只表状态 / 学段，不当装饰 */
+  --p1: #eb7c33; --p1-soft: #ffefe0;
+  --p2: #399d57; --p2-soft: #e6fae9;
+  --p3: #0079b5; --p3-soft: #e5f6ff;
+  --p4: #3c4253; --p4-soft: #eef0f6;
+  --success: #2f8a4c; --danger: #b3372b;
+
+  --line: 2.5px;           /* 墨线粗细（2～3 px，圆角端点） */
+  --radius: 10px;
+  --serif: "WM Serif", "Noto Serif SC", "Songti SC", serif;
+  --sans: "WM Sans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --mono: Consolas, "Cascadia Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; }
+body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+/* 画布：默认透明（插到暖纸内页上）；加 .on-paper 则自带纸色底 */
+.canvas { position: relative; overflow: hidden; }
+.canvas.on-paper { background: var(--background); }
+.canvas > svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* 纸片：纸色 + 墨线描边 + 向下 3px 的"纸厚"平面投影 */
+.paper {
+  position: absolute;
+  background: var(--card);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 0 var(--border);
+  padding: 14px 18px;
+}
+.paper.soft   { border-color: var(--border); border-width: 1.5px; box-shadow: none; }   /* 次要纸片 */
+.paper.desk   { background: var(--desk); border: none; box-shadow: none; }            /* 分区底 */
+.paper.glow   { background: var(--glow-soft); border-color: var(--glow-deep); }        /* 高亮 */
+.paper.dashed { border-style: dashed; box-shadow: none; }
+
+/* 学段状态色（只改描边 + 浅底） */
+.st-p1 { border-color: var(--p1) !important; background: var(--p1-soft) !important; }
+.st-p2 { border-color: var(--p2) !important; background: var(--p2-soft) !important; }
+.st-p3 { border-color: var(--p3) !important; background: var(--p3-soft) !important; }
+.st-p4 { border-color: var(--p4) !important; background: var(--p4-soft) !important; }
+
+/* 文字：标题衬线、标签黑体、数字/代码等宽 */
+.title   { font-family: var(--serif); font-weight: 700; font-size: 34px; line-height: 1.25; letter-spacing: .02em; }
+.h       { font-family: var(--serif); font-weight: 700; font-size: 27px; line-height: 1.3; }
+.label   { font-family: var(--sans); font-weight: 500; font-size: 22px; line-height: 1.35; }
+.sub     { font-family: var(--sans); font-weight: 400; font-size: 17px; line-height: 1.4; color: var(--muted); }
+.mono    { font-family: var(--mono); font-size: 17px; color: var(--muted); }
+.center  { text-align: center; }
+
+/* 小胶囊 / 序号圆点 */
+.pill {
+  display: inline-block; padding: 3px 12px; border-radius: 999px;
+  font: 500 14px/1.4 var(--sans); background: var(--glow-soft); color: var(--glow-deep);
+  border: 1.5px solid var(--glow);
+}
+.dot {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--ink); color: var(--card); font: 700 15px/1 var(--mono);
+}
+.dot.glow { background: var(--glow); color: var(--ink); }
+
+/* SVG 墨线：class="wire"（实线）/ "wire dash"（虚线）/ "wire glow"（暖光数据流） */
+.wire      { fill: none; stroke: var(--ink); stroke-width: var(--line); stroke-linecap: round; stroke-linejoin: round; }
+.wire.dash { stroke-dasharray: 2 8; }
+.wire.glow { stroke: var(--glow); stroke-width: 3.5px; }
+.wire.soft { stroke: var(--muted); stroke-width: 2px; }
+.wire-label { font: 500 17px var(--sans); fill: var(--muted); }
+.wire-label.mono { font-family: var(--mono); }

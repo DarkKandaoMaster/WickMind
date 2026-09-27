@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>第 12 页 · 按路线上课</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* 12.1 × 4.0 in：1452 × 480 CSS px（1 px ≈ 0.6 pt） */
+  .canvas { width: 1452px; height: 480px; }
+  .math { position: absolute; left: 2px; top: 30px; font-size: 30px; color: var(--ink); white-space: nowrap; }
+  .math .v { font-family: Cambria, "Times New Roman", serif; font-style: italic; font-size: 34px; }
+  .math sub { font-size: 0.62em; vertical-align: -0.25em; line-height: 0; }
+  .math .eq { font-family: "Cambria Math", Cambria, serif; margin: 0 10px; }
+  .math .t { font-family: var(--serif); font-weight: 600; }
+  .step { top: 140px; width: 250px; height: 116px; padding: 0 22px; display: flex; align-items: center; gap: 16px; }
+  .step .label { font-family: var(--serif); font-weight: 700; font-size: 27px; }
+  .mk { flex: 0 0 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .done { border-color: var(--p2) !important; background: var(--p2-soft) !important; }
+  .done .mk { background: var(--p2); }
+  .cur { border-color: var(--glow) !important; border-width: 3px !important; box-shadow: 0 4px 0 var(--glow-soft) !important; }
+  .cur .mk { border: 4px solid var(--glow); background: var(--glow-soft); }
+  .todo { border-color: #cfc6b8 !important; box-shadow: none !important; }
+  .todo .mk { border: 3px solid #cfc6b8; }
+  .todo .label { color: var(--muted); }
+  .tool { top: 332px; width: 250px; height: 116px; flex-direction: column; padding: 0 14px; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .tool .label { font-size: 23px; }
+</style>
+<body>
+<div class="canvas" data-shot>
+  <div class="math"><span class="v">σ<sub>t</sub></span><span class="eq">=</span><span class="t">首个未完成的步骤</span></div>
+
+  <svg class="wires" viewBox="0 0 1452 480">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M1 1L8 5L1 9" fill="none" stroke="#221e19" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+      <marker id="ahm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M1 1L8 5L1 9" fill="none" stroke="#6b6258" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+    <!-- 步骤之间 -->
+    <path class="wire" d="M254 198H280" marker-end="url(#ah)"/>
+    <path class="wire" d="M540 198H566" marker-end="url(#ah)"/>
+    <path class="wire soft" d="M826 198H852" marker-end="url(#ahm)"/>
+    <path class="wire soft dash" d="M1112 198H1146" marker-end="url(#ahm)"/>
+    <!-- 步骤 ↓ 本轮工具 -->
+    <path class="wire soft" d="M125 264V326"/>
+    <path class="wire" d="M411 264V326"/>
+    <path class="wire soft" d="M697 264V326"/>
+    <path class="wire soft" d="M983 264V326"/>
+    <!-- 当前步骤指针（暖光小三角） -->
+    <path d="M397 108L425 108L411 128Z" fill="#f5ae39" stroke="#f5ae39" stroke-width="3" stroke-linejoin="round"/>
+    <!-- 全部完成 ↓ 全部开放 -->
+    <path class="wire soft" d="M1300 264V324" marker-end="url(#ahm)"/>
+  </svg>
+
+  <div class="paper step done" style="left:0">
+    <span class="mk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    <span class="label">讲一讲</span>
+  </div>
+  <div class="paper step cur" style="left:286px"><span class="mk"></span><span class="label">看动画</span></div>
+  <div class="paper step todo" style="left:572px"><span class="mk"></span><span class="label">闯关练习</span></div>
+  <div class="paper step todo" style="left:858px"><span class="mk"></span><span class="label">小结</span></div>
+
+  <div class="paper soft tool" style="left:0"><span class="label" style="color:var(--muted)">不给工具</span></div>
+  <div class="paper tool" style="left:286px"><span class="label">只给动画</span></div>
+  <div class="paper soft tool" style="left:572px"><span class="label">只给练习</span></div>
+  <div class="paper soft tool" style="left:858px"><span class="label">只给练习</span><span class="sub" style="font-size:20px;margin-top:2px">（再练一次）</span></div>
+
+  <!-- 最右虚线格 -->
+  <div class="paper dashed" style="left:1152px;top:140px;width:296px;height:116px;border-color:#9a8f82;display:flex;align-items:center;justify-content:center">
+    <span class="label" style="color:var(--muted)">全部完成</span></div>
+  <div class="paper dashed" style="left:1152px;top:332px;width:296px;height:116px;border-color:#9a8f82;display:flex;align-items:center;justify-content:center">
+    <span class="label" style="color:var(--muted)">全部开放</span></div>
+</div>
+</body>
+</html>

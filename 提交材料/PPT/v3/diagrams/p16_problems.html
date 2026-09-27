@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>第 16 页 · 难题与解决</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* 12.1 × 4.3 in：1452 × 516 CSS px（1 px ≈ 0.6 pt）；本文件由 p16_problems.py 生成 */
+  .canvas { width: 1452px; height: 516px; }
+  .head { position: absolute; top: 8px; font: 700 23px var(--serif); color: var(--muted); letter-spacing: .12em; }
+  .cell { position: absolute; display: flex; align-items: center; padding: 0 26px; border-radius: 10px;
+           font: 500 25px/1.35 var(--sans); }
+  .cell b { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cell .m { font-family: var(--mono); font-size: 25px; margin: 0 4px; }
+  .prob { background: var(--desk); color: var(--ink-2); }
+  .how  { padding: 0 26px !important; }
+  .res  { background: var(--glow-soft); border: 1.5px solid var(--glow); font-family: var(--serif); font-weight: 700; font-size: 26px; }
+  .res .big { font-family: var(--sans); font-size: 30px; }
+</style>
+<body>
+<div class="canvas" data-shot>
+  <svg class="wires" viewBox="0 0 1452 516">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M1 1L8 5L1 9" fill="none" stroke="#221e19" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+    <path class="wire" d="M484 108.0H528" marker-end="url(#ah)"/>
+<path class="wire" d="M926 108.0H970" marker-end="url(#ah)"/>
+<path class="wire" d="M484 222.0H528" marker-end="url(#ah)"/>
+<path class="wire" d="M926 222.0H970" marker-end="url(#ah)"/>
+<path d="M0 165.0H1452" stroke="#e3dacb" stroke-width="1.5"/>
+<path class="wire" d="M484 336.0H528" marker-end="url(#ah)"/>
+<path class="wire" d="M926 336.0H970" marker-end="url(#ah)"/>
+<path d="M0 279.0H1452" stroke="#e3dacb" stroke-width="1.5"/>
+<path class="wire" d="M484 450.0H528" marker-end="url(#ah)"/>
+<path class="wire" d="M926 450.0H970" marker-end="url(#ah)"/>
+<path d="M0 393.0H1452" stroke="#e3dacb" stroke-width="1.5"/>
+  </svg>
+  <div class="head" style="left:28px;width:470px">问题</div>
+<div class="head" style="left:568px;width:372px">办法</div>
+<div class="head" style="left:1010px;width:470px">结果</div>
+<div class="cell prob" style="left:0px;top:58px;width:470px;height:100px"><span>带工具 + 推理强度会报错</span></div>
+<div class="cell paper how" style="left:540px;top:58px;width:372px;height:100px"><span>改走 <span class=m>Responses API</span></span></div>
+<div class="cell res" style="left:982px;top:58px;width:470px;height:100px"><span>工具调用稳定</span></div>
+<div class="cell prob" style="left:0px;top:172px;width:470px;height:100px"><span>动画生成 <b>108～225 s</b></span></div>
+<div class="cell paper how" style="left:540px;top:172px;width:372px;height:100px"><span><span class=m>medium</span> 改 <span class=m>low</span></span></div>
+<div class="cell res" style="left:982px;top:172px;width:470px;height:100px"><span>约 <b class=big>40 s</b></span></div>
+<div class="cell prob" style="left:0px;top:286px;width:470px;height:100px"><span>代理缓冲，流式卡住</span></div>
+<div class="cell paper how" style="left:540px;top:286px;width:372px;height:100px"><span>直接转发</span></div>
+<div class="cell res" style="left:982px;top:286px;width:470px;height:100px"><span>逐字推送</span></div>
+<div class="cell prob" style="left:0px;top:400px;width:470px;height:100px"><span>小结夸到答错的题</span></div>
+<div class="cell paper how" style="left:540px;top:400px;width:372px;height:100px"><span>逐题对错进上下文</span></div>
+<div class="cell res" style="left:982px;top:400px;width:470px;height:100px"><span>按题目内容点评</span></div>
+</div>
+</body>
+</html>
