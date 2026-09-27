@@ -1,0 +1,388 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/6meBCD1ur3ClkLRWitvcVmrkKr8</id>
+  <title>arXiv Query: search_query=&amp;id_list=2503.21460,2512.23633,2512.23036,2609.02913,2409.03512&amp;start=0&amp;max_results=10</title>
+  <updated>2026-09-26T19:24:50Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=&amp;start=0&amp;max_results=10&amp;id_list=2503.21460,2512.23633,2512.23036,2609.02913,2409.03512" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>10</opensearch:itemsPerPage>
+  <opensearch:totalResults>5</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2503.21460v1</id>
+    <title>Large Language Model Agent: A Survey on Methodology, Applications and Challenges</title>
+    <updated>2025-03-27T12:50:17Z</updated>
+    <link href="https://arxiv.org/abs/2503.21460v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2503.21460v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The era of intelligent agents is upon us, driven by revolutionary advancements in large language models. Large Language Model (LLM) agents, with goal-driven behaviors and dynamic adaptation capabilities, potentially represent a critical pathway toward artificial general intelligence. This survey systematically deconstructs LLM agent systems through a methodology-centered taxonomy, linking architectural foundations, collaboration mechanisms, and evolutionary pathways. We unify fragmented research threads by revealing fundamental connections between agent design principles and their emergent behaviors in complex environments. Our work provides a unified architectural perspective, examining how agents are constructed, how they collaborate, and how they evolve over time, while also addressing evaluation methodologies, tool applications, practical challenges, and diverse application domains. By surveying the latest developments in this rapidly evolving field, we offer researchers a structured taxonomy for understanding LLM agents and identify promising directions for future research. The collection is available at https://github.com/luo-junyu/Awesome-Agent-Papers.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2025-03-27T12:50:17Z</published>
+    <arxiv:comment>329 papers surveyed, resources are at https://github.com/luo-junyu/Awesome-Agent-Papers</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Junyu Luo</name>
+    </author>
+    <author>
+      <name>Weizhi Zhang</name>
+    </author>
+    <author>
+      <name>Ye Yuan</name>
+    </author>
+    <author>
+      <name>Yusheng Zhao</name>
+    </author>
+    <author>
+      <name>Junwei Yang</name>
+    </author>
+    <author>
+      <name>Yiyang Gu</name>
+    </author>
+    <author>
+      <name>Bohan Wu</name>
+    </author>
+    <author>
+      <name>Binqi Chen</name>
+    </author>
+    <author>
+      <name>Ziyue Qiao</name>
+    </author>
+    <author>
+      <name>Qingqing Long</name>
+    </author>
+    <author>
+      <name>Rongcheng Tu</name>
+    </author>
+    <author>
+      <name>Xiao Luo</name>
+    </author>
+    <author>
+      <name>Wei Ju</name>
+    </author>
+    <author>
+      <name>Zhiping Xiao</name>
+    </author>
+    <author>
+      <name>Yifan Wang</name>
+    </author>
+    <author>
+      <name>Meng Xiao</name>
+    </author>
+    <author>
+      <name>Chenwu Liu</name>
+    </author>
+    <author>
+      <name>Jingyang Yuan</name>
+    </author>
+    <author>
+      <name>Shichang Zhang</name>
+    </author>
+    <author>
+      <name>Yiqiao Jin</name>
+    </author>
+    <author>
+      <name>Fan Zhang</name>
+    </author>
+    <author>
+      <name>Xian Wu</name>
+    </author>
+    <author>
+      <name>Hanqing Zhao</name>
+    </author>
+    <author>
+      <name>Dacheng Tao</name>
+    </author>
+    <author>
+      <name>Philip S. Yu</name>
+    </author>
+    <author>
+      <name>Ming Zhang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2512.23036v1</id>
+    <title>Problems With Large Language Models for Learner Modelling: Why LLMs Alone Fall Short for Responsible Tutoring in K--12 Education</title>
+    <updated>2025-12-28T18:26:22Z</updated>
+    <link href="https://arxiv.org/abs/2512.23036v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2512.23036v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The rapid rise of large language model (LLM)-based tutors in K--12 education has fostered a misconception that generative models can replace traditional learner modelling for adaptive instruction. This is especially problematic in K--12 settings, which the EU AI Act classifies as high-risk domain requiring responsible design. Motivated by these concerns, this study synthesises evidence on limitations of LLM-based tutors and empirically investigates one critical issue: the accuracy, reliability, and temporal coherence of assessing learners' evolving knowledge over time. We compare a deep knowledge tracing (DKT) model with a widely used LLM, evaluated zero-shot and fine-tuned, using a large open-access dataset. Results show that DKT achieves the highest discrimination performance (AUC = 0.83) on next-step correctness prediction and consistently outperforms the LLM across settings. Although fine-tuning improves the LLM's AUC by approximately 8\% over the zero-shot baseline, it remains 6\% below DKT and produces higher early-sequence errors, where incorrect predictions are most harmful for adaptive support. Temporal analyses further reveal that DKT maintains stable, directionally correct mastery updates, whereas LLM variants exhibit substantial temporal weaknesses, including inconsistent and wrong-direction updates. These limitations persist despite the fine-tuned LLM requiring nearly 198 hours of high-compute training, far exceeding the computational demands of DKT. Our qualitative analysis of multi-skill mastery estimation further shows that, even after fine-tuning, the LLM produced inconsistent mastery trajectories, while DKT maintained smooth and coherent updates. Overall, the findings suggest that LLMs alone are unlikely to match the effectiveness of established intelligent tutoring systems, and that responsible tutoring requires hybrid frameworks that incorporate learner modelling.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2025-12-28T18:26:22Z</published>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Danial Hooshyar</name>
+    </author>
+    <author>
+      <name>Yeongwook Yang</name>
+    </author>
+    <author>
+      <name>Gustav Šíř</name>
+    </author>
+    <author>
+      <name>Tommi Kärkkäinen</name>
+    </author>
+    <author>
+      <name>Raija Hämäläinen</name>
+    </author>
+    <author>
+      <name>Mutlu Cukurova</name>
+    </author>
+    <author>
+      <name>Roger Azevedo</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2409.03512v1</id>
+    <title>From MOOC to MAIC: Reshaping Online Teaching and Learning through LLM-driven Agents</title>
+    <updated>2024-09-05T13:22:51Z</updated>
+    <link href="https://arxiv.org/abs/2409.03512v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2409.03512v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Since the first instances of online education, where courses were uploaded to accessible and shared online platforms, this form of scaling the dissemination of human knowledge to reach a broader audience has sparked extensive discussion and widespread adoption. Recognizing that personalized learning still holds significant potential for improvement, new AI technologies have been continuously integrated into this learning format, resulting in a variety of educational AI applications such as educational recommendation and intelligent tutoring. The emergence of intelligence in large language models (LLMs) has allowed for these educational enhancements to be built upon a unified foundational model, enabling deeper integration. In this context, we propose MAIC (Massive AI-empowered Course), a new form of online education that leverages LLM-driven multi-agent systems to construct an AI-augmented classroom, balancing scalability with adaptivity. Beyond exploring the conceptual framework and technical innovations, we conduct preliminary experiments at Tsinghua University, one of China's leading universities. Drawing from over 100,000 learning records of more than 500 students, we obtain a series of valuable observations and initial analyses. This project will continue to evolve, ultimately aiming to establish a comprehensive open platform that supports and unifies research, technology, and applications in exploring the possibilities of online education in the era of large model AI. We envision this platform as a collaborative hub, bringing together educators, researchers, and innovators to collectively explore the future of AI-driven online education.</summary>
+    <category term="cs.CY" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-09-05T13:22:51Z</published>
+    <arxiv:primary_category term="cs.CY"/>
+    <author>
+      <name>Jifan Yu</name>
+    </author>
+    <author>
+      <name>Zheyuan Zhang</name>
+    </author>
+    <author>
+      <name>Daniel Zhang-li</name>
+    </author>
+    <author>
+      <name>Shangqing Tu</name>
+    </author>
+    <author>
+      <name>Zhanxin Hao</name>
+    </author>
+    <author>
+      <name>Rui Miao Li</name>
+    </author>
+    <author>
+      <name>Haoxuan Li</name>
+    </author>
+    <author>
+      <name>Yuanchun Wang</name>
+    </author>
+    <author>
+      <name>Hanming Li</name>
+    </author>
+    <author>
+      <name>Linlu Gong</name>
+    </author>
+    <author>
+      <name>Jie Cao</name>
+    </author>
+    <author>
+      <name>Jiayin Lin</name>
+    </author>
+    <author>
+      <name>Jinchang Zhou</name>
+    </author>
+    <author>
+      <name>Fei Qin</name>
+    </author>
+    <author>
+      <name>Haohua Wang</name>
+    </author>
+    <author>
+      <name>Jianxiao Jiang</name>
+    </author>
+    <author>
+      <name>Lijun Deng</name>
+    </author>
+    <author>
+      <name>Yisi Zhan</name>
+    </author>
+    <author>
+      <name>Chaojun Xiao</name>
+    </author>
+    <author>
+      <name>Xusheng Dai</name>
+    </author>
+    <author>
+      <name>Xuan Yan</name>
+    </author>
+    <author>
+      <name>Nianyi Lin</name>
+    </author>
+    <author>
+      <name>Nan Zhang</name>
+    </author>
+    <author>
+      <name>Ruixin Ni</name>
+    </author>
+    <author>
+      <name>Yang Dang</name>
+    </author>
+    <author>
+      <name>Lei Hou</name>
+    </author>
+    <author>
+      <name>Yu Zhang</name>
+    </author>
+    <author>
+      <name>Xu Han</name>
+    </author>
+    <author>
+      <name>Manli Li</name>
+    </author>
+    <author>
+      <name>Juanzi Li</name>
+    </author>
+    <author>
+      <name>Zhiyuan Liu</name>
+    </author>
+    <author>
+      <name>Huiqin Liu</name>
+    </author>
+    <author>
+      <name>Maosong Sun</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2512.23633v1</id>
+    <title>AI tutoring can safely and effectively support students: An exploratory RCT in UK classrooms</title>
+    <updated>2025-12-29T17:44:03Z</updated>
+    <link href="https://arxiv.org/abs/2512.23633v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2512.23633v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>One-to-one tutoring is widely considered the gold standard for personalized education, yet it remains prohibitively expensive to scale. To evaluate whether generative AI might help expand access to this resource, we conducted an exploratory randomized controlled trial (RCT) with $N = 165$ students across five UK secondary schools. We integrated LearnLM -- a generative AI model fine-tuned for pedagogy -- into chat-based tutoring sessions on the Eedi mathematics platform. In the RCT, expert tutors directly supervised LearnLM, with the remit to revise each message it drafted until they would be satisfied sending it themselves. LearnLM proved to be a reliable source of pedagogical instruction, with supervising tutors approving 76.4% of its drafted messages making zero or minimal edits (i.e., changing only one or two characters). This translated into effective tutoring support: students guided by LearnLM performed at least as well as students chatting with human tutors on each learning outcome we measured. In fact, students who received support from LearnLM were 5.5 percentage points more likely to solve novel problems on subsequent topics (with a success rate of 66.2%) than those who received tutoring from human tutors alone (rate of 60.7%). In interviews, tutors highlighted LearnLM's strength at drafting Socratic questions that encouraged deeper reflection from students, with multiple tutors even reporting that they learned new pedagogical practices from the model. Overall, our results suggest that pedagogically fine-tuned AI tutoring systems may play a promising role in delivering effective, individualized learning support at scale.</summary>
+    <category term="cs.CY" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2025-12-29T17:44:03Z</published>
+    <arxiv:primary_category term="cs.CY"/>
+    <author>
+      <name> LearnLM Team</name>
+    </author>
+    <author>
+      <name> Eedi</name>
+    </author>
+    <author>
+      <name> :</name>
+    </author>
+    <author>
+      <name>Albert Wang</name>
+    </author>
+    <author>
+      <name>Aliya Rysbek</name>
+    </author>
+    <author>
+      <name>Andrea Huber</name>
+    </author>
+    <author>
+      <name>Anjali Nambiar</name>
+    </author>
+    <author>
+      <name>Anna Kenolty</name>
+    </author>
+    <author>
+      <name>Ben Caulfield</name>
+    </author>
+    <author>
+      <name>Beth Lilley-Draper</name>
+    </author>
+    <author>
+      <name>Bibi Groot</name>
+    </author>
+    <author>
+      <name>Brian Veprek</name>
+    </author>
+    <author>
+      <name>Chelsea Burdett</name>
+    </author>
+    <author>
+      <name>Claire Willis</name>
+    </author>
+    <author>
+      <name>Craig Barton</name>
+    </author>
+    <author>
+      <name>Digory Smith</name>
+    </author>
+    <author>
+      <name>George Mu</name>
+    </author>
+    <author>
+      <name>Harriet Walters</name>
+    </author>
+    <author>
+      <name>Irina Jurenka</name>
+    </author>
+    <author>
+      <name>Iris Hulls</name>
+    </author>
+    <author>
+      <name>James Stalley-Moores</name>
+    </author>
+    <author>
+      <name>Jonathan Caton</name>
+    </author>
+    <author>
+      <name>Julia Wilkowski</name>
+    </author>
+    <author>
+      <name>Kaiz Alarakyia</name>
+    </author>
+    <author>
+      <name>Kevin R. McKee</name>
+    </author>
+    <author>
+      <name>Liam McCafferty</name>
+    </author>
+    <author>
+      <name>Lucy Dalton</name>
+    </author>
+    <author>
+      <name>Markus Kunesch</name>
+    </author>
+    <author>
+      <name>Pauline Malubay</name>
+    </author>
+    <author>
+      <name>Rachel Kidson</name>
+    </author>
+    <author>
+      <name>Rich Wells</name>
+    </author>
+    <author>
+      <name>Sam Wheeler</name>
+    </author>
+    <author>
+      <name>Sara Wiltberger</name>
+    </author>
+    <author>
+      <name>Shakir Mohamed</name>
+    </author>
+    <author>
+      <name>Simon Woodhead</name>
+    </author>
+    <author>
+      <name>Vasco Brazão</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2609.02913v1</id>
+    <title>CHSR-RRF: A curriculum-gated hybrid retrieval framework with reciprocal rank fusion and leakage-aware benchmarking for educational RAG</title>
+    <updated>2026-07-14T04:50:17Z</updated>
+    <link href="https://arxiv.org/abs/2609.02913v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2609.02913v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Retrieval-augmented generation (RAG) is increasingly used in educational question answering, but standard retrievers optimize topical relevance without enforcing curriculum validity. In school settings, a passage can be relevant yet inappropriate if it comes from the wrong subject, level, or examination context; we call this failure mode curriculum leakage. We present CHSR-RRF, a curriculum-gated hybrid retrieval framework that applies metadata constraints before retrieval, then combines sparse and dense search with reciprocal rank fusion and deterministic reranking. We also introduce CERB, a 126-case benchmark for curriculum-constrained retrieval with hierarchy-aware relevance labels and explicit leakage annotations. On a 61-case pilot, pre-retrieval gating reduces leakage by 4.6x ($p&lt;0.001$) while preserving ranked recall, whereas applying the same constraints after retrieval collapses recall and exact-scope success to zero ($p=0.039$). A full-benchmark lower-bound analysis further shows that many remaining failures arise from corpus and metadata gaps rather than retrieval design alone. These results show that retrieval in structured educational domains should be treated as constrained selection, with validity enforced when the candidate pool is formed rather than after ranking.</summary>
+    <category term="cs.IR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-07-14T04:50:17Z</published>
+    <arxiv:comment>45 pages, 14 figures</arxiv:comment>
+    <arxiv:primary_category term="cs.IR"/>
+    <author>
+      <name>Terence Ateya</name>
+    </author>
+    <author>
+      <name>Zavier Ndum Ndum</name>
+    </author>
+    <author>
+      <name>Jicheng Fu</name>
+    </author>
+    <author>
+      <name>Kelly Tendongkeng</name>
+    </author>
+  </entry>
+</feed>

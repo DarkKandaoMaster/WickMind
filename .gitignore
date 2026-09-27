@@ -7,3 +7,5 @@ start.bat
 提交材料/**/*.mp4
 提交材料/**/*.docx
 提交材料/**/*.pdf
+__pycache__/
+.pytest_cache/

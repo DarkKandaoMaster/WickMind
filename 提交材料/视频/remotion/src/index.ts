@@ -1,4 +1,5 @@
 import { registerRoot } from "remotion";
-import { RemotionRoot } from "./Root";
+import "./index.css";
+import { RemotionRoot } from "./video/Root";
 
 registerRoot(RemotionRoot);

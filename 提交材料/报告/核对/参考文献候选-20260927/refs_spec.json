@@ -1,0 +1,88 @@
+{
+  "old_keys": ["curr2022", "curr2020", "nextjs", "fastapi", "sse", "lewis", "resp", "fc", "bloom", "holt", "corbett", "pyodide", "sensevoice"],
+  "drop": ["nextjs", "fastapi", "sse", "resp", "holt"],
+  "entries": {
+    "corbett": "CORBETT A T, ANDERSON J R. Knowledge tracing: modeling the acquisition of procedural knowledge[J]. User Modeling and User-Adapted Interaction, 1994, 4(4): 253-278. DOI: 10.1007/BF01099821.",
+    "alfarwan": "ALFARWAN A. Generative AI use in K-12 education: a systematic review[J]. Frontiers in Education, 2025, 10: 1647573. DOI: 10.3389/feduc.2025.1647573.",
+    "letourneau": "LÉTOURNEAU A, DESLANDES MARTINEAU M, CHARLAND P, et al. A systematic review of AI-driven intelligent tutoring systems (ITS) in K-12 education[J]. npj Science of Learning, 2025, 10(1): 29. DOI: 10.1038/s41539-025-00320-7.",
+    "chu": "CHU Z D, WANG S, XIE J, et al. LLM agents for education: advances and applications[C]//CHRISTODOULOPOULOS C, CHAKRABORTY T, ROSE C, et al. Findings of the Association for Computational Linguistics: EMNLP 2025. Stroudsburg, PA: Association for Computational Linguistics, 2025: 13782-13810. DOI: 10.18653/v1/2025.findings-emnlp.743.",
+    "maic": "YU J F, ZHANG-LI D, ZHANG Z Y, et al. From MOOC to MAIC: reimagine online teaching and learning through LLM-driven agents[J]. Journal of Computer Science and Technology, 2026, 41(1): 394-414. DOI: 10.1007/s11390-025-6000-0.",
+    "zh_its": "杜修平，王崟羽．检索增强生成赋能智能导学系统构建研究——基于本地大模型与私有知识库[J]．中国电化教育，2025(5)：117-127．",
+    "bastani": "BASTANI H, BASTANI O, SUNGU A, et al. Generative AI without guardrails can harm learning: evidence from high school mathematics[J]. Proceedings of the National Academy of Sciences of the United States of America, 2025, 122(26): e2422633122. DOI: 10.1073/pnas.2422633122.",
+    "zh_tool": "郑逸宁，余镇，李不凡，等．大语言模型的工具使用综述[J]．自动化学报，2025，51(11)：2371-2386．DOI：10.16383/j.aas.c240793．",
+    "zh_cot": "李永智，曹培杰，武卉紫，等．基于教学思维链的教育大模型推理显化研究[J]．开放教育研究，2025，31(4)：4-11．DOI：10.13966/j.cnki.kfjyyj.2025.04.001．",
+    "hooshyar": "HOOSHYAR D, YANG Y, ŠÍŘ G, et al. Problems with large language models for learner modelling: why LLMs alone fall short for responsible tutoring in K-12 education[EB/OL]. (2025-12-28)[2026-09-27]. https://arxiv.org/abs/2512.23036.",
+    "zh_kt": "贾瑞，董永权，刘源，等．知识点相关性与遗忘程度融合的深度知识追踪模型[J]．计算机研究与发展，2025，62(2)：364-373．DOI：10.7544/issn1000-1239.202330697．",
+    "zh_rag": "袁乐，刘绍华，王禹，等．大语言模型检索增强生成优化技术研究综述[J]．计算机学报，2026，49(2)：383-422．DOI：10.11897/SP.J.1016.2026.00383．",
+    "chsr": "ATEYA T, NDUM NDUM Z, FU J C, et al. CHSR-RRF: a curriculum-gated hybrid retrieval framework with reciprocal rank fusion and leakage-aware benchmarking for educational RAG[EB/OL]. (2026-07-14)[2026-09-27]. https://arxiv.org/abs/2609.02913."
+  },
+  "edits": [
+    {
+      "match": "随着教育数字化转型持续推进",
+      "op": "insert_after",
+      "text": "围绕上述需求，相关研究已从教育应用、智能体技术与教学策略等方向展开。系统综述表明，K-12阶段的生成式人工智能应用集中于高中与STEM学科，教师支持与工具适配是普遍关注的问题{{cite:alfarwan}}；面向K-12的智能导学系统在多项研究中表现出正向学习效应{{cite:letourneau}}。技术层面，大模型教育智能体在内容生成、辅导对话与学习者建模等环节的进展与挑战已得到系统梳理{{cite:chu}}，MAIC进一步以大模型驱动的多智能体构建人工智能增强课堂{{cite:maic}}，检索增强生成结合课程知识库也已成为构建智能导学系统的常见方式{{cite:zh_its}}。教学策略层面，实验证据表明缺乏引导约束的大模型辅导可能损害学习效果，而以提示替代直接给出答案的护栏设计能够消除这一负面影响{{cite:bastani}}。上述工作为本作品的学段自适应、分级提示与课程检索设计提供了依据。"
+    },
+    {
+      "match": "系统采用前后端分离的双进程架构",
+      "op": "remove_cite",
+      "keys": ["nextjs", "fastapi", "sse"]
+    },
+    {
+      "match": "其中为学段的画像",
+      "op": "remove_cite",
+      "keys": ["lewis"]
+    },
+    {
+      "match": "其中为学段开放的生成器",
+      "op": "set_cite",
+      "old_keys": ["resp", "fc"],
+      "new_keys": ["fc"]
+    },
+    {
+      "match": "其中为学段开放的生成器",
+      "op": "insert_text",
+      "before_text": "工具调用基于OpenAI Responses API",
+      "text": "工具使用是大模型智能体的核心能力之一{{cite:zh_tool}}，本系统的"
+    },
+    {
+      "match": "工作区在状态变化时回传题号",
+      "op": "insert_text",
+      "after_text": "第三次或确认后提供参考代码。",
+      "text": "该策略与近期研究一致：以提示替代直接给答案的护栏设计能够避免大模型辅导对学习的负面影响{{cite:bastani}}，教学推理显化研究亦强调教育大模型应呈现步骤化的教学逻辑{{cite:zh_cot}}。"
+    },
+    {
+      "match": "模型分工综合考虑响应时延",
+      "op": "insert_text",
+      "after_text": "配置及耗时见表2。",
+      "text": "动画等交互式生成器的提示词设计参考了MAIC{{cite:maic}}开源实现中的内容生成模板，并按学段变量改写为中文。"
+    },
+    {
+      "match": "依掌握学习思想",
+      "op": "remove_cite",
+      "keys": ["holt"]
+    },
+    {
+      "match": "其中为学习事件",
+      "op": "insert_text",
+      "after_text": "轻量启发式估计。",
+      "text": "面向K-12的学习者建模研究亦表明，由显式模型计算掌握度优于交由大模型直接判断{{cite:hooshyar}}；深度知识追踪方法虽能进一步建模知识点关联与遗忘{{cite:zh_kt}}，但依赖训练数据，暂不适用于本系统。"
+    },
+    {
+      "match": "知识库采用知识点与学段双重组织方式",
+      "op": "set_cite",
+      "old_keys": ["lewis"],
+      "new_keys": ["lewis", "zh_rag"]
+    },
+    {
+      "match": "知识库采用知识点与学段双重组织方式",
+      "op": "insert_text",
+      "after_text": "以改善短查询中功能词干扰与主题词匹配不足的问题",
+      "text": "，教育场景的检索研究也表明按学段门控并融合稀疏与稠密检索可减少跨学段误检{{cite:chsr}}"
+    },
+    {
+      "match": "工程实现主要处理模型调用兼容性与流式响应时延",
+      "op": "remove_cite",
+      "keys": ["sse", "nextjs"]
+    }
+  ]
+}

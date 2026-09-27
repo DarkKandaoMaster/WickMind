@@ -1,0 +1,78 @@
+{
+  "checked_at": "2026-09-26T19:25:38+00:00",
+  "summary": {
+    "OK_REDIRECTED": 2,
+    "UNREACHABLE": 1,
+    "BLOCKED": 1
+  },
+  "results": [
+    {
+      "url": "https://link.springer.com/article/10.1007/s11390-025-6000-0",
+      "final_url": "https://link.springer.com/article/10.1007/s11390-025-6000-0?error=cookies_not_supported&code=e22f1366-a95c-4bd8-87c6-2a4e9d3f3421",
+      "status": "OK_REDIRECTED",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 3,
+      "method": "GET",
+      "title": "From MOOC to MAIC: Reimagine Online Teaching and Learning Through LLM-Driven Agents | Journal of Computer Science and Technology | Springer Nature Link",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:26+00:00",
+      "elapsed_s": 11.69,
+      "redirect_chain": [
+        "https://idp.springer.com/authorize?response_type=cookie&client_id=springerlink&redirect_uri=https%3A%2F%2Flink.springer.com%2Farticle%2F10.1007%2Fs11390-025-6000-0",
+        "https://idp.springer.com/transit?redirect_uri=https%3A%2F%2Flink.springer.com%2Farticle%2F10.1007%2Fs11390-025-6000-0&code=e22f1366-a95c-4bd8-87c6-2a4e9d3f3421",
+        "https://link.springer.com/article/10.1007/s11390-025-6000-0?error=cookies_not_supported&code=e22f1366-a95c-4bd8-87c6-2a4e9d3f3421"
+      ],
+      "text_chars_sampled": 31831
+    },
+    {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40560616/",
+      "final_url": "https://pubmed.ncbi.nlm.nih.gov/40560616/",
+      "status": "UNREACHABLE",
+      "http_status": null,
+      "content_type": null,
+      "redirects": 0,
+      "method": "GET",
+      "title": null,
+      "notes": [
+        "SSL Error"
+      ],
+      "checked_at": "2026-09-26T19:25:26+00:00",
+      "elapsed_s": 0.95
+    },
+    {
+      "url": "https://www.pnas.org/doi/10.1073/pnas.2422633122",
+      "final_url": "https://www.pnas.org/doi/10.1073/pnas.2422633122",
+      "status": "BLOCKED",
+      "http_status": 403,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": null,
+      "notes": [
+        "HTTP 403: server refused an automated client; not proof the page is gone"
+      ],
+      "checked_at": "2026-09-26T19:25:26+00:00",
+      "elapsed_s": 2.65
+    },
+    {
+      "url": "https://doi.org/10.1016/j.caeai.2025.100529",
+      "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S2666920X25001699",
+      "status": "OK_REDIRECTED",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 1,
+      "method": "GET",
+      "title": "Redirecting",
+      "notes": [
+        "almost no text; page probably needs JavaScript (use fetch_page.py --browser or screenshot.py)"
+      ],
+      "checked_at": "2026-09-26T19:25:26+00:00",
+      "elapsed_s": 5.22,
+      "redirect_chain": [
+        "https://linkinghub.elsevier.com/retrieve/pii/S2666920X25001699"
+      ],
+      "text_chars_sampled": 11
+    }
+  ]
+}

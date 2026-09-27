@@ -1,0 +1,323 @@
+{
+  "checked_at": "2026-09-26T19:25:21+00:00",
+  "summary": {
+    "OK_REDIRECTED": 6,
+    "OK": 12,
+    "UNREACHABLE": 1,
+    "BLOCKED": 1
+  },
+  "results": [
+    {
+      "url": "https://link.springer.com/article/10.1007/s11390-025-6000-0",
+      "final_url": "https://link.springer.com/article/10.1007/s11390-025-6000-0?error=cookies_not_supported&code=44271492-50b7-4649-8f8e-c9cd50cbeed8",
+      "status": "OK_REDIRECTED",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 3,
+      "method": "GET",
+      "title": "From MOOC to MAIC: Reimagine Online Teaching and Learning Through LLM-Driven Agents | Journal of Computer Science and Technology | Springer Nature Link",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:03+00:00",
+      "elapsed_s": 12.63,
+      "redirect_chain": [
+        "https://idp.springer.com/authorize?response_type=cookie&client_id=springerlink&redirect_uri=https%3A%2F%2Flink.springer.com%2Farticle%2F10.1007%2Fs11390-025-6000-0",
+        "https://idp.springer.com/transit?redirect_uri=https%3A%2F%2Flink.springer.com%2Farticle%2F10.1007%2Fs11390-025-6000-0&code=44271492-50b7-4649-8f8e-c9cd50cbeed8",
+        "https://link.springer.com/article/10.1007/s11390-025-6000-0?error=cookies_not_supported&code=44271492-50b7-4649-8f8e-c9cd50cbeed8"
+      ],
+      "text_chars_sampled": 31831
+    },
+    {
+      "url": "https://arxiv.org/abs/2409.03512",
+      "final_url": "https://arxiv.org/abs/2409.03512",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "[2409.03512] From MOOC to MAIC: Reshaping Online Teaching and Learning through LLM-driven Agents",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:03+00:00",
+      "elapsed_s": 3.02,
+      "text_chars_sampled": 5470
+    },
+    {
+      "url": "https://www.nature.com/articles/s41598-025-97652-6",
+      "final_url": "https://www.nature.com/articles/s41598-025-97652-6?error=cookies_not_supported&code=3e9fad1f-9702-48e3-87ca-bbdd5aaaa3c9",
+      "status": "OK_REDIRECTED",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 3,
+      "method": "GET",
+      "title": "AI tutoring outperforms in-class active learning: an RCT introducing a novel research-based design in an authentic educational setting | Scientific Reports",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:03+00:00",
+      "elapsed_s": 11.96,
+      "redirect_chain": [
+        "https://idp.nature.com/authorize?response_type=cookie&client_id=grover&redirect_uri=https%3A%2F%2Fwww.nature.com%2Farticles%2Fs41598-025-97652-6",
+        "https://idp.nature.com/transit?redirect_uri=https%3A%2F%2Fwww.nature.com%2Farticles%2Fs41598-025-97652-6&code=3e9fad1f-9702-48e3-87ca-bbdd5aaaa3c9",
+        "https://www.nature.com/articles/s41598-025-97652-6?error=cookies_not_supported&code=3e9fad1f-9702-48e3-87ca-bbdd5aaaa3c9"
+      ],
+      "text_chars_sampled": 49634
+    },
+    {
+      "url": "https://arxiv.org/abs/2512.23633",
+      "final_url": "https://arxiv.org/abs/2512.23633",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "[2512.23633] AI tutoring can safely and effectively support students: An exploratory RCT in UK classrooms",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:03+00:00",
+      "elapsed_s": 3.13,
+      "text_chars_sampled": 5726
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12232635/",
+      "final_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12232635/",
+      "status": "UNREACHABLE",
+      "http_status": null,
+      "content_type": null,
+      "redirects": 0,
+      "method": "GET",
+      "title": null,
+      "notes": [
+        "SSL Error"
+      ],
+      "checked_at": "2026-09-26T19:25:03+00:00",
+      "elapsed_s": 1.1
+    },
+    {
+      "url": "https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2025.1647573/full",
+      "final_url": "https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2025.1647573/full",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "Frontiers | Generative AI use in K-12 education: a systematic review",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:03+00:00",
+      "elapsed_s": 3.72,
+      "text_chars_sampled": 66456
+    },
+    {
+      "url": "https://www.sciencedirect.com/science/article/pii/S2666920X25001699",
+      "final_url": "https://www.sciencedirect.com/science/article/pii/S2666920X25001699",
+      "status": "BLOCKED",
+      "http_status": 403,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": null,
+      "notes": [
+        "HTTP 403: server refused an automated client; not proof the page is gone"
+      ],
+      "checked_at": "2026-09-26T19:25:03+00:00",
+      "elapsed_s": 3.33
+    },
+    {
+      "url": "https://aclanthology.org/2025.acl-long.332/",
+      "final_url": "https://aclanthology.org/2025.acl-long.332/",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "TheoremExplainAgent: Towards Video-based Multimodal Explanations for LLM Theorem Understanding - ACL Anthology",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:03+00:00",
+      "elapsed_s": 3.02,
+      "text_chars_sampled": 14268
+    },
+    {
+      "url": "https://aclanthology.org/2025.findings-emnlp.743/",
+      "final_url": "https://aclanthology.org/2025.findings-emnlp.743/",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "LLM Agents for Education: Advances and Applications - ACL Anthology",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:04+00:00",
+      "elapsed_s": 2.67,
+      "text_chars_sampled": 13509
+    },
+    {
+      "url": "https://link.springer.com/article/10.1007/s11704-024-40678-2",
+      "final_url": "https://link.springer.com/article/10.1007/s11704-024-40678-2?error=cookies_not_supported&code=7a81aa38-7d92-4ed1-99bf-32843827a35c",
+      "status": "OK_REDIRECTED",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 3,
+      "method": "GET",
+      "title": "Tool learning with large language models: a survey | Frontiers of Computer Science | Springer Nature Link",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:06+00:00",
+      "elapsed_s": 11.91,
+      "redirect_chain": [
+        "https://idp.springer.com/authorize?response_type=cookie&client_id=springerlink&redirect_uri=https%3A%2F%2Flink.springer.com%2Farticle%2F10.1007%2Fs11704-024-40678-2",
+        "https://idp.springer.com/transit?redirect_uri=https%3A%2F%2Flink.springer.com%2Farticle%2F10.1007%2Fs11704-024-40678-2&code=7a81aa38-7d92-4ed1-99bf-32843827a35c",
+        "https://link.springer.com/article/10.1007/s11704-024-40678-2?error=cookies_not_supported&code=7a81aa38-7d92-4ed1-99bf-32843827a35c"
+      ],
+      "text_chars_sampled": 55356
+    },
+    {
+      "url": "https://link.springer.com/article/10.1007/s41019-025-00296-9",
+      "final_url": "https://link.springer.com/article/10.1007/s41019-025-00296-9?error=cookies_not_supported&code=92f29c85-43e3-4363-ac2a-b942f5796c86",
+      "status": "OK_REDIRECTED",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 3,
+      "method": "GET",
+      "title": null,
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:06+00:00",
+      "elapsed_s": 11.68,
+      "redirect_chain": [
+        "https://idp.springer.com/authorize?response_type=cookie&client_id=springerlink&redirect_uri=https%3A%2F%2Flink.springer.com%2Farticle%2F10.1007%2Fs41019-025-00296-9",
+        "https://idp.springer.com/transit?redirect_uri=https%3A%2F%2Flink.springer.com%2Farticle%2F10.1007%2Fs41019-025-00296-9&code=92f29c85-43e3-4363-ac2a-b942f5796c86",
+        "https://link.springer.com/article/10.1007/s41019-025-00296-9?error=cookies_not_supported&code=92f29c85-43e3-4363-ac2a-b942f5796c86"
+      ],
+      "text_chars_sampled": 88346
+    },
+    {
+      "url": "https://arxiv.org/abs/2503.21460",
+      "final_url": "https://arxiv.org/abs/2503.21460",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "[2503.21460] Large Language Model Agent: A Survey on Methodology, Applications and Challenges",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:06+00:00",
+      "elapsed_s": 2.51,
+      "text_chars_sampled": 4874
+    },
+    {
+      "url": "https://link.springer.com/article/10.1007/s41019-025-00335-5",
+      "final_url": "https://link.springer.com/article/10.1007/s41019-025-00335-5?error=cookies_not_supported&code=097def2c-3c14-434f-81b8-57d11968a642",
+      "status": "OK_REDIRECTED",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 3,
+      "method": "GET",
+      "title": null,
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:06+00:00",
+      "elapsed_s": 11.97,
+      "redirect_chain": [
+        "https://idp.springer.com/authorize?response_type=cookie&client_id=springerlink&redirect_uri=https%3A%2F%2Flink.springer.com%2Farticle%2F10.1007%2Fs41019-025-00335-5",
+        "https://idp.springer.com/transit?redirect_uri=https%3A%2F%2Flink.springer.com%2Farticle%2F10.1007%2Fs41019-025-00335-5&code=097def2c-3c14-434f-81b8-57d11968a642",
+        "https://link.springer.com/article/10.1007/s41019-025-00335-5?error=cookies_not_supported&code=097def2c-3c14-434f-81b8-57d11968a642"
+      ],
+      "text_chars_sampled": 88161
+    },
+    {
+      "url": "https://arxiv.org/abs/2609.02913",
+      "final_url": "https://arxiv.org/abs/2609.02913",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "[2609.02913] CHSR-RRF: A curriculum-gated hybrid retrieval framework with reciprocal rank fusion and leakage-aware benchmarking for educational RAG",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:07+00:00",
+      "elapsed_s": 2.71,
+      "text_chars_sampled": 4983
+    },
+    {
+      "url": "https://arxiv.org/abs/2512.23036",
+      "final_url": "https://arxiv.org/abs/2512.23036",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "[2512.23036] Problems With Large Language Models for Learner Modelling: Why LLMs Alone Fall Short for Responsible Tutoring in K--12 Education",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:07+00:00",
+      "elapsed_s": 2.63,
+      "text_chars_sampled": 5567
+    },
+    {
+      "url": "https://link.springer.com/chapter/10.1007/978-3-031-98281-1_20",
+      "final_url": "https://link.springer.com/chapter/10.1007/978-3-031-98281-1_20?error=cookies_not_supported&code=84a164ec-51c8-455b-9b4a-8b3eb5656197",
+      "status": "OK_REDIRECTED",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 3,
+      "method": "GET",
+      "title": "A Comprehensive Survey and Taxonomy on Large Language Model-Based Knowledge Tracing | Springer Nature Link",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:09+00:00",
+      "elapsed_s": 11.81,
+      "redirect_chain": [
+        "https://idp.springer.com/authorize?response_type=cookie&client_id=springerlink&redirect_uri=https%3A%2F%2Flink.springer.com%2Fchapter%2F10.1007%2F978-3-031-98281-1_20",
+        "https://idp.springer.com/transit?redirect_uri=https%3A%2F%2Flink.springer.com%2Fchapter%2F10.1007%2F978-3-031-98281-1_20&code=84a164ec-51c8-455b-9b4a-8b3eb5656197",
+        "https://link.springer.com/chapter/10.1007/978-3-031-98281-1_20?error=cookies_not_supported&code=84a164ec-51c8-455b-9b4a-8b3eb5656197"
+      ],
+      "text_chars_sampled": 15474
+    },
+    {
+      "url": "https://aclanthology.org/2025.emnlp-main.15/",
+      "final_url": "https://aclanthology.org/2025.emnlp-main.15/",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "From Problem-Solving to Teaching Problem-Solving: Aligning LLMs with Pedagogy using Reinforcement Learning - ACL Anthology",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:10+00:00",
+      "elapsed_s": 2.64,
+      "text_chars_sampled": 13360
+    },
+    {
+      "url": "https://aclanthology.org/2025.emnlp-main.11/",
+      "final_url": "https://aclanthology.org/2025.emnlp-main.11/",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "MathTutorBench: A Benchmark for Measuring Open-ended Pedagogical Capabilities of LLM Tutors - ACL Anthology",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:10+00:00",
+      "elapsed_s": 2.6,
+      "text_chars_sampled": 14121
+    },
+    {
+      "url": "https://arxiv.org/abs/2410.03017",
+      "final_url": "https://arxiv.org/abs/2410.03017",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "[2410.03017] Tutor CoPilot: A Human-AI Approach for Scaling Real-Time Expertise",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:12+00:00",
+      "elapsed_s": 2.68,
+      "text_chars_sampled": 5620
+    },
+    {
+      "url": "https://arxiv.org/abs/2504.05324",
+      "final_url": "https://arxiv.org/abs/2504.05324",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "[2504.05324] Hybrid Retrieval for Hallucination Mitigation in Large Language Models: A Comparative Analysis",
+      "notes": [],
+      "checked_at": "2026-09-26T19:25:12+00:00",
+      "elapsed_s": 2.99,
+      "text_chars_sampled": 5236
+    }
+  ]
+}

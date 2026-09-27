@@ -1,0 +1,188 @@
+{
+  "checked_at": "2026-09-26T19:29:39+00:00",
+  "summary": {
+    "UNREACHABLE": 1,
+    "OK": 10,
+    "OK_REDIRECTED": 1
+  },
+  "results": [
+    {
+      "url": "https://www.aas.net.cn/cn/article/doi/10.16383/j.aas.c240793",
+      "final_url": "https://www.aas.net.cn/cn/article/doi/10.16383/j.aas.c240793",
+      "status": "UNREACHABLE",
+      "http_status": null,
+      "content_type": null,
+      "redirects": 0,
+      "method": "GET",
+      "title": null,
+      "notes": [
+        "SSL Error"
+      ],
+      "checked_at": "2026-09-26T19:29:33+00:00",
+      "elapsed_s": 0.49
+    },
+    {
+      "url": "http://cjc.ict.ac.cn/online/onlinepaper/008_yl-2026227143149.pdf",
+      "final_url": "http://cjc.ict.ac.cn/online/onlinepaper/008_yl-2026227143149.pdf",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "redirects": 0,
+      "method": "GET",
+      "title": null,
+      "notes": [
+        "PDF document (use fetch_page.py to extract text)"
+      ],
+      "checked_at": "2026-09-26T19:29:33+00:00",
+      "elapsed_s": 0.85
+    },
+    {
+      "url": "https://zdjy.cbpt.cnki.net/portal/journal/portal/client/paper/fbcf6d798a44005d4298a018c0268992",
+      "final_url": "https://zdjy.cbpt.cnki.net/portal/journal/portal/client/paper/fbcf6d798a44005d4298a018c0268992",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "中国电化教育",
+      "notes": [],
+      "checked_at": "2026-09-26T19:29:33+00:00",
+      "elapsed_s": 1.28,
+      "text_chars_sampled": 10668
+    },
+    {
+      "url": "https://aver.nwnu.edu.cn/upload/formalarticle/202506/2025061005-%E7%94%9F%E6%88%90%E5%BC%8F%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E8%B5%8B%E8%83%BD%E8%AF%BE%E5%A0%82%E6%95%99%E5%AD%A6%E7%9A%84%20%E5%BD%A2%E6%80%81%E5%B1%82%E7%BA%A7%E4%B8%8E%E8%BF%9B%E9%98%B6%E8%B7%AF%E5%BE%84.pdf",
+      "final_url": "https://aver.nwnu.edu.cn/upload/formalarticle/202506/2025061005-%E7%94%9F%E6%88%90%E5%BC%8F%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E8%B5%8B%E8%83%BD%E8%AF%BE%E5%A0%82%E6%95%99%E5%AD%A6%E7%9A%84%20%E5%BD%A2%E6%80%81%E5%B1%82%E7%BA%A7%E4%B8%8E%E8%BF%9B%E9%98%B6%E8%B7%AF%E5%BE%84.pdf",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "redirects": 0,
+      "method": "GET",
+      "title": null,
+      "notes": [
+        "PDF document (use fetch_page.py to extract text)"
+      ],
+      "checked_at": "2026-09-26T19:29:33+00:00",
+      "elapsed_s": 1.4
+    },
+    {
+      "url": "https://crad.ict.ac.cn/article/doi/10.7544/issn1000-1239.202330697",
+      "final_url": "https://crad.ict.ac.cn/article/doi/10.7544/issn1000-1239.202330697",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "知识点相关性与遗忘程度融合的深度知识追踪模型",
+      "notes": [],
+      "checked_at": "2026-09-26T19:29:33+00:00",
+      "elapsed_s": 1.13,
+      "text_chars_sampled": 981
+    },
+    {
+      "url": "https://openedu.sou.edu.cn/upload/qikanfile/202501211045308029.pdf",
+      "final_url": "https://openedu.sou.edu.cn/upload/qikanfile/202501211045308029.pdf",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "redirects": 0,
+      "method": "GET",
+      "title": null,
+      "notes": [
+        "PDF document (use fetch_page.py to extract text)"
+      ],
+      "checked_at": "2026-09-26T19:29:33+00:00",
+      "elapsed_s": 1.27
+    },
+    {
+      "url": "https://zdjy.cbpt.cnki.net/portal/journal/portal/client/paper/1e56398a6f81f59284e1b364eadc03b6",
+      "final_url": "https://zdjy.cbpt.cnki.net/portal/journal/portal/client/paper/1e56398a6f81f59284e1b364eadc03b6",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "中国电化教育",
+      "notes": [],
+      "checked_at": "2026-09-26T19:29:33+00:00",
+      "elapsed_s": 1.23,
+      "text_chars_sampled": 5636
+    },
+    {
+      "url": "https://jos.org.cn/jos/article/abstract/7567",
+      "final_url": "https://jos.org.cn/jos/article/abstract/7567",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "检索增强生成在软件工程中的应用综述",
+      "notes": [],
+      "checked_at": "2026-09-26T19:29:33+00:00",
+      "elapsed_s": 2.36,
+      "text_chars_sampled": 3261
+    },
+    {
+      "url": "https://zdjy.cbpt.cnki.net/portal/journal/portal/client/paper/2e02ab6eb4d36b8e09cc13afd76fc9f1",
+      "final_url": "https://zdjy.cbpt.cnki.net/portal/journal/portal/client/paper/2e02ab6eb4d36b8e09cc13afd76fc9f1",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "中国电化教育",
+      "notes": [],
+      "checked_at": "2026-09-26T19:29:33+00:00",
+      "elapsed_s": 0.84,
+      "text_chars_sampled": 8748
+    },
+    {
+      "url": "https://www.cnaes.edu.cn/post/31070",
+      "final_url": "https://www.cnaes.edu.cn/post/31070",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 0,
+      "method": "GET",
+      "title": "李永智等 | 基于教学思维链的教育大模型推理显化研究 - 中国教育科学研究院",
+      "notes": [],
+      "checked_at": "2026-09-26T19:29:34+00:00",
+      "elapsed_s": 1.26,
+      "text_chars_sampled": 11768
+    },
+    {
+      "url": "https://openedu.sou.edu.cn/upload/qikanfile/202507241842017167.pdf",
+      "final_url": "https://openedu.sou.edu.cn/upload/qikanfile/202507241842017167.pdf",
+      "status": "OK",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "redirects": 0,
+      "method": "GET",
+      "title": null,
+      "notes": [
+        "PDF document (use fetch_page.py to extract text)"
+      ],
+      "checked_at": "2026-09-26T19:29:34+00:00",
+      "elapsed_s": 0.58
+    },
+    {
+      "url": "https://openreview.net/pdf?id=wz2uUrCDri",
+      "final_url": "https://openreview.net/challenge?redirect=%2Fpdf%3Fid%3Dwz2uUrCDri",
+      "status": "OK_REDIRECTED",
+      "http_status": 200,
+      "content_type": "text/html",
+      "redirects": 1,
+      "method": "GET",
+      "title": "Verifying your browser | OpenReview",
+      "notes": [
+        "very little text (282 chars); verify content manually"
+      ],
+      "checked_at": "2026-09-26T19:29:34+00:00",
+      "elapsed_s": 5.02,
+      "redirect_chain": [
+        "https://openreview.net/challenge?redirect=%2Fpdf%3Fid%3Dwz2uUrCDri"
+      ],
+      "text_chars_sampled": 282
+    }
+  ]
+}

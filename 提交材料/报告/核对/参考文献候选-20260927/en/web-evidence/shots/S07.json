@@ -1,0 +1,23 @@
+{
+  "backend": "playwright",
+  "files": [
+    "d:/Release/WickMind/提交材料/报告/核对/参考文献候选-20260927/en/web-evidence/shots\\S07.png"
+  ],
+  "final_url": "https://www.sciencedirect.com/science/article/pii/S2666920X25001699",
+  "title": "Just a moment...",
+  "viewport": {
+    "width": 1280,
+    "height": 900,
+    "scale": 1.0
+  },
+  "text_file": "d:/Release/WickMind/提交材料/报告/核对/参考文献候选-20260927/en/web-evidence/shots\\S07.txt",
+  "text_chars": 678,
+  "find_text": {
+    "found": false,
+    "note": "text not found in rendered DOM; captured the viewport instead"
+  },
+  "ok": true,
+  "url": "https://www.sciencedirect.com/science/article/pii/S2666920X25001699",
+  "captured_at": "2026-09-26T19:28:51+00:00",
+  "full_page": false
+}

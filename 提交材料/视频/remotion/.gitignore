@@ -9,3 +9,13 @@ out
 # skills 文档由 skills-lock.json 重装（npx skills install），不入库
 .agents/
 .claude/
+
+# 大文件资源：字体从 C:\Windows\Fonts 复制，底片从 ../demo-real.mp4 复制（见 README）
+public/fonts/
+public/footage/
+
+# 底片截帧（node scripts/stills.mjs 重新生成）
+public/stills/
+
+# TTS 原始 / 测试音频（tts.py 归一前的中间产物，可重新生成）
+scripts/raw/
