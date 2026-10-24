@@ -75,6 +75,9 @@ def chat(session_id: str, text: str | None, intent: str = "chat") -> list[dict]:
     text_out = "".join(e.get("text", "") for e in evs if e["type"] == "delta").strip().replace("\n", " ")
     print(f"  事件：{' → '.join(types)}  （{time.time() - t0:.1f} s）")
     print(f"  回复：{text_out[:100]}{'…' if len(text_out) > 100 else ''}")
+    cits = [e["citation"] for e in evs if e["type"] == "citation"]
+    if cits:
+        print(f"  出处：{' | '.join(c.get('title', '') for c in cits)}")
     for e in evs:
         if e["type"] == "artifact":
             a = e["artifact"]

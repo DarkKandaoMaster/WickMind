@@ -45,12 +45,17 @@ export function LessonHeader({
     <header className={cn(HEADER, "gap-[22px]", indent && "pl-14")}>
       <div className="flex min-w-0 shrink-0 flex-col gap-0.5">
         <span className="font-mono text-[12.5px] text-muted-foreground">
-          {topic.chapter_index ? `第 ${topic.chapter_index} 章` : ""}
+          {(topic.chapter_number ?? topic.chapter_index) ? `第 ${topic.chapter_number ?? topic.chapter_index} 章` : ""}
           {topic.chapter_title ? ` · ${topic.chapter_title}` : ""}
         </span>
         <h1 className="flex items-baseline gap-2.5 whitespace-nowrap font-serif text-[21px] font-bold">
           <span className="font-mono text-[15px] font-medium text-primary-deep">{topic.number}</span>
           <span className="truncate">{topic.title}</span>
+          {topic.optional && (
+            <span className="shrink-0 self-center rounded-[5px] border px-1 py-px font-sans text-[11px] font-normal leading-[1.4] text-muted-foreground" title="选学内容">
+              选学
+            </span>
+          )}
         </h1>
       </div>
 

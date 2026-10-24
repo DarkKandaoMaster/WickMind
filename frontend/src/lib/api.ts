@@ -28,6 +28,8 @@ export interface TopicRef {
   title: string;
   number: string;
   chapter_index?: number;
+  /** 教材章号（syllabus 写死的 number；没有时用 chapter_index） */
+  chapter_number?: number;
   chapter_title?: string;
   /** 选学节（syllabus 的 optional） */
   optional?: boolean;
@@ -210,6 +212,8 @@ export interface Citation {
   title?: string;
   heading?: string;
   page?: number | null;
+  /** 资料类型：自写讲义 / 教材 / 课件 / 源代码（旧消息里没有） */
+  kind?: "notes" | "textbook" | "slides" | "code";
   snippet?: string;
   score?: number;
 }

@@ -397,6 +397,18 @@ def retrieval_query(session: ChatSession, user_text: str, max_prev: int = 2) -> 
     return " ".join([*parts, text]) if parts else text
 
 
+def _mix_textbook(hits: list, k: int, want: int = 2) -> list:
+    """上课开场 / 小结按"本节标题 + 要点"检索时，自写讲义的标题与查询几乎一样，前 k 条会全是讲义、出处里
+    看不到教材页码。这里保证本节有教材块时至少留 want 条教材（按原分数顺序），其余按分数补满 k 条。"""
+    if len(hits) <= k:
+        return hits
+    book = [h for h in hits if getattr(h.chunk, "kind", "notes") == "textbook"][:want]
+    keep = set(map(id, book))
+    rest = [h for h in hits if id(h) not in keep][: max(0, k - len(book))]
+    keep |= set(map(id, rest))
+    return [h for h in hits if id(h) in keep]
+
+
 async def _retrieve(pack: Pack, profile: Profile, session: ChatSession, user_text: str | None, is_lesson: bool) -> list:
     """自由提问：按问题检索（开场不检索）。上课：先限定本节知识点，问题在本节资料里找不到再全库找；
     开场 / 小结没有问题，用本节标题 + 要点把本节资料取出来（不设分数下限）。"""
@@ -410,9 +422,12 @@ async def _retrieve(pack: Pack, profile: Profile, session: ChatSession, user_tex
             q = retrieval_query(session, user_text)
             hits = await retriever.retrieve(pack.id, q, profile_id=profile.id, topic_id=topic.id)
             return hits or await retriever.retrieve(pack.id, q, profile_id=profile.id)
-        return await retriever.retrieve(
-            pack.id, f"{topic.title} {topic.summary}", profile_id=profile.id, topic_id=topic.id, min_score=0.0
+        k = get_settings().rag.top_k
+        hits = await retriever.retrieve(
+            pack.id, f"{topic.title} {topic.summary}", profile_id=profile.id, topic_id=topic.id, min_score=0.0,
+            top_k=k * 3,
         )
+        return _mix_textbook(hits, k)
     except Exception as e:  # noqa: BLE001 —— 检索失败不应影响回答
         log.warning("检索失败：%s", e)
         return []
@@ -480,6 +495,39 @@ async def respond(
 
     state = lessons.lesson_state(db, pack, session) if is_lesson else None
 
+    artifacts: list[dict] = []
+    direct_note: str | None = None
+    direct = _direct_demo(pack, profile, state, summary_mode, user_text)
+    # 1b. 上课到"算法演示"且本节配了 demos：不经模型、在检索之前直接出演示（status → artifact → status""），
+    #     再让模型说两三句（检索要先调 embedding，放在后面免得演示晚到 1～2 s）
+    if direct is not None:
+        gen, spec = direct
+        status_base = {
+            "type": "status", "text": gen.status_text, "modality": gen.modality,
+            "expected_seconds": _expected_seconds(gen, settings), "stages": gen.stages,
+        }
+        if spec.get("title"):
+            status_base["title"] = spec["title"]
+        yield status_base
+        ctx = generators.GenContext(
+            pack=pack, profile=profile, topic=pack.topic(session.topic_id), references="", session_id=session.id,
+        )
+        try:
+            art = await gen.run(
+                {"topic_id": session.topic_id, "algo": spec["algo"], "params": spec["params"], "title": spec.get("title")}, ctx
+            )
+            art.meta.setdefault("modality", gen.modality)
+            art.meta["auto"] = True  # 课程包默认演示，不是模型选的
+            artifacts.append(art.to_dict())
+            yield {"type": "artifact", "artifact": art.to_dict()}
+            note = _direct_demo_note(art.title, art.meta.get("brief") or "", state, user_text is None)
+        except Exception:  # noqa: BLE001
+            log.exception("默认算法演示失败：%s", spec)
+            yield {"type": "status", "text": "", "failed": True}
+            note = _direct_demo_note(None, "", state, user_text is None)
+        yield {"type": "status", "text": ""}
+        direct_note = note
+
     # 2. 检索（自由提问的开场与上课小结不发引用）
     citations: list[dict] = []
     references = ""
@@ -506,7 +554,6 @@ async def respond(
     history = _history(session, settings.chat.history_turns)
     ws_text = workspace_text(session, workspace, user_text)
     summary_data: dict | None = None
-    direct = _direct_demo(pack, profile, state, summary_mode, user_text)
     if state is not None:
         # 直出演示的这一轮不给模型工具（演示已经由系统放好）
         gens = [] if direct else lesson_generators(profile, state, summary_mode)
@@ -533,35 +580,8 @@ async def respond(
     tools = [g.tool_spec() for g in gens]
     allowed = {g.name for g in gens}
 
-    # 3b. 上课到"算法演示"且本节配了 demos：不经模型直接出演示（status → artifact → status""），再让模型说两三句
-    artifacts: list[dict] = []
-    if direct is not None:
-        gen, spec = direct
-        status_base = {
-            "type": "status", "text": gen.status_text, "modality": gen.modality,
-            "expected_seconds": _expected_seconds(gen, settings), "stages": gen.stages,
-        }
-        if spec.get("title"):
-            status_base["title"] = spec["title"]
-        yield status_base
-        ctx = generators.GenContext(
-            pack=pack, profile=profile, topic=pack.topic(session.topic_id), references=references, session_id=session.id,
-        )
-        try:
-            art = await gen.run(
-                {"topic_id": session.topic_id, "algo": spec["algo"], "params": spec["params"], "title": spec.get("title")}, ctx
-            )
-            art.meta.setdefault("modality", gen.modality)
-            art.meta["auto"] = True  # 课程包默认演示，不是模型选的
-            artifacts.append(art.to_dict())
-            yield {"type": "artifact", "artifact": art.to_dict()}
-            note = _direct_demo_note(art.title, art.meta.get("brief") or "", state, user_text is None)
-        except Exception:  # noqa: BLE001
-            log.exception("默认算法演示失败：%s", spec)
-            yield {"type": "status", "text": "", "failed": True}
-            note = _direct_demo_note(None, "", state, user_text is None)
-        yield {"type": "status", "text": ""}
-        history.append({"role": "user", "content": note})
+    if direct_note is not None:
+        history.append({"role": "user", "content": direct_note})
 
     # 4. 流式调用（第一轮：可能带工具调用）
     text_parts: list[str] = []

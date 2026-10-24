@@ -34,12 +34,41 @@ function displayMath(md: string): string {
     .join(NL);
 }
 
+/**
+ * 模型偶尔不听提示词、把公式写成 `\( … \)` / `\[ … \]`（Markdown 会把 `\(` 当转义括号吃掉，界面上剩下
+ * "(\lfloor i/2\rfloor)"）。这里在围栏代码块与行内代码之外改写成 `$…$` / `$$…$$`。
+ */
+function texDelimiters(md: string): string {
+  if (!md.includes("\\(") && !md.includes("\\[")) return md;
+  let fenced = false;
+  const NL = "\n";
+  return md
+    .split(NL)
+    .map((line) => {
+      if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+      if (fenced) return line;
+      // 独占一行的 \[ 或 \] → $$
+      if (/^\s*\\[[\]]\s*$/.test(line)) return line.replace(/\\[[\]]/, () => "$$");
+      return line
+        .split(/(`[^`]*`)/)
+        .map((seg, i) =>
+          i % 2 === 1
+            ? seg
+            : seg
+                .replace(/\\\[(.+?)\\\]/g, (_m, x: string) => `$$${x}$$`)
+                .replace(/\\\((.+?)\\\)/g, (_m, x: string) => `$${x}$`),
+        )
+        .join("");
+    })
+    .join(NL);
+}
+
 // 不走 HTML 注入（skipHtml），避免 <stdio.h> 之类被当标签吞掉。
 export const Markdown = memo(function Markdown({ content }: { content: string }) {
   return (
     <div className="prose-chat">
       <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components} skipHtml>
-        {displayMath(content)}
+        {displayMath(texDelimiters(content))}
       </ReactMarkdown>
     </div>
   );

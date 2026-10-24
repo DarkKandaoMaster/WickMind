@@ -24,12 +24,10 @@ import { toSummary, useSessions } from "@/store/sessions";
 /** 运行器事件名 → 学习记录 kind（后端据此更新掌握度） */
 const EVENT_KIND: Record<string, string> = {
   quiz_result: "quiz_result",
-  check_passed: "code_check_passed",
-  check_failed: "code_check_failed",
   code_run: "code_run",
   hint_used: "hint_used",
   solution_viewed: "solution_viewed",
-  story_finished: "story_finished",
+  // 模型兜底写的演示动画（generators/animation.md 要求发这两个）
   animation_started: "animation_started",
   animation_finished: "animation_finished",
   demo_done: "demo_done",

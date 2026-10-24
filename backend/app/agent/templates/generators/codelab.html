@@ -166,7 +166,8 @@
   var meta = $('meta');
   [LANG_CN[lang], MODE_CN[cfg.mode] || '', total + ' 个测试用例' + (hiddenCount > 0 ? '（' + hiddenCount + ' 个隐藏）' : ''), cfg.source || '']
     .filter(Boolean).forEach(function (t) { meta.appendChild(el('span', 'chip', t)); });
-  $('goal').innerHTML = esc(cfg.goal || '').replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  // 题面是纯文本：模型偶尔写 $O(1)$ 这类 LaTeX，去掉两边的 $（不渲染公式）
+  $('goal').innerHTML = esc(cfg.goal || '').replace(/\$([^$\n]{1,60})\$/g, '$1').replace(/`([^`\n]+)`/g, '<code>$1</code>');
   ta.value = cfg.starter || '';
   $('stdin').value = tests.length ? String(tests[0].stdin || '') : '';
   tests.forEach(function (t, k) {

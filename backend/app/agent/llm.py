@@ -12,7 +12,7 @@ from typing import Any
 import httpx
 from openai import AsyncOpenAI
 
-from ..config import get_settings
+from ..config import DATA_DIR, get_settings
 
 _client: AsyncOpenAI | None = None
 
@@ -20,6 +20,25 @@ _client: AsyncOpenAI | None = None
 # 三次都撞上就整条请求 APITimeoutError。放宽建连时间、多给一次重试。
 CLIENT_TIMEOUT = httpx.Timeout(600.0, connect=20.0)
 CLIENT_MAX_RETRIES = 4
+
+
+def _log_usage(kind: str, model: str, resp: Any) -> None:
+    """把每次调用的 token 用量追加到 data/logs/llm-usage.jsonl（核算费用用；失败不影响主流程）。"""
+    try:
+        u = getattr(resp, "usage", None)
+        if not u:
+            return
+        import json
+        import time
+
+        log_dir = DATA_DIR / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        row = {"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "kind": kind, "model": model,
+               "input": u.input_tokens, "output": u.output_tokens}
+        with open(log_dir / "llm-usage.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def get_client() -> AsyncOpenAI:
@@ -69,6 +88,7 @@ async def stream_text(
                 parts.append(event.delta)
                 yield {"type": "delta", "text": event.delta}
         final = await stream.get_final_response()
+    _log_usage("stream_text", model, final)
     for item in final.output or []:
         if getattr(item, "type", None) == "function_call":
             yield {"type": "tool_call", "call_id": item.call_id, "name": item.name, "arguments": item.arguments}
@@ -95,6 +115,7 @@ async def generate_text(
     if max_output_tokens:
         kwargs["max_output_tokens"] = max_output_tokens
     resp = await get_client().responses.create(**kwargs)
+    _log_usage("generate_text", model, resp)
     return resp.output_text or ""
 
 
@@ -122,3 +143,7 @@ async def stream_generate(
         async for event in stream:
             if event.type == "response.output_text.delta" and event.delta:
                 yield event.delta
+        try:
+            _log_usage("stream_generate", model, await stream.get_final_response())
+        except Exception:  # noqa: BLE001
+            pass
