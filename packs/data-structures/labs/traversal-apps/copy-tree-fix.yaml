@@ -1,0 +1,159 @@
+id: copy-tree-fix
+topic: traversal-apps
+title: 改错：复制二叉树
+mode: fix
+lang: cpp
+source: 教材算法 5.4 改编（埋了 2 处错误）
+goal: |
+  Copy 是算法 5.4（复制二叉树），里面有 2 处错误，找出来改正。main 会先复制，再把原树的所有结点改成 '?'，最后输出复制得到的新树的扩展先序序列——复制正确时，输出应与输入完全一样。
+  输入：一行扩展先序序列（算法 5.3 的写法），每个字符是一个结点，'#' 表示空树，例如 ABD##E##C#F## 表示教材图 5.10 那棵树；只输入 # 表示空树。
+  输出：一行，新树的扩展先序序列（'#' 表示空树），例如 ABD##E##C#F##。
+starter: |
+  #include <iostream>
+  using namespace std;
+
+  // 二叉树的二叉链表存储表示
+  typedef struct BiNode {
+      char data;                          // 结点数据域
+      struct BiNode *lchild, *rchild;     // 左右孩子指针
+  } BiTNode, *BiTree;
+
+  // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+  void CreateBiTree(BiTree &T) {
+      char ch;
+      if (!(cin >> ch)) { T = NULL; return; }   // 输入不足时当作空树
+      if (ch == '#') T = NULL;
+      else {
+          T = new BiTNode;
+          T->data = ch;
+          CreateBiTree(T->lchild);
+          CreateBiTree(T->rchild);
+      }
+  }
+
+  // 算法 5.4：复制二叉树（有 2 处错误）
+  void Copy(BiTree T, BiTree NewT) {
+      if (T == NULL) {            // 如果是空树，递归结束
+          NewT = NULL;
+          return;
+      } else {
+          NewT = new BiTNode;
+          NewT->data = T->data;               // 复制根结点
+          Copy(T->lchild, NewT->rchild);      // 递归复制左子树
+          Copy(T->rchild, NewT->lchild);      // 递归复制右子树
+      }
+  }
+
+  // 把原树的结点都改成 '?'（检验新树是不是真正的副本）
+  void Spoil(BiTree T) {
+      if (T) { T->data = '?'; Spoil(T->lchild); Spoil(T->rchild); }
+  }
+
+  // 输出扩展先序序列
+  void PrintPre(BiTree T) {
+      if (T == NULL) { cout << '#'; return; }
+      cout << T->data;
+      PrintPre(T->lchild);
+      PrintPre(T->rchild);
+  }
+
+  int main() {
+      BiTree T, NewT = NULL;
+      CreateBiTree(T);
+      Copy(T, NewT);
+      Spoil(T);
+      PrintPre(NewT);
+      cout << endl;
+      return 0;
+  }
+solution: |
+  #include <iostream>
+  using namespace std;
+
+  // 二叉树的二叉链表存储表示
+  typedef struct BiNode {
+      char data;                          // 结点数据域
+      struct BiNode *lchild, *rchild;     // 左右孩子指针
+  } BiTNode, *BiTree;
+
+  // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+  void CreateBiTree(BiTree &T) {
+      char ch;
+      if (!(cin >> ch)) { T = NULL; return; }   // 输入不足时当作空树
+      if (ch == '#') T = NULL;
+      else {
+          T = new BiTNode;
+          T->data = ch;
+          CreateBiTree(T->lchild);
+          CreateBiTree(T->rchild);
+      }
+  }
+
+  // 算法 5.4：复制二叉树
+  void Copy(BiTree T, BiTree &NewT) {
+      if (T == NULL) {            // 如果是空树，递归结束
+          NewT = NULL;
+          return;
+      } else {
+          NewT = new BiTNode;
+          NewT->data = T->data;               // 复制根结点
+          Copy(T->lchild, NewT->lchild);      // 递归复制左子树
+          Copy(T->rchild, NewT->rchild);      // 递归复制右子树
+      }
+  }
+
+  // 把原树的结点都改成 '?'（检验新树是不是真正的副本）
+  void Spoil(BiTree T) {
+      if (T) { T->data = '?'; Spoil(T->lchild); Spoil(T->rchild); }
+  }
+
+  // 输出扩展先序序列
+  void PrintPre(BiTree T) {
+      if (T == NULL) { cout << '#'; return; }
+      cout << T->data;
+      PrintPre(T->lchild);
+      PrintPre(T->rchild);
+  }
+
+  int main() {
+      BiTree T, NewT = NULL;
+      CreateBiTree(T);
+      Copy(T, NewT);
+      Spoil(T);
+      PrintPre(NewT);
+      cout << endl;
+      return 0;
+  }
+tests:
+- name: 教材例子
+  stdin: |
+    ABD##E##C#F##
+  expected: |
+    ABD##E##C#F##
+- name: 只有根
+  stdin: |
+    A##
+  expected: |
+    A##
+- name: 空树
+  stdin: |
+    #
+  expected: |
+    #
+- name: 左斜树
+  stdin: |
+    ABC####
+  hidden: true
+  expected: |
+    ABC####
+- name: 右斜树
+  stdin: |
+    A#B#C##
+  hidden: true
+  expected: |
+    A#B#C##
+compare: trim
+hints:
+- '输出只有一个 #？想想函数里给 NewT 赋值，能不能传回到 main 里的 NewT——教材里这个参数是怎么写的？'
+- 新树和原树左右颠倒了？检查递归复制左、右子树时，原树的哪个孩子对应新树的哪个孩子
+time_limit_ms: 1000

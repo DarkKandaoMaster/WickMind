@@ -1,0 +1,219 @@
+# 5.8 遍历的应用：建立、复制、求深度、统计结点（教材 p151–153）
+topic: traversal-apps
+items:
+  - id: ta-create-01
+    type: fill
+    difficulty: 3
+    tags: [trace]
+    source: 改编自算法 5.3
+    book_page: 152
+    question: 按算法 5.3 读入字符序列 ABC##DE#G##F### 建立二叉链表（图 5.10（b）的二叉树），函数 CreateBiTree 一共被调用多少次（包括最外层的调用）？
+    tree: "ABC##DE#G##F###"
+    code:
+      lang: cpp
+      text: |
+        void CreateBiTree(BiTree &T)
+        {
+            cin >> ch;
+            if (ch == '#') T = NULL;
+            else
+            {
+                T = new BiTNode;
+                T->data = ch;
+                CreateBiTree(T->lchild);
+                CreateBiTree(T->rchild);
+            }
+        }
+    answers: ["15"]
+    normalize: number
+    explanation: 每次调用恰好读入一个字符，字符序列有 15 个字符，所以调用 15 次。也可以这样算：7 个结点各调用一次，8 个空树（'#'）各调用一次，共 2n + 1 = 15 次。
+
+  - id: ta-depth-01
+    type: fill
+    difficulty: 1
+    tags: [trace]
+    source: 改编自算法 5.5
+    book_page: 153
+    question: 对先序 '#' 串 ABC##DE#G##F### 建立的二叉树执行算法 5.5 Depth(T)，返回值是多少？
+    tree: "ABC##DE#G##F###"
+    code:
+      lang: cpp
+      text: |
+        int Depth(BiTree T)
+        {
+            if (T == NULL) return 0;
+            m = Depth(T->lchild);
+            n = Depth(T->rchild);
+            if (m > n) return m + 1;
+            else return n + 1;
+        }
+    derive: depth
+    answers: ["5"]
+    normalize: number
+    explanation: 最长的路径是 A → B → D → E → G，共 5 层。按算法从下往上算：G 为 1，E 为 2，D 为 3，B 为 4，A 为 5。
+
+  - id: ta-leaf-01
+    type: fill
+    difficulty: 1
+    tags: [trace]
+    source: 课件 p58
+    book_page: 153
+    question: 对先序 '#' 串 ABD##E##C#F## 建立的二叉树执行 LeafCount(T)，返回值是多少？
+    tree: "ABD##E##C#F##"
+    code:
+      lang: cpp
+      text: |
+        int LeafCount(BiTree T)
+        {
+            if (T == NULL) return 0;
+            if (T->lchild == NULL && T->rchild == NULL)
+                return 1;                         // 叶子结点返回 1
+            else return LeafCount(T->lchild) + LeafCount(T->rchild);
+        }
+    derive: leaves
+    answers: ["3"]
+    normalize: number
+    explanation: 叶子是 D、E、F，返回 3。C 只有右孩子 F，不是叶子。也可用 n0 = n2 + 1 检验：度为 2 的结点是 A、B，n0 = 3。
+
+  - id: ta-deg1-01
+    type: fill
+    difficulty: 2
+    tags: [trace]
+    source: 改编自教材 p153 的练习提示
+    book_page: 153
+    question: 对先序 '#' 串 ABC##DE#G##F### 建立的二叉树执行 Count1(T)，返回值是多少？
+    tree: "ABC##DE#G##F###"
+    code:
+      lang: cpp
+      text: |
+        int Count1(BiTree T)
+        {
+            if (T == NULL) return 0;
+            int c = ((T->lchild == NULL) != (T->rchild == NULL)) ? 1 : 0;
+            return c + Count1(T->lchild) + Count1(T->rchild);
+        }
+    answers: ["2"]
+    normalize: number
+    explanation: 条件"左孩子为空"与"右孩子为空"恰有一个成立时 c = 1，即结点的度为 1。这棵树中 A 只有左孩子 B，E 只有右孩子 G，共 2 个。
+
+  - id: ta-swap-01
+    type: fill
+    difficulty: 3
+    tags: [trace]
+    source: 改编自教材算法设计题(3)
+    book_page: 183
+    question: 对先序 '#' 串 ABD##E##C#F## 建立的二叉树先执行 Swap(T)，再做中序遍历，输出是什么？
+    tree: "ABD##E##C#F##"
+    code:
+      lang: cpp
+      text: |
+        void Swap(BiTree T)
+        {
+            if (T)
+            {
+                BiTree t = T->lchild;
+                T->lchild = T->rchild;
+                T->rchild = t;
+                Swap(T->lchild);
+                Swap(T->rchild);
+            }
+        }
+    answers: ["FCAEBD"]
+    normalize: nospace
+    explanation: Swap 交换每个结点的左右孩子，得到原树的镜像：A 的左孩子 C、右孩子 B；C 的左孩子 F；B 的左孩子 E、右孩子 D。镜像树的中序是 F C A E B D，正好是原中序 DBEACF 的逆序。
+
+  - id: ta-depth-02
+    type: steps
+    difficulty: 1
+    tags: [simulate]
+    source: 自编
+    book_page: 153
+    prompt: 对先序 '#' 串 AB#D##C## 的二叉树执行算法 5.5，写出各次调用的返回值。
+    tree: "AB#D##C##"
+    rows:
+      - {label: "Depth(D) 的返回值", answer: "1"}
+      - {label: "Depth(B) 的返回值", answer: "2"}
+      - {label: "Depth(C) 的返回值", answer: "1"}
+      - {label: "Depth(A) 的返回值", answer: "3"}
+    normalize: number
+    explanation: D 是叶子，左右子树深度都为 0，返回 1；B 的左子树空（0）、右子树 D（1），返回 2；C 是叶子，返回 1；A 的左子树 2、右子树 1，返回 3。
+
+  - id: ta-post-01
+    type: tree_order
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    book_page: 153
+    prompt: 对这棵树执行算法 5.5 Depth(T)。按各结点的 Depth 调用返回（算出结果）的先后次序依次点击结点。
+    tree: "ABC##DE#G##F###"
+    order: post
+    answer: "CGEFDBA"
+    explanation: Depth 先递归算完左、右子树，才能算出当前结点，所以结点返回的次序就是后序序列 C G E F D B A。教材说"计算二叉树的深度是在后序遍历二叉树的基础上进行的运算"。
+
+  - id: ta-input-01
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    source: 自编
+    book_page: 152
+    question: 要用算法 5.3 建立这样一棵二叉树：A 的左孩子是 B、右孩子是 C，B 只有右孩子 D。应输入什么字符序列？（'#' 表示空树）
+    answers: ["AB#D##C##"]
+    normalize: nospace
+    explanation: 按先序写根、左子树、右子树，空树写 '#'：A，然后左子树 B（B 的左子树 #，右子树 D##），最后右子树 C##，得 AB#D##C##。'#' 共 5 个，比结点数 4 多 1。
+
+  - id: ta-hash-01
+    type: fill
+    difficulty: 1
+    tags: [complexity]
+    source: 自编
+    book_page: 152
+    question: 用算法 5.3 建立一棵有 n 个结点的二叉树，输入的字符序列中共有多少个 '#'？（用含 n 的式子回答）
+    answers: ["n+1", "1+n"]
+    normalize: nospace
+    explanation: 每个 '#' 对应二叉链表里的一个空指针，n 个结点的二叉链表有 n + 1 个空链域，所以有 n + 1 个 '#'，整个序列长 2n + 1。
+
+  - id: ta-cplx-01
+    type: choice
+    difficulty: 1
+    tags: [complexity]
+    source: 自编
+    book_page: 153
+    question: 算法 5.3～5.6（建立、复制、求深度、统计结点个数）对含 n 个结点的二叉树，时间复杂度都是多少？
+    options: ["O(1)", "O(log2 n)", "O(n)", "O(n²)"]
+    answer: 2
+    explanation: 它们都是在遍历的框架上把"访问"换成别的操作，每个结点处理一次，时间复杂度都是 O(n)。
+
+  - id: ta-copy-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 152
+    question: 算法 5.4 复制二叉树的实现与哪种遍历最相似？
+    options: ["先序遍历", "中序遍历", "后序遍历", "层次遍历"]
+    answer: 0
+    explanation: 复制先复制根结点（相当于先序中访问根），再递归复制左子树和右子树，所以和先序遍历非常类似。
+
+  - id: ta-tf-01
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 153
+    statement: 算法 5.5 计算二叉树的深度是在后序遍历的基础上进行的运算。
+    answer: true
+    explanation: 要先算出左、右子树的深度 m、n，才能得到当前树的深度 max(m, n) + 1，"先左右后根"正是后序。
+
+  - id: ta-match-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 152
+    prompt: 把教材算法编号和它的功能连起来。
+    pairs:
+      - ["算法 5.3", "按先序次序建立二叉链表"]
+      - ["算法 5.4", "复制二叉树"]
+      - ["算法 5.5", "计算二叉树的深度"]
+      - ["算法 5.6", "统计二叉树中结点的个数"]
+    explanation: 这四个算法都在教材 5.5.1 小节"二叉树遍历算法的应用"中（p152–153），都基于二叉链表和递归遍历。

@@ -1,0 +1,112 @@
+id: count-leaves-write
+topic: traversal-apps
+title: 统计叶子结点个数
+mode: write
+lang: cpp
+source: 教材第 5 章习题 3（1）算法设计题
+goal: |
+  自己写一个函数 LeafCount，统计二叉树中叶子结点（左右孩子都为空的结点）的个数，并在 main 里输出。
+  输入：一行扩展先序序列（算法 5.3 的写法），每个字符是一个结点，'#' 表示空树，例如 ABD##E##C#F## 表示教材图 5.10 那棵树；只输入 # 表示空树。
+  输出：一个整数，叶子结点个数（空树为 0）。
+starter: |
+  #include <iostream>
+  using namespace std;
+
+  // 二叉树的二叉链表存储表示
+  typedef struct BiNode {
+      char data;                          // 结点数据域
+      struct BiNode *lchild, *rchild;     // 左右孩子指针
+  } BiTNode, *BiTree;
+
+  // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+  void CreateBiTree(BiTree &T) {
+      char ch;
+      if (!(cin >> ch)) { T = NULL; return; }   // 输入不足时当作空树
+      if (ch == '#') T = NULL;
+      else {
+          T = new BiTNode;
+          T->data = ch;
+          CreateBiTree(T->lchild);
+          CreateBiTree(T->rchild);
+      }
+  }
+
+  // TODO：写函数 int LeafCount(BiTree T)，返回叶子结点个数
+
+
+  int main() {
+      BiTree T;
+      CreateBiTree(T);
+      // TODO：输出叶子结点个数
+
+      return 0;
+  }
+solution: |
+  #include <iostream>
+  using namespace std;
+
+  // 二叉树的二叉链表存储表示
+  typedef struct BiNode {
+      char data;                          // 结点数据域
+      struct BiNode *lchild, *rchild;     // 左右孩子指针
+  } BiTNode, *BiTree;
+
+  // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+  void CreateBiTree(BiTree &T) {
+      char ch;
+      if (!(cin >> ch)) { T = NULL; return; }   // 输入不足时当作空树
+      if (ch == '#') T = NULL;
+      else {
+          T = new BiTNode;
+          T->data = ch;
+          CreateBiTree(T->lchild);
+          CreateBiTree(T->rchild);
+      }
+  }
+
+  // 统计叶子结点个数
+  int LeafCount(BiTree T) {
+      if (T == NULL) return 0;                                 // 空树没有叶子
+      if (T->lchild == NULL && T->rchild == NULL) return 1;   // 叶子结点
+      return LeafCount(T->lchild) + LeafCount(T->rchild);
+  }
+
+  int main() {
+      BiTree T;
+      CreateBiTree(T);
+      cout << LeafCount(T) << endl;
+      return 0;
+  }
+tests:
+- name: 教材例子
+  stdin: |
+    ABD##E##C#F##
+  expected: |
+    3
+- name: 只有根
+  stdin: |
+    A##
+  expected: |
+    1
+- name: 空树
+  stdin: |
+    #
+  expected: |
+    0
+- name: 斜树
+  stdin: |
+    A#B#C#D##
+  hidden: true
+  expected: |
+    1
+- name: 满二叉树
+  stdin: |
+    ABD##E##CF##G##
+  hidden: true
+  expected: |
+    4
+compare: trim
+hints:
+- 分三种情况：空树返回 0；左右孩子都空返回 1；否则返回左右子树叶子数之和
+- 和算法 5.6（统计结点个数）对比：区别只在什么时候算 1
+time_limit_ms: 1000

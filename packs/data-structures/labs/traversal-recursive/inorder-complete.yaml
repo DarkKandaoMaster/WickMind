@@ -1,0 +1,117 @@
+id: inorder-complete
+topic: traversal-recursive
+title: 补全中序遍历
+mode: complete
+lang: cpp
+source: 教材算法 5.1、5.3 改编
+goal: |
+  按先序序列建立二叉链表（已给出），补全中序遍历函数 InOrderTraverse，输出中序序列。
+  输入：一行扩展先序序列（算法 5.3 的写法），每个字符是一个结点，'#' 表示空树，例如 ABD##E##C#F## 表示教材图 5.10 那棵树；只输入 # 表示空树。
+  输出：一行，中序序列（结点字符之间不加空格），例如 DBEACF；空树输出空行。
+starter: |
+  #include <iostream>
+  using namespace std;
+
+  // 二叉树的二叉链表存储表示
+  typedef struct BiNode {
+      char data;                          // 结点数据域
+      struct BiNode *lchild, *rchild;     // 左右孩子指针
+  } BiTNode, *BiTree;
+
+  // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+  void CreateBiTree(BiTree &T) {
+      char ch;
+      if (!(cin >> ch)) { T = NULL; return; }   // 输入不足时当作空树
+      if (ch == '#') T = NULL;
+      else {
+          T = new BiTNode;
+          T->data = ch;
+          CreateBiTree(T->lchild);
+          CreateBiTree(T->rchild);
+      }
+  }
+
+  // 算法 5.1：中序遍历二叉树 T 的递归算法
+  void InOrderTraverse(BiTree T) {
+      // TODO：补全。中序 = 中序遍历左子树 → 访问根结点（cout << T->data）→ 中序遍历右子树
+
+  }
+
+  int main() {
+      BiTree T;
+      CreateBiTree(T);
+      InOrderTraverse(T);
+      cout << endl;
+      return 0;
+  }
+solution: |
+  #include <iostream>
+  using namespace std;
+
+  // 二叉树的二叉链表存储表示
+  typedef struct BiNode {
+      char data;                          // 结点数据域
+      struct BiNode *lchild, *rchild;     // 左右孩子指针
+  } BiTNode, *BiTree;
+
+  // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+  void CreateBiTree(BiTree &T) {
+      char ch;
+      if (!(cin >> ch)) { T = NULL; return; }   // 输入不足时当作空树
+      if (ch == '#') T = NULL;
+      else {
+          T = new BiTNode;
+          T->data = ch;
+          CreateBiTree(T->lchild);
+          CreateBiTree(T->rchild);
+      }
+  }
+
+  // 算法 5.1：中序遍历二叉树 T 的递归算法
+  void InOrderTraverse(BiTree T) {
+      if (T) {
+          InOrderTraverse(T->lchild);
+          cout << T->data;
+          InOrderTraverse(T->rchild);
+      }
+  }
+
+  int main() {
+      BiTree T;
+      CreateBiTree(T);
+      InOrderTraverse(T);
+      cout << endl;
+      return 0;
+  }
+tests:
+- name: 教材例子
+  stdin: |
+    ABD##E##C#F##
+  expected: |
+    DBEACF
+- name: 只有根
+  stdin: |
+    A##
+  expected: |
+    A
+- name: 空树
+  stdin: |
+    #
+  expected: ''
+- name: 左斜树
+  stdin: |
+    ABC####
+  hidden: true
+  expected: |
+    CBA
+- name: 右斜树
+  stdin: |
+    A#B#C##
+  hidden: true
+  expected: |
+    ABC
+compare: trim
+hints:
+- 先写递归出口：T 为空时什么也不做
+- 中序：先递归左子树，再输出 T->data，最后递归右子树
+time_limit_ms: 1000

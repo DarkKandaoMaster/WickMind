@@ -1,0 +1,191 @@
+# 5.5 遍历二叉树：先序、中序、后序（递归）（教材 p147–149）
+topic: traversal-recursive
+items:
+  - id: tr-in-01
+    type: tree_order
+    difficulty: 1
+    tags: [simulate]
+    source: 自编
+    book_page: 148
+    prompt: 按中序遍历的访问顺序依次点击结点。
+    tree: "ABD##E##C#F##"
+    order: in
+    answer: "DBEACF"
+    explanation: 中序 = 左子树 → 根 → 右子树。先一路向左到 D，再回到 B，接着访问 B 的右孩子 E，然后是根 A，最后是右子树：C 没有左孩子，先访问 C 再访问 F。
+
+  - id: tr-pre-01
+    type: tree_order
+    difficulty: 1
+    tags: [simulate]
+    source: 教材图 5.5
+    book_page: 148
+    prompt: 这是表示 a + b * (c − d) − e / f 的二叉树。按先序遍历的访问顺序依次点击结点。
+    tree: "-+a##*b##-c##d##/e##f##"
+    order: pre
+    answer: ["-", "+", "a", "*", "b", "-", "c", "d", "/", "e", "f"]
+    explanation: 先序 = 根 → 左子树 → 右子树。得到 - + a * b - c d / e f，正是表达式的前缀表示（波兰式）。
+
+  - id: tr-post-01
+    type: tree_order
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    book_page: 148
+    prompt: 按后序遍历的访问顺序依次点击结点。
+    tree: "ABC##DE#G##F###"
+    order: post
+    answer: "CGEFDBA"
+    explanation: 后序 = 左子树 → 右子树 → 根。B 的左子树只有 C；右子树以 D 为根，D 的左子树 E 只有右孩子 G，所以先 G 后 E，再 F，再 D、B，最后根 A。后序序列 C G E F D B A。
+
+  - id: tr-fill-01
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    source: 课件 p40–46
+    book_page: 148
+    question: 写出先序 '#' 串为 AB#D##C## 的二叉树的后序序列（只写字母）。
+    tree: "AB#D##C##"
+    derive: post
+    answers: ["DBCA"]
+    normalize: nospace
+    explanation: A 的左孩子 B、右孩子 C，B 只有右孩子 D。后序先遍历左子树 B（B 的右子树 D 先于 B）得 D B，再遍历右子树 C，最后 A：D B C A。课件上它的先序是 ABDC，中序是 BDAC。
+
+  - id: tr-trace-01
+    type: fill
+    difficulty: 1
+    tags: [trace]
+    source: 改编自算法 5.1
+    book_page: 148
+    question: 对先序 '#' 串 ABD##E##C#F## 建立的二叉树调用 Visit(T)，输出是什么？
+    tree: "ABD##E##C#F##"
+    code:
+      lang: cpp
+      text: |
+        void Visit(BiTree T)
+        {
+            if (T)
+            {
+                Visit(T->lchild);
+                Visit(T->rchild);
+                cout << T->data;
+            }
+        }
+    answers: ["DEBFCA"]
+    normalize: nospace
+    explanation: 输出语句在两个递归调用之后，这是后序遍历：左子树 D E B，右子树 F C，最后根 A，输出 DEBFCA。
+
+  - id: tr-trace-02
+    type: fill
+    difficulty: 2
+    tags: [trace]
+    source: 改编自教材算法设计题(4)
+    book_page: 183
+    question: 对先序 '#' 串 AB##C## 建立的二叉树调用 DblOrder(T)，输出是什么？
+    tree: "AB##C##"
+    code:
+      lang: cpp
+      text: |
+        void DblOrder(BiTree T)
+        {
+            if (T)
+            {
+                cout << T->data;
+                DblOrder(T->lchild);
+                cout << T->data;
+                DblOrder(T->rchild);
+            }
+        }
+    answers: ["ABBACC"]
+    normalize: nospace
+    explanation: 每个结点在遍历左子树前后各输出一次。A 先输出；进入 B：B 输出、左空、B 再输出、右空；回到 A 再输出 A；进入 C：C、C。合起来 A B B A C C。
+
+  - id: tr-trace-03
+    type: fill
+    difficulty: 3
+    tags: [trace]
+    source: 改编自算法 5.1
+    book_page: 148
+    question: 对一棵有 6 个结点的二叉树（如 ABD##E##C#F##）执行算法 5.1 InOrderTraverse(T)，函数 InOrderTraverse 一共被调用多少次（包括参数为空指针的调用和最外层的调用）？
+    tree: "ABD##E##C#F##"
+    code:
+      lang: cpp
+      text: |
+        void InOrderTraverse(BiTree T)
+        {
+            if (T)
+            {
+                InOrderTraverse(T->lchild);
+                cout << T->data;
+                InOrderTraverse(T->rchild);
+            }
+        }
+    answers: ["13"]
+    normalize: number
+    explanation: 每个非空结点调用一次，共 6 次；每个空指针也会被调用一次，n 个结点的二叉链表有 n + 1 = 7 个空链域。总计 6 + 7 = 13 = 2n + 1 次。
+
+  - id: tr-cplx-01
+    type: choice
+    difficulty: 1
+    tags: [complexity]
+    source: 自编
+    book_page: 150
+    question: 对含 n 个结点的二叉树做递归的先序、中序或后序遍历，时间复杂度和最坏情况下的空间复杂度分别是多少？
+    options: ["时间 O(n)，空间 O(n)", "时间 O(n)，空间 O(1)", "时间 O(n log2 n)，空间 O(log2 n)", "时间 O(n²)，空间 O(n)"]
+    answer: 0
+    explanation: 每个结点被访问一次，时间 O(n)。辅助空间是递归工作栈的最大深度，即树的深度，最坏情况（单支树）为 n，所以空间 O(n)。
+
+  - id: tr-reverse-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    source: 教材习题 1(10)
+    book_page: 182
+    question: 一棵非空的二叉树的先序遍历序列与后序遍历序列正好相反，则该二叉树一定满足什么条件？
+    options: ["所有的结点均无左孩子", "所有的结点均无右孩子", "只有一个叶子结点", "是任意一棵二叉树"]
+    answer: 2
+    explanation: 先序是 根 L R，后序是 L R 根，要正好相反，每个结点的左、右子树中至多有一个非空，即每个结点至多一个孩子，树是一条链，只有一个叶子。选项 A、B 都满足题意但不是"一定"：孩子可以有的在左有的在右。
+
+  - id: tr-number-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    source: 教材习题 1(7)
+    book_page: 181
+    question: 对二叉树的结点从 1 开始连续编号，要求每个结点的编号大于其左、右孩子的编号，同一结点的左孩子编号小于右孩子编号。可采用哪种遍历实现编号？
+    options: ["先序", "中序", "后序", "从根开始按层次"]
+    answer: 2
+    explanation: 按访问次序编号时，结点编号要大于两个孩子，说明根最后访问；左孩子小于右孩子，说明先左后右。左 → 右 → 根正是后序遍历。
+
+  - id: tr-tf-01
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    source: 自编
+    book_page: 149
+    statement: 在先序、中序和后序遍历序列中，叶子结点之间的相对次序都相同。
+    answer: true
+    explanation: 三种遍历都是先左子树后右子树，只是根的访问时机不同，所以叶子都按从左到右的次序出现。例如 ABD##E##C#F## 的叶子在三种序列中都是 D、E、F 的次序。
+
+  - id: tr-match-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 148
+    prompt: 把遍历次序和它的含义连起来。
+    pairs:
+      - ["DLR", "先序遍历"]
+      - ["LDR", "中序遍历"]
+      - ["LRD", "后序遍历"]
+      - ["表达式树的后序序列", "后缀表示（逆波兰式）"]
+    explanation: D、L、R 分别表示访问根结点、遍历左子树、遍历右子树；限定先左后右只有这三种。表达式树的先序、中序、后序序列分别是前缀、中缀、后缀表示。
+
+  - id: tr-order-01
+    type: order
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 148
+    prompt: 二叉树非空时，把后序遍历的操作步骤按正确顺序排好。
+    steps: ["后序遍历左子树", "后序遍历右子树", "访问根结点"]
+    explanation: 后序遍历 LRD：先后序遍历左子树，再后序遍历右子树，最后访问根结点。若二叉树为空则操作为空。

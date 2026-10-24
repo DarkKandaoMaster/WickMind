@@ -1,0 +1,134 @@
+# 5.1 树的定义和基本术语（教材 p137–139）
+# 树为一般树（非二叉树），不能用先序 '#' 串，题干里用广义表写法 A(B(E(K, L), F), C(G), D(H(M), I, J))（图 5.1(b)）。
+topic: tree-basics
+items:
+  - id: tb-degree-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 138
+    question: 教材图 5.1（b）的树 A(B(E(K, L), F), C(G), D(H(M), I, J)) 的度是多少？
+    options: ["13", "4", "3", "2"]
+    answer: 2
+    explanation: 树的度是树内各结点度的最大值。A 和 D 都有 3 棵子树，其余结点的度都不超过 2，所以树的度为 3。13 是结点数，4 是深度。
+
+  - id: tb-tf-01
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 137
+    statement: 在非空树中，除根结点以外，每个结点有且仅有一个双亲。
+    answer: true
+    explanation: 树的定义要求根以外的结点分成互不相交的子树，所以每个非根结点只属于一棵子树、只有唯一的双亲；根结点没有双亲。
+
+  - id: tb-tf-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 139
+    statement: 树的深度等于树中各结点度的最大值。
+    answer: false
+    explanation: 树的深度是结点的最大层次，树的度才是各结点度的最大值。图 5.1（b）的树深度为 4，度为 3，两者不同。
+
+  - id: tb-match-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 138
+    prompt: 把术语和它的定义连起来。
+    pairs:
+      - ["结点的度", "结点拥有的子树数"]
+      - ["叶子", "度为 0 的结点"]
+      - ["兄弟", "同一个双亲的孩子之间"]
+      - ["森林", "m（m ≥ 0）棵互不相交的树的集合"]
+    explanation: 这四个定义都出自教材 5.1.2 小节。注意叶子又叫终端结点，兄弟必须是同一个双亲的孩子，双亲在同一层但不同的叫堂兄弟。
+
+  - id: tb-choice-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 139
+    question: 在图 5.1（b）的树 A(B(E(K, L), F), C(G), D(H(M), I, J)) 中，下面哪个结点与 G 互为堂兄弟？
+    options: ["C", "E", "M", "A"]
+    answer: 1
+    explanation: 堂兄弟是双亲在同一层的结点。G 的双亲是 C，E 的双亲是 B，B 和 C 都在第 2 层，所以 E 与 G 互为堂兄弟。C 是 G 的双亲，M 在第 4 层，A 是根。
+
+  - id: tb-ancestor-01
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    source: 自编
+    book_page: 138
+    question: 在图 5.1（b）的树 A(B(E(K, L), F), C(G), D(H(M), I, J)) 中，按从根往下的顺序写出结点 M 的全部祖先（只写字母）。
+    answers: ["ADH", "A,D,H", "A，D，H", "A、D、H"]
+    normalize: nospace
+    explanation: 祖先是从根到该结点所经分支上的所有结点。从根 A 到 M 经过 A → D → H → M，所以 M 的祖先是 A、D、H（不含 M 自己）。
+
+  - id: tb-leaf-01
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    source: 自编
+    book_page: 138
+    question: 图 5.1（b）的树 A(B(E(K, L), F), C(G), D(H(M), I, J)) 有多少个叶子结点？
+    answers: ["7"]
+    normalize: number
+    explanation: 叶子是度为 0 的结点：K、L、F、G、M、I、J，共 7 个。注意 F、G、I、J 不在最底层，但它们没有孩子，也是叶子。
+
+  - id: tb-level-01
+    type: order
+    difficulty: 1
+    tags: [simulate]
+    source: 自编
+    book_page: 139
+    prompt: 在图 5.1（b）的树 A(B(E(K, L), F), C(G), D(H(M), I, J)) 中，把下列结点按层次从小到大排列。
+    steps: ["A", "C", "G", "M"]
+    explanation: 根 A 在第 1 层；C 是 A 的孩子，在第 2 层；G 是 C 的孩子，在第 3 层；M 是 H 的孩子、H 在第 3 层，所以 M 在第 4 层。
+
+  - id: tb-count-01
+    type: fill
+    difficulty: 2
+    tags: [complexity]
+    source: 教材习题 1(8)
+    book_page: 181
+    question: 在一棵度为 4 的树 T 中，若有 20 个度为 4 的结点，10 个度为 3 的结点，1 个度为 2 的结点，10 个度为 1 的结点，则树 T 的叶子结点个数是多少？
+    answers: ["82"]
+    normalize: number
+    explanation: 除根外每个结点有一个分支进入，结点总数 n = 各结点度数之和 + 1 = 20×4 + 10×3 + 1×2 + 10×1 + 1 = 123。非叶子结点 20 + 10 + 1 + 10 = 41 个，叶子 = 123 − 41 = 82。
+
+  - id: tb-count-02
+    type: choice
+    difficulty: 1
+    tags: [complexity]
+    source: 自编
+    book_page: 137
+    question: 一棵有 n（n ≥ 1）个结点的树共有多少个分支？
+    options: ["n", "n − 1", "n + 1", "2n"]
+    answer: 1
+    explanation: 除根以外，每个结点恰有一个分支从它的双亲指向它，根没有，所以分支数为 n − 1。图 5.1（b）有 13 个结点、12 个分支。
+
+  - id: tb-choice-03
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 139
+    question: 按教材的约定，下列关于层次和深度的说法正确的是哪一个？
+    options: ["根结点在第 0 层", "根结点在第 1 层，图 5.1（b）的树深度为 4", "叶子结点一定都在最大层次上", "树的深度等于树中结点的个数"]
+    answer: 1
+    explanation: 教材规定根为第 1 层，深度是结点的最大层次。图 5.1（b）中 K、L、M 在第 4 层，深度为 4。叶子可以出现在任何层，例如 F、G 在第 3 层。
+
+  - id: tb-tf-03
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    source: 自编
+    book_page: 139
+    statement: 对树中每个结点而言，它的子树的集合就是一个森林。
+    answer: true
+    explanation: 教材定义森林为 m（m ≥ 0）棵互不相交的树的集合，并指出每个结点的子树集合即为森林。例如删去根 A 后，B、C、D 三棵子树构成一个森林。

@@ -1,0 +1,223 @@
+id: huffman-code-complete
+topic: huffman-code
+title: 补全：根据哈夫曼树求哈夫曼编码
+mode: complete
+lang: cpp
+source: 教材算法 5.11（例 5.3、图 5.29）
+goal: |
+  哈夫曼树已由算法 5.10 构造好（Select 与教材表 5.2 的约定一致：s1 最小、s2 次小，s1 作左孩子）。补全算法 5.11 的 CreateHuffmanCode：从每个叶子出发向上回溯到根，左分支记 0、右分支记 1，求出每个叶子的编码。
+  输入：第一行是叶子个数 n（2 ≤ n ≤ 100），第二行是 n 个正整数权值，用空格分开。
+  输出：n 行，第 i 行是第 i 个叶子的编码（0/1 串）。
+starter: |
+  #include <iostream>
+  #include <cstring>
+  using namespace std;
+
+  // 哈夫曼树的存储表示
+  typedef struct {
+      int weight;                     // 结点的权值
+      int parent, lchild, rchild;     // 结点的双亲、左孩子、右孩子的下标
+  } HTNode, *HuffmanTree;
+
+  typedef char **HuffmanCode;     // 动态分配数组存储哈夫曼编码表
+
+  // 在 HT[1..len] 中选两个双亲域为 0 且权值最小的结点，s1 是最小的，s2 是次小的
+  // （权值相同时选下标小的）
+  void Select(HuffmanTree HT, int len, int &s1, int &s2) {
+      s1 = s2 = 0;
+      for (int i = 1; i <= len; i++) {
+          if (HT[i].parent != 0) continue;
+          if (s1 == 0 || HT[i].weight < HT[s1].weight) {
+              s2 = s1;
+              s1 = i;
+          } else if (s2 == 0 || HT[i].weight < HT[s2].weight) {
+              s2 = i;
+          }
+      }
+  }
+
+  // 算法 5.10：构造哈夫曼树 HT（权值从标准输入读）
+  void CreateHuffmanTree(HuffmanTree &HT, int n) {
+      if (n <= 1) return;
+      int m = 2 * n - 1;
+      HT = new HTNode[m + 1];         // 0 号单元未用，HT[m] 表示根结点
+      for (int i = 0; i <= m; ++i) {    // 0 号单元也清零，方便调试
+          HT[i].weight = 0; HT[i].parent = 0; HT[i].lchild = 0; HT[i].rchild = 0;
+      }
+      for (int i = 1; i <= n; ++i)    // 输入前 n 个单元中叶子结点的权值
+          cin >> HT[i].weight;
+      for (int i = n + 1; i <= m; ++i) {
+          int s1, s2;
+          Select(HT, i - 1, s1, s2);
+          HT[s1].parent = i; HT[s2].parent = i;
+          HT[i].lchild = s1; HT[i].rchild = s2;
+          HT[i].weight = HT[s1].weight + HT[s2].weight;
+      }
+  }
+
+  // 算法 5.11：从叶子到根逆向求每个字符的哈夫曼编码，存储在编码表 HC 中
+  void CreateHuffmanCode(HuffmanTree HT, HuffmanCode &HC, int n) {
+      HC = new char*[n + 1];          // 分配存储 n 个字符编码的编码表空间
+      char *cd = new char[n];         // 分配临时存放每个字符编码的动态数组空间
+      cd[n - 1] = '\0';               // 编码结束符
+      for (int i = 1; i <= n; ++i) {
+          int start = n - 1;          // start 开始时指向最后，即编码结束符位置
+          int c = i, f = HT[i].parent;
+          // TODO：f 不为 0 时向上回溯：--start；c 是 f 的左孩子则 cd[start] 为 '0'，否则为 '1'；再令 c = f, f = HT[f].parent
+
+          HC[i] = new char[n - start];        // 为第 i 个字符编码分配空间
+          strcpy(HC[i], &cd[start]);          // 把求得的编码从 cd 复制到 HC[i]
+      }
+      delete[] cd;
+  }
+
+  int main() {
+      int n;
+      HuffmanTree HT;
+      HuffmanCode HC;
+      cin >> n;
+      CreateHuffmanTree(HT, n);
+      CreateHuffmanCode(HT, HC, n);
+      for (int i = 1; i <= n; i++) cout << HC[i] << endl;
+      return 0;
+  }
+solution: |
+  #include <iostream>
+  #include <cstring>
+  using namespace std;
+
+  // 哈夫曼树的存储表示
+  typedef struct {
+      int weight;                     // 结点的权值
+      int parent, lchild, rchild;     // 结点的双亲、左孩子、右孩子的下标
+  } HTNode, *HuffmanTree;
+
+  typedef char **HuffmanCode;     // 动态分配数组存储哈夫曼编码表
+
+  // 在 HT[1..len] 中选两个双亲域为 0 且权值最小的结点，s1 是最小的，s2 是次小的
+  // （权值相同时选下标小的）
+  void Select(HuffmanTree HT, int len, int &s1, int &s2) {
+      s1 = s2 = 0;
+      for (int i = 1; i <= len; i++) {
+          if (HT[i].parent != 0) continue;
+          if (s1 == 0 || HT[i].weight < HT[s1].weight) {
+              s2 = s1;
+              s1 = i;
+          } else if (s2 == 0 || HT[i].weight < HT[s2].weight) {
+              s2 = i;
+          }
+      }
+  }
+
+  // 算法 5.10：构造哈夫曼树 HT（权值从标准输入读）
+  void CreateHuffmanTree(HuffmanTree &HT, int n) {
+      if (n <= 1) return;
+      int m = 2 * n - 1;
+      HT = new HTNode[m + 1];         // 0 号单元未用，HT[m] 表示根结点
+      for (int i = 0; i <= m; ++i) {    // 0 号单元也清零，方便调试
+          HT[i].weight = 0; HT[i].parent = 0; HT[i].lchild = 0; HT[i].rchild = 0;
+      }
+      for (int i = 1; i <= n; ++i)    // 输入前 n 个单元中叶子结点的权值
+          cin >> HT[i].weight;
+      for (int i = n + 1; i <= m; ++i) {
+          int s1, s2;
+          Select(HT, i - 1, s1, s2);
+          HT[s1].parent = i; HT[s2].parent = i;
+          HT[i].lchild = s1; HT[i].rchild = s2;
+          HT[i].weight = HT[s1].weight + HT[s2].weight;
+      }
+  }
+
+  // 算法 5.11：从叶子到根逆向求每个字符的哈夫曼编码，存储在编码表 HC 中
+  void CreateHuffmanCode(HuffmanTree HT, HuffmanCode &HC, int n) {
+      HC = new char*[n + 1];          // 分配存储 n 个字符编码的编码表空间
+      char *cd = new char[n];         // 分配临时存放每个字符编码的动态数组空间
+      cd[n - 1] = '\0';               // 编码结束符
+      for (int i = 1; i <= n; ++i) {
+          int start = n - 1;          // start 开始时指向最后，即编码结束符位置
+          int c = i, f = HT[i].parent;
+          while (f != 0) {            // 从叶子结点开始向上回溯，直到根结点
+              --start;
+              if (HT[f].lchild == c) cd[start] = '0';
+              else cd[start] = '1';
+              c = f; f = HT[f].parent;
+          }
+          HC[i] = new char[n - start];        // 为第 i 个字符编码分配空间
+          strcpy(HC[i], &cd[start]);          // 把求得的编码从 cd 复制到 HC[i]
+      }
+      delete[] cd;
+  }
+
+  int main() {
+      int n;
+      HuffmanTree HT;
+      HuffmanCode HC;
+      cin >> n;
+      CreateHuffmanTree(HT, n);
+      CreateHuffmanCode(HT, HC, n);
+      for (int i = 1; i <= n; i++) cout << HC[i] << endl;
+      return 0;
+  }
+tests:
+- name: 教材例 5.3
+  stdin: |
+    8
+    5 29 7 8 14 23 3 11
+  expected: |
+    0001
+    10
+    1110
+    1111
+    110
+    01
+    0000
+    001
+- name: 两个叶子
+  stdin: |
+    2
+    4 9
+  expected: |
+    0
+    1
+- name: 教材源代码的例子
+  stdin: |
+    5
+    12 9 13 6 3
+  expected: |
+    10
+    00
+    11
+    011
+    010
+- name: 教材习题 2（4）
+  stdin: |
+    7
+    3 12 7 4 2 8 11
+  hidden: true
+  expected: |
+    0011
+    10
+    110
+    000
+    0010
+    111
+    01
+- name: 教材习题 2（3）频率×100
+  stdin: |
+    8
+    7 19 2 6 32 3 21 10
+  hidden: true
+  expected: |
+    1010
+    00
+    10000
+    1001
+    11
+    10001
+    01
+    1011
+compare: trim
+hints:
+- 用 while (f != 0) 循环向上走；编码是从后往前填进 cd 的，所以每走一步先 --start
+- 判断左右：if (HT[f].lchild == c) cd[start] = '0'; else cd[start] = '1'; 然后 c = f; f = HT[f].parent;
+time_limit_ms: 1000

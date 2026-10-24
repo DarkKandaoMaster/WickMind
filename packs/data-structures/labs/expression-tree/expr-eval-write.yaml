@@ -1,0 +1,176 @@
+id: expr-eval-write
+topic: expression-tree
+title: 表达式树的创建与求值
+mode: write
+lang: cpp
+source: 教材 5.9 节案例 5.2，算法 5.16～5.17
+goal: |
+  输入一个中缀算术表达式，先用算法 5.16（运算符栈 OPTR + 表达式树栈 EXPT）建立表达式树，再用算法 5.17（后序遍历）求值并输出。运算符的优先关系与第 3 章表达式求值相同：先乘除后加减、同级从左到右、先算括号内。
+  输入：一行中缀表达式，只含个位数字 0～9、+ - * / 和圆括号，中间没有空格，长度不超过 100；保证合法，计算过程中不会出现除以 0。
+  输出：表达式的整数值。除法按 C 语言整数除法（向 0 取整），例如 7/2 = 3。
+starter: |
+  #include <iostream>
+  #include <string>
+  using namespace std;
+
+  // 表达式树的结点：叶子是操作数（一个数字字符），分支结点是运算符
+  typedef struct BiTNode {
+      char data;
+      struct BiTNode *lchild, *rchild;
+  } BiTNode, *BiTree;
+
+  // TODO：
+  // 1. 写创建表达式树的函数（算法 5.16）：可以在表达式末尾补一个 '#' 作结束符，
+  //    OPTR 栈底先压 '#'；遇到数字建叶子压入 EXPT，遇到运算符按优先级比较处理。
+  // 2. 写求值函数 int EvaluateExpTree(BiTree T)（算法 5.17）：叶子返回 data - '0'，
+  //    否则先求左右子树的值，再按运算符计算。
+
+
+  int main() {
+      string expr;
+      getline(cin, expr);
+      // TODO：建树、求值并输出
+
+      return 0;
+  }
+solution: |
+  #include <iostream>
+  #include <string>
+  using namespace std;
+
+  // 表达式树的结点：叶子是操作数（一个数字字符），分支结点是运算符
+  typedef struct BiTNode {
+      char data;
+      struct BiTNode *lchild, *rchild;
+  } BiTNode, *BiTree;
+
+  // 顺序栈（字符栈和树指针栈各一个）
+  #define MAXSIZE 200
+  char OPTR[MAXSIZE];  int optrTop = 0;
+  BiTree EXPT[MAXSIZE]; int exptTop = 0;
+
+  bool In(char ch) {          // ch 是不是运算符（含括号与 '#'）
+      return ch == '+' || ch == '-' || ch == '*' || ch == '/' || ch == '(' || ch == ')' || ch == '#';
+  }
+
+  int Rank(char ch) {         // 优先关系表的行列下标
+      const char *ops = "+-*/()#";
+      for (int i = 0; ops[i]; i++) if (ops[i] == ch) return i;
+      return -1;
+  }
+
+  char Precede(char a, char b) {      // 第 3 章表 3.1 运算符间的优先关系
+      static const char *table[7] = {
+          ">><<<>>",  // +
+          ">><<<>>",  // -
+          ">>>><>>",  // *
+          ">>>><>>",  // /
+          "<<<<<= ",  // (
+          ">>>> >>",  // )
+          "<<<<< ="   // #
+      };
+      return table[Rank(a)][Rank(b)];
+  }
+
+  BiTree CreateExpTree(BiTree a, BiTree b, char theta) {     // 以 theta 为根，a、b 为左右子树
+      BiTree T = new BiTNode;
+      T->data = theta;
+      T->lchild = a;
+      T->rchild = b;
+      return T;
+  }
+
+  // 算法 5.16：表达式树的创建
+  BiTree InitExpTree(const string &s) {
+      string expr = s + "#";
+      size_t pos = 0;
+      optrTop = exptTop = 0;
+      OPTR[optrTop++] = '#';
+      char ch = expr[pos++];
+      while (ch != '#' || OPTR[optrTop - 1] != '#') {
+          if (!In(ch)) {                                  // 操作数：建一棵只有根的树
+              EXPT[exptTop++] = CreateExpTree(NULL, NULL, ch);
+              ch = expr[pos++];
+          } else {
+              switch (Precede(OPTR[optrTop - 1], ch)) {
+                  case '<':
+                      OPTR[optrTop++] = ch;
+                      ch = expr[pos++];
+                      break;
+                  case '>': {
+                      char theta = OPTR[--optrTop];
+                      BiTree b = EXPT[--exptTop];
+                      BiTree a = EXPT[--exptTop];
+                      EXPT[exptTop++] = CreateExpTree(a, b, theta);
+                      break;
+                  }
+                  case '=':                               // 栈顶是 '(' 且 ch 是 ')'
+                      --optrTop;
+                      ch = expr[pos++];
+                      break;
+              }
+          }
+      }
+      return EXPT[exptTop - 1];
+  }
+
+  int GetValue(char theta, int a, int b) {
+      switch (theta) {
+          case '+': return a + b;
+          case '-': return a - b;
+          case '*': return a * b;
+          default:  return a / b;
+      }
+  }
+
+  // 算法 5.17：表达式树的求值（后序遍历）
+  int EvaluateExpTree(BiTree T) {
+      if (T->lchild == NULL && T->rchild == NULL)
+          return T->data - '0';                           // 叶子：操作数
+      int lvalue = EvaluateExpTree(T->lchild);
+      int rvalue = EvaluateExpTree(T->rchild);
+      return GetValue(T->data, lvalue, rvalue);
+  }
+
+  int main() {
+      string expr;
+      getline(cin, expr);
+      while (!expr.empty() && (expr[expr.size() - 1] == '\r' || expr[expr.size() - 1] == ' '))
+          expr.erase(expr.size() - 1);
+      BiTree T = InitExpTree(expr);
+      cout << EvaluateExpTree(T) << endl;
+      return 0;
+  }
+tests:
+- name: 先乘除后加减
+  stdin: |
+    3+4*(5-2)
+  expected: |
+    15
+- name: 只有一个数
+  stdin: |
+    8
+  expected: |
+    8
+- name: 同级从左到右
+  stdin: |
+    9-3-2
+  expected: |
+    4
+- name: 整数除法
+  stdin: |
+    (1+2)*(3+4)/5
+  hidden: true
+  expected: |
+    4
+- name: 嵌套括号与负结果
+  stdin: |
+    1-(2+(3*(4-1)))*2
+  hidden: true
+  expected: |
+    -21
+compare: trim
+hints:
+- 建树和第 3 章表达式求值几乎一样，只是"弹出运算符计算"换成"弹出运算符和两棵子树，建一棵新树压回 EXPT"；注意先弹出的是右子树
+- 求值就是后序遍历：叶子返回 T->data - '0'，否则左右子树的值按根上的运算符算
+time_limit_ms: 1000

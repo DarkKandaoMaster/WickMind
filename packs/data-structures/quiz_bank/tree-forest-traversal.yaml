@@ -1,0 +1,139 @@
+topic: tree-forest-traversal
+items:
+  - id: tft-corr-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.6.3
+    book_page: 161
+    prompt: 以孩子兄弟表示法（二叉链表）存储树时，把树的遍历和它对应二叉树的遍历连起来。
+    pairs:
+      - ["树的先根遍历", "对应二叉树的先序遍历"]
+      - ["树的后根遍历", "对应二叉树的中序遍历"]
+    explanation: 树转二叉树时，结点的子树森林变成左子树、兄弟变成右子树。先根遍历"先根、再依次遍历各子树"正好是二叉树的"根、左、右"；后根遍历"先依次遍历各子树、再根"在二叉树里就是"左、根、右"。森林的先序 / 中序遍历同理对应二叉树的先序 / 中序遍历。
+
+  - id: tft-preroot-01
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    source: 教材图 5.19
+    book_page: 161
+    question: 教材图 5.19 的树：根 R 有孩子 A、B、C；A 有孩子 D、E；C 有孩子 F；F 有孩子 G、H、K。写出它的先根遍历序列。
+    answers: ["RADEBCFGHK"]
+    normalize: seq
+    explanation: 先根遍历先访问根，再从左到右依次先根遍历每棵子树：R → (A D E) → (B) → (C F G H K)。
+
+  - id: tft-postroot-01
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    source: 教材图 5.19
+    book_page: 161
+    question: 同一棵树（R 的孩子 A、B、C；A 的孩子 D、E；C 的孩子 F；F 的孩子 G、H、K），写出它的后根遍历序列。
+    answers: ["DEABGHKFCR"]
+    normalize: seq
+    explanation: 后根遍历先从左到右依次后根遍历每棵子树，最后访问根：(D E A) → (B) → (G H K F C) → R。
+
+  - id: tft-forest-pre-01
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    source: 教材图 5.24
+    book_page: 161
+    question: 教材图 5.24 的森林有三棵树：A 的孩子 B、C、D；E 的孩子 F；G 的孩子 H、I，I 的孩子 J。写出森林的先序遍历序列。
+    answers: ["ABCDEFGHIJ"]
+    normalize: seq
+    explanation: 先序遍历森林 = 访问第一棵树的根 → 先序遍历它的子树森林 → 先序遍历剩下的森林，相当于依次对每棵树做先根遍历：A B C D、E F、G H I J。
+
+  - id: tft-forest-in-01
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    source: 教材图 5.24
+    book_page: 161
+    question: 同一个森林（A 的孩子 B、C、D；E 的孩子 F；G 的孩子 H、I，I 的孩子 J），写出森林的中序遍历序列。
+    answers: ["BCDAFEHJIG"]
+    normalize: seq
+    explanation: 中序遍历森林 = 中序遍历第一棵树根的子树森林 → 访问第一棵树的根 → 中序遍历剩下的森林，相当于依次对每棵树做后根遍历：B C D A、F E、H J I G。
+
+  - id: tft-bin-in-01
+    type: tree_order
+    difficulty: 2
+    tags: [simulate]
+    source: 教材图 5.23
+    book_page: 160
+    prompt: 图中是教材图 5.19 的树转换成的二叉树（教材图 5.23）。按这棵二叉树的中序遍历顺序依次点击结点，再想想它和原来那棵树的哪种遍历序列相同。
+    tree: "RAD#E##B#CFG#H#K#####"
+    order: in
+    answer: "DEABGHKFCR"
+    explanation: 二叉树的中序序列 D E A B G H K F C R 与原树的后根序列相同，这正是"树的后根遍历 = 对应二叉树的中序遍历"。
+
+  - id: tft-bin-pre-01
+    type: tree_order
+    difficulty: 2
+    tags: [simulate]
+    source: 教材图 5.24
+    book_page: 161
+    prompt: 图中是教材图 5.24 的森林转换成的二叉树。按这棵二叉树的先序遍历顺序依次点击结点。
+    tree: "AB#C#D##EF##GH#IJ####"
+    order: pre
+    answer: "ABCDEFGHIJ"
+    explanation: 二叉树的先序序列 A B C D E F G H I J 与森林的先序序列相同。
+
+  - id: tft-postroot-02
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    book_page: 161
+    question: 一棵树的根 A 有三个孩子 B、C、D（从左到右），B 有孩子 E、F，D 有孩子 G。它的后根遍历序列是？
+    options: ["E F B C G D A", "A B E F C D G", "E F B G D C A", "E B F A C G D"]
+    answer: 0
+    explanation: 后根遍历：先后根遍历子树 B（E F B），再 C，再子树 D（G D），最后访问根 A。选项 B 是先根序列，D 是把它当二叉树做中序遍历的错误结果。
+
+  - id: tft-wrong-01
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.6.3
+    book_page: 161
+    statement: 树的后根遍历序列，与这棵树转换成的二叉树的后序遍历序列相同。
+    answer: false
+    explanation: 树的后根遍历对应的是二叉树的中序遍历，不是后序遍历。比如图 5.19 的树后根序列是 DEABGHKFCR，而它对应二叉树的后序序列是 EDKHGFCBAR。
+
+  - id: tft-trace-01
+    type: fill
+    difficulty: 3
+    tags: [trace]
+    source: 自编（教材 5.6.1-3、5.6.3）
+    book_page: 161
+    question: 树用孩子兄弟表示法存储，T 指向教材图 5.19 的树的根 R（R 的孩子 A、B、C；A 的孩子 D、E；C 的孩子 F；F 的孩子 G、H、K）。执行 Visit(T) 输出什么？
+    code:
+      lang: cpp
+      text: |
+        typedef struct CSNode {
+            char data;
+            struct CSNode *firstchild, *nextsibling;
+        } CSNode, *CSTree;
+
+        void Visit(CSTree T) {
+            if (T) {
+                Visit(T->firstchild);
+                cout << T->data;
+                Visit(T->nextsibling);
+            }
+        }
+    answers: ["DEABGHKFCR"]
+    normalize: seq
+    explanation: Visit 对二叉链表做的是"左（firstchild）、根、右（nextsibling）"——二叉树的中序遍历，对应原树的后根遍历，输出 DEABGHKFCR。
+
+  - id: tft-complex-01
+    type: choice
+    difficulty: 1
+    tags: [complexity]
+    source: 自编
+    book_page: 161
+    question: 用孩子兄弟链表存储一棵有 n 个结点的树，递归地做先根遍历，时间复杂度是？
+    options: ["O(n)", "O(n log n)", "O(n^2)", "O(d·n)，d 为树的度"]
+    answer: 0
+    explanation: 先根遍历就是对二叉链表做先序遍历，每个结点访问一次，时间 O(n)；递归栈深度等于二叉链表的高度。

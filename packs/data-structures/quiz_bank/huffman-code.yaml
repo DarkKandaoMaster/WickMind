@@ -1,0 +1,151 @@
+topic: huffman-code
+items:
+  - id: hc-prefix-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.7.3-1、表 5.1
+    book_page: 165
+    question: 下列编码方案中，哪一个是前缀编码？
+    options: ["0、10、110、111", "0、01、010、111", "1、10、100、1000", "00、01、0、11"]
+    answer: 0
+    explanation: 前缀编码要求任一编码都不是其他编码的前缀。B 中 0 是 01 的前缀；C 中 1 是 10 的前缀；D 中 0 是 00、01 的前缀。只有 A 满足，它也是教材表 5.1（b）的方案。
+
+  - id: hc-prefix-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.7.3 性质 1
+    book_page: 165
+    statement: 哈夫曼编码一定是前缀编码，因为每个编码都对应一条从根到叶子的路径，叶子不会出现在另一条根到叶子路径的中间。
+    answer: true
+    explanation: 若编码 A 是编码 B 的前缀，则路径 A 是路径 B 的一部分，A 的终点就不是叶子；而哈夫曼编码的终点都是叶子，所以不会互为前缀。前缀编码保证译码没有二义性。
+
+  - id: hc-freq-01
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.7.3 性质 2
+    book_page: 166
+    statement: 在哈夫曼编码中，出现频率越高的字符，编码越长。
+    answer: false
+    explanation: 正好相反：频率高（权值大）的字符离根近、编码短，这样电文总长 Σ wᵢlᵢ（即 WPL）最小，这就是"哈夫曼编码是最优前缀编码"。
+
+  - id: hc-codes-01
+    type: steps
+    difficulty: 2
+    tags: [simulate]
+    source: 教材例 5.3、图 5.29
+    book_page: 167
+    prompt: 8 个字符的权值依次为 w = (5, 29, 7, 8, 14, 23, 3, 11)。按算法 5.10 构造哈夫曼树（较小的作左子树），左分支记 0、右分支记 1，写出下列字符的哈夫曼编码。
+    array: [5, 29, 7, 8, 14, 23, 3, 11]
+    normalize: nospace
+    rows:
+      - {label: 第 1 个字符（权值 5）, answer: "0001"}
+      - {label: 第 2 个字符（权值 29）, answer: "10"}
+      - {label: 第 6 个字符（权值 23）, answer: "01"}
+      - {label: 第 7 个字符（权值 3）, answer: "0000"}
+      - {label: 第 8 个字符（权值 11）, answer: "001"}
+    explanation: 完整编码表（教材图 5.29）：5→0001，29→10，7→1110，8→1111，14→110，23→01，3→0000，11→001。权值大的 29、23 只有 2 位，权值小的 3、5 有 4 位。
+
+  - id: hc-avg-01
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    source: 教材例 5.3
+    book_page: 167
+    question: 例 5.3 中 8 种字符出现的概率分别为 0.05、0.29、0.07、0.08、0.14、0.23、0.03、0.11，用哈夫曼编码时平均每个字符的编码长度是多少位？（保留两位小数）
+    array: [5, 29, 7, 8, 14, 23, 3, 11]
+    answers: ["2.71"]
+    normalize: number
+    explanation: 平均码长 = Σ pᵢlᵢ = WPL / 100 = 271 / 100 = 2.71 位，比等长编码的 3 位短。
+
+  - id: hc-decode-01
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    source: 自编（教材 5.7.3-3）
+    book_page: 168
+    question: 字符 a～h 的哈夫曼编码为 a:0001、b:10、c:1110、d:1111、e:110、f:01、g:0000、h:001。把二进制串 1001110001 译码成字符串。
+    answers: ["bfeh"]
+    normalize: nospace
+    explanation: 从根出发按位走，到叶子就译出一个字符再回到根：10 → b，01 → f，110 → e，001 → h，得到 bfeh。因为是前缀编码，每一步只有一种走法，不会有二义性。
+
+  - id: hc-encode-01
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    source: 自编（教材 5.7.3-3）
+    book_page: 168
+    question: 用同一张编码表（a:0001、b:10、c:1110、d:1111、e:110、f:01、g:0000、h:001），把字符串 fab 编码成二进制串。
+    answers: ["01000110"]
+    normalize: nospace
+    explanation: 逐个查表拼接：f → 01，a → 0001，b → 10，得到 01 0001 10 = 01000110。
+
+  - id: hc-ex-01
+    type: steps
+    difficulty: 3
+    tags: [simulate, complexity]
+    source: 教材习题 2（3）
+    book_page: 182
+    prompt: 通信电文只由 8 个字母组成，出现频率分别为 0.07、0.19、0.02、0.06、0.32、0.03、0.21、0.10。比较哈夫曼编码与等长二进制编码。
+    array: [7, 19, 2, 6, 32, 3, 21, 10]
+    normalize: number
+    rows:
+      - {label: 等长编码每个字母需要几位, answer: "3"}
+      - {label: 频率 0.32 的字母的哈夫曼编码长度, answer: "2"}
+      - {label: 频率 0.02 的字母的哈夫曼编码长度, answer: "5"}
+      - {label: 哈夫曼编码的平均码长（位）, answer: "2.61"}
+    explanation: 8 个字母等长编码要 ⌈log₂8⌉ = 3 位。按频率×100 构造哈夫曼树：(2,3)→5，(5,6)→11，(7,10)→17，(11,17)→28，(19,21)→40，(28,32)→60，(40,60)→100；码长依次为 4、2、5、4、2、5、2、4，平均 261/100 = 2.61 位。哈夫曼编码更短，但是变长编码，译码要借助哈夫曼树。
+
+  - id: hc-trace-01
+    type: steps
+    difficulty: 3
+    tags: [trace]
+    source: 教材算法 5.11
+    book_page: 167
+    prompt: 对例 5.2 的哈夫曼树（n = 8，HT 终态见教材表 5.2（b）），执行算法 5.11 求第 1 个字符（权值 5）的编码。回答下面的问题。
+    code:
+      lang: cpp
+      text: |
+        cd[n-1] = '\0';
+        for (i = 1; i <= n; ++i) {
+            start = n - 1;
+            c = i; f = HT[i].parent;
+            while (f != 0) {
+                --start;
+                if (HT[f].lchild == c) cd[start] = '0';
+                else cd[start] = '1';
+                c = f; f = HT[f].parent;
+            }
+            HC[i] = new char[n - start];
+            strcpy(HC[i], &cd[start]);
+        }
+    normalize: nospace
+    rows:
+      - {label: i = 1 时 while 循环执行几次, answer: "4"}
+      - {label: 循环结束后 start 的值, answer: "3"}
+      - {label: "HC[1] 的内容", answer: "0001"}
+    explanation: 从叶子 1 向上：1 的双亲 9（1 是 9 的右孩子，cd[6]='1'）→ 9 的双亲 11（左孩子，cd[5]='0'）→ 11 的双亲 13（左孩子，cd[4]='0'）→ 13 的双亲 15（左孩子，cd[3]='0'）→ 15 的双亲为 0，停止。循环 4 次，start 从 7 减到 3，HC[1] = cd[3..] = "0001"。编码是从后往前填的，所以不用再逆置。
+
+  - id: hc-complex-01
+    type: choice
+    difficulty: 2
+    tags: [complexity]
+    source: 自编（教材算法 5.11）
+    book_page: 167
+    question: 算法 5.11 对 n 个叶子逐个从叶子回溯到根求编码。最坏情况下（哈夫曼树退化成每层只有一个叶子的"斜"形），求全部编码的时间复杂度是？
+    options: ["O(n)", "O(n log n)", "O(n^2)", "O(2^n)"]
+    answer: 2
+    explanation: 每个叶子回溯的步数等于它的编码长度，最长 n - 1。斜形树中各叶子的编码长度为 1、2、…、n - 1、n - 1，总和是 O(n^2)。比较平衡时编码长度约 log n，总时间 O(n log n)。
+
+  - id: hc-maxlen-01
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    source: 教材 5.7.3-2
+    book_page: 166
+    question: n 个字符（n ≥ 2）的哈夫曼编码，最长可能有多少位？（用含 n 的式子回答）这也是算法 5.11 中临时数组 cd 只开 n 个单元就够用的原因。
+    answers: ["n-1"]
+    normalize: nospace
+    explanation: 哈夫曼树有 n - 1 个分支结点，根到叶子的路径最多经过全部 n - 1 个分支结点，所以编码最长 n - 1 位；cd 再留 1 个单元放 '\0'，共 n 个。

@@ -1,0 +1,174 @@
+id: union-find-complete
+topic: union-find
+title: 补全并查集的查找与合并
+mode: complete
+lang: cpp
+source: 教材算法 5.12～5.15（表 5.3 亲戚关系）
+goal: |
+  补全两个函数：CompressionFind（算法 5.15，带路径压缩的查找，返回根并把路径上的结点都直接指向根）和 Union_UFSet（算法 5.14，合并 a、b 所在的集合）。约定与教材一致：根结点的 UFSet 值是 -（集合元素个数）；合并时先找到两个根 Root1（a 的根）、Root2（b 的根），若不同，则 UFSet[Root1] += UFSet[Root2]，再把 Root2 挂到 Root1 下。合并里的查找也要用 CompressionFind。
+  输入：第一行 n m（元素编号 0～n-1，n ≤ 1000；m 是操作数）；接下来 m 行，每行一个操作：U a b 表示合并 a 和 b 所在的集合，Q a b 表示询问 a 和 b 是否在同一集合。
+  输出：每个 Q 操作输出一行 YES 或 NO；最后一行输出全部操作结束后的 UFSet[0..n-1]，用空格分开（用来检查路径压缩）。
+starter: |
+  #include <iostream>
+  using namespace std;
+
+  // 并查集的存储结构：双亲指针数组；根结点存 -（集合元素个数）
+  #define MAXSIZE 1000
+  int UFSet[MAXSIZE];
+
+  // 算法 5.12：并查集的初始化
+  void Init_UFSet(int UFSet[], int size) {
+      for (int i = 0; i < size; i++)
+          UFSet[i] = -1;              // 每个元素自成一个集合
+  }
+
+  // 算法 5.15：路径压缩的查找（递归），返回 x 所在树的根
+  int CompressionFind(int UFSet[], int x) {
+      // TODO：x 是根（UFSet[x] < 0）就返回 x；否则递归找到根，并把 UFSet[x] 改成根，再返回根
+
+      return x;                       // 占位，补全后删掉这一行
+  }
+
+  // 算法 5.14：合并 Root1、Root2 所在的集合，Root2 的根挂到 Root1 的根下面
+  void Union_UFSet(int UFSet[], int Root1, int Root2) {
+      // TODO：先分别求两个根；相同就返回；否则累加集合大小，再把 Root2 的根指向 Root1 的根
+
+  }
+
+  int main() {
+      int n, m;
+      cin >> n >> m;
+      Init_UFSet(UFSet, n);
+      for (int k = 0; k < m; k++) {
+          char op;
+          int a, b;
+          cin >> op >> a >> b;
+          if (op == 'U') Union_UFSet(UFSet, a, b);
+          else cout << (CompressionFind(UFSet, a) == CompressionFind(UFSet, b) ? "YES" : "NO") << endl;
+      }
+      for (int i = 0; i < n; i++) {   // 最后输出双亲指针数组
+          if (i) cout << ' ';
+          cout << UFSet[i];
+      }
+      cout << endl;
+      return 0;
+  }
+solution: |
+  #include <iostream>
+  using namespace std;
+
+  // 并查集的存储结构：双亲指针数组；根结点存 -（集合元素个数）
+  #define MAXSIZE 1000
+  int UFSet[MAXSIZE];
+
+  // 算法 5.12：并查集的初始化
+  void Init_UFSet(int UFSet[], int size) {
+      for (int i = 0; i < size; i++)
+          UFSet[i] = -1;              // 每个元素自成一个集合
+  }
+
+  // 算法 5.15：路径压缩的查找（递归），返回 x 所在树的根
+  int CompressionFind(int UFSet[], int x) {
+      if (UFSet[x] < 0) return x;                                 // 找到根结点
+      return UFSet[x] = CompressionFind(UFSet, UFSet[x]);        // 路径压缩
+  }
+
+  // 算法 5.14：合并 Root1、Root2 所在的集合，Root2 的根挂到 Root1 的根下面
+  void Union_UFSet(int UFSet[], int Root1, int Root2) {
+      Root1 = CompressionFind(UFSet, Root1);
+      Root2 = CompressionFind(UFSet, Root2);
+      if (Root1 == Root2) return;
+      UFSet[Root1] += UFSet[Root2];
+      UFSet[Root2] = Root1;           // 将根 Root2 链接到另一根 Root1 下面
+  }
+
+  int main() {
+      int n, m;
+      cin >> n >> m;
+      Init_UFSet(UFSet, n);
+      for (int k = 0; k < m; k++) {
+          char op;
+          int a, b;
+          cin >> op >> a >> b;
+          if (op == 'U') Union_UFSet(UFSet, a, b);
+          else cout << (CompressionFind(UFSet, a) == CompressionFind(UFSet, b) ? "YES" : "NO") << endl;
+      }
+      for (int i = 0; i < n; i++) {   // 最后输出双亲指针数组
+          if (i) cout << ' ';
+          cout << UFSet[i];
+      }
+      cout << endl;
+      return 0;
+  }
+tests:
+- name: 教材表 5.3 亲戚关系
+  stdin: |
+    10 7
+    U 1 2
+    U 5 6
+    U 3 4
+    U 1 4
+    U 5 8
+    Q 2 3
+    Q 2 5
+  expected: |
+    YES
+    NO
+    -1 -4 1 1 3 -3 5 -1 5 -1
+- name: 只有一个元素
+  stdin: |
+    1 1
+    Q 0 0
+  expected: |
+    YES
+    -1
+- name: 重复合并同一集合
+  stdin: |
+    3 3
+    U 0 1
+    U 1 0
+    Q 0 1
+  expected: |
+    YES
+    -2 0 -1
+- name: 长链后查找（检查路径压缩）
+  stdin: |
+    5 5
+    U 3 4
+    U 2 3
+    U 1 2
+    U 0 1
+    Q 4 0
+  hidden: true
+  expected: |
+    YES
+    -5 0 0 0 0
+- name: 教材习题 2（5）①
+  stdin: |
+    18 17
+    U 1 2
+    U 1 6
+    U 3 4
+    U 3 5
+    U 10 11
+    U 1 10
+    U 3 7
+    U 8 9
+    U 3 8
+    U 3 12
+    U 3 13
+    U 14 15
+    U 16 17
+    U 14 16
+    U 1 3
+    U 1 14
+    Q 9 17
+  hidden: true
+  expected: |
+    YES
+    -1 -17 1 1 3 3 1 3 1 1 1 10 3 3 1 14 1 1
+compare: trim
+hints:
+- CompressionFind 只有两行：if (UFSet[x] < 0) return x;  return UFSet[x] = CompressionFind(UFSet, UFSet[x]);
+- Union_UFSet 里先把 Root1、Root2 换成各自的根；顺序是先 UFSet[Root1] += UFSet[Root2]，再 UFSet[Root2] = Root1（反过来会把大小加错）
+time_limit_ms: 1000

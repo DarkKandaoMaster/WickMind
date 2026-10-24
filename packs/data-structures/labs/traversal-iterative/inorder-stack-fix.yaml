@@ -1,0 +1,162 @@
+id: inorder-stack-fix
+topic: traversal-iterative
+title: 改错：中序遍历的非递归算法
+mode: fix
+lang: cpp
+source: 教材算法 5.2 改编（埋了 2 处错误）
+goal: |
+  下面的 InOrderTraverse 是算法 5.2（中序遍历的非递归算法），里面有 2 处错误，找出来改正，使程序输出正确的中序序列。建树函数和栈的操作都是对的，不用改。
+  输入：一行扩展先序序列（算法 5.3 的写法），每个字符是一个结点，'#' 表示空树，例如 ABD##E##C#F## 表示教材图 5.10 那棵树；只输入 # 表示空树。
+  输出：一行，中序序列（结点字符之间不加空格），例如 DBEACF；空树输出空行。
+starter: |
+  #include <iostream>
+  using namespace std;
+
+  // 二叉树的二叉链表存储表示
+  typedef struct BiNode {
+      char data;                          // 结点数据域
+      struct BiNode *lchild, *rchild;     // 左右孩子指针
+  } BiTNode, *BiTree;
+
+  // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+  void CreateBiTree(BiTree &T) {
+      char ch;
+      if (!(cin >> ch)) { T = NULL; return; }   // 输入不足时当作空树
+      if (ch == '#') T = NULL;
+      else {
+          T = new BiTNode;
+          T->data = ch;
+          CreateBiTree(T->lchild);
+          CreateBiTree(T->rchild);
+      }
+  }
+
+  // 顺序栈：存放 BiTree 指针
+  #define MAXSIZE 100
+  typedef struct {
+      BiTree base[MAXSIZE];
+      int top;                // 栈顶位置（下一个空位）
+  } SqStack;
+
+  void InitStack(SqStack &S) { S.top = 0; }
+  bool StackEmpty(SqStack S) { return S.top == 0; }
+  void Push(SqStack &S, BiTree e) { S.base[S.top++] = e; }
+  void Pop(SqStack &S, BiTree &e) { e = S.base[--S.top]; }
+
+  // 算法 5.2：中序遍历的非递归算法（有 2 处错误）
+  void InOrderTraverse(BiTree T) {
+      SqStack S;
+      BiTree p, q;
+      InitStack(S);
+      p = T;
+      while (p && !StackEmpty(S)) {
+          if (p) {                    // p 非空：根指针进栈，遍历左子树
+              Push(S, p);
+              p = p->lchild;
+          } else {                    // p 为空：根指针退栈，访问根结点，遍历右子树
+              Pop(S, q);
+              cout << q->data;
+              p = q->lchild;
+          }
+      }
+  }
+
+  int main() {
+      BiTree T;
+      CreateBiTree(T);
+      InOrderTraverse(T);
+      cout << endl;
+      return 0;
+  }
+solution: |
+  #include <iostream>
+  using namespace std;
+
+  // 二叉树的二叉链表存储表示
+  typedef struct BiNode {
+      char data;                          // 结点数据域
+      struct BiNode *lchild, *rchild;     // 左右孩子指针
+  } BiTNode, *BiTree;
+
+  // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+  void CreateBiTree(BiTree &T) {
+      char ch;
+      if (!(cin >> ch)) { T = NULL; return; }   // 输入不足时当作空树
+      if (ch == '#') T = NULL;
+      else {
+          T = new BiTNode;
+          T->data = ch;
+          CreateBiTree(T->lchild);
+          CreateBiTree(T->rchild);
+      }
+  }
+
+  // 顺序栈：存放 BiTree 指针
+  #define MAXSIZE 100
+  typedef struct {
+      BiTree base[MAXSIZE];
+      int top;                // 栈顶位置（下一个空位）
+  } SqStack;
+
+  void InitStack(SqStack &S) { S.top = 0; }
+  bool StackEmpty(SqStack S) { return S.top == 0; }
+  void Push(SqStack &S, BiTree e) { S.base[S.top++] = e; }
+  void Pop(SqStack &S, BiTree &e) { e = S.base[--S.top]; }
+
+  // 算法 5.2：中序遍历的非递归算法
+  void InOrderTraverse(BiTree T) {
+      SqStack S;
+      BiTree p, q;
+      InitStack(S);
+      p = T;
+      while (p || !StackEmpty(S)) {
+          if (p) {                    // p 非空：根指针进栈，遍历左子树
+              Push(S, p);
+              p = p->lchild;
+          } else {                    // p 为空：根指针退栈，访问根结点，遍历右子树
+              Pop(S, q);
+              cout << q->data;
+              p = q->rchild;
+          }
+      }
+  }
+
+  int main() {
+      BiTree T;
+      CreateBiTree(T);
+      InOrderTraverse(T);
+      cout << endl;
+      return 0;
+  }
+tests:
+- name: 教材例子
+  stdin: |
+    ABD##E##C#F##
+  expected: |
+    DBEACF
+- name: 只有根
+  stdin: |
+    A##
+  expected: |
+    A
+- name: 空树
+  stdin: |
+    #
+  expected: ''
+- name: 左斜树
+  stdin: |
+    ABC####
+  hidden: true
+  expected: |
+    CBA
+- name: 较大的树
+  stdin: |
+    ABDH##I##E##CF#J##G##
+  hidden: true
+  expected: |
+    HDIBEAFJCG
+compare: trim
+hints:
+- 先看循环条件：一开始栈是空的，循环能进去吗？只要 p 非空或栈非空，就还有结点没访问完
+- 出栈访问完根结点后，下一步应该去遍历它的哪棵子树？
+time_limit_ms: 1000

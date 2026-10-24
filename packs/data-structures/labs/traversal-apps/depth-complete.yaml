@@ -1,0 +1,120 @@
+id: depth-complete
+topic: traversal-apps
+title: 补全：计算二叉树的深度
+mode: complete
+lang: cpp
+source: 教材算法 5.5
+goal: |
+  按先序序列建立二叉链表（已给出），补全 Depth 函数，输出二叉树的深度。
+  输入：一行扩展先序序列（算法 5.3 的写法），每个字符是一个结点，'#' 表示空树，例如 ABD##E##C#F## 表示教材图 5.10 那棵树；只输入 # 表示空树。
+  输出：一个整数，二叉树的深度（空树为 0，只有根为 1）。
+starter: |
+  #include <iostream>
+  using namespace std;
+
+  // 二叉树的二叉链表存储表示
+  typedef struct BiNode {
+      char data;                          // 结点数据域
+      struct BiNode *lchild, *rchild;     // 左右孩子指针
+  } BiTNode, *BiTree;
+
+  // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+  void CreateBiTree(BiTree &T) {
+      char ch;
+      if (!(cin >> ch)) { T = NULL; return; }   // 输入不足时当作空树
+      if (ch == '#') T = NULL;
+      else {
+          T = new BiTNode;
+          T->data = ch;
+          CreateBiTree(T->lchild);
+          CreateBiTree(T->rchild);
+      }
+  }
+
+  // 算法 5.5：计算二叉树的深度
+  int Depth(BiTree T) {
+      int m, n;
+      if (T == NULL) return 0;        // 空树深度为 0，递归结束
+      // TODO：递归计算左子树深度 m、右子树深度 n，返回较大者加 1
+
+      return 0;                       // 占位，补全后删掉这一行
+  }
+
+  int main() {
+      BiTree T;
+      CreateBiTree(T);
+      cout << Depth(T) << endl;
+      return 0;
+  }
+solution: |
+  #include <iostream>
+  using namespace std;
+
+  // 二叉树的二叉链表存储表示
+  typedef struct BiNode {
+      char data;                          // 结点数据域
+      struct BiNode *lchild, *rchild;     // 左右孩子指针
+  } BiTNode, *BiTree;
+
+  // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+  void CreateBiTree(BiTree &T) {
+      char ch;
+      if (!(cin >> ch)) { T = NULL; return; }   // 输入不足时当作空树
+      if (ch == '#') T = NULL;
+      else {
+          T = new BiTNode;
+          T->data = ch;
+          CreateBiTree(T->lchild);
+          CreateBiTree(T->rchild);
+      }
+  }
+
+  // 算法 5.5：计算二叉树的深度
+  int Depth(BiTree T) {
+      int m, n;
+      if (T == NULL) return 0;        // 空树深度为 0，递归结束
+      m = Depth(T->lchild);           // 递归计算左子树的深度记为 m
+      n = Depth(T->rchild);           // 递归计算右子树的深度记为 n
+      if (m > n) return m + 1;        // 二叉树的深度为 m 与 n 的较大者加 1
+      else return n + 1;
+  }
+
+  int main() {
+      BiTree T;
+      CreateBiTree(T);
+      cout << Depth(T) << endl;
+      return 0;
+  }
+tests:
+- name: 教材例子
+  stdin: |
+    ABD##E##C#F##
+  expected: |
+    3
+- name: 只有根
+  stdin: |
+    A##
+  expected: |
+    1
+- name: 空树
+  stdin: |
+    #
+  expected: |
+    0
+- name: 左斜树
+  stdin: |
+    ABCD#####
+  hidden: true
+  expected: |
+    4
+- name: 右子树更深
+  stdin: |
+    AB##C#D#E##
+  hidden: true
+  expected: |
+    4
+compare: trim
+hints:
+- m = Depth(T->lchild); n = Depth(T->rchild);
+- 返回 m 和 n 中较大的那个再加 1（加上根这一层）
+time_limit_ms: 1000

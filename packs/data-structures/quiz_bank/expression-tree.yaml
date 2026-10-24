@@ -1,0 +1,130 @@
+topic: expression-tree
+items:
+  - id: ex-leaf-01
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.9 案例 5.2
+    book_page: 174
+    statement: 运算符都是双目运算符时，表达式树中的叶子结点都是操作数，分支结点都是运算符。
+    answer: true
+    explanation: 每个双目运算符结点恰好有左右两个运算对象（子树），操作数不再往下分，所以操作数都在叶子上，运算符都在分支结点上。
+
+  - id: ex-order-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.9、图 5.5
+    book_page: 173
+    prompt: 对一棵表达式树分别做三种遍历，把遍历方式和得到的表达式连起来。
+    pairs:
+      - ["先序遍历", "前缀表达式（波兰式）"]
+      - ["中序遍历", "中缀表达式（去掉了括号）"]
+      - ["后序遍历", "后缀表达式（逆波兰式）"]
+    explanation: 先序"根、左、右"把运算符放在两个运算对象前面；后序"左、右、根"把运算符放在后面；中序得到中缀式，但树里没有括号，直接输出会丢掉括号表示的运算次序。
+
+  - id: ex-pre-01
+    type: tree_order
+    difficulty: 1
+    tags: [simulate]
+    source: 教材图 5.5
+    book_page: 174
+    prompt: 图中是表达式 a+b*(c-d)-e/f 的表达式树。按先序遍历的顺序依次点击结点，得到前缀表达式。
+    tree: "-+a##*b##-c##d##/e##f##"
+    order: pre
+    answer: "-+a*b-cd/ef"
+    explanation: 先序序列 - + a * b - c d / e f 就是前缀表达式。
+
+  - id: ex-post-01
+    type: tree_order
+    difficulty: 1
+    tags: [simulate]
+    source: 教材图 5.5
+    book_page: 174
+    prompt: 同一棵表达式树（a+b*(c-d)-e/f）。按后序遍历的顺序依次点击结点，得到后缀表达式。
+    tree: "-+a##*b##-c##d##/e##f##"
+    order: post
+    answer: "abcd-*+ef/-"
+    explanation: 后序序列 a b c d - * + e f / - 就是后缀表达式，用一个操作数栈从左到右扫一遍就能求值。
+
+  - id: ex-postfix-01
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    book_page: 174
+    question: 中缀表达式 3+4*(5-2) 对应的后缀表达式是什么？（字符之间不用加空格）
+    answers: ["3452-*+"]
+    normalize: nospace
+    explanation: 表达式树的根是 +，左子树是 3，右子树是 4*(5-2)；* 的右子树是 5-2。后序遍历得 3 4 5 2 - * +。
+
+  - id: ex-eval-01
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    source: 自编（教材算法 5.17）
+    book_page: 175
+    question: 图中表达式树（中缀形式为 (1+2)*(7-4)）用算法 5.17 后序遍历求值，结果是多少？
+    tree: "*+1##2##-7##4##"
+    answers: ["9"]
+    normalize: number
+    explanation: 先求左子树 1+2 = 3，再求右子树 7-4 = 3，最后根 * 得 3 × 3 = 9。求值顺序就是后序遍历：左、右、根。
+
+  - id: ex-build-01
+    type: steps
+    difficulty: 3
+    tags: [trace, simulate]
+    source: 教材算法 5.16
+    book_page: 174
+    prompt: 用算法 5.16 为表达式 3*(4-1)#（# 是结束符）建表达式树。OPTR 是运算符栈（栈底先压入 #），EXPT 是表达式树栈。回答下列问题。
+    normalize: nospace
+    rows:
+      - {label: 刚读到 ')' 时，OPTR 栈从栈底到栈顶的内容, answer: "#*(-"}
+      - {label: 刚读到 ')' 时，EXPT 栈中有几棵树, answer: "3", normalize: number}
+      - {label: 整个过程一共新建了几个运算符结点, answer: "2", normalize: number}
+      - {label: 最终表达式树的根结点, answer: "*"}
+    explanation: 读 3 → EXPT[3]；读 * → '#'<'*' 入栈；读 ( → 入栈；读 4 → EXPT[3,4]；读 - → '('<'-' 入栈；读 1 → EXPT[3,4,1]。读到 ) 时 '-'>')'：弹出 -，从 EXPT 弹出 1（右）和 4（左）建 4-1；再 '('=')' 弹出括号；读到 # 时 '*'>'#'：弹出 *，以 3 为左、4-1 为右建树。共新建 - 和 * 两个运算符结点，根是 *。
+
+  - id: ex-calls-01
+    type: fill
+    difficulty: 2
+    tags: [trace]
+    source: 自编（教材算法 5.17）
+    book_page: 175
+    question: 对表达式 3+4*(5-2) 的表达式树调用下面的 EvaluateExpTree(T)，函数一共被调用多少次（含最外层这一次）？
+    code:
+      lang: cpp
+      text: |
+        int EvaluateExpTree(BiTree T) {
+            int lvalue = 0, rvalue = 0;
+            if (T->lchild == NULL && T->rchild == NULL)
+                return T->data - '0';           // 叶子：操作数
+            lvalue = EvaluateExpTree(T->lchild);
+            rvalue = EvaluateExpTree(T->rchild);
+            return GetValue(T->data, lvalue, rvalue);
+        }
+    answers: ["7"]
+    normalize: number
+    explanation: 每个结点恰好调用一次。树里有 4 个操作数（3、4、5、2）和 3 个运算符（+、*、-），共 7 个结点，所以调用 7 次。括号不会成为结点。
+
+  - id: ex-complex-01
+    type: choice
+    difficulty: 1
+    tags: [complexity]
+    source: 教材算法 5.16、5.17【算法分析】
+    book_page: 175
+    question: 表达式字符串长度为 n。算法 5.16（建表达式树）和算法 5.17（求值）的时间复杂度分别是？
+    options: ["O(n)，O(n)", "O(n^2)，O(n)", "O(n)，O(n log n)", "O(n log n)，O(n)"]
+    answer: 0
+    explanation: 建树时每个字符读一次、每个运算符最多进出栈一次，O(n)；求值是一次后序遍历，每个结点访问一次，O(n)。两个栈和递归栈的空间也都不超过 O(n)。
+
+  - id: ex-why-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    source: 教材 5.9【案例分析】
+    book_page: 174
+    question: 由中缀表达式建表达式树时，读到一个运算符为什么不能马上为它建结点？
+    options: ["要先和 OPTR 栈顶运算符比较优先级，确定谁先算，才能知道它的左右子树是什么", "因为运算符结点必须是叶子", "因为要先把整个表达式读完才能开始建树", "因为运算符要先转换成数字"]
+    answer: 0
+    explanation: 像 3+4*5 读到 + 时，它的右运算对象是 4*5 还是 4 要看后面的运算符优先级，所以先把 + 暂存在 OPTR 栈里，等优先级更低（或相等）的运算符或结束符到来时再弹出建树。这和第 3 章表达式求值的思路一样。

@@ -1,0 +1,159 @@
+# 5.3 二叉树的性质（满二叉树、完全二叉树）（教材 p144–146）
+topic: binary-tree-props
+items:
+  - id: bp-p1-01
+    type: fill
+    difficulty: 1
+    tags: [complexity]
+    source: 自编
+    book_page: 144
+    question: 二叉树的第 5 层上至多有多少个结点？
+    answers: ["16"]
+    normalize: number
+    explanation: 由性质 1，第 i 层至多有 2^(i−1) 个结点，第 5 层至多 2^4 = 16 个。
+
+  - id: bp-p2-01
+    type: fill
+    difficulty: 1
+    tags: [complexity]
+    source: 自编
+    book_page: 144
+    question: 深度为 6 的二叉树至多有多少个结点？
+    answers: ["63"]
+    normalize: number
+    explanation: 由性质 2，深度为 k 的二叉树至多有 2^k − 1 个结点，2^6 − 1 = 63，此时它是满二叉树。
+
+  - id: bp-p3-01
+    type: fill
+    difficulty: 1
+    tags: [complexity]
+    source: 自编
+    book_page: 144
+    question: 一棵二叉树有 15 个度为 2 的结点、8 个度为 1 的结点，它有多少个叶子结点？
+    answers: ["16"]
+    normalize: number
+    explanation: 由性质 3，n0 = n2 + 1 = 15 + 1 = 16，与度为 1 的结点数无关。这棵树共有 16 + 8 + 15 = 39 个结点。
+
+  - id: bp-leaf-01
+    type: choice
+    difficulty: 2
+    tags: [complexity]
+    source: 教材习题 1(3)
+    book_page: 181
+    question: 一棵完全二叉树上有 1001 个结点，其中叶子结点的个数是多少？
+    options: ["250", "254", "500", "501"]
+    answer: 3
+    explanation: 完全二叉树中度为 1 的结点 n1 只能是 0 或 1。n = n0 + n1 + n2 且 n2 = n0 − 1，得 n = 2n0 − 1 + n1。n = 1001 为奇数，n1 = 0，n0 = (1001 + 1) / 2 = 501。
+
+  - id: bp-height-01
+    type: choice
+    difficulty: 2
+    tags: [complexity]
+    source: 教材习题 1(4)
+    book_page: 181
+    question: 一个具有 1025 个结点的二叉树的高 h 为多少？
+    options: ["10", "11", "11～1025", "10～1024"]
+    answer: 2
+    explanation: 高度最小时是完全二叉树，⌊log2 1025⌋ + 1 = 10 + 1 = 11；高度最大时是单支树，每层一个结点，高 1025。题目说的是一般二叉树，所以 h 在 11～1025 之间。
+
+  - id: bp-p4-01
+    type: fill
+    difficulty: 1
+    tags: [complexity]
+    source: 自编
+    book_page: 145
+    question: 具有 100 个结点的完全二叉树的深度是多少？
+    answers: ["7"]
+    normalize: number
+    explanation: 由性质 4，深度为 ⌊log2 100⌋ + 1。2^6 = 64 ≤ 100 < 128 = 2^7，所以 ⌊log2 100⌋ = 6，深度为 7。
+
+  - id: bp-p5-01
+    type: steps
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    book_page: 145
+    prompt: 一棵完全二叉树有 12 个结点（如图 5.6（b）），结点按层序从 1 开始编号。按性质 5 填写下列编号，不存在的填 0。
+    rows:
+      - {label: "结点 5 的双亲编号", answer: "2"}
+      - {label: "结点 5 的左孩子编号", answer: "10"}
+      - {label: "结点 6 的左孩子编号", answer: "12"}
+      - {label: "结点 6 的右孩子编号", answer: "0"}
+      - {label: "结点 7 的左孩子编号", answer: "0"}
+    normalize: number
+    explanation: 双亲是 ⌊i/2⌋，左孩子 2i（2i ≤ n 时存在），右孩子 2i + 1（2i + 1 ≤ n 时存在）。结点 6 的右孩子应为 13 > 12，不存在；结点 7 的左孩子应为 14 > 12，不存在，7 是叶子。
+
+  - id: bp-trace-01
+    type: fill
+    difficulty: 2
+    tags: [trace]
+    source: 自编
+    book_page: 145
+    question: 运行下面的代码，输出是什么？它算的是哪个性质里的量？
+    code:
+      lang: cpp
+      text: |
+        int n = 100, k = 0;
+        while (n > 0) {
+            n = n / 2;
+            k++;
+        }
+        cout << k;
+    answers: ["7"]
+    normalize: number
+    explanation: n 依次变为 50、25、12、6、3、1、0，循环 7 次，输出 7。循环次数等于 ⌊log2 100⌋ + 1，正是性质 4 中 100 个结点的完全二叉树的深度。
+
+  - id: bp-tf-01
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 145
+    statement: 满二叉树一定是完全二叉树。
+    answer: true
+    explanation: 深度为 k 的满二叉树的结点正好与自身编号 1～2^k − 1 的结点一一对应，满足完全二叉树的定义；反过来，完全二叉树不一定是满二叉树。
+
+  - id: bp-tf-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 144
+    statement: n0 = n2 + 1 只对完全二叉树成立。
+    answer: false
+    explanation: 性质 3 对任何一棵非空二叉树都成立，证明只用到"结点数 = 分支数 + 1"和"分支由度为 1、2 的结点射出"。只对完全二叉树成立的是性质 4 和性质 5。
+
+  - id: bp-tf-03
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    source: 自编
+    book_page: 145
+    statement: 完全二叉树中一定没有度为 1 的结点。
+    answer: false
+    explanation: 完全二叉树中度为 1 的结点至多有 1 个。例如 12 个结点的完全二叉树（图 5.6（b）），结点 6 只有左孩子 12，度为 1。
+
+  - id: bp-complete-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    source: 自编
+    book_page: 145
+    question: 下列先序 '#' 串表示的二叉树中，哪一棵是完全二叉树？
+    options: ["ABD##E##C##", "AB##CD##E##", "A#B##", "AB#D##C##"]
+    answer: 0
+    explanation: ABD##E##C## 的结点 A、B、C、D、E 正好占满二叉树编号 1～5，是完全二叉树。AB##CD##E## 中 D、E 占编号 6、7，而编号 4、5 空着；A#B## 中 B 占编号 3；AB#D##C## 中 D 占编号 5，编号 4 空着，都不是。
+
+  - id: bp-match-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 145
+    prompt: 把性质和对应的公式连起来（^ 表示乘方，⌊ ⌋ 表示向下取整）。
+    pairs:
+      - ["第 i 层至多的结点数", "2^(i−1)"]
+      - ["深度为 k 的二叉树至多的结点数", "2^k − 1"]
+      - ["n 个结点的完全二叉树的深度", "⌊log2 n⌋ + 1"]
+      - ["完全二叉树中结点 i（i > 1）的双亲", "⌊i/2⌋"]
+    explanation: 分别是性质 1、性质 2、性质 4、性质 5（1）。性质 4、5 只适用于完全二叉树。

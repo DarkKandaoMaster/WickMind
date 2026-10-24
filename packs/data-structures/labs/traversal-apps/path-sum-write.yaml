@@ -1,0 +1,182 @@
+id: path-sum-write
+topic: traversal-apps
+title: 路径总和 II
+mode: write
+lang: cpp
+source: 教材 5.10 节算法练习题 5.2（LeetCode 113 路径总和 II）
+goal: |
+  给定一棵二叉树和一个目标和 targetSum，找出所有从根结点到叶子结点、路径上结点值之和等于 targetSum 的路径。提示：先序遍历 + 回溯，用一个数组记录当前路径。
+  输入：第一行是整数 targetSum；第二行是树的层序序列。层序序列的写法（与 LeetCode 一致）：结点值按层从上到下、从左到右排列，用空格分开，'#' 表示该位置没有结点（相当于 LeetCode 的 null），末尾的 # 可以省略；只有一个 # 表示空树。例如 1 3 2 5 3 # 9 表示：根 1，左孩子 3、右孩子 2；3 的孩子是 5 和 3；2 没有左孩子、右孩子是 9。
+  结点值和 targetSum 都是 -1000～1000 的整数，结点数不超过 5000。
+  输出：每条路径占一行，路径上的结点值从根到叶子用一个空格分开；多条路径按先序遍历（先左后右）找到的先后顺序输出；没有满足条件的路径时什么也不输出。
+starter: |
+  #include <iostream>
+  #include <sstream>
+  #include <string>
+  #include <vector>
+  #include <queue>
+  #include <cstdlib>
+  using namespace std;
+
+  // LeetCode 风格的二叉链表（教材 5.10 节）
+  typedef struct TreeNode {
+      int val;
+      struct TreeNode *left, *right;
+  } TreeNode, *BiTree;
+
+  // 按层序序列建树：tokens 是空格分开的结点值，"#" 表示空；末尾的空可以省略
+  TreeNode* BuildTree(const vector<string> &tokens) {
+      if (tokens.empty() || tokens[0] == "#") return NULL;
+      TreeNode *root = new TreeNode;
+      root->val = atoi(tokens[0].c_str());
+      root->left = root->right = NULL;
+      queue<TreeNode*> q;
+      q.push(root);
+      size_t i = 1;
+      while (!q.empty() && i < tokens.size()) {
+          TreeNode *p = q.front(); q.pop();
+          for (int k = 0; k < 2 && i < tokens.size(); k++, i++) {
+              if (tokens[i] == "#") continue;
+              TreeNode *c = new TreeNode;
+              c->val = atoi(tokens[i].c_str());
+              c->left = c->right = NULL;
+              if (k == 0) p->left = c; else p->right = c;
+              q.push(c);
+          }
+      }
+      return root;
+  }
+
+  // 读一行并切成 tokens
+  vector<string> ReadLine() {
+      string line, tok;
+      vector<string> tokens;
+      if (!getline(cin, line)) return tokens;
+      istringstream in(line);
+      while (in >> tok) tokens.push_back(tok);
+      return tokens;
+  }
+
+  // TODO：写一个先序遍历 + 回溯的函数，找出所有根到叶子、和为 targetSum 的路径并输出
+
+
+  int main() {
+      vector<string> first = ReadLine();
+      int targetSum = first.empty() ? 0 : atoi(first[0].c_str());
+      TreeNode *root = BuildTree(ReadLine());
+      // TODO：调用你的函数
+
+      return 0;
+  }
+solution: |
+  #include <iostream>
+  #include <sstream>
+  #include <string>
+  #include <vector>
+  #include <queue>
+  #include <cstdlib>
+  using namespace std;
+
+  // LeetCode 风格的二叉链表（教材 5.10 节）
+  typedef struct TreeNode {
+      int val;
+      struct TreeNode *left, *right;
+  } TreeNode, *BiTree;
+
+  // 按层序序列建树：tokens 是空格分开的结点值，"#" 表示空；末尾的空可以省略
+  TreeNode* BuildTree(const vector<string> &tokens) {
+      if (tokens.empty() || tokens[0] == "#") return NULL;
+      TreeNode *root = new TreeNode;
+      root->val = atoi(tokens[0].c_str());
+      root->left = root->right = NULL;
+      queue<TreeNode*> q;
+      q.push(root);
+      size_t i = 1;
+      while (!q.empty() && i < tokens.size()) {
+          TreeNode *p = q.front(); q.pop();
+          for (int k = 0; k < 2 && i < tokens.size(); k++, i++) {
+              if (tokens[i] == "#") continue;
+              TreeNode *c = new TreeNode;
+              c->val = atoi(tokens[i].c_str());
+              c->left = c->right = NULL;
+              if (k == 0) p->left = c; else p->right = c;
+              q.push(c);
+          }
+      }
+      return root;
+  }
+
+  // 读一行并切成 tokens
+  vector<string> ReadLine() {
+      string line, tok;
+      vector<string> tokens;
+      if (!getline(cin, line)) return tokens;
+      istringstream in(line);
+      while (in >> tok) tokens.push_back(tok);
+      return tokens;
+  }
+
+  vector<int> path;   // 当前根到 root 的路径
+
+  void FindPath(TreeNode *root, int remain) {
+      if (!root) return;
+      path.push_back(root->val);
+      remain -= root->val;
+      if (!root->left && !root->right && remain == 0) {   // 叶子且和正好用完
+          for (size_t i = 0; i < path.size(); i++) {
+              if (i) cout << ' ';
+              cout << path[i];
+          }
+          cout << endl;
+      }
+      FindPath(root->left, remain);
+      FindPath(root->right, remain);
+      path.pop_back();    // 回溯
+  }
+
+  int main() {
+      vector<string> first = ReadLine();
+      int targetSum = first.empty() ? 0 : atoi(first[0].c_str());
+      TreeNode *root = BuildTree(ReadLine());
+      FindPath(root, targetSum);
+      return 0;
+  }
+tests:
+- name: LeetCode 示例
+  stdin: |
+    22
+    5 4 8 11 # 13 4 7 2 # # 5 1
+  expected: |
+    5 4 11 2
+    5 8 4 5
+- name: 只有根且相等
+  stdin: |
+    1
+    1
+  expected: |
+    1
+- name: 没有满足的路径
+  stdin: |
+    5
+    1 2 3
+  expected: ''
+- name: 有负数
+  stdin: |
+    -5
+    -2 # -3
+  hidden: true
+  expected: |
+    -2 -3
+- name: 多条路径
+  stdin: |
+    4
+    1 2 3 1 0 # 0
+  hidden: true
+  expected: |
+    1 2 1
+    1 3 0
+compare: trim
+hints:
+- 递归函数带上"还差多少"：进入结点时把它压进 path、从剩余和里减掉它的值
+- 到了叶子且剩余为 0 就输出 path；递归完左右子树后要 path.pop_back() 回溯
+time_limit_ms: 1000

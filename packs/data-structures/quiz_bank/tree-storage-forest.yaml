@@ -1,0 +1,159 @@
+topic: tree-storage-forest
+items:
+  - id: tsf-repr-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.6.1
+    book_page: 158
+    prompt: 把树的三种存储结构和它们的特点连起来。
+    pairs:
+      - ["双亲表示法", "求双亲、求根很方便，求孩子要遍历整个结构"]
+      - ["孩子表示法", "便于涉及孩子的操作，求双亲不方便"]
+      - ["孩子兄弟表示法", "与二叉链表结构完全一样，便于把树转换成二叉树处理"]
+    explanation: 双亲表示法利用"除根外每个结点只有唯一双亲"；孩子表示法把每个结点的孩子串成单链表；孩子兄弟表示法（二叉链表表示法）用 firstchild、nextsibling 两个指针，是应用最普遍的一种。
+
+  - id: tsf-parent-01
+    type: steps
+    difficulty: 1
+    tags: [simulate]
+    source: 教材图 5.19
+    book_page: 158
+    prompt: 教材图 5.19 的树：根 R 有孩子 A、B、C；A 有孩子 D、E；C 有孩子 F；F 有孩子 G、H、K。按 R A B C D E F G H K 的顺序存入数组（下标 0～9），用双亲表示法存储，根的 parent 记 -1。填出下列结点的 parent 值。
+    array: [R, A, B, C, D, E, F, G, H, K]
+    normalize: number
+    rows:
+      - {label: R 的 parent, answer: "-1"}
+      - {label: D 的 parent, answer: "1"}
+      - {label: F 的 parent, answer: "3"}
+      - {label: K 的 parent, answer: "6"}
+    explanation: parent 存的是双亲在数组里的下标：D 的双亲 A 在下标 1，F 的双亲 C 在下标 3，K 的双亲 F 在下标 6；根没有双亲，记 -1。
+
+  - id: tsf-cs-01
+    type: steps
+    difficulty: 2
+    tags: [simulate]
+    source: 教材图 5.19、图 5.23
+    book_page: 159
+    prompt: 用孩子兄弟表示法（firstchild 指第一个孩子，nextsibling 指下一个兄弟）存储教材图 5.19 的树（R 的孩子 A、B、C；A 的孩子 D、E；C 的孩子 F；F 的孩子 G、H、K）。填出下列指针指向的结点，空指针填"空"。
+    normalize: nospace
+    rows:
+      - {label: R 的 nextsibling, answer: [空, NULL, 无]}
+      - {label: A 的 nextsibling, answer: B}
+      - {label: C 的 firstchild, answer: F}
+      - {label: F 的 nextsibling, answer: [空, NULL, 无]}
+      - {label: G 的 nextsibling, answer: H}
+    explanation: firstchild 只指向第一个孩子，其余孩子靠第一个孩子的 nextsibling 串起来（G → H → K）；R 是根，没有兄弟；F 是 C 唯一的孩子，也没有兄弟。
+
+  - id: tsf-root-right-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 教材习题 1（6）
+    book_page: 181
+    question: 利用二叉链表（孩子兄弟表示法）存储树，则根结点的右指针（　　）。
+    options: ["指向最左孩子", "指向最右孩子", "为空", "非空"]
+    answer: 2
+    explanation: 二叉链表的右指针是 nextsibling（下一个兄弟），树的根没有兄弟，所以一定为空。这也说明一棵树转换成的二叉树，根的右子树必为空。
+
+  - id: tsf-unique-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 教材习题 1（1）
+    book_page: 181
+    question: 把一棵树转换为二叉树后，这棵二叉树的形态（　　）。
+    options: ["是唯一的", "有多种", "有多种，但根结点都没有左孩子", "有多种，但根结点都没有右孩子"]
+    answer: 0
+    explanation: 树中孩子之间有约定的从左到右的次序，按"左孩子、右兄弟"转换时每个指针指向谁都是确定的，所以得到的二叉树唯一，并且根没有右孩子。
+
+  - id: tsf-not-storage-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 教材习题 1（9）
+    book_page: 182
+    question: 在下列存储结构表示法中，（　　）不是树的存储结构表示法。
+    options: ["双亲表示法", "孩子链表表示法", "孩子兄弟表示法", "顺序存储表示法"]
+    answer: 3
+    explanation: 教材 5.6.1 介绍的树的三种常用表示法是双亲表示法、孩子表示法（孩子链表）和孩子兄弟表示法。"顺序存储表示法"是二叉树（尤其完全二叉树）按编号存数组的方法，不是一般树的存储表示法。
+
+  - id: tsf-bin2forest-01
+    type: steps
+    difficulty: 2
+    tags: [simulate]
+    source: 自编（教材 5.6.2-2）
+    book_page: 161
+    prompt: 把图中的二叉树（先序扩展串 ABD##E##C#F##）按"左孩子、右兄弟"还原成森林。填空（多个结点按从左到右顺序写）。
+    tree: "ABD##E##C#F##"
+    normalize: seq
+    rows:
+      - {label: 森林中树的棵数, answer: "3", normalize: number}
+      - {label: 各棵树的根（从左到右）, answer: "A C F"}
+      - {label: A 的孩子, answer: "B E"}
+      - {label: B 的孩子, answer: "D"}
+    explanation: 根 A 是第一棵树的根；A 的右链 A → C → F 上的结点是各棵树的根，共 3 棵。A 的左孩子 B 是 A 的第一个孩子，B 的右孩子 E 是 B 的兄弟，所以 A 的孩子是 B、E；B 的左孩子 D 是 B 唯一的孩子。
+
+  - id: tsf-root-right-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.6.2
+    book_page: 160
+    statement: 任何一棵树转换成二叉树后，根结点的右子树必为空；而森林转换成二叉树后，根结点的右子树可以非空。
+    answer: true
+    explanation: 树的根没有兄弟，所以右子树为空；森林中第二棵树的根被看作第一棵树根的兄弟，挂在二叉树根的右边，所以只要森林多于一棵树，根的右子树就非空。
+
+  - id: tsf-null-right-01
+    type: choice
+    difficulty: 3
+    tags: [simulate, concept]
+    source: 教材习题 1（14）
+    book_page: 182
+    question: 设 F 是森林，B 是由 F 变换而得的二叉树。若 F 中有 n 个非终端结点，则 B 中右指针域为空的结点有（　　）个。
+    options: ["n - 1", "n", "n + 1", "n + 2"]
+    answer: 2
+    explanation: B 中右指针是 nextsibling。每个非终端结点的最后一个孩子没有下一个兄弟，贡献 n 个空右指针；此外森林最后一棵树的根也没有"下一个兄弟"，再加 1 个，共 n + 1 个。
+
+  - id: tsf-trace-01
+    type: fill
+    difficulty: 2
+    tags: [trace]
+    source: 自编（教材 5.6.1-3）
+    book_page: 159
+    question: 树用孩子兄弟表示法存储，x 指向教材图 5.19 中的结点 F（F 的孩子从左到右是 G、H、K）。执行 cout << Child(x, 3)->data; 输出什么？如果改成 Child(x, 4)，函数返回什么（填 NULL 或结点名）？请把两个答案用空格隔开填写，例如 "A NULL"。
+    code:
+      lang: cpp
+      text: |
+        // 返回结点 x 的第 i 个孩子，没有就返回 NULL
+        CSTree Child(CSTree x, int i) {
+            CSTree p = x->firstchild;           // 第 1 个孩子
+            for (int k = 1; k < i && p != NULL; k++)
+                p = p->nextsibling;             // 沿兄弟链走 i - 1 步
+            return p;
+        }
+    answers: ["K NULL", "K,NULL", "K 空"]
+    normalize: nospace
+    explanation: firstchild 是 G；i = 3 时沿 nextsibling 走 2 步：G → H → K，输出 K。i = 4 时走到 K 之后 K 的 nextsibling 为 NULL，循环结束返回 NULL。这就是教材说的"从 firstchild 找到第 1 个孩子，再沿 nextsibling 走 i - 1 步"。
+
+  - id: tsf-complex-01
+    type: choice
+    difficulty: 2
+    tags: [complexity]
+    source: 教材 5.6.1-1
+    book_page: 158
+    question: 用双亲表示法存储一棵有 n 个结点的树，求某结点的双亲、求某结点的全部孩子，时间复杂度分别是？
+    options: ["O(1)，O(n)", "O(n)，O(1)", "O(1)，O(1)", "O(n)，O(n)"]
+    answer: 0
+    explanation: 双亲直接存在 parent 域里，O(1)；但结点里没有孩子的信息，找孩子要扫描整个数组，看谁的 parent 等于它，O(n)。
+
+  - id: tsf-null-links-01
+    type: fill
+    difficulty: 2
+    tags: [complexity]
+    source: 教材 5.6.1-2
+    book_page: 159
+    question: 用孩子表示法的第一种结点形式（同构多重链表，每个结点都有 d 个孩子指针域，d 为树的度）存储一棵度为 3、有 10 个结点的树，空链域有多少个？
+    answers: ["21"]
+    normalize: number
+    explanation: 共有 3 × 10 = 30 个孩子指针域，非空的恰好是 n - 1 = 9 个（除根外每个结点被一个指针指着），所以空链域 30 - 9 = 21 个，即教材公式 n(k - 1) + 1 = 10 × 2 + 1。这说明同构结点形式很浪费空间。

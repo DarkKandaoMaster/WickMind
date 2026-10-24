@@ -1,0 +1,147 @@
+# 5.7 由遍历序列确定二叉树（教材 p150–151）
+topic: traversal-rebuild
+items:
+  - id: rb-steps-01
+    type: steps
+    difficulty: 2
+    tags: [simulate]
+    source: 教材例 5.1
+    book_page: 151
+    prompt: 已知一棵二叉树的中序序列是 BDCEAFHG，后序序列是 DECBHGFA。按步骤还原这棵二叉树，填写下列各项（序列只写字母，没有填"空"）。
+    rows:
+      - {label: "根结点", answer: "A"}
+      - {label: "根的左子树的中序序列", answer: "BDCE"}
+      - {label: "根的右子树的中序序列", answer: "FHG"}
+      - {label: "B 的左孩子", answer: "空"}
+      - {label: "B 的右孩子", answer: "C"}
+      - {label: "G 的左孩子", answer: "H"}
+    normalize: nospace
+    explanation: 后序最后一个 A 是根，A 把中序分成 BDCE 和 FHG。左子树后序 DECB 的最后一个 B 是左子树的根，B 在中序 BDCE 的最前面，所以 B 没有左子树，右子树是 DCE，根为 C。右子树后序 HGF，根 F，F 无左子树，右子树中序 HG、后序 HG，根 G，H 是 G 的左孩子。结果为 AB#CD##E##F#GH###（图 5.13）。
+
+  - id: rb-steps-02
+    type: steps
+    difficulty: 3
+    tags: [simulate]
+    source: 教材习题 2(2)
+    book_page: 182
+    prompt: 已知一棵二叉树的先序序列是 ABDFCEGH，中序序列是 BFDAGEHC。还原这棵二叉树，填写下列各项（序列只写字母，没有填"空"）。
+    rows:
+      - {label: "根结点", answer: "A"}
+      - {label: "根的左子树的结点个数", answer: "3"}
+      - {label: "D 的左孩子", answer: "F"}
+      - {label: "C 的右孩子", answer: "空"}
+      - {label: "这棵树的后序序列", answer: "FDBGHECA"}
+    normalize: nospace
+    explanation: 先序第一个 A 是根，中序 A 左边 BFD 共 3 个结点是左子树，右边 GEHC 是右子树。左子树先序 BDF，B 为根，B 在中序 BFD 最前，无左子树；右子树中序 FD、先序 DF，根 D，F 是 D 的左孩子。右子树先序 CEGH，根 C，中序 GEHC 中 C 在最后，C 只有左子树：根 E，左 G、右 H。整棵树为 AB#DF###CEG##H###，后序 FDBGHECA。
+
+  - id: rb-fill-01
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    book_page: 151
+    question: 一棵二叉树的先序序列为 ABDECF，中序序列为 DBEACF，写出它的后序序列（只写字母）。
+    answers: ["DEBFCA"]
+    normalize: nospace
+    explanation: 根 A 把中序分成 DBE 和 CF。左子树先序 BDE，根 B，左 D、右 E；右子树先序 CF，根 C，中序 CF 中 C 在前，F 是 C 的右孩子。树为 ABD##E##C#F##，后序 D E B F C A。
+
+  - id: rb-fill-02
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    book_page: 151
+    question: 一棵二叉树的中序序列为 BDAECF，后序序列为 DBEFCA，写出它的先序序列（只写字母）。
+    answers: ["ABDCEF"]
+    normalize: nospace
+    explanation: 后序最后一个 A 是根，中序分成 BD 和 ECF。左子树后序 DB，根 B，D 在中序里位于 B 右边，是 B 的右孩子；右子树后序 EFC，根 C，左 E、右 F。树为 AB#D##CE##F##，先序 A B D C E F。
+
+  - id: rb-choice-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 151
+    question: 二叉树各结点的值均不相同时，已知下面哪一组遍历序列可以唯一确定这棵二叉树？
+    options: ["先序序列和后序序列", "先序序列和中序序列", "只有先序序列", "只有后序序列"]
+    answer: 1
+    explanation: 先序（或后序）确定根，中序把左右子树分开，所以先序 + 中序、后序 + 中序都能唯一确定。先序 + 后序不能确定左右，例如先序 AB、后序 BA 对应两棵不同的树。
+
+  - id: rb-tf-01
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 教材图 5.14
+    book_page: 151
+    statement: 已知先序序列为 AB、后序序列为 BA，可以唯一确定一棵二叉树。
+    answer: false
+    explanation: B 可以是 A 的左孩子（AB###），也可以是 A 的右孩子（A#B##），两棵树的先序都是 AB、后序都是 BA，见教材图 5.14。
+
+  - id: rb-same-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    source: 教材习题 2(1)
+    book_page: 182
+    question: 先序序列与中序序列相同的非空二叉树一定满足什么条件？
+    options: ["所有结点都没有左孩子", "所有结点都没有右孩子", "只有一个叶子结点", "是完全二叉树"]
+    answer: 0
+    explanation: 先序是 根 L R，中序是 L 根 R。两者对每棵子树都相同，就要求每个结点的左子树为空，即所有结点都没有左孩子（右单支树或只有根）。
+
+  - id: rb-same-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    source: 教材习题 2(1)
+    book_page: 182
+    question: 中序序列与后序序列相同的非空二叉树一定满足什么条件？
+    options: ["所有结点都没有左孩子", "所有结点都没有右孩子", "所有结点都有两个孩子", "根结点没有左孩子"]
+    answer: 1
+    explanation: 中序是 L 根 R，后序是 L R 根，要相同就要求每个结点的右子树为空，即所有结点都没有右孩子（左单支树或只有根）。
+
+  - id: rb-cplx-01
+    type: choice
+    difficulty: 3
+    tags: [complexity]
+    source: 自编
+    book_page: 151
+    question: 由先序和中序序列递归还原二叉树，每次在中序序列中从头线性查找根的位置。对于 n 个结点的单支树，最坏时间复杂度是多少？
+    options: ["O(n)", "O(n log2 n)", "O(n²)", "O(2^n)"]
+    answer: 2
+    explanation: 每个结点建一次，但每层要在当前中序子序列里线性找根。单支树每次只剥掉一个结点，查找长度依次约为 n、n − 1、…、1，总和约 n²/2，即 O(n²)；左右子树大致平衡时为 O(n log2 n)。
+
+  - id: rb-trace-01
+    type: fill
+    difficulty: 2
+    tags: [trace]
+    source: 自编
+    book_page: 151
+    question: 用下面的 Build 由先序 "ABC" 和中序 "BAC" 还原二叉树，调用 Build(pre, 0, 2, in, 0, 2)。函数 Build 一共被调用多少次（包括返回 NULL 的调用和最外层的调用）？
+    code:
+      lang: cpp
+      text: |
+        BiTree Build(char pre[], int pl, int pr, char in[], int il, int ir)
+        {
+            if (pl > pr) return NULL;
+            BiTree T = new BiTNode;
+            T->data = pre[pl];                     // 先序第一个是根
+            int k = il;
+            while (in[k] != pre[pl]) k++;          // 在中序里找根
+            int L = k - il;                        // 左子树结点数
+            T->lchild = Build(pre, pl+1, pl+L, in, il, k-1);
+            T->rchild = Build(pre, pl+L+1, pr, in, k+1, ir);
+            return T;
+        }
+    answers: ["7"]
+    normalize: number
+    explanation: 还原出的树是 A 的左孩子 B、右孩子 C。建 A、B、C 各一次调用，B、C 各有两个空子树、各调用两次返回 NULL，共 3 + 4 = 7 次，即 2n + 1。
+
+  - id: rb-order-01
+    type: order
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 151
+    prompt: 把"由先序序列和中序序列还原二叉树"的步骤按正确顺序排好。
+    steps: ["取先序序列的第一个结点作为根", "在中序序列中找到根，分出左、右子树的中序序列", "按左子树的结点个数在先序序列中截出左、右子树的先序序列", "对左、右子树递归执行同样的步骤"]
+    explanation: 先序序列的第一个结点一定是根；根把中序序列分成两段；按左段长度在先序中截取对应的子序列；再对左右子树递归，取尽先序序列中的结点就得到整棵树。

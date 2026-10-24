@@ -1,0 +1,87 @@
+id: huffman-wpl-write
+topic: huffman-tree
+title: 求哈夫曼树的带权路径长度
+mode: write
+lang: cpp
+source: 教材 5.7.1～5.7.2 节、例 5.2 改编
+goal: |
+  给定 n 个叶子的权值，求它们构造出的哈夫曼树的带权路径长度 WPL。提示：WPL 等于构造过程中每次合并得到的新结点权值之和（想想为什么）。可以用算法 5.10 的数组，也可以用 priority_queue。
+  输入：第一行是叶子个数 n（1 ≤ n ≤ 1000），第二行是 n 个正整数权值（每个不超过 10000），用空格分开。
+  输出：一个整数 WPL。只有 1 个叶子时，它就是根，路径长度为 0，WPL = 0。
+starter: |
+  #include <iostream>
+  using namespace std;
+
+  int main() {
+      int n;
+      cin >> n;
+      int w[1005];
+      for (int i = 0; i < n; i++) cin >> w[i];
+      // TODO：构造哈夫曼树（或模拟构造过程），输出 WPL
+
+      return 0;
+  }
+solution: |
+  #include <iostream>
+  #include <queue>
+  #include <vector>
+  #include <functional>
+  using namespace std;
+
+  int main() {
+      int n;
+      cin >> n;
+      priority_queue<long long, vector<long long>, greater<long long> > pq;   // 小根堆
+      for (int i = 0; i < n; i++) {
+          long long w;
+          cin >> w;
+          pq.push(w);
+      }
+      long long wpl = 0;
+      while (pq.size() > 1) {
+          long long a = pq.top(); pq.pop();
+          long long b = pq.top(); pq.pop();
+          wpl += a + b;           // 新结点的权值；它下面的每个叶子路径长度都加 1
+          pq.push(a + b);
+      }
+      cout << wpl << endl;
+      return 0;
+  }
+tests:
+- name: 教材例 5.2
+  stdin: |
+    8
+    5 29 7 8 14 23 3 11
+  expected: |
+    271
+- name: 教材图 5.25
+  stdin: |
+    4
+    7 5 2 4
+  expected: |
+    35
+- name: 只有一个叶子
+  stdin: |
+    1
+    10
+  expected: |
+    0
+- name: 教材习题 2（3）频率×100
+  stdin: |
+    8
+    7 19 2 6 32 3 21 10
+  hidden: true
+  expected: |
+    261
+- name: 权值相同
+  stdin: |
+    5
+    2 2 2 2 2
+  hidden: true
+  expected: |
+    24
+compare: trim
+hints:
+- 每次取出两个最小的权值 a、b 合并成 a+b 放回去，WPL 累加 a+b，直到只剩一个
+- 取最小值可以每次扫描一遍数组（O(n^2)），也可以用 priority_queue<int, vector<int>, greater<int> > 小根堆（O(n log n)）
+time_limit_ms: 1000

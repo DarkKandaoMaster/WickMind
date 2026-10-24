@@ -1,0 +1,115 @@
+id: postorder-write
+topic: traversal-recursive
+title: 自己写后序遍历
+mode: write
+lang: cpp
+source: 教材算法 5.1 改编（后序）
+goal: |
+  仿照中序遍历（算法 5.1），自己写一个后序遍历函数 PostOrderTraverse，并在 main 里调用它，输出后序序列。
+  输入：一行扩展先序序列（算法 5.3 的写法），每个字符是一个结点，'#' 表示空树，例如 ABD##E##C#F## 表示教材图 5.10 那棵树；只输入 # 表示空树。
+  输出：一行，后序序列（结点字符之间不加空格），例如 DEBFCA；空树输出空行。
+starter: |
+  #include <iostream>
+  using namespace std;
+
+  // 二叉树的二叉链表存储表示
+  typedef struct BiNode {
+      char data;                          // 结点数据域
+      struct BiNode *lchild, *rchild;     // 左右孩子指针
+  } BiTNode, *BiTree;
+
+  // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+  void CreateBiTree(BiTree &T) {
+      char ch;
+      if (!(cin >> ch)) { T = NULL; return; }   // 输入不足时当作空树
+      if (ch == '#') T = NULL;
+      else {
+          T = new BiTNode;
+          T->data = ch;
+          CreateBiTree(T->lchild);
+          CreateBiTree(T->rchild);
+      }
+  }
+
+  // TODO：在这里写后序遍历函数 void PostOrderTraverse(BiTree T)
+
+
+  int main() {
+      BiTree T;
+      CreateBiTree(T);
+      // TODO：调用你写的后序遍历函数
+
+      cout << endl;
+      return 0;
+  }
+solution: |
+  #include <iostream>
+  using namespace std;
+
+  // 二叉树的二叉链表存储表示
+  typedef struct BiNode {
+      char data;                          // 结点数据域
+      struct BiNode *lchild, *rchild;     // 左右孩子指针
+  } BiTNode, *BiTree;
+
+  // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+  void CreateBiTree(BiTree &T) {
+      char ch;
+      if (!(cin >> ch)) { T = NULL; return; }   // 输入不足时当作空树
+      if (ch == '#') T = NULL;
+      else {
+          T = new BiTNode;
+          T->data = ch;
+          CreateBiTree(T->lchild);
+          CreateBiTree(T->rchild);
+      }
+  }
+
+  // 后序遍历：左子树 → 右子树 → 根
+  void PostOrderTraverse(BiTree T) {
+      if (T) {
+          PostOrderTraverse(T->lchild);
+          PostOrderTraverse(T->rchild);
+          cout << T->data;
+      }
+  }
+
+  int main() {
+      BiTree T;
+      CreateBiTree(T);
+      PostOrderTraverse(T);
+      cout << endl;
+      return 0;
+  }
+tests:
+- name: 教材例子
+  stdin: |
+    ABD##E##C#F##
+  expected: |
+    DEBFCA
+- name: 只有根
+  stdin: |
+    A##
+  expected: |
+    A
+- name: 空树
+  stdin: |
+    #
+  expected: ''
+- name: 左斜树
+  stdin: |
+    ABC####
+  hidden: true
+  expected: |
+    CBA
+- name: 较大的树
+  stdin: |
+    ABDH##I##E##CF#J##G##
+  hidden: true
+  expected: |
+    HIDEBJFGCA
+compare: trim
+hints:
+- 结构和中序遍历一样，只是访问根结点的时机不同
+- 后序：先递归左子树，再递归右子树，最后输出 T->data
+time_limit_ms: 1000

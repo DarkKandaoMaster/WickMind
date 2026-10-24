@@ -1,0 +1,171 @@
+topic: huffman-tree
+items:
+  - id: hf-terms-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.7.1
+    book_page: 162
+    prompt: 把概念和它的定义连起来。
+    pairs:
+      - ["路径长度", "路径上的分支数目"]
+      - ["树的路径长度", "从树根到每一结点的路径长度之和"]
+      - ["结点的带权路径长度", "结点到树根的路径长度与结点权值的乘积"]
+      - ["树的带权路径长度 WPL", "树中所有叶子结点的带权路径长度之和"]
+    explanation: 注意 WPL 只算叶子：哈夫曼树的权值都在叶子上，分支结点的权值是构造时算出来的和，不计入 WPL。
+
+  - id: hf-wpl-01
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    source: 教材例 5.2
+    book_page: 164
+    question: 权值 {5, 29, 7, 8, 14, 23, 3, 11} 构造哈夫曼树，带权路径长度 WPL = ？
+    array: [5, 29, 7, 8, 14, 23, 3, 11]
+    derive: wpl
+    answers: ["271"]
+    normalize: number
+    explanation: 依次合并 3+5=8、7+8=15、8+11=19、14+15=29、19+23=42、29+29=58、42+58=100。WPL = 23×2 + 11×3 + 5×4 + 3×4 + 29×2 + 14×3 + 7×4 + 8×4 = 271，也等于所有新结点权值之和 8+15+19+29+42+58+100 = 271。
+
+  - id: hf-wpl-02
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    source: 教材图 5.25
+    book_page: 162
+    question: 4 个叶子 a、b、c、d 的权值分别为 7、5、2、4，它们构成的哈夫曼树的 WPL 是多少？
+    array: [7, 5, 2, 4]
+    derive: wpl
+    answers: ["35"]
+    normalize: number
+    explanation: 先合并 2+4=6，再 5+6=11，最后 7+11=18。a 在第 1 层下（路径长度 1），b 长 2，c、d 长 3：WPL = 7×1 + 5×2 + 2×3 + 4×3 = 35，即教材图 5.25（c）。
+
+  - id: hf-merge-01
+    type: steps
+    difficulty: 2
+    tags: [simulate]
+    source: 教材例 5.2、表 5.2
+    book_page: 164
+    prompt: 按算法 5.10 用权值 {5, 29, 7, 8, 14, 23, 3, 11} 构造哈夫曼树，依次写出 7 次合并得到的新结点的权值。
+    array: [5, 29, 7, 8, 14, 23, 3, 11]
+    normalize: number
+    rows:
+      - {label: "第 1 次合并（HT[9]）", answer: "8"}
+      - {label: "第 2 次合并（HT[10]）", answer: "15"}
+      - {label: "第 3 次合并（HT[11]）", answer: "19"}
+      - {label: "第 4 次合并（HT[12]）", answer: "29"}
+      - {label: "第 5 次合并（HT[13]）", answer: "42"}
+      - {label: "第 6 次合并（HT[14]）", answer: "58"}
+      - {label: "第 7 次合并（HT[15]，根）", answer: "100"}
+    explanation: 每次在双亲为 0 的根中挑两个最小的：(3,5)→8，(7,8)→15，(8,11)→19，(14,15)→29，(19,23)→42，(29,29)→58，(42,58)→100。第 4 步之后有两个 29（原叶子 29 和新结点 29），挑哪个都不影响 WPL。
+
+  - id: hf-ht-01
+    type: steps
+    difficulty: 3
+    tags: [simulate]
+    source: 教材习题 2（4）
+    book_page: 183
+    prompt: 字符 A、B、C、D、E、F、G 的权值分别为 3、12、7、4、2、8、11（依次存入 HT[1]～HT[7]）。按算法 5.10 构造哈夫曼树（Select 返回的 s1 为最小、s2 为次小，s1 作左孩子），填出 HT 终态的下列各项。
+    array: [3, 12, 7, 4, 2, 8, 11]
+    normalize: number
+    rows:
+      - {label: "HT[8].weight", answer: "5"}
+      - {label: "HT[8].lchild", answer: "5"}
+      - {label: "HT[8].rchild", answer: "1"}
+      - {label: "HT[9].weight", answer: "9"}
+      - {label: "HT[13].weight（根）", answer: "47"}
+      - {label: "HT[2].parent", answer: "12"}
+    explanation: 合并过程：(2,3)→HT[8]=5（左 5 号 E，右 1 号 A）；(4,5)→HT[9]=9；(7,8)→HT[10]=15；(9,11)→HT[11]=20；(12,15)→HT[12]=27，所以 HT[2].parent = 12；(20,27)→HT[13]=47。WPL = 5+9+15+20+27+47 = 123。
+
+  - id: hf-leaves-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 教材习题 1（11）
+    book_page: 182
+    question: 设哈夫曼树中有 199 个结点，则该哈夫曼树中有（　　）个叶子结点。
+    options: ["99", "100", "101", "102"]
+    answer: 1
+    explanation: 哈夫曼树没有度为 1 的结点，n 个叶子共合并 n - 1 次，总结点数 2n - 1 = 199，所以 n = 100。
+
+  - id: hf-degree1-01
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.7.2-2
+    book_page: 163
+    statement: 哈夫曼树中没有度为 1 的结点，所以 n 个叶子的哈夫曼树一共有 2n - 1 个结点。
+    answer: true
+    explanation: 每次合并都把两棵树作为左右子树挂到一个新结点下，新结点的度一定是 2；n 个叶子合并 n - 1 次，产生 n - 1 个度为 2 的结点，总数 2n - 1。
+
+  - id: hf-unique-01
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    source: 自编
+    book_page: 163
+    statement: 给定一组权值，构造出的哈夫曼树的形态是唯一的。
+    answer: false
+    explanation: 权值相同时选哪一个、两棵树谁作左子树谁作右子树都可以不同，所以形态不唯一；但所有哈夫曼树的 WPL 都相同，都是最小值。教材的算法 5.10 规定 s1（较小者）作左孩子，结果才确定下来。
+
+  - id: hf-select-trace-01
+    type: steps
+    difficulty: 3
+    tags: [trace]
+    source: 教材算法 5.10、表 5.2
+    book_page: 164
+    prompt: 例 5.2 构造到 i = 11 时，HT[1..10] 的 weight / parent 如下：1:5/9，2:29/0，3:7/10，4:8/10，5:14/0，6:23/0，7:3/9，8:11/0，9:8/0，10:15/0。执行下面的 Select(HT, 10, s1, s2) 后，s1、s2 分别是多少？
+    code:
+      lang: cpp
+      text: |
+        void Select(HuffmanTree HT, int len, int &s1, int &s2) {
+            int i, min1 = 0x3f3f3f3f, min2 = 0x3f3f3f3f;
+            for (i = 1; i <= len; i++)
+                if (HT[i].weight < min1 && HT[i].parent == 0) { min1 = HT[i].weight; s1 = i; }
+            int temp = HT[s1].weight;
+            HT[s1].weight = 0x3f3f3f3f;     // 暂时设成最大值，防止 s1 被重复选择
+            for (i = 1; i <= len; i++)
+                if (HT[i].weight < min2 && HT[i].parent == 0) { min2 = HT[i].weight; s2 = i; }
+            HT[s1].weight = temp;
+        }
+    normalize: number
+    rows:
+      - {label: s1, answer: "9"}
+      - {label: s2, answer: "8"}
+    explanation: parent 为 0 的有 2(29)、5(14)、6(23)、8(11)、9(8)、10(15)。最小的是 9 号（权值 8），次小的是 8 号（权值 11），所以 s1 = 9、s2 = 8，新结点 HT[11] = 19，左孩子 9、右孩子 8，与教材表 5.2（b）一致。
+
+  - id: hf-complex-01
+    type: choice
+    difficulty: 2
+    tags: [complexity]
+    source: 教材算法 5.10
+    book_page: 164
+    question: 算法 5.10 中 Select 每次都扫描 HT[1..i-1] 来找两个最小的根。这样构造 n 个叶子的哈夫曼树，时间复杂度是？如果改用小根堆维护森林中的根呢？
+    options: ["O(n^2)；O(n log n)", "O(n log n)；O(n)", "O(n)；O(log n)", "O(n^2)；O(n^2)"]
+    answer: 0
+    explanation: 共 n - 1 次合并，每次 Select 扫描 O(n) 个单元，合计 O(n^2)。用小根堆时每次取最小、插入新结点都是 O(log n)，合计 O(n log n)。
+
+  - id: hf-space-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.7.2-2
+    book_page: 163
+    question: 算法 5.10 用一维数组 HT 存储 n 个叶子的哈夫曼树，0 号单元不用，需要动态申请多少个单元？
+    options: ["n", "2n - 1", "2n", "2n + 1"]
+    answer: 2
+    explanation: 哈夫曼树共 2n - 1 个结点，存在 HT[1]～HT[2n-1]，加上不用的 0 号单元共 2n 个（代码里是 new HTNode[m + 1]，m = 2n - 1）。
+
+  - id: hf-steps-order-01
+    type: order
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.7.2-1
+    book_page: 163
+    prompt: 把哈夫曼树的构造过程按正确顺序排好。
+    steps:
+      - 用 n 个权值构造 n 棵只有根结点的二叉树，组成森林 F
+      - 在 F 中选两棵根结点权值最小的树作为左右子树，构造一棵新二叉树，新根的权值为两者之和
+      - 在 F 中删除这两棵树，把新得到的二叉树加入 F
+      - 重复选取、合并，直到 F 只含一棵树
+    explanation: 每次都先合并权值最小的两棵树，保证权值大的叶子离根近，这是典型的贪心法。

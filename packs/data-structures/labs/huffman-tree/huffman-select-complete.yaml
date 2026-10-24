@@ -1,0 +1,193 @@
+id: huffman-select-complete
+topic: huffman-tree
+title: 补全 Select：选两个权值最小的根
+mode: complete
+lang: cpp
+source: 教材算法 5.10（例 5.2、表 5.2）
+goal: |
+  算法 5.10 构造哈夫曼树时，每一步要在 HT[1..i-1] 中选出两个双亲域为 0 且权值最小的结点 s1、s2。补全 Select 函数。约定（与教材表 5.2 一致）：s1 是权值最小的，s2 是次小的；权值相同时选下标小的。
+  输入：第一行是叶子个数 n（2 ≤ n ≤ 100），第二行是 n 个正整数权值，用空格分开。
+  输出：哈夫曼树 HT 的终结状态，共 2n-1 行，第 i 行是 i weight parent lchild rchild（空格分开）。
+starter: |
+  #include <iostream>
+  #include <cstring>
+  using namespace std;
+
+  // 哈夫曼树的存储表示
+  typedef struct {
+      int weight;                     // 结点的权值
+      int parent, lchild, rchild;     // 结点的双亲、左孩子、右孩子的下标
+  } HTNode, *HuffmanTree;
+
+  // 在 HT[1..len] 中选两个双亲域为 0 且权值最小的结点，s1 是最小的，s2 是次小的
+  // （权值相同时选下标小的）
+  void Select(HuffmanTree HT, int len, int &s1, int &s2) {
+      s1 = s2 = 0;
+      // TODO：补全。只考虑 parent == 0 的结点；一趟扫描或两趟扫描都可以
+
+  }
+
+  // 算法 5.10：构造哈夫曼树 HT（权值从标准输入读）
+  void CreateHuffmanTree(HuffmanTree &HT, int n) {
+      if (n <= 1) return;
+      int m = 2 * n - 1;
+      HT = new HTNode[m + 1];         // 0 号单元未用，HT[m] 表示根结点
+      for (int i = 0; i <= m; ++i) {    // 0 号单元也清零，方便调试
+          HT[i].weight = 0; HT[i].parent = 0; HT[i].lchild = 0; HT[i].rchild = 0;
+      }
+      for (int i = 1; i <= n; ++i)    // 输入前 n 个单元中叶子结点的权值
+          cin >> HT[i].weight;
+      for (int i = n + 1; i <= m; ++i) {
+          int s1, s2;
+          Select(HT, i - 1, s1, s2);
+          HT[s1].parent = i; HT[s2].parent = i;
+          HT[i].lchild = s1; HT[i].rchild = s2;
+          HT[i].weight = HT[s1].weight + HT[s2].weight;
+      }
+  }
+
+  int main() {
+      int n;
+      HuffmanTree HT;
+      cin >> n;
+      CreateHuffmanTree(HT, n);
+      for (int i = 1; i <= 2 * n - 1; i++)
+          cout << i << ' ' << HT[i].weight << ' ' << HT[i].parent << ' '
+               << HT[i].lchild << ' ' << HT[i].rchild << endl;
+      return 0;
+  }
+solution: |
+  #include <iostream>
+  #include <cstring>
+  using namespace std;
+
+  // 哈夫曼树的存储表示
+  typedef struct {
+      int weight;                     // 结点的权值
+      int parent, lchild, rchild;     // 结点的双亲、左孩子、右孩子的下标
+  } HTNode, *HuffmanTree;
+
+  // 在 HT[1..len] 中选两个双亲域为 0 且权值最小的结点，s1 是最小的，s2 是次小的
+  // （权值相同时选下标小的）
+  void Select(HuffmanTree HT, int len, int &s1, int &s2) {
+      s1 = s2 = 0;
+      for (int i = 1; i <= len; i++) {
+          if (HT[i].parent != 0) continue;
+          if (s1 == 0 || HT[i].weight < HT[s1].weight) {
+              s2 = s1;
+              s1 = i;
+          } else if (s2 == 0 || HT[i].weight < HT[s2].weight) {
+              s2 = i;
+          }
+      }
+  }
+
+  // 算法 5.10：构造哈夫曼树 HT（权值从标准输入读）
+  void CreateHuffmanTree(HuffmanTree &HT, int n) {
+      if (n <= 1) return;
+      int m = 2 * n - 1;
+      HT = new HTNode[m + 1];         // 0 号单元未用，HT[m] 表示根结点
+      for (int i = 0; i <= m; ++i) {    // 0 号单元也清零，方便调试
+          HT[i].weight = 0; HT[i].parent = 0; HT[i].lchild = 0; HT[i].rchild = 0;
+      }
+      for (int i = 1; i <= n; ++i)    // 输入前 n 个单元中叶子结点的权值
+          cin >> HT[i].weight;
+      for (int i = n + 1; i <= m; ++i) {
+          int s1, s2;
+          Select(HT, i - 1, s1, s2);
+          HT[s1].parent = i; HT[s2].parent = i;
+          HT[i].lchild = s1; HT[i].rchild = s2;
+          HT[i].weight = HT[s1].weight + HT[s2].weight;
+      }
+  }
+
+  int main() {
+      int n;
+      HuffmanTree HT;
+      cin >> n;
+      CreateHuffmanTree(HT, n);
+      for (int i = 1; i <= 2 * n - 1; i++)
+          cout << i << ' ' << HT[i].weight << ' ' << HT[i].parent << ' '
+               << HT[i].lchild << ' ' << HT[i].rchild << endl;
+      return 0;
+  }
+tests:
+- name: 教材例 5.2
+  stdin: |
+    8
+    5 29 7 8 14 23 3 11
+  expected: |
+    1 5 9 0 0
+    2 29 14 0 0
+    3 7 10 0 0
+    4 8 10 0 0
+    5 14 12 0 0
+    6 23 13 0 0
+    7 3 9 0 0
+    8 11 11 0 0
+    9 8 11 7 1
+    10 15 12 3 4
+    11 19 13 9 8
+    12 29 14 5 10
+    13 42 15 11 6
+    14 58 15 2 12
+    15 100 0 13 14
+- name: 两个叶子
+  stdin: |
+    2
+    4 9
+  expected: |
+    1 4 3 0 0
+    2 9 3 0 0
+    3 13 0 1 2
+- name: 教材源代码的例子
+  stdin: |
+    5
+    12 9 13 6 3
+  expected: |
+    1 12 8 0 0
+    2 9 7 0 0
+    3 13 8 0 0
+    4 6 6 0 0
+    5 3 6 0 0
+    6 9 7 5 4
+    7 18 9 2 6
+    8 25 9 1 3
+    9 43 0 7 8
+- name: 权值全相同
+  stdin: |
+    4
+    1 1 1 1
+  hidden: true
+  expected: |
+    1 1 5 0 0
+    2 1 5 0 0
+    3 1 6 0 0
+    4 1 6 0 0
+    5 2 7 1 2
+    6 2 7 3 4
+    7 4 0 5 6
+- name: 教材习题 2（4）
+  stdin: |
+    7
+    3 12 7 4 2 8 11
+  hidden: true
+  expected: |
+    1 3 8 0 0
+    2 12 12 0 0
+    3 7 10 0 0
+    4 4 9 0 0
+    5 2 8 0 0
+    6 8 10 0 0
+    7 11 11 0 0
+    8 5 9 5 1
+    9 9 11 4 8
+    10 15 12 3 6
+    11 20 13 9 7
+    12 27 13 2 10
+    13 47 0 11 12
+compare: trim
+hints:
+- 一趟扫描的写法：维护当前最小 s1 和次小 s2；遇到比 HT[s1] 还小的，原来的 s1 降为 s2
+- 比较时用严格小于 <，这样权值相同时先遇到的（下标小的）会被保留；别忘了跳过 parent 不为 0 的结点
+time_limit_ms: 1000

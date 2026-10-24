@@ -1,0 +1,136 @@
+# 5.4 二叉树的存储结构（顺序、二叉链表、三叉链表）（教材 p146–147）
+# 顺序存储题一律问"编号"（按满二叉树编号，根为 1，左孩子 2i、右孩子 2i+1），避开"编号 i 存在下标 i-1"的约定差异。
+topic: binary-tree-storage
+items:
+  - id: bs-seq-01
+    type: steps
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    book_page: 146
+    prompt: 把先序 '#' 串为 ABC##DE#G##F### 的二叉树（图 5.10（b））按满二叉树的编号规则顺序存储，填写下列结点的编号和数组长度。
+    tree: "ABC##DE#G##F###"
+    rows:
+      - {label: "结点 C 的编号", answer: "4"}
+      - {label: "结点 D 的编号", answer: "5"}
+      - {label: "结点 E 的编号", answer: "10"}
+      - {label: "结点 G 的编号", answer: "21"}
+      - {label: "顺序存储至少需要的数组单元数", answer: "21"}
+    normalize: number
+    explanation: A 编号 1，B 是 A 的左孩子编号 2；C、D 是 B 的左右孩子编号 4、5；E、F 是 D 的左右孩子编号 10、11；G 是 E 的右孩子编号 2 × 10 + 1 = 21。最大编号 21，所以数组至少 21 个单元，只用了 7 个。
+
+  - id: bs-seq-02
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    book_page: 146
+    question: 一棵二叉树顺序存储，编号 1～7 的单元依次为 A B C 0 D 0 E（0 表示不存在此结点）。结点 D 是什么？
+    options: ["B 的左孩子", "B 的右孩子", "C 的左孩子", "C 的右孩子"]
+    answer: 1
+    explanation: D 的编号是 5，双亲编号 ⌊5/2⌋ = 2，即 B；5 = 2 × 2 + 1 是右孩子编号，所以 D 是 B 的右孩子。同理 E 编号 7，是 C（编号 3）的右孩子。
+
+  - id: bs-seq-03
+    type: fill
+    difficulty: 2
+    tags: [complexity]
+    source: 自编
+    book_page: 146
+    question: 一棵深度为 5、每个结点都只有右孩子的单支树（共 5 个结点），用顺序存储结构存储，数组至少需要多少个单元？
+    answers: ["31"]
+    normalize: number
+    explanation: 各结点编号为 1、3、7、15、31（每次取 2i + 1），数组长度由最大编号决定，需要 31 = 2^5 − 1 个单元却只存 5 个结点。这就是教材说的最坏情况，所以顺序存储只适用于完全二叉树。
+
+  - id: bs-null-01
+    type: fill
+    difficulty: 1
+    tags: [complexity]
+    source: 课件 p33
+    book_page: 146
+    question: 含有 n 个结点的二叉链表中有多少个空链域？（用含 n 的式子回答）
+    answers: ["n+1", "1+n"]
+    normalize: nospace
+    explanation: 每个结点有 lchild、rchild 两个指针域，共 2n 个；除根以外每个结点恰被一个指针指向，非空指针 n − 1 个，空链域 2n − (n − 1) = n + 1 个。
+
+  - id: bs-null-02
+    type: fill
+    difficulty: 3
+    tags: [complexity]
+    source: 自编
+    book_page: 146
+    question: 含有 n 个结点的三叉链表（每个结点有 lchild、parent、rchild 三个指针域）中有多少个空指针域？（用含 n 的式子回答）
+    answers: ["n+2", "2+n"]
+    normalize: nospace
+    explanation: 共 3n 个指针域。孩子指针中非空的有 n − 1 个；除根以外每个结点的 parent 非空，也是 n − 1 个。空指针域 3n − 2(n − 1) = n + 2 个。
+
+  - id: bs-trace-01
+    type: fill
+    difficulty: 2
+    tags: [trace]
+    source: 自编
+    book_page: 146
+    question: 对先序 '#' 串 ABD##E##C#F## 建立的二叉链表执行 NullCount(T)，返回值是多少？
+    tree: "ABD##E##C#F##"
+    code:
+      lang: cpp
+      text: |
+        int NullCount(BiTree T)
+        {
+            if (T == NULL) return 1;
+            return NullCount(T->lchild) + NullCount(T->rchild);
+        }
+    answers: ["7"]
+    normalize: number
+    explanation: NullCount 数的是空指针的个数：遇到空指针返回 1，非空结点返回左右子树空指针数之和。这棵树有 6 个结点，空链域 n + 1 = 7 个，也就是先序 '#' 串里 '#' 的个数。
+
+  - id: bs-trace-02
+    type: fill
+    difficulty: 2
+    tags: [trace]
+    source: 自编
+    book_page: 146
+    question: 下面的代码按教材约定把完全二叉树顺序存储（编号 i 的结点存在下标 i − 1），运行后输出什么？
+    code:
+      lang: cpp
+      text: |
+        char bt[] = "ABCDEFG";   // 编号 1～7 的结点依次是 A～G
+        int i = 3;
+        cout << bt[i/2 - 1] << ' ' << bt[2*i - 1];
+    answers: ["A F", "AF"]
+    normalize: nospace
+    explanation: 编号 3 的结点是 C。它的双亲编号 ⌊3/2⌋ = 1，存在下标 0，是 A；左孩子编号 6，存在下标 5，是 F。所以输出 A F。
+
+  - id: bs-choice-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 146
+    question: 顺序存储结构最适合存储哪种二叉树？
+    options: ["完全二叉树", "单支树", "任意形态的二叉树", "只有右孩子的二叉树"]
+    answer: 0
+    explanation: 完全二叉树的结点编号连续，数组没有空位；一般二叉树要按满二叉树编号留出空位，单支树最坏要 2^k − 1 个单元只存 k 个结点。
+
+  - id: bs-tf-01
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 147
+    statement: 用二叉链表存储时，从一个结点出发可以直接找到它的双亲。
+    answer: false
+    explanation: 二叉链表的结点只有 lchild 和 rchild，找双亲要从根指针出发巡查；三叉链表多了 parent 域，才能直接找到双亲。
+
+  - id: bs-match-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 146
+    prompt: 把存储结构与它的特点连起来。
+    pairs:
+      - ["二叉链表", "结点为 lchild | data | rchild"]
+      - ["三叉链表", "结点为 lchild | data | parent | rchild"]
+      - ["顺序存储", "按满二叉树的编号存入一维数组"]
+      - ["线索链表", "利用 n + 1 个空链域存放前驱和后继"]
+    explanation: 二叉链表与三叉链表的区别在于是否有指向双亲的指针域；顺序存储按编号放结点；线索链表是 5.5.2 节利用二叉链表的空链域得到的另一种链式存储结构。

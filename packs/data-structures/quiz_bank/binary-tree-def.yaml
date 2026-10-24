@@ -1,0 +1,123 @@
+# 5.2 二叉树的定义、五种基本形态与抽象数据类型（教材 p139–144）
+topic: binary-tree-def
+items:
+  - id: bd-shapes-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 教材习题 1(2)
+    book_page: 139
+    question: 由 3 个结点可以构造出多少种不同形态的二叉树？
+    options: ["2", "3", "4", "5"]
+    answer: 3
+    explanation: 根下面左右子树的结点数可以是 (2,0)、(1,1)、(0,2)。2 个结点的子树有 2 种形态，所以共 2 + 1 + 2 = 5 种。作为树（不分左右）只有 2 种形态。
+
+  - id: bd-shapes-02
+    type: fill
+    difficulty: 3
+    tags: [complexity]
+    source: 自编
+    book_page: 139
+    question: 由 4 个结点可以构造出多少种不同形态的二叉树？
+    answers: ["14"]
+    normalize: number
+    explanation: 设 f(n) 为 n 个结点的二叉树形态数，f(0) = 1、f(1) = 1、f(2) = 2、f(3) = 5。根占 1 个结点，左右子树分 3 个结点：f(4) = f(0)f(3) + f(1)f(2) + f(2)f(1) + f(3)f(0) = 5 + 2 + 2 + 5 = 14。
+
+  - id: bd-tf-01
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 139
+    statement: 二叉树就是度为 2 的有序树。
+    answer: false
+    explanation: 二叉树的结点只有一个孩子时也要区分左右，而度为 2 的有序树在只有一个孩子时不区分；另外二叉树可以没有度为 2 的结点，度为 2 的树至少有一个度为 2 的结点。
+
+  - id: bd-tf-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 139
+    statement: 在二叉树中，即使一个结点只有一个孩子，也要说明它是左孩子还是右孩子。
+    answer: true
+    explanation: 二叉树的子树有左右之分，次序不能任意颠倒。图 5.3 中"右子树为空"和"左子树为空"是两种不同的基本形态。
+
+  - id: bd-forms-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 139
+    prompt: 把二叉树的基本形态与它的先序 '#' 串（'#' 表示空树）连起来。
+    pairs:
+      - ["空二叉树", "#"]
+      - ["仅有根结点", "A##"]
+      - ["右子树为空（只有左子树）", "AB###"]
+      - ["左子树为空（只有右子树）", "A#B##"]
+    explanation: 先序 '#' 串按"根、左子树、右子树"写，空树记 '#'。AB### 中 B 紧跟在 A 后面，是 A 的左孩子，A 的右子树为空；A#B## 中 A 的左子树为空，B 是右孩子。
+
+  - id: bd-read-01
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    book_page: 152
+    question: 先序 '#' 串 AB#C##D## 表示的二叉树中，结点 C 是什么？
+    options: ["B 的左孩子", "B 的右孩子", "A 的右孩子", "D 的左孩子"]
+    answer: 1
+    explanation: 读 A 为根，接着建 A 的左子树：B；B 的左子树是 '#'（空），B 的右子树是 C（后跟 ##）；然后回到 A 的右子树：D##。所以 C 是 B 的右孩子，D 是 A 的右孩子。
+
+  - id: bd-read-02
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    book_page: 152
+    question: 先序 '#' 串 ABD##E##C#F## 表示的二叉树中，有几个结点只有右孩子、没有左孩子？
+    tree: "ABD##E##C#F##"
+    answers: ["1"]
+    normalize: number
+    explanation: 这棵树是 A 的左孩子 B、右孩子 C；B 的孩子 D、E；C 的左子树为空、右孩子 F。只有 C 是"左子树为空"的形态，答案为 1。
+
+  - id: bd-adt-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 143
+    question: 在教材的二叉树抽象数据类型中，下面哪个基本操作会改变二叉树 T 本身（参数写成 &T）？
+    options: ["BiTreeDepth(T)", "Root(T)", "CreateBiTree(&T, definition)", "PreOrderTraverse(T)"]
+    answer: 2
+    explanation: ADT 中参数前带 & 的操作会修改 T。CreateBiTree 按 definition 构造二叉树 T；求深度、取根、遍历只读取 T，不修改它。
+
+  - id: bd-expr-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 141
+    question: 用二叉树表示算术表达式（如图 5.5 的 a + b * (c − d) − e / f）时，若运算符都是双目运算符，叶子结点存放的是什么？
+    options: ["运算符", "操作数", "括号", "整个表达式的值"]
+    answer: 1
+    explanation: 按案例 5.2 的递归定义，数或简单变量对应只有根结点的二叉树，运算符放在根，左右子树是两个操作数。所以叶子是操作数，分支结点是运算符，树中不需要括号。
+
+  - id: bd-tf-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    book_page: 139
+    statement: 二叉树中每个结点的度都不大于 2。
+    answer: true
+    explanation: 二叉树每个结点至多只有两棵子树，不存在度大于 2 的结点，这是二叉树与树的区别之一。
+
+  - id: bd-order-01
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    book_page: 152
+    prompt: 二叉树 A 的左孩子是 B、右孩子是 C，B 只有右孩子 D。把写出它的先序 '#' 串的各个片段按顺序排好。
+    steps: ["A", "B", "#（B 的左子树为空）", "D##", "C##"]
+    explanation: 先序 '#' 串按"根、左子树、右子树"递归书写：先写根 A；再写 A 的左子树（根 B，B 的左子树空写 '#'，B 的右子树 D##）；最后写 A 的右子树 C##，合起来是 AB#D##C##。

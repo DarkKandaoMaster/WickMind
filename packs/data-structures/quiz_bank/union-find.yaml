@@ -1,0 +1,131 @@
+topic: union-find
+items:
+  - id: uf-equiv-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.8.1
+    book_page: 168
+    prompt: 等价关系要同时满足三个性质，把性质和它的含义连起来（~ 表示等价关系）。
+    pairs:
+      - ["自反性", "x ~ x"]
+      - ["对称性", "若 x ~ y，则 y ~ x"]
+      - ["传递性", "若 x ~ y 且 y ~ z，则 x ~ z"]
+    explanation: 亲戚关系满足这三条，所以可以用并查集把人划分成等价类：同一个集合里的人互为亲戚。
+
+  - id: uf-root-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    source: 教材 5.8.2-1
+    book_page: 170
+    question: 教材用双亲指针数组 UFSet 实现并查集，根结点的 UFSet 值存的是什么？
+    options: ["自己的下标", "0", "一个负数，其绝对值是该集合的元素个数", "集合中最小元素的下标"]
+    answer: 2
+    explanation: 非根结点存双亲的下标（非负）；根没有双亲，用负数区分，并顺便记录集合规模，初始化时每个元素都是 -1（集合只有自己）。合并时 UFSet[Root1] += UFSet[Root2] 就是把规模加起来。
+
+  - id: uf-relatives-01
+    type: steps
+    difficulty: 1
+    tags: [simulate]
+    source: 教材表 5.3
+    book_page: 169
+    prompt: 10 个人编号 0～9，已知 1 与 2、5 与 6、3 与 4、1 与 4、5 与 8 是亲戚。用并查集依次合并后回答。
+    normalize: nospace
+    rows:
+      - {label: 2 与 3 是否是亲戚（是 / 否）, answer: [是, 是亲戚, yes]}
+      - {label: 包含 5 的集合（写出全部元素）, answer: "5 6 8", normalize: set}
+      - {label: 最后一共有几个集合, answer: "5", normalize: number}
+    explanation: 合并后的集合是 {0}、{1, 2, 3, 4}、{5, 6, 8}、{7}、{9}，共 5 个。2 和 3 在同一个集合，所以是亲戚——虽然输入里没有直接给出 2 与 3 的关系，是靠传递性得到的。
+
+  - id: uf-array-01
+    type: steps
+    difficulty: 2
+    tags: [simulate]
+    source: 教材算法 5.12～5.14、表 5.3
+    book_page: 171
+    prompt: 对 10 个元素（0～9）用算法 5.12 初始化，再依次执行 Union_UFSet(1,2)、(5,6)、(3,4)、(1,4)、(5,8)（算法 5.14：Root2 的根挂到 Root1 的根下面，查找用不带压缩的算法 5.13）。填出最后 UFSet 中下列单元的值。
+    normalize: number
+    rows:
+      - {label: "UFSet[1]", answer: "-4"}
+      - {label: "UFSet[3]", answer: "1"}
+      - {label: "UFSet[4]", answer: "3"}
+      - {label: "UFSet[5]", answer: "-3"}
+      - {label: "UFSet[8]", answer: "5"}
+    explanation: Union(1,2)：UFSet[1] = -2，UFSet[2] = 1。Union(5,6)：UFSet[5] = -2，UFSet[6] = 5。Union(3,4)：UFSet[3] = -2，UFSet[4] = 3。Union(1,4)：4 的根是 3，于是 UFSet[1] = -2 + (-2) = -4，UFSet[3] = 1（4 仍挂在 3 下）。Union(5,8)：UFSet[5] = -3，UFSet[8] = 5。最终数组是 -1 -4 1 1 3 -3 5 -1 5 -1。
+
+  - id: uf-trace-01
+    type: steps
+    difficulty: 2
+    tags: [trace]
+    source: 教材图 5.31、算法 5.14
+    book_page: 171
+    prompt: 三个集合 S1 = {0, 6, 7, 8}（根 0）、S2 = {1, 4, 9}（根 1）、S3 = {2, 3, 5}（根 2），每个非根元素都直接挂在根下（教材图 5.31）。执行下面的 Union_UFSet(UFSet, 4, 6) 后，填出相关单元的值。
+    code:
+      lang: cpp
+      text: |
+        void Union_UFSet(int UFSet[], int Root1, int Root2) {
+            Root1 = Find_UFSet(UFSet, Root1);
+            Root2 = Find_UFSet(UFSet, Root2);
+            if (Root1 == Root2) return;
+            UFSet[Root1] += UFSet[Root2];
+            UFSet[Root2] = Root1;
+        }
+    normalize: number
+    rows:
+      - {label: 函数里求得的 Root1, answer: "1"}
+      - {label: 函数里求得的 Root2, answer: "0"}
+      - {label: "执行后 UFSet[1]", answer: "-7"}
+      - {label: "执行后 UFSet[0]", answer: "1"}
+    explanation: 4 的根是 1，6 的根是 0。UFSet[1] 原为 -3、UFSet[0] 原为 -4，合并后 UFSet[1] = -7（新集合 7 个元素），UFSet[0] = 1（根 0 挂到根 1 下）。注意参数是 (4, 6)，所以是 S1 并入 S2；教材图 5.32 是反过来把 S2 并入 S1。
+
+  - id: uf-compress-01
+    type: steps
+    difficulty: 2
+    tags: [simulate]
+    source: 教材算法 5.15、图 5.35
+    book_page: 173
+    prompt: 并查集当前是一条链：4 → 3 → 2 → 1 → 0（UFSet = [-5, 0, 1, 2, 3]）。执行 CompressionFind(UFSet, 4)（算法 5.15，递归路径压缩）后，填出下列单元的值。
+    normalize: number
+    rows:
+      - {label: 返回值（4 的根）, answer: "0"}
+      - {label: "UFSet[2]", answer: "0"}
+      - {label: "UFSet[3]", answer: "0"}
+      - {label: "UFSet[4]", answer: "0"}
+    explanation: 递归先一路找到根 0，返回时把路径上的 1、2、3、4 的双亲都改成 0，数组变成 [-5, 0, 0, 0, 0]。之后再查找这些元素，一步就到根。
+
+  - id: uf-ex-01
+    type: steps
+    difficulty: 3
+    tags: [simulate]
+    source: 教材习题 2（5）①
+    book_page: 183
+    prompt: 元素 1～17 初始各自成一个集合，依次执行 Merge(1,2)、Merge(1,6)、Merge(3,4)、Merge(3,5)、Merge(10,11)、Merge(1,10)、Merge(3,7)、Merge(8,9)、Merge(3,8)、Merge(3,12)、Merge(3,13)、Merge(14,15)、Merge(16,17)、Merge(14,16)、Merge(1,3)、Merge(1,14)，规则是"以 R1 为根，让 R2 的双亲指针指向 R1"（每次合并的两个参数此时都恰好是根）。回答下列问题。
+    normalize: number
+    rows:
+      - {label: 最后剩几个集合, answer: "1"}
+      - {label: 结点 9 的双亲, answer: "8"}
+      - {label: 结点 3 的双亲, answer: "1"}
+      - {label: 最终这棵树的高度（根为第 1 层）, answer: "4"}
+    explanation: 最后所有元素并成以 1 为根的一棵树。1 的孩子是 2、6、10、3、14；3 的孩子是 4、5、7、8、12、13；8 的孩子是 9；10 的孩子是 11；14 的孩子是 15、16；16 的孩子是 17。最深的路径如 1 → 3 → 8 → 9、1 → 14 → 16 → 17，高度为 4。规则②（矮树挂到高树下）、规则③（小树挂到大树下）能让树更矮。
+
+  - id: uf-worst-01
+    type: choice
+    difficulty: 2
+    tags: [complexity]
+    source: 教材 5.8.2-2、式（5-6）
+    book_page: 172
+    question: 不做任何优化的并查集，n 个单元素集合经过 n - 1 次"把结点多的树的根指向结点少的树的根"的合并后，树退化成一条链。此时对元素 0～n-1 各做一次查找，总时间复杂度是？
+    options: ["O(n)", "O(n log n)", "O(n^2)", "O(1)"]
+    answer: 2
+    explanation: 链的深度为 n，查找元素 i 要沿双亲指针走 O(i) 步，n 次查找合计 Σ O(i) = O(n^2)。路径压缩（以及按大小 / 高度合并）就是为了避免这种情况。
+
+  - id: uf-compress-tf-01
+    type: truefalse
+    difficulty: 1
+    tags: [complexity]
+    source: 教材 5.8.2-2
+    book_page: 173
+    statement: 路径压缩在查找时把路径上的结点都直接指向根，使以后再查找这些结点几乎只需一步，从而大大降低一系列查找操作的总时间。
+    answer: true
+    explanation: 压缩后路径上的结点深度变为 2，再次查找时一步到根。教材说压缩后的查找为 O(1)；更严格的分析是，与按秩合并配合时，单次操作的均摊代价接近常数。
