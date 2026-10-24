@@ -272,3 +272,115 @@ def test_js_tracers_match_python():
     r = subprocess.run(["node", str(ROOT / "tools" / "algoviz_check.mjs")], capture_output=True, text=True, encoding="utf-8", env=env, timeout=120)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "全部一致" in r.stdout
+
+
+# ---------------------------------------------------------------- P2-7：第 8 章排序、第 6 章图
+from app.ds import graph as dgraph  # noqa: E402
+from app.ds import sorting as dsort  # noqa: E402
+
+SORT_ALGOS = ["insertion_sort", "binary_insertion_sort", "shell_sort", "bubble_sort", "quick_sort", "selection_sort",
+              "heap_sort", "merge_sort", "radix_sort"]
+GRAPH_ALGOS = ["graph_dfs", "graph_bfs", "prim", "kruskal", "dijkstra", "topo_sort"]
+
+
+def test_new_tracers_registered_with_lib():
+    algos = set(ad.available_algos())
+    assert set(SORT_ALGOS) | set(GRAPH_ALGOS) <= algos
+    assert ad.SORT_ALGOS == SORT_ALGOS and ad.GRAPH_ALGOS == GRAPH_ALGOS
+    for a in SORT_ALGOS + GRAPH_ALGOS:
+        lib = ad.ALGOS[a]["lib"]
+        html = ad.render_html(ad.build_config(a, {}))
+        assert f"AV.tracers.{a} " in html or f"AV.tracers.{a}=" in html.replace(" ", "")
+        assert ("AV.S = {}" in html) == (lib == "_sort") and ("AV.G = {}" in html) == (lib == "_graph")
+        assert "__CONFIG__" not in html and "https://" not in html
+
+
+def test_sorting_matches_book_figures():
+    B = dsort.DEFAULTS
+    # 图 8.2 希尔排序（增量 5、3、1）
+    assert dsort.shell_sort(B["shell_sort"], [5, 3, 1])["passes"][:2] == [
+        [13, 27, 49, 55, 4, 49, 38, 65, 97, 76], [13, 4, 49, 38, 27, 49, 55, 65, 97, 76]]
+    # 图 8.3 冒泡：第六趟没有交换就结束
+    assert len(dsort.bubble_sort(B["bubble_sort"])["passes"]) == 6
+    # 图 8.4 快速排序第一趟：{27 38 13} 49 {76 97 65 49*}
+    q = dsort.quick_sort(B["quick_sort"])
+    assert q["passes"][0] == [27, 38, 13, 49, 76, 97, 65, 49] and q["pivots"][0] == 4
+    # 图 8.6 简单选择：第一趟 (13) 38 65 97 49* 49 27 76，而且不稳定（49* 跑到 49 前面）
+    sel = dsort.selection_sort(B["selection_sort"])
+    assert sel["passes"][0] == [13, 38, 65, 97, 49, 49, 27, 76] and sel["order"][3:5] == [4, 0]
+    # 图 8.11 建初堆：97 76 65 49* 49 13 27 38
+    h = dsort.heap_sort(B["heap_sort"])
+    assert h["passes"][0] == [97, 76, 65, 49, 49, 13, 27, 38] and h["order"][:1] == [5]
+    # 图 8.15 链式基数排序三趟收集
+    assert dsort.radix_sort(B["radix_sort"])["passes"] == [
+        [930, 63, 83, 184, 505, 278, 8, 109, 589, 269], [505, 8, 109, 930, 63, 269, 278, 83, 184, 589],
+        [8, 63, 83, 109, 184, 269, 278, 505, 589, 930]]
+    # 稳定的排序：49 仍在 49* 前面
+    for a in ("insertion_sort", "binary_insertion_sort", "bubble_sort", "merge_sort"):
+        r = dsort.SORTS[a](dsort.BOOK)
+        assert r["result"] == sorted(dsort.BOOK) and r["order"].index(0) < r["order"].index(7), a
+    assert dsort.merge_sort(B["merge_sort"])["merges"][-1] == (1, 4, 7)
+
+
+@pytest.mark.parametrize("algo", SORT_ALGOS)
+def test_sort_brief_has_result_and_passes(algo):
+    cfg = ad.build_config(algo, {})
+    brief = ad.build_brief(cfg)
+    assert cfg["title"] == ad.default_title(algo, cfg["params"])
+    assert "排序结果" in brief and "依次为" in brief and len(brief) <= gbase.BRIEF_LIMIT
+
+
+@pytest.mark.parametrize(
+    "algo,params",
+    [
+        ("insertion_sort", {"arr": [5]}),
+        ("bubble_sort", {"arr": [1, 100]}),
+        ("quick_sort", {"arr": "3 x"}),
+        ("heap_sort", {"arr": list(range(1, 18))}),
+        ("radix_sort", {"arr": [1000, 1]}),
+        ("shell_sort", {"arr": [5, 4, 3], "gaps": [3, 1]}),
+        ("shell_sort", {"arr": [5, 4, 3, 2, 1], "gaps": [2, 3, 1]}),
+        ("shell_sort", {"arr": [5, 4, 3, 2, 1], "gaps": [3, 2]}),
+        ("graph_dfs", {"edges": "v1-v1"}),
+        ("graph_dfs", {"edges": "v1-v2", "start": "v9"}),
+        ("graph_bfs", {"n": 11, "edges": [[1, 2]]}),
+        ("prim", {"edges": "v1-v2 3, v3-v4 2"}),
+        ("prim", {"edges": "v1-v2, v2-v3 2"}),
+        ("kruskal", {"edges": "v1-v2 3", "directed": True}),
+        ("dijkstra", {"edges": "v1-v2 0"}),
+        ("topo_sort", {"edges": "v1-v2", "directed": False}),
+    ],
+)
+def test_new_normalize_rejects(algo, params):
+    with pytest.raises(ValueError):
+        ad.normalize(algo, params)
+
+
+def test_sort_and_graph_normalize_defaults():
+    assert ad.normalize("insertion_sort", {}) == {"arr": [49, 38, 65, 97, 76, 13, 27, 49]}
+    assert ad.normalize("shell_sort", {"arr": "9 8 7 6"}) == {"arr": [9, 8, 7, 6], "gaps": [3, 1]}
+    assert ad.normalize("radix_sort", {})["arr"][0] == 278
+    g = ad.normalize("graph_bfs", {"edges": "A-B, B-C", "start": "B"})
+    assert g == {"vertices": ["A", "B", "C"], "edges": [["A", "B"], ["B", "C"]], "directed": False, "start": "B"}
+    g = ad.normalize("topo_sort", {"n": 3, "edges": [[1, 2], [2, 3]]})
+    assert g == {"vertices": ["v1", "v2", "v3"], "edges": [["v1", "v2"], ["v2", "v3"]]}
+    assert ad.normalize("dijkstra", {})["start"] == "v0" and ad.normalize("dijkstra", {})["directed"] is True
+
+
+def test_graph_algorithms_match_book():
+    P = {a: ad.normalize(a, {}) for a in GRAPH_ALGOS}
+    assert dgraph.dfs(P["graph_dfs"])["order"] == ["v1", "v2", "v4", "v8", "v5", "v3", "v6", "v7"]   # 图 6.17(b)
+    assert dgraph.bfs(P["graph_bfs"])["order"] == [f"v{i}" for i in range(1, 9)]                       # 图 6.17(c)
+    pr = dgraph.prim(P["prim"])                                                                      # 表 6.1
+    assert [e[:2] for e in pr["edges"]] == [["v1", "v3"], ["v3", "v6"], ["v6", "v4"], ["v3", "v2"], ["v2", "v5"]] and pr["total"] == 15
+    kr = dgraph.kruskal(P["kruskal"])                                                                # 图 6.20
+    assert [e[2] for e in kr["edges"]] == [1, 2, 3, 4, 5] and kr["total"] == 15 and kr["rejected"] == [["v1", "v4", 5]]
+    dj = dgraph.dijkstra(P["dijkstra"])                                                              # 表 6.4
+    assert dj["D"] == [0, None, 10, 50, 30, 60] and dj["path"] == [-1, -1, 0, 4, 0, 3]
+    assert dj["order"] == ["v0", "v2", "v4", "v3", "v5"]
+    tp = dgraph.topo_sort(P["topo_sort"])                                                            # 图 6.27
+    assert tp["order"][:3] == ["v6", "v1", "v4"] and not tp["cycle"]
+    assert dgraph.topo_sort(P["topo_sort"], "min")["order"] == ["v1", "v3", "v2", "v6", "v4", "v5"]
+    assert dgraph.topo_sort(ad.normalize("topo_sort", {"edges": "A→B, B→C, C→A"}))["cycle"] is True
+    brief = ad.build_brief(ad.build_config("dijkstra", {}))
+    assert "v5：60，路径 (v0, v4, v3, v5)" in brief and "v1：不可达" in brief

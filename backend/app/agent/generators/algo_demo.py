@@ -15,6 +15,8 @@ import json
 from html import escape
 
 from ...config import TEMPLATES_DIR
+from ...ds import graph as dg
+from ...ds import sorting as dsort
 from ...ds import tree as ds
 from .base import BRIEF_LIMIT, Artifact, GenContext, Generator, theme_css, truncate
 
@@ -24,7 +26,11 @@ MAX_NODES = 20   # 与 _core.js 的 AV.MAX_NODES 一致
 _ORDER_CN = {"pre": "先序", "in": "中序", "post": "后序"}
 _METRIC_CN = {"depth": "深度", "count": "结点数", "leaves": "叶子数", "copy": "复制"}
 
-# algo → 中文名、默认标题、参数说明（给模型看）。JS 文件名 = algo + ".js"。
+_ARR = '{"arr": [2～16 个 1～99 的整数，可不填 = 教材例子]}'
+_GRAPH = '{"vertices": [可选，顶点名], "edges": [[u, v], …]（可不填 = 教材例图）'
+_GRAPH_W = '{"vertices": [可选，顶点名], "edges": [[u, v, 权值], …]（可不填 = 教材例图）'
+
+# algo → 中文名、参数说明（给模型看）、lib（追踪器依赖的公共 JS：_sort / _graph）。JS 文件名 = algo + ".js"。
 ALGOS: dict[str, dict] = {
     "traverse": {
         "name": "二叉树遍历（递归，教材算法 5.1）",
@@ -45,7 +51,26 @@ ALGOS: dict[str, dict] = {
     },
     "rebuild_pre_in": {"name": "由先序和中序序列还原二叉树", "params": '{"pre": "先序序列", "in": "中序序列"}（字符不重复）'},
     "inorder_thread": {"name": "中序线索化（算法 5.7、5.8，带头结点）", "params": '{"tree": "扩展先序串（≤ 15 个结点）"}'},
+    # ---- 第 8 章 排序：arr 不填 = 教材例子；关键字 2～16 个 1～99 的整数（基数排序 0～999）
+    "insertion_sort": {"name": "直接插入排序（算法 8.1，监视哨）", "params": _ARR, "lib": "_sort"},
+    "binary_insertion_sort": {"name": "折半插入排序（算法 8.2）", "params": _ARR, "lib": "_sort"},
+    "shell_sort": {"name": "希尔排序（算法 8.3）", "params": '{"arr": [...], "gaps": [可选，从大到小、最后是 1，默认 5,3,1]}', "lib": "_sort"},
+    "bubble_sort": {"name": "冒泡排序（算法 8.4）", "params": _ARR, "lib": "_sort"},
+    "quick_sort": {"name": "快速排序（算法 8.5，枢轴 + low/high）", "params": _ARR, "lib": "_sort"},
+    "selection_sort": {"name": "简单选择排序（算法 8.6）", "params": _ARR, "lib": "_sort"},
+    "heap_sort": {"name": "堆排序（算法 8.7～8.9，筛选 + 建初堆）", "params": _ARR, "lib": "_sort"},
+    "merge_sort": {"name": "2-路归并排序（算法 8.10、8.11，递归）", "params": _ARR, "lib": "_sort"},
+    "radix_sort": {"name": "链式基数排序（算法 8.12，LSD 分配 / 收集）", "params": '{"arr": [2～16 个 0～999 的整数]}', "lib": "_sort"},
+    # ---- 第 6 章 图：edges 不填 = 教材例图；顶点 ≤ 10；邻接点按编号升序检查
+    "graph_dfs": {"name": "深度优先搜索遍历（算法 6.3 / 6.6，递归 + 邻接表）", "params": _GRAPH + '，directed 可选（默认无向），start 起点}', "lib": "_graph"},
+    "graph_bfs": {"name": "广度优先搜索遍历（算法 6.7，队列）", "params": _GRAPH + '，directed 可选（默认无向），start 起点}', "lib": "_graph"},
+    "prim": {"name": "普里姆算法构造最小生成树（算法 6.8，closedge）", "params": _GRAPH_W + '，start 起点；必须是连通的无向网}', "lib": "_graph"},
+    "kruskal": {"name": "克鲁斯卡尔算法构造最小生成树（算法 6.9，Vexset）", "params": _GRAPH_W + '；必须是连通的无向网}', "lib": "_graph"},
+    "dijkstra": {"name": "迪杰斯特拉算法求单源最短路径（算法 6.10，S / D / Path）", "params": _GRAPH_W + '，directed 可选（默认有向），start 源点}', "lib": "_graph"},
+    "topo_sort": {"name": "拓扑排序（算法 6.12，入度表 + 栈）", "params": _GRAPH + '（有向图）}', "lib": "_graph"},
 }
+SORT_ALGOS = [a for a, v in ALGOS.items() if v.get("lib") == "_sort"]
+GRAPH_ALGOS = [a for a, v in ALGOS.items() if v.get("lib") == "_graph"]
 
 
 def available_algos() -> list[str]:
@@ -148,6 +173,13 @@ def normalize(algo: str, params: dict | None) -> dict:
         return {"pre": pre, "in": ino}
     if algo == "huffman_build":
         return {"weights": _weights(p)}
+    if algo in SORT_ALGOS:
+        arr = dsort.check_keys(p.get("arr"), algo)
+        if algo == "shell_sort":
+            return {"arr": arr, "gaps": dsort.check_gaps(p.get("gaps"), len(arr))}
+        return {"arr": arr}
+    if algo in GRAPH_ALGOS:
+        return dg.normalize(algo, p)
     if algo == "huffman_code":
         w = _weights(p)
         out: dict = {"weights": w}
@@ -173,6 +205,21 @@ def default_title(algo: str, p: dict) -> str:
         "huffman_code": "根据哈夫曼树求哈夫曼编码",
         "rebuild_pre_in": "由先序和中序序列确定二叉树",
         "inorder_thread": "中序线索化（带头结点）",
+        "insertion_sort": "直接插入排序",
+        "binary_insertion_sort": "折半插入排序",
+        "shell_sort": "希尔排序",
+        "bubble_sort": "冒泡排序",
+        "quick_sort": "快速排序",
+        "selection_sort": "简单选择排序",
+        "heap_sort": "堆排序",
+        "merge_sort": "2-路归并排序",
+        "radix_sort": "链式基数排序",
+        "graph_dfs": "深度优先搜索遍历",
+        "graph_bfs": "广度优先搜索遍历",
+        "prim": "普里姆算法构造最小生成树",
+        "kruskal": "克鲁斯卡尔算法构造最小生成树",
+        "dijkstra": "迪杰斯特拉算法求最短路径",
+        "topo_sort": "拓扑排序",
     }.get(algo, "算法演示")
 
 
@@ -190,6 +237,12 @@ def input_text(algo: str, p: dict) -> str:
         parts.append("权值 " + ", ".join(map(str, p["weights"])))
     if p.get("symbols"):
         parts.append("字符 " + " ".join(p["symbols"]))
+    if "arr" in p:
+        parts.append("关键字 " + ", ".join(map(str, p["arr"])))
+    if p.get("gaps"):
+        parts.append("增量 " + ", ".join(map(str, p["gaps"])))
+    if "edges" in p:
+        parts.append(dg.input_text(algo, p))
     return "，".join(parts)
 
 
@@ -237,6 +290,10 @@ def result_lines(algo: str, p: dict) -> list[str]:
         root = ds.rebuild_pre_in(p["pre"], p["in"])
         lines.append(f"还原结果：扩展先序串 {ds.to_preorder(root)}，后序 {''.join(ds.traverse(root, 'post'))}，层序 {''.join(ds.traverse(root, 'level'))}。"
                      "演示逐层：先序片段第一个是根 → 在中序片段里找到根 → 左边是左子树、右边是右子树 → 递归。")
+    if algo in SORT_ALGOS:
+        lines += _sort_lines(algo, p)
+    if algo in GRAPH_ALGOS:
+        lines += dg.result_lines(algo, p)
     if algo in ("huffman_build", "huffman_code"):
         w = p["weights"]
         b = ds.huffman_build(w)
@@ -247,6 +304,22 @@ def result_lines(algo: str, p: dict) -> list[str]:
         if algo == "huffman_code":
             codes = ds.huffman_codes(w, p.get("symbols"))
             lines.append("哈夫曼编码（左 0 右 1）：" + "，".join(f"{k}={v}" for k, v in codes.items()) + "。")
+    return lines
+
+
+def _sort_lines(algo: str, p: dict) -> list[str]:
+    r = dsort.run(algo, p)
+    fmt = (lambda xs: " ".join(str(x).zfill(r["digits"]) for x in xs)) if algo == "radix_sort" else (lambda xs: " ".join(map(str, xs)))
+    lines = [f"排序结果：{fmt(r['result'])}（{'稳定' if dsort.STABLE[algo] else '不稳定'}排序）。"]
+    unit = {"quick_sort": "趟（每次 Partition 算一趟）", "merge_sort": "次归并（每次 Merge）", "heap_sort": "项（第 1 项是初堆，之后每次交换堆顶并重新调整）",
+            "radix_sort": "趟（每一位分配 + 收集）", "shell_sort": "趟（每个增量一趟）"}.get(algo, "趟")
+    lines.append(f"共 {len(r['passes'])} {unit}，依次为：" + "；".join(f"{k + 1}) {fmt(x)}" for k, x in enumerate(r["passes"])) + "。")
+    if algo == "quick_sort":
+        lines.append("各趟枢轴最终位置（下标从 1 起）：" + "、".join(map(str, r["pivots"])) + "。")
+    if algo == "merge_sort":
+        lines.append("归并顺序 (low,mid,high)：" + "、".join(f"({a},{b},{c})" for a, b, c in r["merges"]) + "。")
+    if len(set(p["arr"])) < len(p["arr"]):
+        lines.append("关键字有重复：演示里第二次出现的同值关键字记作 49* 这样（教材用横线），用来看稳定性。")
     return lines
 
 
@@ -267,8 +340,19 @@ def build_brief(cfg: dict) -> str:
         lines += result_lines(algo, p)
     except Exception:  # noqa: BLE001 —— brief 只求有东西可看
         pass
-    lines.append("页面：左边是树（当前结点暖色、已访问主色），右边 / 下面是栈、队列、输出序列或表格，底部是教材代码（当前行高亮），"
-                 "控制条可播放 / 暂停 / 上一步 / 下一步 / 重置 / 调速度，「换一个输入」可以改树或权值重新演示。")
+    if algo in SORT_ALGOS:
+        view = ("上面是数组（条形高度 = 关键字大小；正在比较的暖色浅底、正在移动 / 待插入的暖色、已到最终位置的主色浅底；"
+                "下标下面标着 i / j / low / high 等指针），" + ("下面是完全二叉树视图（堆）和数组，" if algo == "heap_sort" else "")
+                + "下面是变量面板")
+        what = "关键字"
+    elif algo in GRAPH_ALGOS:
+        view = "左边是图（当前顶点暖色、已访问主色浅底、选中的边主色加粗、正在看的边暖色），右边 / 下面是邻接表、栈 / 队列或辅助数组表格"
+        what = "图（顶点、边、起点）"
+    else:
+        view = "左边是树（当前结点暖色、已访问主色），右边 / 下面是栈、队列、输出序列或表格"
+        what = "树或权值"
+    lines.append(f"页面：{view}，底部是教材代码（当前行高亮），"
+                 f"控制条可播放 / 暂停 / 上一步 / 下一步 / 重置 / 调速度，「换一个输入」可以改{what}重新演示。")
     if cfg.get("intro"):
         lines.append(f"开头说明：{cfg['intro']}")
     if cfg.get("focus"):
@@ -286,7 +370,9 @@ def _script(path) -> str:
 
 def render_html(cfg: dict, theme: str = "") -> str:
     payload = json.dumps(cfg, ensure_ascii=False).replace("</", "<\\/")
-    scripts = "\n".join(_script(_JS_DIR / name) for name in ("_core.js", f"{cfg['algo']}.js", "_render.js"))
+    lib = ALGOS.get(cfg["algo"], {}).get("lib")
+    names = ["_core.js"] + ([f"{lib}.js"] if lib else []) + [f"{cfg['algo']}.js", "_render.js"]
+    scripts = "\n".join(_script(_JS_DIR / name) for name in names)
     html = _TEMPLATE.read_text(encoding="utf-8")
     html = html.replace("__THEME__", theme or theme_css()).replace("__TITLE__", escape(cfg.get("title") or "算法演示"))
     html = html.replace("__CONFIG__", payload)
@@ -335,6 +421,10 @@ class AlgoDemoGenerator(Generator):
         "学生可以播放 / 单步 / 后退 / 调速，并能自己改输入重新演示。播放到最后一步会记入学习记录。"
         "讲到下面这些算法时**优先用它**，没有合适的追踪器才用 create_animation。可用算法：" + _algo_list_text() + "。"
         "扩展先序串里每个字符是一个结点，空子树写 #，例如 ABD##E##C#F##（最多 20 个结点）。"
+        "排序的 arr 不填就用教材例子（{49,38,65,97,76,13,27,49*} 等）。"
+        "图的参数：vertices 顶点名列表（可不填，按边里出现的顶点自动编号；或给 n = 顶点数，自动叫 v1..vn），"
+        "edges 边列表 [[u, v, 权值?], …]（顶点写名字，如 v1；无权图不写权值），directed 是否有向，start 起点；"
+        "不填 edges 就用教材的例图（DFS/BFS 用图 6.17 的 G4、Prim/Kruskal 用图 6.19 的 G5、Dijkstra 用图 6.22 的 G6、拓扑排序用图 6.27）。顶点最多 10 个。"
         "调用前用一句话告诉学生要看演示；调用后说怎么操作、重点看哪一步，不要把每一步复述一遍。"
     )
     parameters = {
@@ -345,7 +435,8 @@ class AlgoDemoGenerator(Generator):
             "params": {
                 "type": "object",
                 "description": "算法输入，按 algo 填：tree = 扩展先序串；order = pre|in|post；metric = depth|count|leaves|copy；"
-                               "weights = 2～12 个正整数；symbols = 可选字符列表；pre / in = 先序 / 中序序列",
+                               "weights = 2～12 个正整数；symbols = 可选字符列表；pre / in = 先序 / 中序序列；"
+                               "arr = 排序关键字（可不填）；gaps = 希尔排序增量；vertices / n / edges / directed / start = 图（可不填 = 教材例图）",
                 "properties": {
                     "tree": {"type": "string"},
                     "order": {"type": "string", "enum": ["pre", "in", "post"]},
@@ -354,6 +445,13 @@ class AlgoDemoGenerator(Generator):
                     "symbols": {"type": "array", "items": {"type": "string"}},
                     "pre": {"type": "string"},
                     "in": {"type": "string"},
+                    "arr": {"type": "array", "items": {"type": "integer"}},
+                    "gaps": {"type": "array", "items": {"type": "integer"}},
+                    "vertices": {"type": "array", "items": {"type": "string"}},
+                    "n": {"type": "integer"},
+                    "edges": {"type": "array", "items": {"type": "array", "items": {"type": ["string", "integer"]}}},
+                    "directed": {"type": "boolean"},
+                    "start": {"type": "string"},
                 },
             },
             "title": {"type": "string", "description": "演示标题，中文，16 字以内；不填按算法自动起"},
