@@ -9,18 +9,29 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from typing import Any
 
+import httpx
 from openai import AsyncOpenAI
 
 from ..config import get_settings
 
 _client: AsyncOpenAI | None = None
 
+# SDK 默认 connect 超时 5 s、重试 2 次；经代理（老师机器 Clash TUN）建连偶尔超过 5 s，
+# 三次都撞上就整条请求 APITimeoutError。放宽建连时间、多给一次重试。
+CLIENT_TIMEOUT = httpx.Timeout(600.0, connect=20.0)
+CLIENT_MAX_RETRIES = 4
+
 
 def get_client() -> AsyncOpenAI:
     global _client
     if _client is None:
         s = get_settings()
-        _client = AsyncOpenAI(api_key=s.openai_api_key, base_url=s.openai_base_url)
+        _client = AsyncOpenAI(
+            api_key=s.openai_api_key,
+            base_url=s.openai_base_url,
+            timeout=CLIENT_TIMEOUT,
+            max_retries=CLIENT_MAX_RETRIES,
+        )
     return _client
 
 
