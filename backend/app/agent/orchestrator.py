@@ -66,7 +66,7 @@ def build_system_prompt(
 
 
 # ---------------------------------------------------------------- 上课
-_KIND_CN = {"explain": "讲解", "animation": "动画", "storybook": "绘本", "codelab": "编程", "game": "练习", "summary": "小结"}
+_KIND_CN = {"explain": "讲解", "animation": "算法演示", "storybook": "绘本", "codelab": "编程", "game": "练习", "summary": "小结"}
 _STATE_CN = {"done": "已完成", "current": "← 现在在这一步", "todo": "未开始"}
 
 
@@ -214,6 +214,54 @@ def _tool_result_text(art_title: str, lesson_state: dict | None, modality: str) 
     return base + f"最后一句自然地引出下一步「{nxt['label']}」，比如“看完跟我说一声，我们就{nxt['label']}”。"
 
 
+# ---------------------------------------------------------------- 默认算法演示直出
+# 上课到"算法演示"步骤、且本节在 syllabus 里配了 demos 时，不经模型直接出演示产物（秒出、零费用），
+# 模型只在产物出来之后说两三句（怎么操作、重点看哪一步、引出下一步）。学生在提问 / 说没听懂时不直出，走正常对话。
+DEMO_GENERATOR = "create_algo_demo"
+_ASKING = re.compile(r"[?？]|为什么|什么是|什么意思|怎么|不懂|没懂|不明白|没听懂|不理解|再讲")
+
+
+def default_demo(pack: Pack, topic_id: str | None) -> dict | None:
+    """本节 syllabus 里配的第一个演示 {algo, params, title}；没配返回 None。"""
+    topic = pack.topic(topic_id) if topic_id else None
+    demos = getattr(topic, "demos", None) or []
+    if not demos:
+        return None
+    d = demos[0]
+    get = d.get if isinstance(d, dict) else (lambda k, _d=d: getattr(_d, k, None))
+    if not get("algo"):
+        return None
+    return {"algo": get("algo"), "params": dict(get("params") or {}), "title": get("title")}
+
+
+def _direct_demo(pack: Pack, profile: Profile, state: dict | None, summary_mode: bool, user_text: str | None):
+    """这一轮是否直出默认演示：返回 (生成器, demo 配置) 或 None。"""
+    if state is None or summary_mode or not state["current"] or state["current"]["kind"] != "animation":
+        return None
+    if user_text and _ASKING.search(user_text):
+        return None
+    gen = generators.get(DEMO_GENERATOR)
+    spec = default_demo(pack, state["topic"]["id"])
+    if gen is None or spec is None or gen.modality not in profile.modalities:
+        return None
+    return gen, spec
+
+
+def _direct_demo_note(art_title: str | None, brief: str, state: dict, kickoff: bool) -> str:
+    """直出演示后补给模型的一条（学生看不到的）说明。art_title 为 None 表示演示没做出来。"""
+    if art_title is None:
+        return ("【系统消息，学生看不到】本节的算法演示这次没做出来。这一轮不要调用工具；"
+                "请告诉学生演示暂时打不开，改用文字把这个算法的关键步骤讲清楚（可以手工模拟一个小例子）。")
+    head = "【系统消息，学生看不到】" + ("先按上面的要求开场（打招呼、说明这节课怎么上），然后" if kickoff else "")
+    first = brief.splitlines()[:2]
+    return (
+        f"{head}说明：本节的算法演示已经放在学生右侧的工作区（{' '.join(first)}）。这一轮不要调用任何工具。"
+        "用两三句话告诉学生：可以点“播放”或“下一步”逐步看、拖动进度条回看，也可以点“换一个输入”自己改；"
+        "再结合本节要点点出一处最值得盯着看的地方。不要把演示的每一步复述一遍。"
+        + _tool_result_text(art_title, state, "animation").split("不要复述内容。", 1)[-1]  # 只取"引出下一步"那句
+    )
+
+
 # ---------------------------------------------------------------- 工作区
 WORKSPACE_LIMIT = 4000       # 注入系统提示的工作区段总长上限（字符）
 _DETAIL_VALUE_LIMIT = 1200   # detail 里单个值的上限（当前代码、输出这类可能很长）
@@ -249,6 +297,12 @@ def workspace_text(session: ChatSession, workspace: dict | None) -> str:
             v = truncate(v, _DETAIL_VALUE_LIMIT)
             lines.append(f"- {k}：\n{v}" if "\n" in v else f"- {k}：{v}")
     return truncate("\n".join(lines), WORKSPACE_LIMIT)
+
+
+def _expected_seconds(gen: generators.Generator, settings) -> int | None:
+    """生成器自己给了预计耗时（算法演示 1 s）就用它，否则按模态取配置。"""
+    own = getattr(gen, "expected_seconds", None)
+    return own if own is not None else settings.expected_seconds.for_modality(gen.modality)
 
 
 # ---------------------------------------------------------------- 历史与检索
@@ -404,8 +458,10 @@ async def respond(
     history = _history(session, settings.chat.history_turns)
     ws_text = workspace_text(session, workspace)
     summary_data: dict | None = None
+    direct = _direct_demo(pack, profile, state, summary_mode, user_text)
     if state is not None:
-        gens = lesson_generators(profile, state, summary_mode)
+        # 直出演示的这一轮不给模型工具（演示已经由系统放好）
+        gens = [] if direct else lesson_generators(profile, state, summary_mode)
         names = [g.name for g in gens]
         instructions = build_lesson_prompt(
             pack, profile, state, learner_summary=learner_summary, references=references,
@@ -429,6 +485,36 @@ async def respond(
     tools = [g.tool_spec() for g in gens]
     allowed = {g.name for g in gens}
 
+    # 3b. 上课到"算法演示"且本节配了 demos：不经模型直接出演示（status → artifact → status""），再让模型说两三句
+    artifacts: list[dict] = []
+    if direct is not None:
+        gen, spec = direct
+        status_base = {
+            "type": "status", "text": gen.status_text, "modality": gen.modality,
+            "expected_seconds": _expected_seconds(gen, settings), "stages": gen.stages,
+        }
+        if spec.get("title"):
+            status_base["title"] = spec["title"]
+        yield status_base
+        ctx = generators.GenContext(
+            pack=pack, profile=profile, topic=pack.topic(session.topic_id), references=references, session_id=session.id,
+        )
+        try:
+            art = await gen.run(
+                {"topic_id": session.topic_id, "algo": spec["algo"], "params": spec["params"], "title": spec.get("title")}, ctx
+            )
+            art.meta.setdefault("modality", gen.modality)
+            art.meta["auto"] = True  # 课程包默认演示，不是模型选的
+            artifacts.append(art.to_dict())
+            yield {"type": "artifact", "artifact": art.to_dict()}
+            note = _direct_demo_note(art.title, art.meta.get("brief") or "", state, user_text is None)
+        except Exception:  # noqa: BLE001
+            log.exception("默认算法演示失败：%s", spec)
+            yield {"type": "status", "text": "", "failed": True}
+            note = _direct_demo_note(None, "", state, user_text is None)
+        yield {"type": "status", "text": ""}
+        history.append({"role": "user", "content": note})
+
     # 4. 流式调用（第一轮：可能带工具调用）
     text_parts: list[str] = []
     tool_calls: list[dict] = []
@@ -450,7 +536,6 @@ async def respond(
             usage, response_id = ev["usage"], ev.get("response_id")
 
     # 5. 执行生成器 → artifact 事件 → 让模型收尾
-    artifacts: list[dict] = []
     if tool_calls:
         outputs: list[dict] = []
         for call in tool_calls:
@@ -468,7 +553,7 @@ async def respond(
                 "type": "status",
                 "text": gen.status_text,
                 "modality": gen.modality,
-                "expected_seconds": settings.expected_seconds.for_modality(gen.modality),
+                "expected_seconds": _expected_seconds(gen, settings),
                 "stages": gen.stages,
             }
             if isinstance(args.get("title"), str) and args["title"].strip():

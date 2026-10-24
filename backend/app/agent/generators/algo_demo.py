@@ -1,0 +1,377 @@
+"""算法演示生成器（create_algo_demo）：固定渲染器 algoviz.html + JS 追踪器，不调模型、秒出、结果确定。
+
+产物仍是自包含 HTML + widget-config（{algo, params, title, intro?, focus?, topicId}），前端一个 iframe 渲染：
+渲染器把追踪器跑出的步骤画成 SVG 树 + 栈 / 队列 / 序列 / 表格面板 + 教材代码逐行高亮，学生可播放、单步、换输入。
+JS 全部在渲染时内联（iframe 没有 same-origin，不能 fetch、不能引 CDN）：`_core.js` + `<algo>.js` + `_render.js`。
+
+参数在这里先用 `app/ds/tree.py` 校验一遍（树串能解析、权值 2～12 个正整数……），并算出结果序列 / HT 表 / 编码写进 brief；
+步骤序列只有 JS 追踪器会生成（Python 不重写追踪器），学生播到哪一步由 iframe 的 WIDGET_STATE 实时告诉小灯。
+播放到最后一步 iframe 发 WIDGET_EVENT event=demo_done → 学习事件 demo_done（只记录，不改掌握度）。
+"""
+
+from __future__ import annotations
+
+import json
+from html import escape
+
+from ...config import TEMPLATES_DIR
+from ...ds import tree as ds
+from .base import BRIEF_LIMIT, Artifact, GenContext, Generator, theme_css, truncate
+
+_TEMPLATE = TEMPLATES_DIR / "generators" / "algoviz.html"
+_JS_DIR = TEMPLATES_DIR / "generators" / "algoviz"
+MAX_NODES = 20   # 与 _core.js 的 AV.MAX_NODES 一致
+_ORDER_CN = {"pre": "先序", "in": "中序", "post": "后序"}
+_METRIC_CN = {"depth": "深度", "count": "结点数", "leaves": "叶子数", "copy": "复制"}
+
+# algo → 中文名、默认标题、参数说明（给模型看）。JS 文件名 = algo + ".js"。
+ALGOS: dict[str, dict] = {
+    "traverse": {
+        "name": "二叉树遍历（递归，教材算法 5.1）",
+        "params": '{"order": "pre|in|post", "tree": "扩展先序串"}',
+    },
+    "inorder_stack": {"name": "中序遍历的非递归算法（算法 5.2，栈）", "params": '{"tree": "扩展先序串"}'},
+    "level_order": {"name": "层次遍历（队列）", "params": '{"tree": "扩展先序串"}'},
+    "build_preorder": {"name": "按先序次序建立二叉链表（算法 5.3）", "params": '{"tree": "扩展先序串"}'},
+    "tree_metrics": {
+        "name": "遍历的应用：深度 / 结点数 / 叶子数 / 复制（算法 5.4～5.6）",
+        "params": '{"tree": "扩展先序串", "metric": "depth|count|leaves|copy"}',
+    },
+    "seq_storage": {"name": "二叉树的顺序存储（完全二叉树编号 ↔ 数组下标）", "params": '{"tree": "扩展先序串（深度 ≤ 5）"}'},
+    "huffman_build": {"name": "构造哈夫曼树（算法 5.10，HT 表 + 森林合并）", "params": '{"weights": [2～12 个正整数]}'},
+    "huffman_code": {
+        "name": "求哈夫曼编码（算法 5.11，左 0 右 1）",
+        "params": '{"weights": [2～12 个正整数], "symbols": [可选，与权值等长的字符]}',
+    },
+    "rebuild_pre_in": {"name": "由先序和中序序列还原二叉树", "params": '{"pre": "先序序列", "in": "中序序列"}（字符不重复）'},
+    "inorder_thread": {"name": "中序线索化（算法 5.7、5.8，带头结点）", "params": '{"tree": "扩展先序串（≤ 15 个结点）"}'},
+}
+
+
+def available_algos() -> list[str]:
+    """有 JS 追踪器文件的算法（ALGOS 里登记了但文件缺失的不算）。"""
+    return [a for a in ALGOS if (_JS_DIR / f"{a}.js").is_file()]
+
+
+# ---------------------------------------------------------------- 参数校验（与 JS 端 normalize 同规则）
+def _tree(p: dict, max_depth: int | None = None) -> str:
+    raw = p.get("tree")
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("缺少 tree（扩展先序串，空子树写 #，例如 ABD##E##C#F##）")
+    s = "".join(raw.split())
+    if any(c in s for c in ",，;；"):
+        raise ValueError("先序串里不要逗号：每个字符就是一个结点，空子树写 #")
+    root = ds.parse_preorder(s)
+    if root is None:
+        raise ValueError("这是一棵空树")
+    n = ds.count_nodes(root)
+    if n > MAX_NODES:
+        raise ValueError(f"结点太多（{n} 个），演示最多 {MAX_NODES} 个")
+    if max_depth and ds.depth(root) > max_depth:
+        raise ValueError(f"树太深（{ds.depth(root)} 层），这个演示最多 {max_depth} 层")
+    return s
+
+
+def _weights(p: dict) -> list[int]:
+    raw = p.get("weights")
+    if isinstance(raw, str):
+        raw = [x for x in raw.replace("，", ",").replace("、", ",").replace(",", " ").split()]
+    if not isinstance(raw, list):
+        raise ValueError("weights 要是正整数列表")
+    out = []
+    for x in raw:
+        if isinstance(x, bool) or not (isinstance(x, int) or (isinstance(x, str) and x.strip().isdigit())
+                                      or (isinstance(x, float) and x.is_integer())):
+            raise ValueError(f"权值要是正整数：{x!r} 不行")
+        out.append(int(x))
+    if len(out) < 2 or len(out) > 12:
+        raise ValueError("权值要 2～12 个")
+    if any(w <= 0 or w > 9999 for w in out):
+        raise ValueError("权值要在 1～9999 之间")
+    return out
+
+
+def _symbols(p: dict, n: int) -> list[str] | None:
+    raw = p.get("symbols")
+    if raw in (None, "", []):
+        return None
+    if isinstance(raw, str):
+        raw = raw.replace("，", " ").replace(",", " ").replace("、", " ").split()
+    syms = [str(x) for x in raw]
+    if len(syms) != n:
+        raise ValueError(f"symbols 个数（{len(syms)}）要和权值个数（{n}）一样")
+    if len(set(syms)) != n:
+        raise ValueError("symbols 不能重复")
+    if any(len(x) > 4 or not x for x in syms):
+        raise ValueError("每个符号 1～4 个字符")
+    return syms
+
+
+def _seq(p: dict, key: str) -> str:
+    raw = p.get(key)
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError(f"缺少 {key}（结点字符序列）")
+    return "".join(raw.split())
+
+
+def _choice(v, options: dict, default: str, what: str) -> str:
+    if v in (None, ""):
+        return default
+    if v not in options:
+        raise ValueError(f"{what}只能是 " + " / ".join(options))
+    return v
+
+
+def normalize(algo: str, params: dict | None) -> dict:
+    """校验并规整参数；algo 不存在或参数非法抛 ValueError（中文）。"""
+    if algo not in ALGOS or algo not in available_algos():
+        raise ValueError(f"没有这个算法演示：{algo}（可用：{'、'.join(available_algos())}）")
+    p = dict(params or {})
+    if algo == "traverse":
+        return {"order": _choice(p.get("order"), _ORDER_CN, "in", "order "), "tree": _tree(p)}
+    if algo in ("inorder_stack", "level_order", "build_preorder"):
+        return {"tree": _tree(p)}
+    if algo == "tree_metrics":
+        return {"metric": _choice(p.get("metric"), _METRIC_CN, "depth", "metric "), "tree": _tree(p)}
+    if algo == "seq_storage":
+        return {"tree": _tree(p, max_depth=5)}
+    if algo == "inorder_thread":
+        t = _tree(p)
+        if ds.count_nodes(ds.parse_preorder(t)) > 15:
+            raise ValueError("线索化演示最多 15 个结点")
+        return {"tree": t}
+    if algo == "rebuild_pre_in":
+        pre, ino = _seq(p, "pre"), _seq(p, "in")
+        if len(pre) > MAX_NODES:
+            raise ValueError(f"结点太多（{len(pre)} 个），演示最多 {MAX_NODES} 个")
+        ds.rebuild_pre_in(pre, ino)
+        return {"pre": pre, "in": ino}
+    if algo == "huffman_build":
+        return {"weights": _weights(p)}
+    if algo == "huffman_code":
+        w = _weights(p)
+        out: dict = {"weights": w}
+        syms = _symbols(p, len(w))
+        if syms:
+            out["symbols"] = syms
+        return out
+    raise ValueError(f"没有这个算法演示：{algo}")  # pragma: no cover
+
+
+# ---------------------------------------------------------------- 标题与 brief
+def default_title(algo: str, p: dict) -> str:
+    if algo == "traverse":
+        return f"{_ORDER_CN[p['order']]}遍历的递归算法"
+    return {
+        "inorder_stack": "中序遍历的非递归算法",
+        "level_order": "二叉树的层次遍历",
+        "build_preorder": "先序建立二叉链表",
+        "tree_metrics": {"depth": "计算二叉树的深度", "count": "统计二叉树的结点个数", "leaves": "统计二叉树的叶子结点个数",
+                         "copy": "复制二叉树"}.get(p.get("metric", ""), "遍历的应用"),
+        "seq_storage": "二叉树的顺序存储结构",
+        "huffman_build": "构造哈夫曼树",
+        "huffman_code": "根据哈夫曼树求哈夫曼编码",
+        "rebuild_pre_in": "由先序和中序序列确定二叉树",
+        "inorder_thread": "中序线索化（带头结点）",
+    }.get(algo, "算法演示")
+
+
+def input_text(algo: str, p: dict) -> str:
+    parts = []
+    if "order" in p:
+        parts.append(_ORDER_CN[p["order"]])
+    if "metric" in p:
+        parts.append(_METRIC_CN[p["metric"]])
+    if "tree" in p:
+        parts.append(f"扩展先序串 {p['tree']}")
+    if "pre" in p:
+        parts.append(f"先序 {p['pre']}，中序 {p['in']}")
+    if "weights" in p:
+        parts.append("权值 " + ", ".join(map(str, p["weights"])))
+    if p.get("symbols"):
+        parts.append("字符 " + " ".join(p["symbols"]))
+    return "，".join(parts)
+
+
+def result_lines(algo: str, p: dict) -> list[str]:
+    """由 ds/tree.py 算出的结果（与 JS 追踪器对拍过）：给小灯看的"正确答案"。"""
+    lines: list[str] = []
+    if "tree" in p:
+        root = ds.parse_preorder(p["tree"])
+        seqs = {o: "".join(ds.traverse(root, o)) for o in ("pre", "in", "post", "level")}
+        lines.append(f"这棵树：先序 {seqs['pre']}，中序 {seqs['in']}，后序 {seqs['post']}，层序 {seqs['level']}；"
+                     f"结点 {ds.count_nodes(root)} 个，叶子 {ds.count_leaves(root)} 个，深度 {ds.depth(root)}。")
+        if algo == "traverse":
+            lines.append(f"演示的结果：{_ORDER_CN[p['order']]}序列 {' '.join(ds.traverse(root, p['order']))}。"
+                         "演示逐步展示：进入每次递归调用（递归工作栈压一帧）、空子树直接返回、访问根结点（输出）、本层执行完出栈。")
+        elif algo == "inorder_stack":
+            lines.append(f"演示的结果：中序序列 {' '.join(ds.traverse(root, 'in'))}。"
+                         "每步要么 p 非空 → p 进栈、p 移到左孩子；要么 p 为空 → 退栈得 q、访问 q、p 移到 q 的右孩子；p 空且栈空时结束。")
+        elif algo == "level_order":
+            lines.append(f"演示的结果：层序序列 {' '.join(ds.traverse(root, 'level'))}。每步队头出队并访问，再把它的左、右孩子依次入队。")
+        elif algo == "build_preorder":
+            lines.append(f"演示按输入串逐字符 cin>>ch：读到 # 建空树并返回，否则生成结点、递归建左子树、再建右子树。"
+                         f"{ds.count_nodes(root)} 个结点对应 {ds.count_nodes(root) + 1} 个 #（空链域）。")
+        elif algo == "tree_metrics":
+            m = p["metric"]
+            if m == "copy":
+                lines.append("演示复制二叉树：先复制根结点，再递归复制左、右子树（先序的顺序），右侧长出新树 NewT。")
+            else:
+                val = {"depth": ds.depth, "count": ds.count_nodes, "leaves": ds.count_leaves}[m](root)
+                lines.append(f"演示的结果：{_METRIC_CN[m]} = {val}。每个结点先算左右子树、再算自己（后序），返回值标在结点旁。")
+        elif algo == "seq_storage":
+            arr = ds.seq_storage(root)
+            cells = [f"bt[{k - 1}]={v if v is not None else 0}" for k, v in enumerate(arr) if k > 0]
+            lines.append("按完全二叉树编号，编号 i 的结点存在 bt[i-1]，空位记 0：" + "，".join(cells) + "。")
+        elif algo == "inorder_thread":
+            seq = ds.traverse(root, "in")
+            th = []
+            for i, n in enumerate(_nodes(root)):
+                k = seq.index(n.data)
+                if n.left is None:
+                    th.append(f"{n.data} 左线索→{seq[k - 1] if k > 0 else '头结点'}")
+                if n.right is None:
+                    th.append(f"{n.data} 右线索→{seq[k + 1] if k + 1 < len(seq) else '头结点'}")
+            lines.append("中序线索（空指针改成指向中序前驱 / 后继，首尾指向头结点）：" + "；".join(th) + "。")
+    if algo == "rebuild_pre_in":
+        root = ds.rebuild_pre_in(p["pre"], p["in"])
+        lines.append(f"还原结果：扩展先序串 {ds.to_preorder(root)}，后序 {''.join(ds.traverse(root, 'post'))}，层序 {''.join(ds.traverse(root, 'level'))}。"
+                     "演示逐层：先序片段第一个是根 → 在中序片段里找到根 → 左边是左子树、右边是右子树 → 递归。")
+    if algo in ("huffman_build", "huffman_code"):
+        w = p["weights"]
+        b = ds.huffman_build(w)
+        rows = [f"{k}:{r[0]}/{r[1]}/{r[2]}/{r[3]}" for k, r in enumerate(b["ht"], start=1)]
+        merges = "；".join(f"i={s['i']} 选 s1={s['s1']}、s2={s['s2']} 合并成权 {s['weight']}" for s in b["steps"])
+        lines.append(f"HT 终态（下标:weight/parent/lchild/rchild）：{'，'.join(rows)}。WPL = {b['wpl']}。")
+        lines.append(f"合并过程：{merges}。")
+        if algo == "huffman_code":
+            codes = ds.huffman_codes(w, p.get("symbols"))
+            lines.append("哈夫曼编码（左 0 右 1）：" + "，".join(f"{k}={v}" for k, v in codes.items()) + "。")
+    return lines
+
+
+def _nodes(root) -> list:
+    out, stack = [], [root] if root else []
+    while stack:
+        n = stack.pop()
+        out.append(n)
+        stack += [c for c in (n.right, n.left) if c]
+    return out
+
+
+def build_brief(cfg: dict) -> str:
+    algo, p = cfg.get("algo", ""), cfg.get("params") or {}
+    info = ALGOS.get(algo, {})
+    lines = [f"算法演示《{cfg.get('title', '')}》：{info.get('name', algo)}。", f"输入：{input_text(algo, p)}。"]
+    try:
+        lines += result_lines(algo, p)
+    except Exception:  # noqa: BLE001 —— brief 只求有东西可看
+        pass
+    lines.append("页面：左边是树（当前结点暖色、已访问主色），右边 / 下面是栈、队列、输出序列或表格，底部是教材代码（当前行高亮），"
+                 "控制条可播放 / 暂停 / 上一步 / 下一步 / 重置 / 调速度，「换一个输入」可以改树或权值重新演示。")
+    if cfg.get("intro"):
+        lines.append(f"开头说明：{cfg['intro']}")
+    if cfg.get("focus"):
+        lines.append(f"重点：{cfg['focus']}")
+    return truncate("\n".join(lines), BRIEF_LIMIT)
+
+
+# ---------------------------------------------------------------- 渲染
+def _script(path) -> str:
+    js = path.read_text(encoding="utf-8")
+    if "</script" in js.lower():  # pragma: no cover —— 防止有人在 JS 里写出结束标签
+        raise ValueError(f"{path.name} 里不能出现 </script")
+    return f"<script>\n{js}\n</script>"
+
+
+def render_html(cfg: dict, theme: str = "") -> str:
+    payload = json.dumps(cfg, ensure_ascii=False).replace("</", "<\\/")
+    scripts = "\n".join(_script(_JS_DIR / name) for name in ("_core.js", f"{cfg['algo']}.js", "_render.js"))
+    html = _TEMPLATE.read_text(encoding="utf-8")
+    html = html.replace("__THEME__", theme or theme_css()).replace("__TITLE__", escape(cfg.get("title") or "算法演示"))
+    html = html.replace("__CONFIG__", payload)
+    return html.replace("__SCRIPTS__", scripts)  # 最后替换：JS 里可能出现上面几个占位符字样
+
+
+def build_config(algo: str, params: dict | None, *, title: str | None = None, intro: str | None = None,
+                 focus: str | None = None, topic_id: str | None = None) -> dict:
+    p = normalize(algo, params)
+    cfg: dict = {"algo": algo, "params": p, "title": (title or "").strip()[:40] or default_title(algo, p)}
+    if intro and intro.strip():
+        cfg["intro"] = intro.strip()[:300]
+    if focus and focus.strip():
+        cfg["focus"] = focus.strip()[:200]
+    cfg["topicId"] = topic_id
+    return cfg
+
+
+def make_artifact(cfg: dict, profile=None, generator_name: str = "create_algo_demo") -> Artifact:
+    return Artifact(
+        kind="html",
+        title=cfg["title"],
+        html=render_html(cfg, theme_css(profile)),
+        meta={
+            "generator": generator_name,
+            "topic_id": cfg.get("topicId"),
+            "algo": cfg["algo"],
+            "params": cfg["params"],
+            "brief": build_brief(cfg),
+        },
+    )
+
+
+def _algo_list_text() -> str:
+    return "；".join(f"{a} = {ALGOS[a]['name']}，params {ALGOS[a]['params']}" for a in available_algos())
+
+
+class AlgoDemoGenerator(Generator):
+    name = "create_algo_demo"
+    modality = "animation"
+    status_text = "正在准备算法演示……"
+    expected_seconds = 1
+    description = (
+        "在学生右侧的工作区放一个**算法演示**（固定渲染器 + 确定性追踪器，秒出、步骤与结果保证正确、不花钱）："
+        "SVG 画出树 / 森林，配栈、队列、输出序列或 HT 表面板，教材代码逐行高亮，每一步一句解说；"
+        "学生可以播放 / 单步 / 后退 / 调速，并能自己改输入重新演示。播放到最后一步会记入学习记录。"
+        "讲到下面这些算法时**优先用它**，没有合适的追踪器才用 create_animation。可用算法：" + _algo_list_text() + "。"
+        "扩展先序串里每个字符是一个结点，空子树写 #，例如 ABD##E##C#F##（最多 20 个结点）。"
+        "调用前用一句话告诉学生要看演示；调用后说怎么操作、重点看哪一步，不要把每一步复述一遍。"
+    )
+    parameters = {
+        "type": "object",
+        "properties": {
+            "topic_id": {"type": "string", "description": "知识点清单里对应的 id（用于记录学习，务必填）"},
+            "algo": {"type": "string", "enum": available_algos(), "description": "算法（追踪器）名"},
+            "params": {
+                "type": "object",
+                "description": "算法输入，按 algo 填：tree = 扩展先序串；order = pre|in|post；metric = depth|count|leaves|copy；"
+                               "weights = 2～12 个正整数；symbols = 可选字符列表；pre / in = 先序 / 中序序列",
+                "properties": {
+                    "tree": {"type": "string"},
+                    "order": {"type": "string", "enum": ["pre", "in", "post"]},
+                    "metric": {"type": "string", "enum": ["depth", "count", "leaves", "copy"]},
+                    "weights": {"type": "array", "items": {"type": "integer"}},
+                    "symbols": {"type": "array", "items": {"type": "string"}},
+                    "pre": {"type": "string"},
+                    "in": {"type": "string"},
+                },
+            },
+            "title": {"type": "string", "description": "演示标题，中文，16 字以内；不填按算法自动起"},
+            "intro": {"type": "string", "description": "可选：演示上方的一句说明（这棵树 / 这组权值是怎么来的）"},
+            "focus": {"type": "string", "description": "可选：提醒学生重点看什么，一句话"},
+        },
+        "required": ["topic_id", "algo", "params"],
+    }
+
+    async def run(self, args: dict, ctx: GenContext) -> Artifact:
+        algo = str(args.get("algo") or "")
+        params = args.get("params")
+        if isinstance(params, str):  # 模型偶尔把对象写成 JSON 字符串
+            try:
+                params = json.loads(params)
+            except json.JSONDecodeError:
+                params = {}
+        topic_id = args.get("topic_id") or (ctx.topic.id if ctx.topic else None)
+        cfg = build_config(algo, params if isinstance(params, dict) else {}, title=args.get("title"),
+                           intro=args.get("intro"), focus=args.get("focus"), topic_id=topic_id)
+        return make_artifact(cfg, ctx.profile, self.name)

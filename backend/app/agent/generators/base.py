@@ -122,6 +122,8 @@ class Generator:
     status_text: str = "正在生成…"
     # 有明确阶段的生成器列出阶段名（顺序即进度）；没有的留空，前端只显示三点 + 时间
     stages: list[str] = []
+    # 预计耗时（秒）；None = 按 settings [expected_seconds] 的模态值（算法演示这类秒出的生成器自己给）
+    expected_seconds: int | None = None
 
     def tool_spec(self) -> dict:
         return {
@@ -179,6 +181,7 @@ MODALITY_LABELS: dict[str, str] = {
 # 生成器名 → 模态（老产物 meta 里可能没有 modality，只有 generator）
 GENERATOR_MODALITY: dict[str, str] = {
     "create_animation": "animation",
+    "create_algo_demo": "animation",
     "create_quiz": "game",
     "create_codelab": "codelab",
     "create_storybook": "storybook",
@@ -291,6 +294,10 @@ def brief_of(artifact: dict) -> str:
             from .codelab import build_brief as codelab_brief
 
             return codelab_brief(cfg)
+        if modality == "animation" and cfg and cfg.get("algo"):
+            from .algo_demo import build_brief as algo_demo_brief
+
+            return algo_demo_brief(cfg)
         if modality == "storybook" and cfg and cfg.get("pages"):
             from .storybook import build_brief as storybook_brief
 

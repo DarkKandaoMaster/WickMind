@@ -1,0 +1,274 @@
+"""算法演示（P1-5）：ds/tree.py 的确定性算法、create_algo_demo 生成器、上课时默认演示直出、demo_done 步骤判定、JS 对拍。"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from app.agent.generators import algo_demo as ad
+from app.agent.generators import base as gbase
+from app.agent.generators import get as get_generator
+from app.db import base as dbbase
+from app.db.models import LearnerEvent
+from app.ds import tree as ds
+
+ROOT = Path(__file__).resolve().parents[2]
+PID = "undergrad"
+DEMO_TOPIC = "traversal-recursive"   # mini-ds：五步全有，demos = traverse 中序 ABD##E##C#F##
+BOOK_TREE = "ABD##E##C#F##"
+BOOK_WEIGHTS = [5, 29, 7, 8, 14, 23, 3, 11]   # 教材例 5.2
+
+
+def _events(resp):
+    return [json.loads(line[len("data: "):]) for line in resp.text.splitlines() if line.startswith("data: ")]
+
+
+# ---------------------------------------------------------------- ds/tree.py
+def test_parse_and_traverse_book_example():
+    root = ds.parse_preorder(BOOK_TREE)
+    assert "".join(ds.traverse(root, "pre")) == "ABDECF"
+    assert "".join(ds.traverse(root, "in")) == "DBEACF"
+    assert "".join(ds.traverse(root, "post")) == "DEBFCA"
+    assert "".join(ds.traverse(root, "level")) == "ABCDEF"
+    assert ds.to_preorder(root) == BOOK_TREE
+    assert (ds.depth(root), ds.count_nodes(root), ds.count_leaves(root)) == (3, 6, 3)
+    # 空格忽略；教材图 5.10(b) 的输入串
+    r2 = ds.parse_preorder("ABC## DE#G## F###")
+    assert "".join(ds.traverse(r2, "pre")) == "ABCDEGF" and "".join(ds.traverse(r2, "in")) == "CBEGDFA"
+    assert ds.parse_preorder("#") is None and ds.to_preorder(None) == "#"
+
+
+@pytest.mark.parametrize("bad", ["", "AB#", "A##B", "ABD##E##C#F###"])
+def test_parse_preorder_rejects_bad(bad):
+    with pytest.raises(ValueError):
+        ds.parse_preorder(bad)
+
+
+def test_traverse_unknown_order():
+    with pytest.raises(ValueError):
+        ds.traverse(ds.parse_preorder("A##"), "zigzag")
+
+
+def test_rebuild_pre_in():
+    root = ds.rebuild_pre_in("ABDECF", "DBEACF")
+    assert ds.to_preorder(root) == BOOK_TREE
+    assert ds.rebuild_pre_in("", "") is None
+    for pre, ino in [("ABC", "AB"), ("AAB", "ABA"), ("ABC", "ABD"), ("ABC", "CAB")]:
+        with pytest.raises(ValueError):
+            ds.rebuild_pre_in(pre, ino)
+
+
+def test_huffman_matches_book_table_5_2():
+    b = ds.huffman_build(BOOK_WEIGHTS)
+    assert b["wpl"] == 271 and ds.huffman_wpl(BOOK_WEIGHTS) == 271
+    assert len(b["ht"]) == 15
+    # 教材表 5.2(b) HT 终态（ht[k-1] = 第 k 行：weight, parent, lchild, rchild）
+    assert b["ht"] == [
+        [5, 9, 0, 0], [29, 14, 0, 0], [7, 10, 0, 0], [8, 10, 0, 0], [14, 12, 0, 0], [23, 13, 0, 0], [3, 9, 0, 0],
+        [11, 11, 0, 0], [8, 11, 7, 1], [15, 12, 3, 4], [19, 13, 9, 8], [29, 14, 5, 10], [42, 15, 11, 6],
+        [58, 15, 2, 12], [100, 0, 13, 14],
+    ]
+    assert b["steps"][0] == {"i": 9, "s1": 7, "s2": 1, "weight": 8}
+    # 权值相同（新结点 8 与叶子 8）时取下标小的叶子 4 作 s1
+    assert b["steps"][1] == {"i": 10, "s1": 3, "s2": 4, "weight": 15}
+
+
+def test_huffman_codes_book_example():
+    codes = ds.huffman_codes(BOOK_WEIGHTS, list("abcdefgh"))
+    assert codes == {"a": "0001", "b": "10", "c": "1110", "d": "1111", "e": "110", "f": "01", "g": "0000", "h": "001"}
+    assert sum(w * len(codes[s]) for w, s in zip(BOOK_WEIGHTS, "abcdefgh")) == 271
+    # 前缀编码
+    vals = list(codes.values())
+    assert not any(a != b and b.startswith(a) for a in vals for b in vals)
+    assert ds.huffman_codes([1, 2]) == {"1": "0", "2": "1"}
+    for bad in ([5], [3, 0], [3, -1]):
+        with pytest.raises(ValueError):
+            ds.huffman_build(bad)
+    with pytest.raises(ValueError):
+        ds.huffman_codes([1, 2, 3], ["a", "b"])
+
+
+def test_seq_storage():
+    assert ds.seq_storage(ds.parse_preorder(BOOK_TREE)) == [None, "A", "B", "C", "D", "E", None, "F"]
+    assert ds.seq_storage(ds.parse_preorder("A#B##")) == [None, "A", None, "B"]
+    assert ds.seq_storage(None) == [None]
+
+
+# ---------------------------------------------------------------- 生成器
+REQUIRED = ["traverse", "inorder_stack", "level_order", "build_preorder", "tree_metrics", "seq_storage", "huffman_build", "huffman_code"]
+
+
+def test_required_tracers_available_and_registered():
+    assert set(REQUIRED) <= set(ad.available_algos())
+    gen = get_generator("create_algo_demo")
+    assert gen is not None and gen.modality == "animation" and gen.expected_seconds == 1
+    spec = gen.tool_spec()
+    assert set(spec["parameters"]["properties"]["algo"]["enum"]) == set(ad.available_algos())
+    assert gbase.GENERATOR_MODALITY["create_algo_demo"] == "animation"
+
+
+@pytest.mark.parametrize(
+    "algo,params",
+    [
+        ("traverse", {"order": "xx", "tree": BOOK_TREE}),
+        ("traverse", {"order": "in", "tree": "AB#"}),
+        ("traverse", {"order": "in", "tree": "A,B"}),
+        ("traverse", {"order": "in", "tree": "#"}),
+        ("traverse", {"order": "in", "tree": "ABCDEFGHIJKLMNOPQRSTU" + "#" * 22}),
+        ("seq_storage", {"tree": "A#B#C#D#E#F##"}),          # 深 6 > 5
+        ("huffman_build", {"weights": [5]}),
+        ("huffman_build", {"weights": list(range(1, 14))}),
+        ("huffman_build", {"weights": [3, 0]}),
+        ("huffman_build", {"weights": [3, "x"]}),
+        ("huffman_code", {"weights": [3, 4], "symbols": ["a"]}),
+        ("tree_metrics", {"tree": BOOK_TREE, "metric": "width"}),
+        ("nope", {}),
+    ],
+)
+def test_normalize_rejects(algo, params):
+    with pytest.raises(ValueError):
+        ad.normalize(algo, params)
+
+
+def test_normalize_defaults_and_strings():
+    assert ad.normalize("traverse", {"tree": " ABD##E## C#F## "}) == {"order": "in", "tree": BOOK_TREE}
+    assert ad.normalize("huffman_build", {"weights": "5, 29，7 8"}) == {"weights": [5, 29, 7, 8]}
+    assert ad.normalize("huffman_code", {"weights": [1, 2], "symbols": "x y"}) == {"weights": [1, 2], "symbols": ["x", "y"]}
+    assert ad.normalize("tree_metrics", {"tree": "A##"}) == {"metric": "depth", "tree": "A##"}
+
+
+def test_generator_renders_self_contained_html():
+    import asyncio
+
+    from app.agent.generators.base import GenContext
+    from app.packs.loader import get_active_pack
+
+    pack = get_active_pack()
+    profile = pack.profile(PID)
+    gen = get_generator("create_algo_demo")
+    ctx = GenContext(pack=pack, profile=profile, topic=pack.topic(DEMO_TOPIC))
+    art = asyncio.run(gen.run({"topic_id": DEMO_TOPIC, "algo": "huffman_code", "params": json.dumps({"weights": BOOK_WEIGHTS, "symbols": list("abcdefgh")}),
+                         "intro": "例 5.3 的 8 个字符"}, ctx))
+    html = art.html
+    assert art.kind == "html" and art.title == "根据哈夫曼树求哈夫曼编码"
+    assert art.meta["generator"] == "create_algo_demo" and art.meta["topic_id"] == DEMO_TOPIC and art.meta["algo"] == "huffman_code"
+    # 占位符都替换掉了；脚本全部内联，没有外链资源
+    for ph in ("__CONFIG__", "__THEME__", "__SCRIPTS__", "__TITLE__"):
+        assert ph not in html
+    assert "src=" not in html and "http://" not in html.replace("http://www.w3.org/2000/svg", "") and "https://" not in html
+    assert "AV.tracers.huffman_code" in html and "AV.tracers.traverse" not in html  # 只内联本算法的追踪器
+    cfg = gbase.widget_config(html)
+    assert cfg["algo"] == "huffman_code" and cfg["params"]["weights"] == BOOK_WEIGHTS and cfg["topicId"] == DEMO_TOPIC
+    assert cfg["intro"] == "例 5.3 的 8 个字符"
+    # 主题色来自 profile（ocean），模板里不写死颜色
+    assert gbase.THEME_COLORS["ocean"]["primary"] in html
+    brief = art.meta["brief"]
+    assert "WPL = 271" in brief and "a=0001" in brief and "f=01" in brief and len(brief) <= gbase.BRIEF_LIMIT
+    # 老产物没有 brief 时 brief_of 按 widget-config 现算
+    assert "a=0001" in gbase.brief_of({"kind": "html", "title": "x", "html": html, "meta": {"generator": "create_algo_demo"}})
+
+
+def test_brief_has_traversal_results():
+    cfg = ad.build_config("traverse", {"order": "post", "tree": BOOK_TREE})
+    b = ad.build_brief(cfg)
+    assert cfg["title"] == "后序遍历的递归算法"
+    assert "后序序列 D E B F C A" in b and "中序 DBEACF" in b
+
+
+# ---------------------------------------------------------------- 上课：默认演示直出 + demo_done
+@pytest.fixture
+def scripted_llm(monkeypatch):
+    calls: list[dict] = []
+
+    async def _fake(**kw):
+        calls.append(kw)
+        yield {"type": "delta", "text": "好的。"}
+        yield {"type": "done", "text": "好的。", "usage": {"input": 1, "output": 1}, "response_id": "r1"}
+
+    monkeypatch.setattr("app.agent.orchestrator.llm.stream_text", _fake)
+
+    async def no_rag(*a, **k):
+        return []
+
+    monkeypatch.setattr("app.agent.orchestrator.retriever.retrieve", no_rag)
+    return calls
+
+
+def _to_demo_step(client):
+    s = client.post("/api/sessions", json={"profile_id": PID, "topic_id": DEMO_TOPIC}).json()
+    evs = _events(client.post("/api/chat", json={"session_id": s["id"], "text": None}))  # 开场 = 预习讲解
+    lesson = [e for e in evs if e["type"] == "lesson"][-1]
+    assert lesson["current"]["kind"] == "animation"
+    return s["id"]
+
+
+def test_demo_step_outputs_default_demo_without_model_tools(client, scripted_llm):
+    sid = _to_demo_step(client)
+    evs = _events(client.post("/api/chat", json={"session_id": sid, "text": "继续"}))
+    types = [e["type"] for e in evs]
+    assert types == ["status", "artifact", "status", "delta", "lesson", "done"]
+    st = evs[0]
+    assert st["modality"] == "animation" and st["expected_seconds"] == 1 and st["text"]
+    art = evs[1]["artifact"]
+    assert art["meta"]["generator"] == "create_algo_demo" and art["meta"]["auto"] is True
+    assert art["meta"]["modality"] == "animation" and art["meta"]["topic_id"] == DEMO_TOPIC
+    assert art["meta"]["params"] == {"order": "in", "tree": BOOK_TREE} and art["title"] == "中序遍历的递归算法"
+    assert evs[2]["text"] == ""
+    # 模型这一轮只说话：不给工具，最后一条输入是系统补的说明（含 brief 与"引出下一步"）
+    call = scripted_llm[-1]
+    assert call["tools"] is None
+    note = call["input"][-1]["content"]
+    assert note.startswith("【系统消息") and "不要调用任何工具" in note and "引出下一步「练习」" in note
+    assert "中序遍历的递归算法" in note
+    lesson = evs[-2]
+    assert [x["state"] for x in lesson["steps"]] == ["done", "done", "current", "todo", "todo"]
+    # 产物进了消息，会话详情里能看到
+    detail = client.get(f"/api/sessions/{sid}").json()
+    assert any(a["meta"].get("algo") == "traverse" for m in detail["messages"] for a in (m.get("artifacts") or []))
+
+
+def test_demo_step_question_goes_to_model_with_demo_tool(client, scripted_llm):
+    sid = _to_demo_step(client)
+    evs = _events(client.post("/api/chat", json={"session_id": sid, "text": "为什么中序是左根右？"}))
+    assert "artifact" not in [e["type"] for e in evs]
+    names = [t["name"] for t in scripted_llm[-1]["tools"]]
+    assert names == ["create_algo_demo", "create_animation"]
+    assert [e for e in evs if e["type"] == "lesson"][-1]["current"]["kind"] == "animation"
+
+
+def test_demo_done_event_completes_animation_step(client, scripted_llm):
+    sid = _to_demo_step(client)
+    r = client.post("/api/learner/events", json={
+        "session_id": sid, "kind": "demo_done", "topic_id": DEMO_TOPIC,
+        "payload": {"widget": "algoviz", "artifact_id": "nope", "algo": "traverse", "steps": 27},
+    }).json()
+    assert r["ok"] and r["lesson"]["current"]["kind"] == "game"
+    # 只记录、不改掌握度
+    assert r["mastery"] is None or r["mastery"].get("after") in (None, 0, 0.0)
+    with dbbase.get_session_factory()() as db:
+        ev = db.query(LearnerEvent).filter(LearnerEvent.session_id == sid, LearnerEvent.kind == "demo_done").one()
+        assert ev.topic_id == DEMO_TOPIC and "mastery_after" not in (ev.payload or {})
+
+
+def test_no_default_demo_for_topic_without_demos(client, scripted_llm):
+    from app.agent import orchestrator
+    from app.packs.loader import get_active_pack
+
+    pack = get_active_pack()
+    assert orchestrator.default_demo(pack, "binary-search") is None
+    assert orchestrator.default_demo(pack, DEMO_TOPIC) == {"algo": "traverse", "params": {"order": "in", "tree": BOOK_TREE}, "title": None}
+
+
+# ---------------------------------------------------------------- JS 追踪器与 Python 对拍
+@pytest.mark.skipif(shutil.which("node") is None, reason="没有 node")
+def test_js_tracers_match_python():
+    import sys
+
+    env = {**__import__("os").environ, "PY": sys.executable}
+    r = subprocess.run(["node", str(ROOT / "tools" / "algoviz_check.mjs")], capture_output=True, text=True, encoding="utf-8", env=env, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "全部一致" in r.stdout

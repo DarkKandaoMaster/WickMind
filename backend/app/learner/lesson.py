@@ -3,7 +3,8 @@
 一节课 = 一个绑定知识点的会话（chat_sessions.topic_id）。进度不单独存表，全部由
 会话里的消息 / 产物 / 学习事件推算（lesson_state 是唯一事实来源）：
   explain                         会话里已有非空的 assistant 消息
-  animation / storybook / codelab 会话里出现过该模态的产物
+  animation                       会话里出现过演示 / 动画产物，或有本节知识点的 demo_done 事件（算法演示播到最后一步）
+  storybook / codelab             会话里出现过该模态的产物
   game                            该会话有本节知识点的 quiz_result 事件
   summary                         该会话有本节知识点的 lesson_summary 事件
 上课会话里的学习事件只统计 topic_id == 会话知识点的（全部完成后模型可能出别的知识点的练习，
@@ -151,7 +152,7 @@ def step_done(session: ChatSession, events: list[LearnerEvent]) -> dict[str, boo
     modalities = {artifact_modality(a) for m in msgs for a in (m.artifacts or [])}
     return {
         "explain": any(m.role == "assistant" and m.content.strip() for m in msgs),
-        "animation": "animation" in modalities,
+        "animation": "animation" in modalities or "demo_done" in kinds,
         "storybook": "storybook" in modalities,
         "codelab": "codelab" in modalities,
         "game": "quiz_result" in kinds,
@@ -197,7 +198,7 @@ def lesson_state(db: Session, pack: Pack, session: ChatSession) -> dict | None:
     ref = pack.topic_ref(profile.id, session.topic_id)
     if ref is None:
         return None
-    events = learner.session_events(db, session.id, ("quiz_result", "lesson_summary"), topic_id=session.topic_id)
+    events = learner.session_events(db, session.id, ("quiz_result", "lesson_summary", "demo_done"), topic_id=session.topic_id)
     steps = steps_with_state(profile, step_done(session, events))
     mm = learner.mastery_map(db, pack.id, profile.id, user_id=session.user_id)
     score = mm[session.topic_id].score if session.topic_id in mm else 0.0

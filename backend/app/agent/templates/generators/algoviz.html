@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  __THEME__
+  /* 只用系统字体栈（sandbox iframe 的 origin 是 null，取不到前端自托管字体）；颜色全部来自上面注入的变量 */
+  :root { --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", STSong, SimSun, serif; --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Microsoft YaHei", "PingFang SC", monospace; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: var(--sans); color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  #app { display: flex; flex-direction: column; gap: 14px; padding: 4px 4px 0; min-height: 100vh; }
+  .hd h1 { margin: 0; font-family: var(--serif); font-size: 24px; line-height: 1.4; font-weight: 700; }
+  .hd .meta { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+  .hd .meta code { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); background: var(--desk); padding: 1px 6px; border-radius: 5px; word-break: break-all; }
+  .embedded .hd h1 { display: none; }   /* 嵌在工作区纸面里时，纸面头已经写了标题 */
+  .hd .intro { margin: 8px 0 0; font-size: 14px; line-height: 1.7; color: var(--ink-2); }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+  .stage.has-side { grid-template-columns: minmax(0, 1fr) 216px; }
+  .stage.has-side.wide-side { grid-template-columns: minmax(0, 1fr) 262px; }
+  .treebox { border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 6px; min-width: 0; }
+  #tree { display: block; width: 100%; height: auto; max-height: 340px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 4px 6px 0; font-size: 12px; color: var(--muted); }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 999px; vertical-align: -1px; margin-right: 5px; border: 1.5px solid var(--ink-2); background: var(--paper); }
+  .legend i.cur { background: var(--glow); border-color: var(--glow-deep); }
+  .legend i.vis { background: var(--primary-soft); border-color: var(--primary); }
+  .legend i.hl { background: var(--glow-soft); border-color: var(--glow); }
+  .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .bottom { display: flex; flex-direction: column; gap: 10px; }
+  .bottom:empty { display: none; }
+  /* SVG 树 */
+  .edge { stroke: var(--muted); stroke-opacity: .55; stroke-width: 1.6; transition: stroke .25s, stroke-width .25s; }
+  .edge.hl { stroke: var(--glow-deep); stroke-opacity: 1; stroke-width: 2.6; }
+  .elab { font-family: var(--mono); font-size: 11px; fill: var(--primary-deep); }
+  .node circle { fill: var(--paper); stroke: var(--ink-2); stroke-width: 1.6; transition: fill .25s, stroke .25s, stroke-width .25s; }
+  .node .lb { font-family: var(--mono); font-size: 15px; font-weight: 600; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }
+  .node .lb.small { font-size: 12px; }
+  .node.visited circle { fill: var(--primary-soft); stroke: var(--primary); }
+  .node.visited .lb { fill: var(--primary-deep); }
+  .node.hl circle { fill: var(--glow-soft); stroke: var(--glow); stroke-width: 2.2; }
+  .node.cur circle { fill: var(--glow); stroke: var(--glow-deep); stroke-width: 2.6; }
+  .node.cur .lb { fill: var(--ink); }
+  .node.nul .lb { font-size: 13px; font-weight: 400; fill: var(--muted); }
+  .sub { font-family: var(--mono); font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+  .note rect { fill: var(--primary-soft); stroke: var(--primary); stroke-width: 1; }
+  .note text { font-family: var(--mono); font-size: 11px; fill: var(--primary-deep); dominant-baseline: central; }
+  .cap { font-family: var(--serif); font-size: 13px; font-weight: 700; fill: var(--ink-2); text-anchor: middle; }
+  .thread { fill: none; stroke: var(--primary); stroke-width: 1.4; stroke-dasharray: 4 3; }
+  .thread.hl { stroke: var(--glow-deep); stroke-width: 2.2; }
+  .arrowhead { fill: var(--primary); }
+  .empty-tree { font-size: 13px; fill: var(--muted); text-anchor: middle; }
+  /* 面板 */
+  .panel { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px 10px; min-width: 0; }
+  .ph { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+  .stack { display: flex; flex-direction: column; gap: 4px; }
+  .cell { font-family: var(--mono); font-size: 13px; padding: 4px 8px; border-radius: 7px; background: var(--page); border: 1px solid var(--line-soft); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stack .cell.top { background: var(--glow-soft); border-color: var(--glow); color: var(--ink); font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .row .cell { min-width: 30px; text-align: center; }
+  .row .cell.new { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+  .row .cell.front { background: var(--glow-soft); border-color: var(--glow); color: var(--ink); }
+  .row .cell.done { color: var(--muted); background: transparent; border-color: var(--line-soft); }
+  .row .cell.at { background: var(--glow); border-color: var(--glow-deep); color: var(--ink); font-weight: 700; }
+  .row .tip { font-size: 11px; color: var(--muted); }
+  .none { font-size: 13px; color: var(--muted); padding: 2px 0; }
+  .vars { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; font-family: var(--mono); font-size: 13px; }
+  .vars dt { color: var(--muted); } .vars dd { margin: 0; color: var(--ink); word-break: break-all; }
+  .tbl-wrap { overflow-x: auto; }
+  table.tbl { border-collapse: collapse; font-family: var(--mono); font-size: 12px; width: 100%; }
+  .tbl th, .tbl td { padding: 3px 5px; border-bottom: 1px solid var(--line-soft); text-align: center; white-space: nowrap; }
+  .tbl th { color: var(--muted); font-weight: 500; }
+  .tbl tr.hl td { background: var(--glow-soft); }
+  .tbl td.hc { background: var(--glow); color: var(--ink); font-weight: 700; }
+  .tbl td.dim { color: var(--muted); opacity: .35; }
+  .tbl.h td:first-child, .tbl.h th:first-child { color: var(--muted); text-align: left; }
+  /* 解说 */
+  .say { margin: 0; font-family: var(--serif); font-size: 17px; line-height: 1.75; color: var(--ink); min-height: 3.5em; padding: 2px 2px 0; text-wrap: pretty; }
+  .say .no { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-right: 8px; vertical-align: 1px; }
+  .say.err { color: var(--danger); }
+  /* 代码 */
+  .codebox { border: 1px solid var(--line); border-radius: 12px; background: var(--page); padding: 8px 0 8px; min-width: 0; }
+  .codebox .ph { padding: 0 12px; }
+  .code { margin: 0; padding: 0; list-style: none; counter-reset: ln; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; overflow-x: auto; }
+  .code li { counter-increment: ln; white-space: pre; padding: 0 12px 0 0; border-left: 3px solid transparent; color: var(--ink-2); }
+  .code li::before { content: counter(ln); display: inline-block; width: 2.6em; padding-right: .9em; text-align: right; color: var(--muted); opacity: .7; }
+  .code li.on { background: var(--glow-soft); border-left-color: var(--glow); color: var(--ink); font-weight: 600; }
+  /* 换输入 */
+  .form { border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .form[hidden] { display: none; }
+  .form label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--ink-2); }
+  .form input, .form select { height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); font-family: var(--mono); font-size: 14px; color: var(--ink); }
+  .form input:focus, .form select:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+  .form .acts { display: flex; gap: 8px; align-items: center; }
+  .form .msg { flex: 1; font-size: 13px; color: var(--danger); line-height: 1.5; }
+  /* 控制条 */
+  .bar { position: sticky; bottom: 0; margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0 8px; background: var(--paper); border-top: 1px solid var(--line-soft); }
+  .btn { height: 38px; padding: 0 14px; border-radius: 10px; border: none; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost { background: var(--paper); color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+  .btn.ghost:hover { background: var(--page); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.icon { width: 38px; padding: 0; justify-content: center; }
+  .btn svg { width: 15px; height: 15px; }
+  #play { min-width: 92px; justify-content: center; }
+  #seek { flex: 1; min-width: 80px; accent-color: var(--primary); }
+  .count { font-family: var(--mono); font-size: 12.5px; color: var(--muted); min-width: 52px; text-align: right; }
+  #speed { height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); padding: 0 6px; font-size: 13px; }
+  @media (max-width: 600px) {
+    .stage.has-side, .stage.has-side.wide-side { grid-template-columns: minmax(0, 1fr); }
+    .hd h1 { font-size: 21px; }
+    #seek { order: 10; flex-basis: 100%; }
+  }
+</style>
+</head>
+<body>
+<main id="app">
+  <header class="hd">
+    <h1 id="title"></h1>
+    <div class="meta" id="meta"></div>
+    <p class="intro" id="intro" hidden></p>
+  </header>
+  <section class="stage" id="stage">
+    <div class="treebox">
+      <svg id="tree" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="树的示意图"></svg>
+      <div class="legend" id="legend"></div>
+    </div>
+    <aside class="side" id="side"></aside>
+  </section>
+  <p class="say" id="say" aria-live="polite"></p>
+  <section class="bottom" id="bottom"></section>
+  <section class="codebox" id="codebox">
+    <div class="ph"><span>教材算法</span><span id="lineinfo"></span></div>
+    <ol class="code" id="code"></ol>
+  </section>
+  <form class="form" id="form" hidden></form>
+  <footer class="bar">
+    <button type="button" class="btn ghost icon" id="reset" title="回到第一步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+    <button type="button" class="btn ghost" id="prev" title="上一步（←）">‹ 上一步</button>
+    <button type="button" class="btn" id="play" title="播放 / 暂停（空格）"></button>
+    <button type="button" class="btn ghost" id="next" title="下一步（→）">下一步 ›</button>
+    <input type="range" id="seek" min="0" max="0" value="0" aria-label="跳到第几步">
+    <span class="count" id="count"></span>
+    <select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    <button type="button" class="btn ghost" id="edit">换一个输入</button>
+  </footer>
+</main>
+<script type="application/json" id="widget-config">__CONFIG__</script>
+__SCRIPTS__
+</body>
+</html>

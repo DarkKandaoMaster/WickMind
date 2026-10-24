@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ...packs.loader import Profile
+from .algo_demo import AlgoDemoGenerator
 from .animation import AnimationGenerator
 from .base import MODALITY_LABELS, Artifact, GenContext, Generator, artifact_modality, brief_of
 from .codelab import CodelabGenerator
@@ -11,6 +12,7 @@ from .material import MaterialGenerator
 from .storybook import StorybookGenerator
 
 _ALL: list[Generator] = [
+    AlgoDemoGenerator(),   # 算法演示优先（同属 animation 模态；没有合适追踪器才用 create_animation）
     AnimationGenerator(),
     CodelabGenerator(),
     QuizGenerator(),
