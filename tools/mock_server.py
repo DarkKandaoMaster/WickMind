@@ -6,7 +6,8 @@
                               否则中序遍历教材树 ABD##E##C#F##；话里有"先序 / 后序"就换遍历次序）
     "出…题 / 练习 / 考"    → create_quiz（题库优先；题库不够时假模型补 2 道合法题）
     "编程 / 代码"          → create_codelab（labs 题库优先；没有题的节由假模型出一道"统计结点个数"）
-    "讲义 / 习题 / PPT"    → create_material（PPT → pptx，其余 docx）
+    "讲义 / 习题 / PPT"    → create_material（只给老师账号：PPT / 课件 → slides，习题 / 试卷 / 作业题 → exercises，
+                              其余 handout；学生账号没有这个工具，mock 回"只给老师用"并建议改做练习）
     其它                   → 一段中序遍历的讲解（带 C 代码块，验证 shiki 高亮）
   话里的知识点按 课程包节标题的二字词重合度 猜，猜不出用 5.5 遍历二叉树。
 - 上课会话（系统提示里有"【上课】"）按"当前步骤：X（kind）"走：explain → 数据结构口径的讲解；
@@ -137,21 +138,47 @@ ANSWER = (
 )
 
 
-def _replies(text: str):
-    """自由提问的关键词 → (工具, 开场白, 参数)；不触发工具返回 None。"""
+def _replies(text: str, tools: set[str] | None = None):
+    """自由提问的关键词 → (工具, 开场白, 参数)；不触发工具返回 None。
+    tools = 这一轮给了哪些工具：老师账号（有 create_material）说"出 10 道习题带答案"走习题集；学生说同样的话走练习。"""
     tid = guess_topic(text)
     title = _title(tid)
+    teacher = tools is not None and "create_material" in tools
+    if teacher and re.search(r"讲义|习题|PPT|ppt|课件|试卷|作业题|带答案", text):
+        return _material_reply(text, tid, title)
     if re.search(r"演示|动画", text):
         return "create_algo_demo", f"好，我来演示「{title}」，右边可以逐步播放、单步后退，也可以换一个输入。", demo_args(tid, text)
     if re.search(r"出.{0,15}题|做.{0,6}题|练习|练一练|考", text) and not re.search(r"编程|代码", text):
         return "create_quiz", f"来做几道「{title}」的题：", {"topic_id": tid, "title": f"{_short(title)}练习", "count": 5}
     if re.search(r"编程|代码", text):
         return "create_codelab", f"来动手写一写「{title}」：", {"topic_id": tid, "title": f"{_short(title)}编程"}
-    if re.search(r"讲义|习题|PPT|ppt|课件", text):
-        fmt = "pptx" if re.search(r"PPT|ppt|课件", text) else "docx"
-        return "create_material", f"我把「{title}」整理成{'课件' if fmt == 'pptx' else '讲义'}：", {
-            "topic_id": tid, "title": f"{_short(title)}讲义", "format": fmt, "scope": f"{title}的定义、算法与复杂度、易错点"}
+    if re.search(r"讲义|习题|PPT|ppt|课件|试卷|作业题", text):
+        return _material_reply(text, tid, title)
     return None
+
+
+def _material_reply(text: str, tid: str, title: str):
+    """讲义 / 习题 / 课件 → create_material 的参数：PPT / 课件 → slides，习题 / 试卷 / 作业题 / 带答案 → exercises，其余 handout。"""
+    if re.search(r"PPT|ppt|课件", text):
+        kind = "slides"
+    elif re.search(r"习题|试卷|作业题|带答案|出.{0,15}题", text):
+        kind = "exercises"
+    else:
+        kind = "handout"
+    name = {"slides": "课件提纲", "exercises": "习题集（题目与答案分两部分）", "handout": "讲义"}[kind]
+    args = {"topic_id": tid, "kind": kind}
+    m = re.search(r"(\d+)\s*道", text)
+    if m and kind == "exercises":
+        args["count"] = int(m.group(1))
+    return "create_material", f"我把「{title}」整理成{name}：", args
+
+
+# 学生账号没有 create_material 工具时，对"讲义 / 习题 / 课件"的回答（真实模型下是因为没有工具自然不会调）
+STUDENT_NO_MATERIAL = (
+    "可下载的讲义、习题集和课件是给任课老师备课用的，学生账号用不了。\n\n"
+    "想巩固这一节的话，我可以直接**出几道练习题**在右边做（做完自动判分、记进学习记录），"
+    "或者把要点在这里给你梳理一遍。要哪一种？"
+)
 
 
 # ---------------------------------------------------------------- 上课
@@ -338,9 +365,11 @@ async def fake_stream(**kw):
         text, call = lesson
     else:
         text, call = KICKOFF if not tools else ANSWER, None
-        hit = _replies(last) if tools else None
+        hit = _replies(last, tools) if tools else None
         if hit and hit[0] in tools:
             text, call = hit[1], (hit[0], hit[2])
+        elif hit and hit[0] == "create_material":
+            text = STUDENT_NO_MATERIAL
     for ch in text:
         yield {"type": "delta", "text": ch}
         await asyncio.sleep(0.01)
@@ -462,6 +491,21 @@ MATERIAL_JSON = json.dumps({
 }, ensure_ascii=False)
 
 
+# 习题集：题库够数就不调模型；不够时假模型补这 3 道（generator 截到需要的道数）
+MATERIAL_EXERCISES_JSON = json.dumps({
+    "title": "", "subtitle": "课后作业",
+    "items": [
+        {"type": "复杂度分析", "difficulty": 1, "question": "n 个结点的二叉树做递归中序遍历，时间复杂度与最坏情况下的空间复杂度各是多少？",
+         "answer": "时间 O(n)，空间 O(n)", "explanation": "每个结点访问一次；递归栈深度等于树的深度，单支树时为 n。", "ref": "5.5.1"},
+        {"type": "手工模拟", "difficulty": 2, "question": f"以扩展先序序列 {BOOK_TREE} 建立二叉树，写出后序遍历序列。",
+         "answer": "DEBFCA", "explanation": "左子树 B（D、E）→ 右子树 C（F）→ 根 A。", "ref": "5.5.1"},
+        {"type": "算法设计", "difficulty": 3, "question": "写一个递归算法，统计二叉树中度为 1 的结点个数。",
+         "answer": "int Count1(BiTree T)\n{\n    if (!T) return 0;\n    int k = (T->lchild == NULL) != (T->rchild == NULL);\n    return k + Count1(T->lchild) + Count1(T->rchild);\n}",
+         "explanation": "后序框架：左右子树的结果加上根是否度为 1。", "scoring": "递归出口 2 分；判断度为 1 正确 3 分；左右子树递归求和 3 分；复杂度说明 2 分", "ref": "5.5.2"},
+    ],
+}, ensure_ascii=False)
+
+
 # 所有生成器共用同一个 llm 模块，所以用 contextvar 标记"当前是哪个生成器在跑"，generate_text / stream_generate 按它返回内置内容
 CURRENT: contextvars.ContextVar[tuple[str, float]] = contextvars.ContextVar("current_gen")
 
@@ -509,7 +553,7 @@ llm.stream_generate = fake_stream_generate
 canned(animation.AnimationGenerator, ANIMATION_HTML, 30)
 canned(quiz.QuizGenerator, QUIZ_FILL_JSON, 8)
 canned(codelab.CodelabGenerator, CODELAB_JSON, 6)
-canned(material.MaterialGenerator, MATERIAL_JSON, 10)
+canned(material.MaterialGenerator, lambda a: MATERIAL_EXERCISES_JSON if material.resolve_kind(a) == "exercises" else MATERIAL_JSON, 10)
 
 # ---------------------------------------------------------------- 语音：不加载 funasr、不调 OpenAI TTS（数据结构版默认不开语音）
 from app.speech import asr, tts  # noqa: E402

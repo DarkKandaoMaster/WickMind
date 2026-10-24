@@ -450,8 +450,10 @@ async def chat(
     body: schemas.ChatIn,
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    uid: str | None = Depends(current_user_id),
+    user=Depends(current_user),
 ):
+    uid = user.id if user is not None else None
+    role = (user.role or "student") if user is not None else None  # 讲义 / 习题工具与老师提示词按角色给
     session = _owned_session(db, body.session_id, uid)
     if session.pack_id != pack.id:
         raise HTTPException(400, "会话属于另一个课程包")
@@ -468,7 +470,7 @@ async def chat(
         try:
             async for ev in orchestrator.respond(
                 db, session, pack, text, voice=body.voice, intent=body.intent,
-                workspace=body.workspace.model_dump() if body.workspace else None,
+                workspace=body.workspace.model_dump() if body.workspace else None, role=role,
             ):
                 if ev.get("type") == "artifact":  # 存库的是完整产物，发给前端的去掉私有字段
                     ev = {**ev, "artifact": public_artifact(ev.get("artifact"))}

@@ -4,7 +4,8 @@
 再让模型收尾 → 落库。
 
 两种会话：
-- 自由提问（session.topic_id 为空）：系统提示 templates/system.md，按 profile 开放的模态给全部工具；
+- 自由提问（session.topic_id 为空）：系统提示 templates/system.md，按 profile 开放的模态给全部工具
+  （讲义 / 习题 create_material 只给老师账号；老师账号的系统提示末尾追加课程包 prompts/teacher.md）；
   检索命中知识点时额外发 lesson_hint 事件（前端"去上这一节"卡片）。
 - 按路线上课（session.topic_id 非空）：系统提示 templates/lesson.md + 课程包 prompts/lesson.md，
   检索限定本节知识点，按 learner.lesson.lesson_state() 的当前步骤只给对应模态的工具；
@@ -51,7 +52,9 @@ def build_system_prompt(
     references: str = "",
     tool_names: list[str] | None = None,
     workspace: str = "",
+    teacher_rules: str = "",
 ) -> str:
+    """teacher_rules = teacher_rules_for(pack, role)：老师账号时是课程包 prompts/teacher.md，学生为空串（不注入）。"""
     return prompts.build(
         "system",
         {
@@ -64,8 +67,14 @@ def build_system_prompt(
             "has_tools": bool(tool_names),
             "tool_list": "、".join(tool_names or []),
             "workspace": workspace,
+            "teacher_rules": teacher_rules.strip(),
         },
     )
+
+
+def teacher_rules_for(pack: Pack, role: str | None) -> str:
+    """老师账号追加的系统提示（packs/<id>/prompts/teacher.md）；学生 / 未登录返回空串。"""
+    return pack.prompt_snippet("teacher").strip() if role == "teacher" else ""
 
 
 # ---------------------------------------------------------------- 上课
@@ -93,8 +102,10 @@ def build_lesson_prompt(
     tool_names: list[str] | None = None,
     summary_mode: bool = False,
     workspace: str = "",
+    teacher_rules: str = "",
 ) -> str:
-    """上课会话的系统提示。state = learner.lesson.lesson_state()。workspace = workspace_text() 的结果。"""
+    """上课会话的系统提示。state = learner.lesson.lesson_state()。workspace = workspace_text() 的结果。
+    teacher_rules 非空（老师账号预览上课）时追加在最后，覆盖前面"给答案"的限制。"""
     steps = state["steps"]
     cur = state["current"]
     if summary_mode:
@@ -113,7 +124,7 @@ def build_lesson_prompt(
         if t["current"]:
             break
         prev.append(f"{t['number']} {t['title']}")
-    return prompts.build(
+    text = prompts.build(
         "lesson",
         {
             "pack": pack,
@@ -143,13 +154,17 @@ def build_lesson_prompt(
             "workspace": workspace,
         },
     )
+    return f"{text}\n\n{teacher_rules.strip()}" if teacher_rules.strip() else text
 
 
-def lesson_generators(profile: Profile, state: dict, summary_mode: bool = False) -> list[generators.Generator]:
-    """上课会话这一轮给哪些工具：生成器步骤只给该模态；讲解 / 小结不给；等小结时只给练习（再练一次）；全部完成后全给。"""
+def lesson_generators(
+    profile: Profile, state: dict, summary_mode: bool = False, role: str | None = None
+) -> list[generators.Generator]:
+    """上课会话这一轮给哪些工具：生成器步骤只给该模态；讲解 / 小结不给；等小结时只给练习（再练一次）；全部完成后全给
+    （"全给"也按角色：讲义 / 习题只有老师有）。"""
     if summary_mode:
         return []
-    gens = generators.generators_for(profile)
+    gens = generators.generators_for(profile, role)
     cur = state["current"]
     if cur is None:
         return gens
@@ -442,8 +457,11 @@ async def respond(
     voice: bool = False,
     intent: str = "chat",
     workspace: dict | None = None,
+    role: str | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """user_text 为 None 表示由智能体主动开场。voice 表示这条用户消息是不是语音输入。
+    role = 当前登录用户的 users.role（None = 未登录，按学生处理）：老师账号多一个讲义 / 习题工具（create_material），
+    系统提示追加课程包 prompts/teacher.md；学生不给、不加。
     workspace = {artifact_id, summary?, detail?}：学生右侧工作区正显示的产物与实时状态，找得到产物就注入系统提示
     （"学生右侧正在看的内容"一节），找不到忽略。
     intent="summary" 只用于上课会话：练习结算后由前端发起，给本节做小结（user_text 忽略）。
@@ -553,14 +571,15 @@ async def respond(
         learner_summary = ""
     history = _history(session, settings.chat.history_turns)
     ws_text = workspace_text(session, workspace, user_text)
+    t_rules = teacher_rules_for(pack, role)
     summary_data: dict | None = None
     if state is not None:
         # 直出演示的这一轮不给模型工具（演示已经由系统放好）
-        gens = [] if direct else lesson_generators(profile, state, summary_mode)
+        gens = [] if direct else lesson_generators(profile, state, summary_mode, role)
         names = [g.name for g in gens]
         instructions = build_lesson_prompt(
             pack, profile, state, learner_summary=learner_summary, references=references,
-            tool_names=names, summary_mode=summary_mode, workspace=ws_text,
+            tool_names=names, summary_mode=summary_mode, workspace=ws_text, teacher_rules=t_rules,
         )
         if summary_mode:
             summary_data = lessons.summary_payload(db, pack, session)
@@ -570,9 +589,10 @@ async def respond(
             history.append({"role": "user", "content": _lesson_kickoff(pack, profile, state, names)})
     else:
         # 自由提问的开场不给工具，避免一上来就生成产物
-        gens = generators.generators_for(profile) if user_text else []
+        gens = generators.generators_for(profile, role) if user_text else []
         instructions = build_system_prompt(
-            pack, profile, learner_summary, references, [g.name for g in gens], workspace=ws_text
+            pack, profile, learner_summary, references, [g.name for g in gens], workspace=ws_text,
+            teacher_rules=t_rules,
         )
         if user_text is None:
             kickoff = prompts.render(pack.prompt_snippet("kickoff"), {"max_answer_chars": profile.max_answer_chars})
@@ -607,6 +627,7 @@ async def respond(
     if tool_calls:
         outputs: list[dict] = []
         for call in tool_calls:
+            # allowed 已按步骤 + 角色过滤：学生调 create_material 会拿到"未知工具"
             gen = generators.get(call["name"]) if call["name"] in allowed else None
             try:
                 args = json.loads(call["arguments"] or "{}")
