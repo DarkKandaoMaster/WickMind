@@ -13,6 +13,8 @@
 - POST /api/teacher/assignments/{id}/archive             归档（学生不再看到）
 - GET  /api/teacher/assignments/{id}/progress            {assignment, summary, rows}
 - GET  /api/teacher/assignments/{id}/progress.csv        UTF-8 BOM CSV
+章节树
+- GET  /api/teacher/syllabus                             各节可选步骤 + 默认步骤（布置作业页用，service.syllabus_with_steps）
 学生报告
 - GET  /api/teacher/students/{uid}/report?days=7         learner.report.build_report（只允许本人班级的学生）
 
@@ -81,6 +83,11 @@ def class_mastery(
 ):
     c = _call(asg.class_for_teacher, db, teacher, class_id)
     return _call(asg.class_mastery, db, pack, c.id, chapter)
+
+
+@router.get("/syllabus")
+def syllabus(pack: Pack = Depends(_pack), teacher: User = Depends(require_teacher)):
+    return asg.syllabus_with_steps(pack)
 
 
 # ---------------------------------------------------------------- 作业

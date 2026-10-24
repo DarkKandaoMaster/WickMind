@@ -326,9 +326,139 @@ export interface AuthUser {
   display_name?: string | null;
   /** teacher / student（阶段二起后端给；缺省按学生显示） */
   role?: string | null;
+  /** 所在班级（老师用命令行把学生加进班级；没有为 null） */
+  class?: { id: string; name: string } | null;
   /** 旧字段，前端不再使用 */
   profile_id?: string | null;
 }
+
+// ---------------------------------------------------------------- 作业 / 班级（backend/app/assignments/service.py）
+
+export type AssignmentKind = "preview" | "homework";
+/** done 按时完成 / late 截止后完成 / overdue 已过截止未完成 / in_progress 做了一部分 / not_started 没开始 */
+export type AssignmentStatus = "done" | "late" | "overdue" | "in_progress" | "not_started";
+
+/** 学生端作业（GET /api/assignments、/api/assignments/for-topic/{topic}） */
+export interface StudentAssignment {
+  id: string;
+  kind: AssignmentKind;
+  title: string;
+  topic: TopicRef;
+  required_steps: (LessonStepDef & { done: boolean })[];
+  require_code_pass: boolean;
+  min_mastery: number | null;
+  note: string;
+  /** ISO（UTC，带 Z）；null = 立即开放 / 不设截止 */
+  opens_at: string | null;
+  due_at: string | null;
+  status: AssignmentStatus;
+  completed_at: string | null;
+  mastery: number;
+  session_id: string | null;
+}
+
+/** 老师端作业（assignment_out） */
+export interface Assignment {
+  id: string;
+  kind: AssignmentKind;
+  title: string;
+  topic: TopicRef | null;
+  /** null = 发给该老师的全部班级 */
+  class: { id: string; name: string } | null;
+  required_steps: LessonStepDef[];
+  require_code_pass: boolean;
+  min_mastery: number | null;
+  note: string;
+  opens_at: string | null;
+  due_at: string | null;
+  archived: boolean;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface AssignmentSummary {
+  total: number;
+  done: number;
+  late: number;
+  in_progress: number;
+  not_started: number;
+  overdue: number;
+}
+
+export interface StudentRef {
+  id: string;
+  username: string;
+  display_name: string | null;
+}
+
+export interface AssignmentRow {
+  student: StudentRef;
+  status: AssignmentStatus;
+  /** step_id → 是否完成 */
+  steps: Record<string, boolean>;
+  step_done_at: Record<string, string | null>;
+  mastery: number;
+  quiz: { correct: number; total: number } | null;
+  code: { passed: number; total: number } | null;
+  completed_at: string | null;
+  last_active_at: string | null;
+  session_id: string | null;
+}
+
+export interface AssignmentProgress {
+  assignment: Assignment;
+  summary: AssignmentSummary;
+  rows: AssignmentRow[];
+}
+
+export interface ClassInfo {
+  id: string;
+  name: string;
+  pack_id: string;
+  created_at: string | null;
+  student_count: number;
+}
+
+export interface StudentRow extends StudentRef {
+  created_at: string | null;
+  /** 已掌握节数 */
+  mastered: number;
+  last_active_at: string | null;
+}
+
+export interface ClassMastery {
+  class: { id: string; name: string } | null;
+  topics: TopicRef[];
+  students: { student: StudentRef; mastery: Record<string, number | null>; mastered: number; last_active_at: string | null }[];
+  topic_avg: Record<string, number | null>;
+}
+
+/** GET /api/teacher/syllabus：布置作业页的章节树（每节可选的步骤）+ 默认步骤 */
+export interface TeacherSyllabus {
+  steps: LessonStepDef[];
+  default_steps: Record<AssignmentKind, string[]>;
+  chapters: {
+    id: string;
+    number: number;
+    title: string;
+    topics: { id: string; number: string; title: string; optional: boolean; steps: LessonStepDef[] }[];
+  }[];
+}
+
+export interface AssignmentCreateBody {
+  class_id?: string | null;
+  kind: AssignmentKind;
+  topic_ids: string[];
+  title?: string | null;
+  required_steps?: string[] | null;
+  require_code_pass?: boolean;
+  min_mastery?: number | null;
+  note?: string;
+  opens_at?: string | null;
+  due_at?: string | null;
+}
+
+export type AssignmentPatchBody = Partial<Omit<AssignmentCreateBody, "topic_ids">> & { archived?: boolean };
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -503,6 +633,47 @@ export const api = {
       fetch("/api/code/run", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<RunResult>),
     submit: (body: { session_id: string; artifact_id: string; code: string; lang?: "c" | "cpp" | null }) =>
       fetch("/api/code/submit", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<JudgeResult>),
+  },
+
+  // 学生端作业（必须登录，未登录 401）
+  assignments: {
+    list: () => fetch("/api/assignments").then(json<StudentAssignment[]>),
+    /** 该节相关的未完成作业（上课顶栏的作业胶囊） */
+    forTopic: (topicId: string) => fetch(`/api/assignments/for-topic/${encodeURIComponent(topicId)}`).then(json<StudentAssignment[]>),
+  },
+
+  // 老师端（未登录 401，非老师 403）
+  teacher: {
+    syllabus: () => fetch("/api/teacher/syllabus").then(json<TeacherSyllabus>),
+    classes: {
+      list: () => fetch("/api/teacher/classes").then(json<ClassInfo[]>),
+      create: (name: string) =>
+        fetch("/api/teacher/classes", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ name }) }).then(json<ClassInfo>),
+      students: (classId: string) => fetch(`/api/teacher/classes/${classId}/students`).then(json<StudentRow[]>),
+      /** chapter = 章 id（ch5）或章号；不传 = 全书 */
+      mastery: (classId: string, chapter?: string | null) =>
+        fetch(`/api/teacher/classes/${classId}/mastery${chapter ? `?chapter=${encodeURIComponent(chapter)}` : ""}`).then(json<ClassMastery>),
+    },
+    assignments: {
+      list: (opts?: { classId?: string | null; includeArchived?: boolean }) => {
+        const p = new URLSearchParams();
+        if (opts?.classId) p.set("class_id", opts.classId);
+        if (opts?.includeArchived) p.set("include_archived", "true");
+        return fetch(`/api/teacher/assignments${p.size ? `?${p}` : ""}`).then(json<(Assignment & { summary: AssignmentSummary })[]>);
+      },
+      create: (body: AssignmentCreateBody) =>
+        fetch("/api/teacher/assignments", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(
+          json<{ assignments: Assignment[] }>,
+        ),
+      get: (id: string) => fetch(`/api/teacher/assignments/${id}`).then(json<Assignment>),
+      patch: (id: string, body: AssignmentPatchBody) =>
+        fetch(`/api/teacher/assignments/${id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<Assignment>),
+      archive: (id: string) => fetch(`/api/teacher/assignments/${id}/archive`, { method: "POST" }).then(json<Assignment>),
+      progress: (id: string) => fetch(`/api/teacher/assignments/${id}/progress`).then(json<AssignmentProgress>),
+      /** 同源下载地址（rewrites 代理，带 Cookie）：<a href download> 直接用 */
+      csvUrl: (id: string) => `/api/teacher/assignments/${id}/progress.csv`,
+    },
+    studentReport: (userId: string, days = 7) => fetch(`/api/teacher/students/${userId}/report?days=${days}`).then(json<LearnerReport>),
   },
 
   // 登录：cookie wm_session 由后端设置（HttpOnly），同源 fetch 默认带 cookie

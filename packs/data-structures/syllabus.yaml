@@ -473,6 +473,7 @@
       book: {sections: ["6.5.1"], pages: [196, 198], algorithms: ["6.3", "6.4", "6.5", "6.6"]}
       ppt: {file: "第6章 图-25春-250314.pptx", slides: [[51, 73], [189, 194]]}
       steps: [preview, demo, quiz, code, summary]
+      demos: [{algo: graph_dfs, params: {}}]
     - id: bfs
       number: "6.6"
       title: 图的遍历：广度优先搜索
@@ -481,6 +482,7 @@
       book: {sections: ["6.5.2"], pages: [198, 200], algorithms: ["6.7"]}
       ppt: {file: "第6章 图-25春-250314.pptx", slides: [[74, 83], [195, 199]]}
       steps: [preview, demo, quiz, code, summary]
+      demos: [{algo: graph_bfs, params: {}}]
     - id: mst
       number: "6.7"
       title: 最小生成树：普里姆算法与克鲁斯卡尔算法
@@ -489,6 +491,7 @@
       book: {sections: ["6.6.1"], pages: [200, 205], algorithms: ["6.8", "6.9"]}
       ppt: {file: "第6章 图-25春-250314.pptx", slides: [[85, 109]]}
       steps: [preview, demo, quiz, code, summary]
+      demos: [{algo: prim, params: {}}, {algo: kruskal, params: {}}]
     - id: shortest-path
       number: "6.8"
       title: 最短路径：迪杰斯特拉算法与弗洛伊德算法
@@ -497,6 +500,7 @@
       book: {sections: ["6.6.2"], pages: [205, 211], algorithms: ["6.10", "6.11"]}
       ppt: {file: "第6章 图-25春-250314.pptx", slides: [[110, 142], [183, 188]]}
       steps: [preview, demo, quiz, code, summary]
+      demos: [{algo: dijkstra, params: {}}]
     - id: topological-sort
       number: "6.9"
       title: 拓扑排序
@@ -505,6 +509,7 @@
       book: {sections: ["6.6.3"], pages: [211, 213], algorithms: ["6.12"]}
       ppt: {file: "第6章 图-25春-250314.pptx", slides: [[143, 150]]}
       steps: [preview, demo, quiz, code, summary]
+      demos: [{algo: topo_sort, params: {}}]
     - id: critical-path
       number: "6.10"
       title: 关键路径
@@ -638,6 +643,7 @@
       book: {sections: ["8.2.1", "8.2.2"], pages: [291, 294], algorithms: ["8.1", "8.2"]}
       ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[13, 33]]}
       steps: [preview, demo, quiz, code, summary]
+      demos: [{algo: insertion_sort, params: {}}, {algo: binary_insertion_sort, params: {}}]
     - id: shell-sort
       number: "8.3"
       title: 希尔排序
@@ -646,6 +652,7 @@
       book: {sections: ["8.2.3"], pages: [294, 296], algorithms: ["8.3"]}
       ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[34, 40]]}
       steps: [preview, demo, quiz, code, summary]
+      demos: [{algo: shell_sort, params: {}}]
     - id: bubble-sort
       number: "8.4"
       title: 冒泡排序
@@ -654,6 +661,7 @@
       book: {sections: ["8.3.1"], pages: [296, 298], algorithms: ["8.4"]}
       ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[42, 49]]}
       steps: [preview, demo, quiz, code, summary]
+      demos: [{algo: bubble_sort, params: {}}]
     - id: quick-sort
       number: "8.5"
       title: 快速排序
@@ -662,6 +670,7 @@
       book: {sections: ["8.3.2"], pages: [298, 301], algorithms: ["8.5"]}
       ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[50, 88], [235, 240]]}
       steps: [preview, demo, quiz, code, summary]
+      demos: [{algo: quick_sort, params: {}}]
     - id: selection-sort
       number: "8.6"
       title: 简单选择排序与树形选择排序
@@ -670,6 +679,7 @@
       book: {sections: ["8.4.1", "8.4.2"], pages: [301, 304], algorithms: ["8.6"]}
       ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[90, 102]]}
       steps: [preview, demo, quiz, code, summary]
+      demos: [{algo: selection_sort, params: {}}]
     - id: heap-sort
       number: "8.7"
       title: 堆排序
@@ -678,6 +688,7 @@
       book: {sections: ["8.4.3"], pages: [304, 309], algorithms: ["8.7", "8.8", "8.9"]}
       ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[103, 135]]}
       steps: [preview, demo, quiz, code, summary]
+      demos: [{algo: heap_sort, params: {}}]
     - id: merge-sort
       number: "8.8"
       title: 归并排序
@@ -686,6 +697,7 @@
       book: {sections: ["8.5"], pages: [309, 311], algorithms: ["8.10", "8.11"]}
       ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[137, 153], [241, 246]]}
       steps: [preview, demo, quiz, code, summary]
+      demos: [{algo: merge_sort, params: {}}]
     - id: radix-sort
       number: "8.9"
       title: 基数排序
@@ -694,6 +706,7 @@
       book: {sections: ["8.6"], pages: [311, 314], algorithms: ["8.12"]}
       ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[154, 167]]}
       steps: [preview, demo, quiz, code, summary]
+      demos: [{algo: radix_sort, params: {}}]
     - id: external-sort
       number: "8.10"
       title: 外部排序

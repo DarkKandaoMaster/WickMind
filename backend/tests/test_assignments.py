@@ -427,3 +427,16 @@ def test_step_done_at(world):
         db.add(free)
         db.commit()
         assert set(lessons.step_done_at(db, pack, free).values()) == {None}
+
+
+# ---------------------------------------------------------------- 布置作业页的章节树
+def test_teacher_syllabus(world):
+    t = world["teacher"]
+    data = t.get("/api/teacher/syllabus").json()
+    assert data["default_steps"] == {"preview": ["preview", "demo"], "homework": ["quiz", "code", "summary"]}
+    assert [s["id"] for s in data["steps"]] == ["preview", "demo", "quiz", "code", "summary"]
+    topics = {x["id"]: x for ch in data["chapters"] for x in ch["topics"]}
+    assert [s["id"] for s in topics[TOPIC]["steps"]] == ["preview", "demo", "quiz", "code", "summary"]
+    assert [s["id"] for s in topics[BASICS]["steps"]] == ["preview", "quiz", "summary"]
+    assert topics[TOPIC]["number"] == "5.5" and all(ch["number"] for ch in data["chapters"])
+    assert world["students"]["A"]["client"].get("/api/teacher/syllabus").status_code == 403

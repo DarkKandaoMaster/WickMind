@@ -1,9 +1,10 @@
 // 登录态：GET /api/auth/me 决定账号区显示用户名还是"本地使用 · 未登录"。
 // 接口还没上线（404）或后端连不上时一律当作未登录，页面照常可用。
-// 登录 / 注册 / 退出后：会话列表与首页三卡重新拉（登录后看到的是账号的数据）。
+// 登录 / 注册 / 退出后：会话列表、首页三卡与待做作业重新拉（登录后看到的是账号的数据）。
 
 import { create } from "zustand";
 import { api, type AuthUser } from "@/lib/api";
+import { useAssignments } from "@/store/assignments";
 import { useChat } from "@/store/chat";
 import { useOverview } from "@/store/overview";
 import { useProfile } from "@/store/profile";
@@ -28,6 +29,9 @@ function afterSwitch() {
   useChat.getState().reset();
   void useSessions.getState().load();
   if (pid) void useOverview.getState().load(pid, true);
+  // 作业只属于登录的学生：先清空，登录了再拉
+  useAssignments.getState().clear();
+  if (useAuth.getState().user) void useAssignments.getState().load(true);
 }
 
 export const useAuth = create<AuthState>((set) => ({
@@ -39,6 +43,8 @@ export const useAuth = create<AuthState>((set) => ({
     try {
       const { user } = await api.auth.me();
       set({ user, loaded: true, available: true });
+      if (user) void useAssignments.getState().load(true);
+      else useAssignments.getState().clear();
       return user;
     } catch (e) {
       set({ user: null, loaded: true, available: !(e as Error).message.startsWith("404") });

@@ -3,12 +3,16 @@
 // 会话页顶栏（76，两种）与上课会话的"本节"步骤条（46）。都没有"已连接"状态点。
 // - 自由提问：小字"[对话图标] 自由提问 · 课程名" + 衬线标题。
 // - 上课：左 = 小字"第 5 章 · 章名" + 等宽 deep 节号（后端给的 number）+ 衬线知识点名；竖线后 = 本章各节掌握度小环（当前节 deep 加粗，点进地图）；
-//   最右 = 下一节（不硬锁，始终可点）：本节已掌握 / 后端说已解锁 → 墨色实心"下一节 5.6 … →"；否则描边按钮，悬停提示建议先掌握本节。
+//   最右 = 作业胶囊（本节有老师布置的预习 / 作业时："预习 · 截止 10-29 08:00 · 还差：演示、练习"，做完变"已完成"）
+//   + 下一节（不硬锁，始终可点）：本节已掌握 / 后端说已解锁 → 墨色实心"下一节 5.6 … →"；否则描边按钮，悬停提示建议先掌握本节。
 
+import { useEffect } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, MessageSquare } from "lucide-react";
+import { ArrowRight, Check, ClipboardList, MessageSquare } from "lucide-react";
 import type { LessonState, LessonStepDef, TopicRef } from "@/lib/api";
 import { Ring } from "@/components/ring";
+import { KIND_LABEL, STATUS_LABEL, shortDateTime, useAssignments } from "@/store/assignments";
+import { useAuth } from "@/store/auth";
 import { cn } from "@/lib/utils";
 
 const HEADER = "flex h-[76px] shrink-0 items-center border-b bg-background pl-7 pr-5";
@@ -79,6 +83,7 @@ export function LessonHeader({
       )}
 
       <span className="flex-1" />
+      <AssignmentPill topicId={topic.id} lesson={lesson} />
       {next && (
         <button
           type="button"
@@ -96,6 +101,70 @@ export function LessonHeader({
         </button>
       )}
     </header>
+  );
+}
+
+/**
+ * 本节相关作业的胶囊。未完成的取 /api/assignments/for-topic（按截止升序，显示第一份，多份时"+n"）；
+ * 都做完了（for-topic 为空、全部作业列表里本节有已完成的）显示"已完成"。本节进度（lesson）一变就重新拉。
+ */
+function AssignmentPill({ topicId, lesson }: { topicId: string; lesson: LessonState | null }) {
+  const user = useAuth((s) => s.user);
+  const pending = useAssignments((s) => s.byTopic[topicId]);
+  const list = useAssignments((s) => s.list);
+  const loadTopic = useAssignments((s) => s.loadTopic);
+  const load = useAssignments((s) => s.load);
+  // 步骤状态 + 掌握度变了（演示播完 / 练习交卷 / 编程提交 / 小结）就刷新
+  const signature = lesson ? `${lesson.steps.map((s) => s.state).join(",")}|${lesson.mastery.toFixed(3)}` : "";
+
+  useEffect(() => {
+    if (!user) return;
+    void loadTopic(topicId);
+    void load(true);
+  }, [user, topicId, signature, loadTopic, load]);
+
+  if (!user || !pending) return null;
+  const first = pending[0];
+  if (!first) {
+    const finished = (list ?? []).filter((a) => a.topic.id === topicId && (a.status === "done" || a.status === "late"));
+    if (!finished.length) return null;
+    const late = finished.every((a) => a.status === "late");
+    return (
+      <span
+        className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-success-soft px-3.5 text-[13px] font-semibold text-success"
+        title={finished.map((a) => `${a.title} · ${STATUS_LABEL[a.status]}`).join("\n")}
+      >
+        <Check className="size-3.5" strokeWidth={3} aria-hidden />
+        {finished.map((a) => KIND_LABEL[a.kind] ?? "作业").filter((x, i, arr) => arr.indexOf(x) === i).join("、")}
+        {late ? "已完成（迟交）" : "已完成"}
+      </span>
+    );
+  }
+  const left = first.required_steps.filter((s) => !s.done).map((s) => s.label);
+  const overdue = first.status === "overdue";
+  return (
+    <span
+      className={cn(
+        "flex h-9 max-w-[400px] shrink-0 items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border px-3.5 text-[13px]",
+        overdue ? "border-danger/40 bg-danger-soft text-danger" : "border-glow/60 bg-glow-soft text-foreground-2",
+      )}
+      title={pending
+        .map((a) => `${a.title}${a.due_at ? ` · 截止 ${shortDateTime(a.due_at)}` : ""}${a.note ? `\n老师留言：${a.note}` : ""}`)
+        .join("\n")}
+    >
+      <ClipboardList className={cn("size-3.5 shrink-0", overdue ? "text-danger" : "text-glow-deep")} aria-hidden />
+      <span className="font-semibold text-foreground">{KIND_LABEL[first.kind] ?? "作业"}</span>
+      <span aria-hidden>·</span>
+      <span className="font-mono text-[12.5px]">{first.due_at ? `截止 ${shortDateTime(first.due_at)}` : "不设截止"}</span>
+      {overdue && <span className="font-semibold">· 已逾期</span>}
+      {left.length > 0 && (
+        <span className="min-w-0 truncate">
+          · 还差：{left.join("、")}
+        </span>
+      )}
+      {left.length === 0 && first.min_mastery != null && <span className="min-w-0 truncate">· 掌握度还没到 {Math.round(first.min_mastery * 100)}%</span>}
+      {pending.length > 1 && <span className="shrink-0 font-mono text-[12px] text-muted-foreground">+{pending.length - 1}</span>}
+    </span>
   );
 }
 

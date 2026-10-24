@@ -193,6 +193,33 @@ def resolve_steps(pack: Pack, topic_id: str, kind: str, requested: list[str] | N
     return out
 
 
+def syllabus_with_steps(pack: Pack) -> dict:
+    """布置作业页用的章节树：{steps: [{id, label, kind}]（profile 全部步骤）, default_steps: {preview, homework},
+    chapters: [{id, number, title, topics: [{id, number, title, optional, steps: [{id, label, kind}]}]}]}。"""
+    pid = _profile_id(pack)
+    chapters = []
+    for ch in pack.chapters:
+        topics = []
+        for t in ch.topics:
+            ref = pack.topic_ref(pid, t.id)
+            if ref is None:
+                continue
+            topics.append({
+                "id": t.id,
+                "number": ref["number"],
+                "title": ref["title"],
+                "optional": bool(ref.get("optional")),
+                "steps": [{"id": s.id, "label": s.label, "kind": s.kind} for s in pack.steps_for(t.id)],
+            })
+        if topics:
+            chapters.append({"id": ch.id, "number": pack.chapter_number(ch), "title": ch.title, "topics": topics})
+    return {
+        "steps": [{"id": s.id, "label": s.label, "kind": s.kind} for s in pack.profile().lesson_steps],
+        "default_steps": {k: list(v) for k, v in DEFAULT_STEPS.items()},
+        "chapters": chapters,
+    }
+
+
 def default_title(pack: Pack, kind: str, topic_id: str) -> str:
     ref = pack.topic_ref(_profile_id(pack), topic_id) or {"number": "", "title": topic_id}
     return f"{KIND_LABEL.get(kind, '作业')}：{ref['number']} {ref['title']}".strip()[:TITLE_MAX]

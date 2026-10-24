@@ -4,12 +4,14 @@
 // 屏幕上 = 桌面底 + 居中一张 210mm 宽的白纸（内边距 14mm，和打印时的 @page 边距一致，所见即所印）；
 // 顶部工具条（7·30 天 / 导出 PDF）不打印。导出 PDF = window.print()，打印样式见文件末尾 PRINT_CSS。
 // 数据来自 GET /api/learner/report（后端纯规则生成文案，不调模型）。
+// /report?user=<id> = 老师看本班学生的报告（GET /api/teacher/students/{id}/report）：标题加"学生：姓名"，
+// 非老师 403 / 不是本班学生 404 时显示对应文案；返回链接回教学页。
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronLeft, Printer } from "lucide-react";
-import { api, errorText, type LearnerReport, type ReportTopic } from "@/lib/api";
+import { api, errorText, httpStatus, type LearnerReport, type ReportTopic } from "@/lib/api";
 import { AssistantAvatar } from "@/components/mascot";
 import { useProfile } from "@/store/profile";
 import { cn } from "@/lib/utils";
@@ -35,22 +37,34 @@ function ReportView() {
   const [error, setError] = useState<string | null>(null);
 
   const days = DAY_OPTIONS.includes(Number(params.get("days")) as 7 | 30) ? Number(params.get("days")) : 7;
+  const userId = params.get("user");
   const view = pack?.profiles.find((p) => p.id === currentId) ?? null;
   const viewId = view?.id ?? null;
 
   useEffect(() => {
-    if (!viewId) return;
+    if (!viewId && !userId) return;
     let alive = true;
     setData(null);
     setError(null);
-    api
-      .getReport(viewId, days)
+    (userId ? api.teacher.studentReport(userId, days) : api.getReport(viewId!, days))
       .then((r) => alive && setData(r))
-      .catch((e) => alive && setError(errorText(e)));
+      .catch((e) => {
+        if (!alive) return;
+        const code = httpStatus(e);
+        setError(
+          userId && code === 403
+            ? "仅老师可用：只有老师账号能看学生的学习报告"
+            : userId && code === 401
+              ? "请先登录老师账号"
+              : userId && code === 404
+                ? "没有找到这个学生（或不在你的班级里）"
+                : errorText(e),
+        );
+      });
     return () => {
       alive = false;
     };
-  }, [viewId, days]);
+  }, [viewId, userId, days]);
 
   // 打印成 PDF 时浏览器用 document.title 当默认文件名
   useEffect(() => {
@@ -62,7 +76,7 @@ function ReportView() {
     };
   }, [data]);
 
-  const go = (d: number) => router.replace(`/report?days=${d}`);
+  const go = (d: number) => router.replace(`/report?days=${d}${userId ? `&user=${encodeURIComponent(userId)}` : ""}`);
 
   return (
     <main className="report-root flex min-h-0 flex-1 flex-col overflow-y-auto bg-desk">
@@ -71,11 +85,11 @@ function ReportView() {
       {/* 工具条：不打印 */}
       <div className="sticky top-0 z-10 flex shrink-0 flex-wrap items-center gap-3 border-b border-border-soft bg-background/95 px-8 py-3 backdrop-blur print:hidden">
         <Link
-          href="/map"
+          href={userId ? "/teacher" : "/map"}
           className="flex h-[34px] items-center gap-1 rounded-[9px] pl-1.5 pr-2.5 text-[13.5px] text-foreground-2 transition-colors hover:bg-muted hover:text-foreground"
         >
           <ChevronLeft className="size-4" aria-hidden />
-          学习地图
+          {userId ? "教学" : "学习地图"}
         </Link>
         <span className="h-5 w-px bg-border" aria-hidden />
         <Segmented
@@ -100,9 +114,9 @@ function ReportView() {
       <div className="flex justify-center px-6 py-8 print:block print:p-0">
         <article className="report-paper flex min-h-[297mm] w-[210mm] max-w-full shrink-0 flex-col rounded-md bg-card p-[14mm] shadow-paper print:min-h-[268mm] print:w-auto print:rounded-none print:p-0 print:shadow-none">
           {data ? (
-            <Report data={data} />
+            <Report data={data} studentView={!!userId} />
           ) : error ? (
-            <p className="m-auto text-[15px] text-muted-foreground">报告生成失败：{error}</p>
+            <p className="m-auto text-[15px] text-muted-foreground">{userId ? error : `报告生成失败：${error}`}</p>
           ) : (
             <div className="flex flex-col gap-5">
               {[56, 90, 260, 180].map((h, i) => (
@@ -155,7 +169,7 @@ function Segmented({
 const pctText = (v: number) => `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`;
 const shortDate = (iso: string) => iso.slice(5);
 
-function Report({ data }: { data: LearnerReport }) {
+function Report({ data, studentView }: { data: LearnerReport; studentView?: boolean }) {
   const period = data.range.days === 7 ? "本周" : `近 ${data.range.days} 天`;
   const t = data.totals;
   const rows = data.topics.slice(0, MAX_ROWS);
@@ -172,7 +186,10 @@ function Report({ data }: { data: LearnerReport }) {
       <header className="flex items-end gap-6 border-b-[1.5px] border-foreground pb-3.5">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-[12px] tracking-[0.08em] text-muted-foreground">WickMind · {data.course_title}</span>
-          <h1 className="font-serif text-[34px] font-bold leading-tight">学习报告</h1>
+          <h1 className="flex items-baseline gap-3 font-serif text-[34px] font-bold leading-tight">
+            学习报告
+            {studentView && <span className="text-[20px] font-semibold text-foreground-2">学生：{data.student}</span>}
+          </h1>
         </div>
         <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-[13px] leading-[1.6]">
           <dt className="text-muted-foreground">学生</dt>

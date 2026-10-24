@@ -1,12 +1,13 @@
 "use client";
 
-// 侧边栏（272）：品牌（小灯 + 衬线 WickMind + 收起）→ 新对话（Ctrl K）→ 学习地图（已掌握 / 总节数）
+// 侧边栏（272）：品牌（小灯 + 衬线 WickMind + 收起）→ 新对话（Ctrl K）→ 学习地图（已掌握 / 总节数）→（老师）教学
 // → 分割线 → 会话列表 → 底部账号区（头像 + 姓名 / 本地使用 + 角色，点开菜单：学习报告 / 登录 / 退出）。
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Map as MapIcon, PanelLeftClose, Plus } from "lucide-react";
+import { GraduationCap, Map as MapIcon, PanelLeftClose, Plus } from "lucide-react";
 import { Mascot } from "@/components/mascot";
+import { useAuth } from "@/store/auth";
 import { useOverview } from "@/store/overview";
 import { HOME_INPUT_ID, useShell } from "@/store/shell";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,8 @@ export function Sidebar() {
   const toggle = useShell((s) => s.toggle);
   const overview = useOverview((s) => s.data);
   const onMap = pathname === "/map";
+  const teacher = useAuth((s) => s.user?.role === "teacher");
+  const onTeach = pathname.startsWith("/teacher");
 
   return (
     <aside className="relative flex h-dvh w-[272px] shrink-0 flex-col overflow-hidden border-r bg-sidebar">
@@ -67,6 +70,19 @@ export function Sidebar() {
             </span>
           )}
         </Link>
+        {teacher && (
+          <Link
+            href="/teacher"
+            aria-current={onTeach ? "page" : undefined}
+            className={cn(
+              "flex h-[42px] items-center gap-2.5 rounded-xl px-3.5 text-[15px] font-medium transition-colors hover:bg-sidebar-accent",
+              onTeach && "bg-sidebar-accent",
+            )}
+          >
+            <GraduationCap className="size-[18px]" aria-hidden />
+            <span className="flex-1">教学</span>
+          </Link>
+        )}
       </div>
 
       <div className="mx-3.5 mt-1.5 border-t" />
