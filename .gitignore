@@ -12,3 +12,7 @@ start.bat
 # PPT v3 试排版中间产物
 提交材料/PPT/v3/build/sample.pptx
 提交材料/PPT/v3/build/sample_montage.png
+
+# 机器差异配置（gcc_dir 等）与 C 运行器工作目录
+config/settings.local.toml
+data/coderun/

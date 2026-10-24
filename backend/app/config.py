@@ -1,4 +1,5 @@
-"""运行配置：config/settings.toml（可提交）+ config/.env（密钥，不提交）。
+"""运行配置：config/settings.toml（可提交）+ config/settings.local.toml（机器差异，不提交，深度覆盖前者）
++ config/.env（密钥，不提交）。
 
 所有路径都从仓库根目录推算，后端不依赖当前工作目录。
 """
@@ -74,6 +75,21 @@ class SpeechConfig(BaseModel):
     tts_fallback_seconds: int = 10    # 服务端这么久还没出声，前端改用浏览器 speechSynthesis
 
 
+class CoderunConfig(BaseModel):
+    """C / C++ 运行器（backend/app/coderun/）。机器差异（gcc_dir）写在 config/settings.local.toml。"""
+
+    gcc_dir: str = ""                 # 空 = 用 PATH 上的 gcc / g++
+    compile_timeout_s: float = 15
+    run_timeout_s: float = 3          # 墙钟
+    cpu_time_s: float = 2             # 用户态 CPU 时间（Job 限制，Windows 上检查粒度较粗，墙钟才是主要限制）
+    memory_mb: int = 256
+    output_kb: int = 64               # stdout / stderr 各自的上限
+    max_concurrency: int = 2
+    queue_timeout_s: float = 20       # 排队超过这么久返回 busy
+    link: str = "static"              # static：-static；path：子进程 PATH 注入 gcc_dir（exe 依赖 libstdc++ DLL）
+    keep_workdirs: bool = False       # true = 保留 data/coderun/<uuid>/ 方便排查
+
+
 class Settings(BaseModel):
     active_pack: str = "k12-ai"
     models: ModelsConfig = ModelsConfig()
@@ -82,6 +98,7 @@ class Settings(BaseModel):
     server: ServerConfig = ServerConfig()
     expected_seconds: ExpectedSecondsConfig = ExpectedSecondsConfig()
     speech: SpeechConfig = SpeechConfig()
+    coderun: CoderunConfig = CoderunConfig()
 
     # 来自 .env
     database_url: str = ""
@@ -93,12 +110,31 @@ class Settings(BaseModel):
         return PACKS_DIR / self.active_pack
 
 
+def _deep_merge(base: dict, override: dict) -> dict:
+    """override 覆盖 base；两边都是表（dict）时逐键递归合并。"""
+    out = dict(base)
+    for k, v in override.items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = _deep_merge(out[k], v)
+        else:
+            out[k] = v
+    return out
+
+
+def load_raw_settings(config_dir: Path = CONFIG_DIR) -> dict:
+    """读 settings.toml，再用 settings.local.toml（gitignore，机器差异：gcc_dir、asr_device 等）深度覆盖。"""
+    raw: dict = {}
+    for name in ("settings.toml", "settings.local.toml"):
+        path = config_dir / name
+        if path.exists():
+            raw = _deep_merge(raw, tomllib.loads(path.read_text(encoding="utf-8")))
+    return raw
+
+
 @lru_cache
 def get_settings() -> Settings:
     load_dotenv(ENV_FILE, override=False)
-    toml_path = CONFIG_DIR / "settings.toml"
-    raw = tomllib.loads(toml_path.read_text(encoding="utf-8")) if toml_path.exists() else {}
-    settings = Settings(**raw)
+    settings = Settings(**load_raw_settings())
     settings.database_url = os.environ.get("DATABASE_URL", "")
     settings.openai_api_key = os.environ.get("OPENAI_API_KEY", "")
     settings.openai_base_url = os.environ.get("OPENAI_BASE_URL") or None

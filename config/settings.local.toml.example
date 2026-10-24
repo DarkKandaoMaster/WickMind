@@ -1,0 +1,11 @@
+# 机器差异配置示例：复制为 config/settings.local.toml（已 gitignore），后端读完 settings.toml 后用它深度覆盖。
+# 只写与 settings.toml 不同的键。
+
+[coderun]
+# 本机开发：w64devkit 2.10.1（GCC 16.2.0）
+gcc_dir = "D:/Programs/DevEnvironments/w64devkit/bin"
+# 老师服务器：
+# gcc_dir = "D:/DarkKandaoMaster/tools/w64devkit/bin"
+
+# [speech]
+# asr_device = "cpu"          # 老师服务器的 GPU 与别人共用

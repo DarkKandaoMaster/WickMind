@@ -2,11 +2,14 @@
 
 掌握度更新是简单的指数平滑：score ← score + α·(观测 − score)。
   quiz_result        观测 = 答对率，α = 0.5
+  code_result        观测 = 用例通过率 passed / total，α = 0.5（POST /api/code/submit 记）
   code_check_passed  观测 = 1，α = 0.4
   solution_viewed    观测 = 0.3，α = 0.2（看了答案说明还没掌握）
   animation_finished 观测 = 0.5，α = 0.15，且只升不降（看完动画只算"接触过"，
                      不能把掌握度抬太高；已经 ≥ 0.5 的不因为看动画被拉低）
 其余事件（含 animation_started、lesson_summary）只记录不更新。
+  demo_done          看完算法演示（algoviz 播到最后一步）：只记录、不改掌握度（演示只算"接触过"）；
+                     上课会话里它让"算法演示"步骤算完成（learner/lesson.step_done）。
 
 会更新掌握度的事件，payload 里会补上 mastery_before / mastery_after（小结卡与"最近的学习"用）。
 上课会话里本节的闯关练习权重更高（α 由调用方传入，见 learner/lesson.event_alpha）。
@@ -34,6 +37,7 @@ _RULES: dict[str, tuple[float | None, float]] = {
     "code_check_passed": (1.0, 0.4),
     "solution_viewed": (0.3, 0.2),
     "animation_finished": (0.5, 0.15),
+    "code_result": (None, 0.5),  # C 编程题提交：观测取 payload 的 passed / total（编译不过不记事件）
 }
 # 这些事件只在会提高掌握度时才更新（观测值低于当前分数就不动）
 _ONLY_RAISE = {"animation_finished"}
@@ -51,7 +55,7 @@ def _observation(kind: str, payload: dict, alpha: float | None = None) -> tuple[
     obs, default_alpha = rule
     if obs is None:
         total = payload.get("total") or 0
-        correct = payload.get("correct") or 0
+        correct = (payload.get("passed") if kind == "code_result" else payload.get("correct")) or 0
         if not total:
             return None
         obs = max(0.0, min(1.0, correct / total))
