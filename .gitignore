@@ -7,9 +7,11 @@ start.bat
 提交材料/**/*.mp4
 提交材料/**/*.docx
 提交材料/**/*.pdf
-__pycache__/
 .pytest_cache/
 
 # PPT v3 试排版中间产物
 提交材料/PPT/v3/build/sample.pptx
 提交材料/PPT/v3/build/sample_montage.png
+
+# 文档不入库
+docs/
