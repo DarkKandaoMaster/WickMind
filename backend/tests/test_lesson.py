@@ -204,13 +204,15 @@ def test_lesson_flow(client, lesson_llm, rag_calls):
     assert r["mastery"]["topic_id"] == LESSON_TOPIC and r["mastery"]["attempts"] == 1
     assert r["lesson"]["current"]["kind"] == "codelab" and r["lesson"]["next_unlocked"] is True
 
-    # 5. "继续" → 只给编程工具；之后 current = 小结
+    # 5. "继续" → 只给编程工具；出了题还没提交，编程仍是 current；提交（code_result）后 current = 小结
     evs = _events(client.post("/api/chat", json={"session_id": sid, "text": "继续"}))
     assert [t["name"] for t in lesson_llm[-2]["tools"]] == ["create_codelab"]
     code = next(e for e in evs if e["type"] == "artifact")["artifact"]
     assert code["meta"]["modality"] == "codelab" and code["meta"]["topic_id"] == LESSON_TOPIC
     assert "做完之后结果会自动记下来" in lesson_llm[-1]["input"][0]["output"]
-    assert [e for e in evs if e["type"] == "lesson"][-1]["current"]["kind"] == "summary"
+    assert [e for e in evs if e["type"] == "lesson"][-1]["current"]["kind"] == "codelab"
+    r = _code_done(client, sid)
+    assert r["lesson"]["current"]["kind"] == "summary"
 
     # 6. 小结：不给工具；小结请求里有成绩和错题（从练习产物里取题干与答案）
     evs = _events(client.post("/api/chat", json={"session_id": sid, "text": None, "intent": "summary"}))
@@ -218,6 +220,7 @@ def test_lesson_flow(client, lesson_llm, rag_calls):
     assert call["tools"] is None and "这一轮是本节的「小结」" in call["instructions"]
     req = call["input"][-1]["content"]
     assert "【小结】" in req and "答对 5 / 6" in req and "从 0% 变成了 67%" in req
+    assert "本节编程题：通过 2 / 3 个测试用例" in req
     assert "折半查找可以直接用在单链表上" in req and "正确答案：错" in req
     assert "课程路线已经走到最后一节了" in req  # 后面没有必修节
     # 答对的题也列出来（表扬要落在真答对的题上），且不带答案 / 解析
@@ -362,8 +365,17 @@ def test_migrate_adds_topic_id(tmp_path):
 
 
 # ---------------------------------------------------------------- 审查修复（2026-09-24）
+def _code_done(client, sid, passed=2, total=3):
+    """编程步骤完成 = 有本节的 code_result 事件（/api/code/submit 会记；这里直接写事件，不用编译器）。
+    默认 2/3：观测 0.667 与练习 5/6 后的掌握度相同，掌握度不变，后面的断言数字不受影响。"""
+    return client.post("/api/learner/events", json={
+        "session_id": sid, "kind": "code_result", "topic_id": LESSON_TOPIC,
+        "payload": {"lab_id": "inorder-complete", "passed": passed, "total": total},
+    }).json()
+
+
 def _to_summary_step(client, correct=5, total=6):
-    """上课会话走到"当前步骤 = 小结"：开场预习讲解 → 继续（演示）→ 练习结算 → 继续（编程）。返回会话 id。"""
+    """上课会话走到"当前步骤 = 小结"：开场预习讲解 → 继续（演示）→ 练习结算 → 继续（编程）→ 提交编程。返回会话 id。"""
     sid = client.post("/api/sessions", json={"profile_id": PID, "topic_id": LESSON_TOPIC}).json()["id"]
     client.post("/api/chat", json={"session_id": sid, "text": None})
     client.post("/api/chat", json={"session_id": sid, "text": "继续"})
@@ -372,7 +384,8 @@ def _to_summary_step(client, correct=5, total=6):
     }).json()
     assert r["lesson"]["current"]["kind"] == "codelab"
     evs = _events(client.post("/api/chat", json={"session_id": sid, "text": "继续"}))
-    assert [e for e in evs if e["type"] == "lesson"][-1]["current"]["kind"] == "summary"
+    assert [e for e in evs if e["type"] == "lesson"][-1]["current"]["kind"] == "codelab"
+    assert _code_done(client, sid)["lesson"]["current"]["kind"] == "summary"
     return sid
 
 
@@ -447,6 +460,7 @@ def test_other_topic_events_do_not_advance_lesson(client, lesson_llm, rag_calls)
     }).json()
     assert r["lesson"]["current"]["kind"] == "codelab"
     client.post("/api/chat", json={"session_id": sid, "text": "继续"})
+    _code_done(client, sid)
     evs = _events(client.post("/api/chat", json={"session_id": sid, "text": None, "intent": "summary"}))
     assert evs[-2]["summary"] == {"before": 0.0, "after": 0.6667, "mastered": True, "correct": 5, "total": 6}
     assert "答对 5 / 6" in lesson_llm[-1]["input"][-1]["content"]

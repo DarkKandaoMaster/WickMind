@@ -3,6 +3,7 @@ import {
   api,
   streamChat,
   type Artifact,
+  type JudgeResult,
   type LessonState,
   type Message,
   type Pack,
@@ -31,6 +32,9 @@ const EVENT_KIND: Record<string, string> = {
   story_finished: "story_finished",
   animation_started: "animation_started",
   animation_finished: "animation_finished",
+  demo_done: "demo_done",
+  // 编程题提示用完后学生请小灯讲参考答案：记一条 solution_viewed，并替学生在对话里发一句请求
+  ask_solution: "solution_viewed",
 };
 
 export interface WaitingStatus {
@@ -89,6 +93,8 @@ interface ChatState {
   setWorkspaceState: (artifactId: string, state: WorkspaceState) => void;
   /** 工作区产物上报的事件 → 写学习记录（练习完成时插系统行、必要时触发小结） */
   reportWidgetEvent: (artifact: Artifact, ev: WidgetEvent) => void;
+  /** 编程题提交的回包（/api/code/submit）：本节进度写回本地，全部通过时插系统行、必要时触发小结 */
+  reportCodeSubmit: (res: JudgeResult) => void;
 }
 
 let abort: AbortController | null = null;
@@ -159,6 +165,7 @@ function workspaceContext(s: Pick<ChatState, "artifacts" | "activeArtifactId" | 
 }
 
 const noteText = (correct: number, total: number) => `练习完成 · 答对 ${correct} / ${total} · 已记入学习记录`;
+const codeNoteText = (passed: number, total: number) => `编程题通过 ${passed} / ${total} · 已记入学习记录`;
 
 /** 历史回放：小结已完成但消息里没有掌握度卡 → 挂到最后一条助手消息上，前面补上系统行 */
 function withSummaryCard(messages: Message[], lesson: LessonState | null | undefined): Message[] {
@@ -392,6 +399,9 @@ export const useChat = create<ChatState>((set, get) => ({
     const { session } = get();
     const kind = EVENT_KIND[ev.event];
     if (!session || !kind) return;
+    if (ev.event === "ask_solution") {
+      void sendWhenIdle(session.id, () => get().send("提示都看完了，请给我讲讲这道编程题的参考答案。"));
+    }
     const { topicId, ...rest } = ev;
     const payload: Record<string, unknown> = { ...rest };
     delete payload.type;
@@ -422,6 +432,26 @@ export const useChat = create<ChatState>((set, get) => ({
       .catch(() => {
         /* 学习记录写失败不影响使用 */
       });
+  },
+
+  reportCodeSubmit(res) {
+    const { session } = get();
+    if (!session) return;
+    // 与 reportWidgetEvent 同一条路：回包的 lesson 覆盖本地进度（步骤条"编程"变完成）
+    if (res.lesson) set({ lesson: res.lesson });
+    // 编译不过不记学习事件（event_id 为空），也就不插系统行
+    if (res.status !== "ok" || res.event_id == null) return;
+    void useOverview.getState().load(session.profile_id, true);
+    if (res.total > 0 && res.passed === res.total) {
+      const note: Message = {
+        id: `note-${++tmpCounter}`,
+        role: "note",
+        content: codeNoteText(res.passed, res.total),
+        created_at: new Date().toISOString(),
+      };
+      set((s) => ({ messages: [...s.messages, note] }));
+      if (needsSummary(res.lesson)) void sendWhenIdle(session.id, () => get().send(null, { intent: "summary" }));
+    }
   },
 }));
 

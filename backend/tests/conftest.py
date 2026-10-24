@@ -32,6 +32,15 @@ def _no_network_embeddings(monkeypatch):
     monkeypatch.setattr("app.rag.retriever.embed_query", _offline)
 
 
+@pytest.fixture(autouse=True)
+def _no_trace_verify_hook(monkeypatch):
+    """代码追踪题的 C 运行器校验钩子（codelab 在 import 时装到 quiz.verify_hook）默认关掉：
+    题库 / 练习生成器的用例按"未接入"写；要测真钩子的用例自己 monkeypatch 装上 codelab._trace_hook。"""
+    from app.agent.generators import quiz
+
+    monkeypatch.setattr(quiz, "verify_hook", None)
+
+
 @pytest.fixture
 def client(monkeypatch):
     """内存 SQLite + 假 LLM 的测试客户端。"""

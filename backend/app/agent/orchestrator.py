@@ -197,6 +197,10 @@ def _lesson_summary_request(pack: Pack, profile: Profile, state: dict, payload: 
             "closing_retry": not mastered,
             "next_title": nxt["title"] if nxt else "",
             "max_answer_chars": profile.max_answer_chars,
+            # 编程题成绩（lesson.summary_payload 取本节提交里通过率最高的一次）
+            "has_code": payload.get("code_total") is not None,
+            "code_passed": payload.get("code_passed"),
+            "code_total": payload.get("code_total"),
         },
     )
 

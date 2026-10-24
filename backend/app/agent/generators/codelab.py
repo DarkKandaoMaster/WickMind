@@ -1,7 +1,15 @@
-"""编程环境生成器：模型只写练习配置（JSON），运行器是固定模板 codelab.html（Pyodide）。
+"""编程生成器（C / C++，方案 §5.4）：题库优先（packs/<pack>/labs/<topic>/），没有再让模型按 §4.6 schema 出题。
 
-参考答案会在本机 Python 子进程里跑一遍：期望输出以真实运行结果为准，跑不通就把 expectedOutput 清空
-（只靠 checkCode 判定），避免模型"心算"错误导致学生永远通不过。
+- 每个用例的 expected 一律用 C 运行器跑参考答案得到（runner.expected_outputs，带缓存）；题库里写的 expected
+  与重算不一致时记日志、以重算为准。模型出的题跑不通就重试一次，再失败抛错——不给学生一道坏题。
+- 产物 ``Artifact(kind="html")``：
+    data = {lab_id, lang, mode, private: {tests: [{name, stdin, expected, hidden}], compare, time_limit_ms, solution}}
+    隐藏用例与参考答案只在 data.private（服务端判题 /api/code/submit 读库里完整的 data；
+    SSE / 会话详情输出时由 Artifact.to_dict(public=True) / public_artifact() 剥掉）。
+- HTML 运行器是固定模板 codelab.html（无 Pyodide、无 CDN）；widget-config 只放公开字段：
+    {title, goal, mode, lang, source, starter, tests: [可见用例 {name, stdin, expected}], total, hints, artifact_id, topicId}
+  iframe 不能请求后端：运行 / 提交经 postMessage 交给 workspace-panel 代发（CODE_RUN / CODE_SUBMIT → CODE_RESULT）。
+- 顺带给练习生成器装上代码追踪题（fill + verify: run）的运行校验钩子 quiz.set_verify_hook。
 """
 
 from __future__ import annotations
@@ -10,23 +18,31 @@ import asyncio
 import json
 import logging
 import re
-import subprocess
-import sys
-import tempfile
-from pathlib import Path
+import uuid
 
+from ...coderun import runner
 from ...config import TEMPLATES_DIR, get_settings
-from .. import llm, prompts
+from .. import labbank, llm, prompts, quizbank
+from . import quiz
 from .base import BRIEF_LIMIT, Artifact, GenContext, Generator, theme_css, topic_brief, truncate
 
 log = logging.getLogger("wickmind.codelab")
 
 _TEMPLATE = TEMPLATES_DIR / "generators" / "codelab.html"
 _FENCE = re.compile(r"^\s*```(?:json)?\s*\n(.*?)\n```\s*$", re.S)
-MAX_HINTS = 2
+MAX_HINTS = labbank.MAX_HINTS
+_HAS_MAIN = re.compile(r"\bmain\s*\(")
+MODE_CN = {"complete": "补全代码", "fix": "改错", "write": "从零写"}
+LANG_CN = {"c": "C", "cpp": "C++"}
 
 
-def parse_config(raw: str) -> dict:
+class LabUnavailable(RuntimeError):
+    """出不了题（编译器不可用 / 参考答案跑不通）。"""
+
+
+# ---------------------------------------------------------------- 模型输出解析
+def parse_model_lab(raw: str, topic_id: str | None) -> labbank.Lab:
+    """模型输出的 JSON → Lab（id 由服务端生成，topic 用调用方的；模型写的 expected 不信，清掉）。"""
     text = raw.strip()
     m = _FENCE.match(text)
     if m:
@@ -34,127 +50,302 @@ def parse_config(raw: str) -> dict:
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end < 0:
         raise ValueError("生成器没有返回 JSON")
-    cfg = json.loads(text[start : end + 1])
-    for key in ("title", "goal", "starterCode", "solution"):
-        if not cfg.get(key):
-            raise ValueError(f"练习配置缺少 {key}")
-    cfg.setdefault("expectedOutput", "")
-    cfg.setdefault("checkCode", "")
-    hints = cfg.get("hints")
-    # 提示最多两条：运行器的"看答案"在提示用完之后出现，也就是提示两次后才给参考答案
-    cfg["hints"] = [str(h) for h in hints if h][:MAX_HINTS] if isinstance(hints, list) else []
-    cfg.setdefault("successMessage", "")
-    cfg.setdefault("packages", [])
-    return cfg
+    data = json.loads(text[start : end + 1])
+    if not isinstance(data, dict):
+        raise ValueError("生成器返回的不是 JSON 对象")
+    allowed = set(labbank.Lab.model_fields)
+    data = {k: v for k, v in data.items() if k in allowed}
+    data["id"] = labbank.new_id()
+    data["topic"] = topic_id or "free"
+    hints = data.get("hints")
+    if isinstance(hints, list):
+        data["hints"] = [str(h) for h in hints if h][:MAX_HINTS]
+    tests = data.get("tests")
+    if isinstance(tests, list):
+        data["tests"] = [
+            {k: v for k, v in t.items() if k in ("name", "stdin", "hidden")} for t in tests if isinstance(t, dict)
+        ]
+    return labbank.validate_lab(data, where="模型出题")
 
 
-def run_python(code: str, timeout: float = 5.0) -> tuple[bool, str]:
-    """在隔离子进程里跑一段代码，返回 (成功, 标准输出/错误)。"""
-    with tempfile.TemporaryDirectory() as d:
-        path = Path(d) / "solution.py"
-        path.write_text(code, encoding="utf-8")
-        try:
-            r = subprocess.run(
-                [sys.executable, "-I", "-X", "utf8", str(path)],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                timeout=timeout,
-                cwd=d,
-                stdin=subprocess.DEVNULL,
-            )
-        except subprocess.TimeoutExpired:
-            return False, "超时"
-    if r.returncode != 0:
-        lines = (r.stderr or "").strip().splitlines()
-        return False, lines[-1] if lines else "运行失败"
-    return True, r.stdout
+# ---------------------------------------------------------------- 期望输出
+def compute_tests(lab: labbank.Lab) -> list[dict]:
+    """参考答案真跑出每个用例的 expected（同步，放线程池调）。
+
+    题库里写了 expected 的：与重算按 compare 规则比较，不一致记日志、以重算为准。
+    编译器不可用时：题库题全部写了 expected 就照用（verified=False 由调用方看 runner.available()），否则抛 LabUnavailable。
+    """
+    tests = lab.tests_dicts()
+    if not runner.available():
+        if all(t.get("expected") is not None for t in tests):
+            log.warning("编译器不可用，编程题 %s 直接用题库里写的 expected", lab.id)
+            return [{**t, "expected": t["expected"] or ""} for t in tests]
+        raise LabUnavailable("C 编译器不可用，暂时出不了编程题")
+    try:
+        outs = runner.expected_outputs(lab.solution, lab.lang, tests, lab.time_limit_ms)
+    except runner.CodeRunError as e:
+        raise LabUnavailable(f"编程题 {lab.id} 的参考答案跑不通：{e}") from e
+    out = []
+    for t, got in zip(tests, outs):
+        given = t.get("expected")
+        if given is not None and not runner.outputs_match(got, given, lab.compare):
+            log.warning("编程题 %s 用例「%s」：题库 expected 与参考答案跑出的不一致，以重算为准（题库 %r，重算 %r）",
+                        lab.id, t["name"], given[:200], got[:200])
+        out.append({"name": t["name"], "stdin": t["stdin"], "expected": got, "hidden": bool(t.get("hidden"))})
+    return out
 
 
-def verify_config(cfg: dict) -> dict:
-    """用真实运行结果校正 expectedOutput；顺带跑一遍 checkCode 确认答案能通过检查。"""
-    ok, out = run_python(cfg["solution"])
-    if not ok:
-        log.warning("参考答案跑不通：%s", out)
-        cfg["expectedOutput"] = ""
-        cfg["_verified"] = False
-        return cfg
-    cfg["expectedOutput"] = out
-    if cfg.get("checkCode"):
-        ok2, err = run_python(cfg["solution"] + "\n\n" + cfg["checkCode"])
-        if not ok2:
-            log.warning("checkCode 对参考答案不通过，已移除：%s", err)
-            cfg["checkCode"] = ""
-    cfg["_verified"] = True
-    return cfg
+# ---------------------------------------------------------------- 配置 / brief / HTML
+def widget_cfg(lab: labbank.Lab, tests: list[dict], artifact_id: str, topic_id: str | None) -> dict:
+    """发给前端的配置：只有公开字段（无参考答案、无隐藏用例）。"""
+    visible = [{"name": t["name"], "stdin": t["stdin"], "expected": t["expected"]} for t in tests if not t.get("hidden")]
+    return {
+        "title": lab.title,
+        "goal": lab.goal.strip(),
+        "mode": lab.mode,
+        "lang": lab.lang,
+        "source": lab.source,
+        "starter": lab.starter,
+        "tests": visible,
+        "total": len(tests),
+        "hints": list(lab.hints),
+        "artifact_id": artifact_id,
+        "topicId": topic_id,
+    }
+
+
+def _one_line(s: str, limit: int) -> str:
+    s = (s or "").replace("\r\n", "\n")
+    s = s.rstrip("\n").replace("\n", "⏎")
+    return truncate(s, limit) or "（空）"
 
 
 def build_brief(cfg: dict) -> str:
-    """给小灯看的编程练习说明：题目、起始代码、参考答案、检查代码、提示、期望输出（各段先各自截断）。"""
-    parts = [f"编程练习《{cfg.get('title', '')}》", f"题目：{truncate(str(cfg.get('goal', '')), 300)}"]
-    for label, key, limit in (("起始代码", "starterCode", 400), ("参考答案", "solution", 500), ("检查代码", "checkCode", 300)):
-        if cfg.get(key):
-            parts.append(f"{label}：\n{truncate(str(cfg[key]), limit)}")
+    """给小灯看的编程题说明（≤1500 字）：题目 / 目标 / 可见用例 / 提示。不含参考答案与隐藏用例。
+
+    cfg 是 widget 配置（widget_cfg 的输出），老产物按 HTML 里的配置现算时也走这里。
+    """
+    mode = MODE_CN.get(str(cfg.get("mode") or ""), "")
+    lang = LANG_CN.get(str(cfg.get("lang") or ""), str(cfg.get("lang") or ""))
+    head = f"编程题《{cfg.get('title', '')}》" + (f"（{lang} · {mode}）" if lang or mode else "")
+    parts = [head, f"题目：{truncate(str(cfg.get('goal', '')), 500)}"]
+    tests = [t for t in cfg.get("tests") or [] if isinstance(t, dict)]
+    total = int(cfg.get("total") or len(tests))
+    if tests:
+        lines = [f"- {t.get('name', '')}：输入 {_one_line(str(t.get('stdin', '')), 80)} → 期望输出 {_one_line(str(t.get('expected', '')), 80)}"
+                 for t in tests[:5]]
+        hidden = total - len(tests)
+        parts.append(f"测试用例共 {total} 个" + (f"（另有 {hidden} 个隐藏用例，学生看不到输入）" if hidden > 0 else "") + "，可见用例：")
+        parts += lines
     hints = [str(h) for h in cfg.get("hints") or [] if h]
     if hints:
         parts.append("提示：" + "；".join(f"{i}. {h}" for i, h in enumerate(hints, start=1)))
-    if cfg.get("expectedOutput"):
-        parts.append(f"期望输出：\n{truncate(str(cfg['expectedOutput']), 200)}")
+    starter = str(cfg.get("starter") or "")
+    if starter:
+        parts.append(f"起始代码（前 30 行）：\n" + "\n".join(starter.splitlines()[:30]))
     return truncate("\n".join(parts), BRIEF_LIMIT)
 
 
 def render_html(cfg: dict, theme: str = "") -> str:
-    public = {k: v for k, v in cfg.items() if not k.startswith("_")}
-    payload = json.dumps(public, ensure_ascii=False).replace("</", "<\\/")
-    return _TEMPLATE.read_text(encoding="utf-8").replace("__CONFIG__", payload).replace("__TITLE__", public["title"]).replace("__THEME__", theme or theme_css())
+    payload = json.dumps(cfg, ensure_ascii=False).replace("</", "<\\/")
+    title = str(cfg.get("title") or "编程").replace("<", "&lt;").replace(">", "&gt;")
+    return (
+        _TEMPLATE.read_text(encoding="utf-8")
+        .replace("__CONFIG__", payload)
+        .replace("__TITLE__", title)
+        .replace("__THEME__", theme or theme_css())
+    )
+
+
+def build_artifact(lab: labbank.Lab, tests: list[dict], *, topic_id: str | None, theme: str, origin: str) -> Artifact:
+    aid = uuid.uuid4().hex[:12]
+    cfg = widget_cfg(lab, tests, aid, topic_id)
+    return Artifact(
+        id=aid,
+        kind="html",
+        title=lab.title,
+        html=render_html(cfg, theme),
+        data={
+            "lab_id": lab.id,
+            "lang": lab.lang,
+            "mode": lab.mode,
+            "private": {
+                "tests": tests,
+                "compare": lab.compare,
+                "time_limit_ms": lab.time_limit_ms,
+                "solution": lab.solution,
+            },
+        },
+        meta={
+            "generator": CodelabGenerator.name,
+            "topic_id": topic_id,
+            "lab_id": lab.id,
+            "mode": lab.mode,
+            "lang": lab.lang,
+            "origin": origin,              # bank 题库 / model 模型兜底
+            "verified": runner.available(),
+            "brief": build_brief(cfg),
+        },
+    )
+
+
+# ---------------------------------------------------------------- 做过的题
+def _passed_ids(ctx: GenContext, topic_id: str | None) -> set[str]:
+    """本用户在该知识点已全部通过的题 id。GenContext 没有 db / user，按 session_id 查会话拿 user_id；查不到当没做过。"""
+    db = getattr(ctx, "db", None)
+    try:
+        from ...db.base import get_session_factory
+        from ...db.models import ChatSession
+
+        own = db is None
+        db = db or get_session_factory()()
+        try:
+            user_id = getattr(ctx, "user_id", None)
+            if user_id is None and ctx.session_id:
+                s = db.get(ChatSession, ctx.session_id)
+                user_id = s.user_id if s else None
+            return labbank.passed_lab_ids(db, user_id, ctx.pack.id, ctx.profile.id, topic_id)
+        finally:
+            if own:
+                db.close()
+    except Exception:  # noqa: BLE001
+        log.warning("查已通过的编程题失败，按没做过处理", exc_info=True)
+        return set()
 
 
 class CodelabGenerator(Generator):
     name = "create_codelab"
     modality = "codelab"
-    status_text = "正在准备编程练习……"
+    status_text = "正在准备编程题……"
     description = (
-        "生成一道可以在浏览器里直接运行 Python 的编程小练习（带起始代码、运行、检查、逐级提示、参考答案），"
-        "显示在学生右侧的工作区。适用于：学生想动手写代码、试试某个语法/算法，或者概念讲完后需要一个编程小任务巩固。"
-        "调用前先用一句话告诉学生要练什么；调用后只说怎么开始、卡住了可以点提示，不要把答案讲出来。"
+        "出一道 C / C++ 编程题（补全代码 / 改错 / 从零写），显示在学生右侧的工作区：学生在编辑器里写代码，"
+        "可以自己给输入运行，提交后服务端编译并跑全部测试用例（含隐藏用例），通过情况记入学习记录。"
+        "优先用课程题库里本知识点的题（避开学生已经通过的），没有才现出一道。"
+        "适用于：讲完 / 演示完一个算法后动手实现；学生说'写写代码 / 编程练习'。"
+        "调用前先用一句话告诉学生要写什么；调用后只说怎么开始、卡住了可以点提示，不要把答案讲出来。"
     )
     parameters = {
         "type": "object",
         "properties": {
-            "topic_id": {"type": "string", "description": "知识点清单里对应的 id"},
-            "title": {"type": "string", "description": "练习标题，中文，10 字以内"},
-            "task": {"type": "string", "description": "要学生做什么，2～4 句；包括用到的语法/算法和难度要求"},
-            "focus": {"type": "string", "description": "这道题重点练的一个知识点"},
+            "topic_id": {"type": "string", "description": "知识点清单里对应的 id（用于抽题库与记录掌握度，务必填）"},
+            "title": {"type": "string", "description": "题目标题，中文，12 字以内（只在题库没有题、需要现出时用）"},
+            "mode": {
+                "type": "string",
+                "enum": list(labbank.MODES),
+                "description": "complete 补全代码 / fix 改错 / write 从零写；不填 = 题库推荐顺序",
+            },
+            "focus": {"type": "string", "description": "这道题重点练什么，1～2 句（只在题库没有题、需要现出时用）"},
         },
-        "required": ["title", "task"],
+        "required": ["topic_id"],
     }
 
     async def run(self, args: dict, ctx: GenContext) -> Artifact:
+        topic_id = args.get("topic_id") or (ctx.topic.id if ctx.topic else None)
+        mode = args.get("mode") if args.get("mode") in labbank.MODES else None
+        theme = theme_css(ctx.profile)
+
+        # 1. 题库
+        labs = labbank.load_labs(ctx.pack.dir, topic_id) if topic_id else []
+        if labs:
+            topic = ctx.pack.topic(topic_id)
+            labs = labbank.order_by_syllabus(labs, topic.labs if topic else ())
+            passed = _passed_ids(ctx, topic_id)
+            tried: set[str] = set()
+            while True:
+                lab = labbank.pick([x for x in labs if x.id not in tried], passed, mode)
+                if lab is None:
+                    break
+                tried.add(lab.id)
+                try:
+                    tests = await asyncio.to_thread(compute_tests, lab)
+                except LabUnavailable as e:
+                    log.error("%s", e)
+                    if not runner.available():
+                        raise
+                    continue  # 这道题坏了，换下一道
+                return build_artifact(lab, tests, topic_id=topic_id, theme=theme, origin="bank")
+
+        # 2. 模型兜底：跑不通重试一次
+        if not runner.available():
+            raise LabUnavailable("C 编译器不可用，暂时出不了编程题")
+        error = ""
+        for attempt in range(2):
+            try:
+                lab = await self._model_lab(args, ctx, topic_id, mode, error)
+                tests = await asyncio.to_thread(compute_tests, lab)
+                return build_artifact(lab, tests, topic_id=topic_id, theme=theme, origin="model")
+            except (ValueError, LabUnavailable) as e:  # LabError 是 ValueError；json.JSONDecodeError 也是
+                error = str(e)
+                log.warning("模型出的编程题不可用（第 %d 次）：%s", attempt + 1, error)
+        raise LabUnavailable(f"没能出一道能运行的编程题：{error}")
+
+    async def _model_lab(self, args: dict, ctx: GenContext, topic_id: str | None, mode: str | None, error: str) -> labbank.Lab:
         s = get_settings()
         instructions = prompts.build("generators/codelab", {"pack": ctx.pack, "profile": ctx.profile})
-        brief = (
-            f"请设计练习「{args['title']}」。\n\n{topic_brief(ctx)}\n\n"
-            f"## 任务\n{args['task']}\n\n## 重点练\n{args.get('focus') or '（见任务）'}\n"
-        )
+        title = str(args.get("title") or (ctx.topic.title if ctx.topic else "编程练习"))
+        brief = f"请出一道编程题「{title}」。\n\n{topic_brief(ctx)}\n"
+        if mode:
+            brief += f"\n## 题型\n{mode}（{MODE_CN[mode]}）\n"
+        if args.get("focus"):
+            brief += f"\n## 重点练\n{args['focus']}\n"
         if ctx.references:
-            brief += f"\n## 课程资料（讲法与深度以此为准）\n{ctx.references}\n"
+            brief += f"\n## 课程资料（讲法、记号与教材一致）\n{ctx.references}\n"
+        if error:
+            brief += f"\n## 上一次出的题不能用，原因如下，请修正后重新输出完整 JSON\n{truncate(error, 1500)}\n"
         raw = await llm.generate_text(
             model=s.models.generator,
             instructions=instructions,
             input=brief,
             reasoning_effort=s.models.generator_reasoning_effort,
-            max_output_tokens=4000,
+            max_output_tokens=6000,
         )
-        cfg = parse_config(raw)
-        cfg = await asyncio.to_thread(verify_config, cfg)
-        return Artifact(
-            kind="html",
-            title=cfg["title"],
-            html=render_html(cfg, theme_css(ctx.profile)),
-            meta={
-                "generator": self.name,
-                "topic_id": args.get("topic_id") or (ctx.topic.id if ctx.topic else None),
-                "verified": cfg.get("_verified", False),
-                "brief": build_brief(cfg),
-            },
-        )
+        return parse_model_lab(raw, topic_id)
+
+
+# ---------------------------------------------------------------- 练习题的代码追踪校验（quiz.verify_hook）
+def verify_trace_item(item: dict) -> list[str] | None:
+    """fill + verify: run 的代码追踪题：用 C 运行器真跑 code.text（完整程序）+ stdin，答案以运行结果为准。
+
+    - 原 answers 里有与运行结果（按题目 normalize 规则）一致的 → 原样返回 answers（保留多种可接受写法）；
+    - 不一致 → 记日志，返回 [运行结果]；
+    - 跑不通（编译失败 / 运行出错）→ None（这道题丢掉）；
+    - 编译器不可用 / code 只是片段（没有 main）→ 原 answers（没法校验，不丢题）。
+    同步函数：verify_bank 直接调；练习生成器里由 quiz._verify 调（会短暂阻塞，代码追踪题很少，结果有缓存）。
+    """
+    code = item.get("code") or {}
+    text = code.get("text") if isinstance(code, dict) else None
+    answers = [str(a) for a in item.get("answers") or []]
+    if not text:
+        return answers or None
+    if not runner.available() or not _HAS_MAIN.search(text):
+        # 没有编译器 / 只是代码片段（没有 main，跑不起来）：没法校验，原样保留，不丢题
+        return answers or None
+    try:
+        lang = runner.norm_lang(code.get("lang") or "c")
+    except ValueError:
+        return None
+    try:
+        out = runner.expected_outputs(text, lang, [{"name": "trace", "stdin": str(item.get("stdin") or "")}])[0]
+    except runner.CodeRunError as e:
+        log.warning("代码追踪题 %s 跑不通：%s", item.get("id"), e)
+        return None
+    got = out.strip()
+    mode = item.get("normalize") or "nospace"
+    want = quizbank.normalize_answer(got, mode)
+    if any(quizbank.normalize_answer(a, mode) == want for a in answers):
+        return answers
+    if answers:
+        log.warning("代码追踪题 %s：answers %r 与运行结果 %r 不一致，以运行结果为准", item.get("id"), answers, got[:200])
+    return [got]
+
+
+def _trace_hook(item: dict):
+    """在事件循环里（练习生成器）放线程池跑，免得编译卡住事件循环；没有事件循环（verify_bank）就直接跑。"""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return verify_trace_item(item)
+    return asyncio.to_thread(verify_trace_item, item)
+
+
+quiz.set_verify_hook(_trace_hook)

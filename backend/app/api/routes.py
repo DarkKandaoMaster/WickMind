@@ -12,6 +12,7 @@ from sqlalchemy import and_, delete as sa_delete, exists, or_, select, update as
 from sqlalchemy.orm import Session
 
 from ..agent import orchestrator
+from ..agent.generators.base import public_artifact
 from ..auth.service import current_user, current_user_id
 from ..config import get_settings
 from ..db.base import get_db
@@ -190,15 +191,21 @@ def list_sessions(
     )
 
 
+def _message_out(m) -> schemas.MessageOut:
+    """消息输出：产物一律走公开版本（编程题的隐藏用例 / 参考答案只留在库里，服务端判题读库）。"""
+    out = schemas.MessageOut.model_validate(m, from_attributes=True)
+    if out.artifacts:
+        out.artifacts = [public_artifact(a) for a in out.artifacts]
+    return out
+
+
 @router.get("/sessions/{session_id}", response_model=schemas.SessionDetail)
 def get_session(
     session_id: str, db: Session = Depends(get_db), pack: Pack = Depends(_pack), uid: str | None = Depends(current_user_id)
 ):
     s = _owned_session(db, session_id, uid)
     data = _session_out(s, pack).model_dump()
-    data["messages"] = [
-        schemas.MessageOut.model_validate(m, from_attributes=True) for m in s.messages if m.content not in HIDDEN_MARKERS
-    ]
+    data["messages"] = [_message_out(m) for m in s.messages if m.content not in HIDDEN_MARKERS]
     data["lesson"] = lessons.lesson_state(db, pack, s) if s.pack_id == pack.id else None
     return data
 
@@ -452,6 +459,8 @@ async def chat(
                 db, session, pack, text, voice=body.voice, intent=body.intent,
                 workspace=body.workspace.model_dump() if body.workspace else None,
             ):
+                if ev.get("type") == "artifact":  # 存库的是完整产物，发给前端的去掉私有字段
+                    ev = {**ev, "artifact": public_artifact(ev.get("artifact"))}
                 yield _sse(ev)
         except Exception as e:  # noqa: BLE001 —— 流已经开始，只能把错误当事件发出去
             yield _sse({"type": "error", "message": f"{type(e).__name__}: {e}"})

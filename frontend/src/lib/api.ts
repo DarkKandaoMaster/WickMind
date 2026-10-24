@@ -382,6 +382,62 @@ export interface SpeechStatus {
   tts_fallback_seconds: number;
 }
 
+/** C 运行器的结果状态（backend/app/coderun/runner.py） */
+export type CodeStatus =
+  | "ok"
+  | "compile_error"
+  | "runtime_error"
+  | "timeout"
+  | "memory_limit"
+  | "output_limit"
+  | "rejected"
+  | "busy"
+  | "unavailable";
+
+/** POST /api/code/run 的回包：编译 + 运行一次（自定义 stdin） */
+export interface RunResult {
+  status: CodeStatus | string;
+  exit_code: number | null;
+  stdout: string;
+  stderr: string;
+  time_ms: number;
+  truncated: boolean;
+  /** 中文说明（段错误 / 超时 / 编译出错摘要…） */
+  message: string;
+  compile_output: string;
+  compile_ms: number;
+  /** 编译错误所在行号（学生代码的行号，从 1 起） */
+  error_lines: number[];
+}
+
+/** 判题的单个用例；隐藏用例不带 stdin / expected / got */
+export interface CaseResult {
+  name: string;
+  ok: boolean;
+  status: CodeStatus | string;
+  time_ms: number;
+  hidden: boolean;
+  message: string;
+  stdin?: string | null;
+  expected?: string | null;
+  got?: string | null;
+}
+
+/** POST /api/code/submit 的回包：跑全部用例；编译通过才记 code_result 学习事件（event_id / mastery） */
+export interface JudgeResult {
+  passed: number;
+  total: number;
+  cases: CaseResult[];
+  compile_output: string;
+  /** ok = 编译通过、已逐个判；其余为编译出错 / 被拒 / 排队超时 / 编译器不可用 */
+  status: CodeStatus | string;
+  message: string;
+  error_lines: number[];
+  event_id?: string;
+  mastery?: { topic_id: string; before: number; after: number } | null;
+  lesson?: LessonState | null;
+}
+
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const q = (profileId: string) => `profile_id=${encodeURIComponent(profileId)}`;
 
@@ -436,6 +492,14 @@ export const api = {
   mastery: (profileId?: string) => fetch(`/api/learner/mastery${profileId ? `?${q(profileId)}` : ""}`).then(json<Mastery[]>),
   resetMastery: (profileId?: string) =>
     fetch(`/api/learner/mastery${profileId ? `?${q(profileId)}` : ""}`, { method: "DELETE" }).then(json<{ ok: boolean; deleted: number }>),
+
+  // C / C++ 编程沙盒：工作区 iframe 发 CODE_RUN / CODE_SUBMIT，由 workspace-panel 代发（iframe 没有同源，带不上 Cookie）
+  code: {
+    run: (body: { code: string; lang: "c" | "cpp"; stdin: string }) =>
+      fetch("/api/code/run", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<RunResult>),
+    submit: (body: { session_id: string; artifact_id: string; code: string; lang?: "c" | "cpp" | null }) =>
+      fetch("/api/code/submit", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<JudgeResult>),
+  },
 
   // 登录：cookie wm_session 由后端设置（HttpOnly），同源 fetch 默认带 cookie
   auth: {

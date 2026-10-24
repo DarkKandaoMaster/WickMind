@@ -1,0 +1,26 @@
+# 测试用小题（C++）
+id: postorder-write
+topic: traversal-recursive
+title: 自己写后序遍历
+mode: write
+lang: cpp
+goal: |
+  写后序遍历 PostOrder，输出后序序列。输入：一行扩展先序序列，'#' 表示空树。
+starter: |
+  #include <iostream>
+  using namespace std;
+  struct Node { char data; Node *l, *r; };
+  Node *build() { char c; if (!(cin >> c) || c == '#') return NULL; Node *t = new Node; t->data = c; t->l = build(); t->r = build(); return t; }
+  // TODO：void PostOrder(Node *t)
+  int main() { Node *t = build(); /* TODO */ cout << endl; return 0; }
+solution: |
+  #include <iostream>
+  using namespace std;
+  struct Node { char data; Node *l, *r; };
+  Node *build() { char c; if (!(cin >> c) || c == '#') return NULL; Node *t = new Node; t->data = c; t->l = build(); t->r = build(); return t; }
+  void PostOrder(Node *t) { if (t) { PostOrder(t->l); PostOrder(t->r); cout << t->data; } }
+  int main() { Node *t = build(); PostOrder(t); cout << endl; return 0; }
+tests:
+  - {name: 教材例子, stdin: "ABD##E##C#F##\n"}
+  - {name: 右斜树, stdin: "A#B#C##\n", hidden: true}
+hints: [左子树 → 右子树 → 根]

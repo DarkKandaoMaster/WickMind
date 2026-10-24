@@ -1,0 +1,47 @@
+# 测试用小题（纯 C）：教材例子的 expected 故意写错，验证生成产物时以参考答案真跑的结果为准
+id: inorder-complete
+topic: traversal-recursive
+title: 补全中序遍历
+mode: complete
+lang: c
+source: 教材算法 5.1 改编
+goal: |
+  按扩展先序序列建立二叉链表（已给出），补全 InOrder，输出中序序列。
+  输入：一行扩展先序序列，'#' 表示空树。输出：一行中序序列。
+starter: |
+  #include <stdio.h>
+  #include <stdlib.h>
+  typedef struct Node { char data; struct Node *l, *r; } Node;
+  Node *build(void) {
+      int c = getchar();
+      if (c == EOF || c == '\n' || c == '#') return NULL;
+      Node *t = (Node *)malloc(sizeof(Node));
+      t->data = (char)c; t->l = build(); t->r = build();
+      return t;
+  }
+  void InOrder(Node *t) {
+      /* TODO */
+  }
+  int main(void) { Node *t = build(); InOrder(t); printf("\n"); return 0; }
+solution: |
+  #include <stdio.h>
+  #include <stdlib.h>
+  typedef struct Node { char data; struct Node *l, *r; } Node;
+  Node *build(void) {
+      int c = getchar();
+      if (c == EOF || c == '\n' || c == '#') return NULL;
+      Node *t = (Node *)malloc(sizeof(Node));
+      t->data = (char)c; t->l = build(); t->r = build();
+      return t;
+  }
+  void InOrder(Node *t) {
+      if (t) { InOrder(t->l); putchar(t->data); InOrder(t->r); }
+  }
+  int main(void) { Node *t = build(); InOrder(t); printf("\n"); return 0; }
+tests:
+  - {name: 教材例子, stdin: "ABD##E##C#F##\n", expected: "WRONG\n"}
+  - {name: 只有根, stdin: "A##\n"}
+  - {name: 左斜树, stdin: "ABC####\n", hidden: true}
+compare: trim
+hints: [先写递归出口, 左子树 → 根 → 右子树]
+time_limit_ms: 1000

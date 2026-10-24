@@ -23,15 +23,21 @@ QUIZ_CFG = {
         {"type": "order", "prompt": "排一排", "steps": ["收集例子", "训练", "预测"], "explanation": "先有例子才能学。"},
     ],
 }
+# 编程题的 widget 配置（codelab.widget_cfg 的输出形状：只有公开字段）
 CODE_CFG = {
-    "title": "加权求和",
-    "goal": "补全 weighted_sum，返回加权和再加偏置 b。",
-    "starterCode": "def weighted_sum(x, w, b):\n    return 0  # TODO\n",
-    "solution": "def weighted_sum(x, w, b):\n    return sum(a * c for a, c in zip(x, w)) + b\nprint(weighted_sum([1, 2], [3, 4], 1))\n",
-    "expectedOutput": "12\n",
-    "checkCode": "# 有偏置\nassert weighted_sum([1], [1], 1) == 2, \"别忘了加 b\"",
-    "hints": ["想想公式里还有哪一项", "return 前加上 b"],
+    "title": "补全中序遍历",
+    "goal": "按先序序列建立二叉链表，补全 InOrderTraverse，输出中序序列。",
+    "mode": "complete",
+    "lang": "cpp",
+    "source": "教材算法 5.1 改编",
+    "starter": "void InOrderTraverse(BiTree T){\n    // TODO\n}\n",
+    "tests": [{"name": "教材例子", "stdin": "ABD##E##C#F##\n", "expected": "DBEACF\n"}],
+    "total": 3,
+    "hints": ["先写递归出口", "左 → 根 → 右"],
+    "artifact_id": "a1",
+    "topicId": "binary-search",
 }
+CODE_SOLUTION = "void InOrderTraverse(BiTree T){ if(T){ InOrderTraverse(T->lchild); cout<<T->data; InOrderTraverse(T->rchild);} }"
 MATERIAL_DATA = {
     "format": "pptx",
     "format_name": "PPT 课件",
@@ -74,14 +80,13 @@ def test_quiz_brief():
     assert "第 4 题（排序）" in b and "正确顺序：收集例子 → 训练 → 预测" in b
 
 
-def test_codelab_brief_and_two_hints():
-    cfg = codelab.parse_config(json.dumps({**CODE_CFG, "hints": ["一", "二", "三", ""]}, ensure_ascii=False))
-    assert cfg["hints"] == ["一", "二"]  # 最多两条提示：两次提示后才出现"看答案"
-    b = codelab.build_brief({**cfg, "hints": CODE_CFG["hints"]})
-    for part in ("编程练习《加权求和》", "题目：补全 weighted_sum", "起始代码：\ndef weighted_sum", "参考答案：\n",
-                 "zip(x, w)) + b", "检查代码：\n# 有偏置", "提示：1. 想想公式里还有哪一项；2. return 前加上 b", "期望输出：\n12"):
+def test_codelab_brief_has_visible_tests_and_hints_but_no_answer():
+    b = codelab.build_brief(CODE_CFG)
+    for part in ("编程题《补全中序遍历》（C++ · 补全代码）", "题目：按先序序列建立二叉链表", "测试用例共 3 个（另有 2 个隐藏用例",
+                 "- 教材例子：输入 ABD##E##C#F## → 期望输出 DBEACF", "提示：1. 先写递归出口；2. 左 → 根 → 右",
+                 "起始代码（前 30 行）：\nvoid InOrderTraverse"):
         assert part in b, part
-    assert codelab.parse_config('{"title":"x","goal":"y","starterCode":"z","solution":"s"}')["hints"] == []
+    assert "cout<<T->data" not in b
 
 
 def test_codelab_prompt_asks_for_two_hints():
@@ -128,11 +133,15 @@ def test_generators_write_meta_brief(monkeypatch):
     assert art.meta["brief"] == quiz.build_brief(QUIZ_CFG) and "正确答案：B" in art.meta["brief"]
 
     async def fake_code(**kw):
-        return json.dumps(CODE_CFG, ensure_ascii=False)
+        lab = {**CODE_CFG, "solution": CODE_SOLUTION, "tests": [{"name": "教材例子", "stdin": "ABD##E##C#F##\n"}]}
+        return json.dumps(lab, ensure_ascii=False)
 
+    # binary-search 没有题库题 → 模型兜底；不真编译：expected 由假的 compute_tests 给
     monkeypatch.setattr("app.agent.generators.codelab.llm.generate_text", fake_code)
-    art = asyncio.run(codelab.CodelabGenerator().run({"title": "t", "task": "x"}, _ctx()))
-    assert "参考答案" in art.meta["brief"] and "期望输出：\n12" in art.meta["brief"]
+    monkeypatch.setattr("app.agent.generators.codelab.runner.available", lambda: True)
+    monkeypatch.setattr(codelab, "compute_tests", lambda lab: [{**t.model_dump(), "expected": "DBEACF\n"} for t in lab.tests])
+    art = asyncio.run(codelab.CodelabGenerator().run({"topic_id": "binary-search"}, _ctx()))
+    assert "期望输出 DBEACF" in art.meta["brief"] and "cout<<T->data" not in art.meta["brief"]
 
     async def fake_stream(**kw):
         yield ANIM_HTML
@@ -162,8 +171,8 @@ def test_brief_of_prefers_meta_and_recomputes_for_old_artifacts():
     assert "正确答案：B（从大量照片里认出猫）" in brief_of(old_quiz)
     # 连 generator 都没有：按 widget-config 的形状认出是练习 / 编程
     assert "第 2 题（判断）" in brief_of({**old_quiz, "meta": {}})
-    old_code = {"kind": "html", "title": "t", "html": codelab.render_html(codelab.parse_config(json.dumps(CODE_CFG, ensure_ascii=False))), "meta": {}}
-    assert "参考答案" in brief_of(old_code)
+    old_code = {"kind": "html", "title": "t", "html": codelab.render_html(CODE_CFG), "meta": {}}
+    assert "编程题《补全中序遍历》" in brief_of(old_code) and "期望输出 DBEACF" in brief_of(old_code)
     old_material = {"kind": "material", "title": "决策树课件", "data": MATERIAL_DATA, "meta": {}}
     assert "1. 什么是决策树" in brief_of(old_material)
     assert "分 3 步" in brief_of({"kind": "html", "title": "t", "html": ANIM_HTML, "meta": {"modality": "animation"}})

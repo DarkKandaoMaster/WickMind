@@ -87,26 +87,25 @@ def test_kickoff_has_no_tools(client, fake_llm):
     assert not fake_llm[-1].get("tools")
 
 
-def test_codelab_config_verified_by_running_solution():
+def test_codelab_model_lab_parsed_and_rendered_without_private_fields():
+    """模型兜底出题的 JSON → Lab（id 服务端生成、模型写的 expected 丢掉）；HTML 里只有公开字段（详细用例见 test_codelab.py）。"""
     from app.agent.generators import codelab
 
-    raw = '```json\n' + json.dumps({
-        "title": "求和",
-        "goal": "打印 1 到 10 的和",
-        "starterCode": "total = 0\n# TODO\nprint(total)",
-        "solution": "print(sum(range(1, 11)))",
-        "expectedOutput": "54",   # 模型算错了，应被真实运行结果 55 覆盖
-        "checkCode": "assert True",
-        "hints": ["用 for 循环"],
-    }, ensure_ascii=False) + '\n```'
-    cfg = codelab.verify_config(codelab.parse_config(raw))
-    assert cfg["expectedOutput"].strip() == "55" and cfg["_verified"]
-    html = codelab.render_html(cfg)
-    assert html.count("<!DOCTYPE") == 1 and 'id="widget-config"' in html and "pyodide" in html
-    assert "_verified" not in html and "求和" in html
-
-    bad = codelab.verify_config(codelab.parse_config('{"title":"x","goal":"y","starterCode":"z","solution":"print(1/0)"}'))
-    assert bad["_verified"] is False and bad["expectedOutput"] == ""
+    lab_json = {
+        "title": "求和", "mode": "write", "lang": "c", "goal": "读入 n，输出 1 到 n 的和",
+        "starter": "#include <stdio.h>\nint main(){ /* TODO */ return 0; }\n",
+        "solution": "#include <stdio.h>\nint main(){int n,s=0;scanf(\"%d\",&n);for(int i=1;i<=n;i++)s+=i;printf(\"%d\\n\",s);return 0;}\n",
+        "tests": [{"name": "十", "stdin": "10\n", "expected": "54"}, {"name": "一", "stdin": "1\n", "hidden": True}],
+        "hints": ["用 for 循环", "s += i", "多余的提示"],
+    }
+    raw = "```json\n" + json.dumps(lab_json, ensure_ascii=False) + "\n```"
+    lab = codelab.parse_model_lab(raw, "binary-search")
+    assert lab.id.startswith("gen-") and lab.topic == "binary-search" and lab.lang == "c"
+    assert all(t.expected is None for t in lab.tests) and lab.hints == ["用 for 循环", "s += i"]
+    tests = [{"name": t.name, "stdin": t.stdin, "expected": "55\n" if t.name == "十" else "1\n", "hidden": t.hidden} for t in lab.tests]
+    art = codelab.build_artifact(lab, tests, topic_id="binary-search", theme="", origin="model")
+    assert art.html.count("<!DOCTYPE") == 1 and 'id="widget-config"' in art.html and "pyodide" not in art.html.lower()
+    assert "scanf" not in art.html and art.data["private"]["solution"] == lab.solution
 
 
 def test_codelab_tool_only_for_codelab_profiles():

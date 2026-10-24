@@ -154,7 +154,7 @@ def step_done(session: ChatSession, events: list[LearnerEvent]) -> dict[str, boo
         "explain": any(m.role == "assistant" and m.content.strip() for m in msgs),
         "animation": "animation" in modalities or "demo_done" in kinds,
         "storybook": "storybook" in modalities,
-        "codelab": "codelab" in modalities,
+        "codelab": "code_result" in kinds,  # 编程：提交过（编译通过才记 code_result），出了题没提交不算
         "game": "quiz_result" in kinds,
         "summary": "lesson_summary" in kinds,
     }
@@ -198,7 +198,9 @@ def lesson_state(db: Session, pack: Pack, session: ChatSession) -> dict | None:
     ref = pack.topic_ref(profile.id, session.topic_id)
     if ref is None:
         return None
-    events = learner.session_events(db, session.id, ("quiz_result", "lesson_summary", "demo_done"), topic_id=session.topic_id)
+    events = learner.session_events(
+        db, session.id, ("quiz_result", "lesson_summary", "demo_done", "code_result"), topic_id=session.topic_id
+    )
     steps = steps_with_state(profile, step_done(session, events))
     mm = learner.mastery_map(db, pack.id, profile.id, user_id=session.user_id)
     score = mm[session.topic_id].score if session.topic_id in mm else 0.0
@@ -246,7 +248,8 @@ def lesson_state(db: Session, pack: Pack, session: ChatSession) -> dict | None:
 # ---------------------------------------------------------------- 小结
 def summary_payload(db: Session, pack: Pack, session: ChatSession) -> dict:
     """小结卡数据：before = 本节第一次练习前的掌握度，after = 现在的掌握度，correct/total = 最近一次练习，
-    quizzes = 小结时本节已有几次练习（lesson_state 据此判断小结后是否又练过；不进 LessonState.summary）。"""
+    quizzes = 小结时本节已有几次练习（lesson_state 据此判断小结后是否又练过；不进 LessonState.summary）；
+    code_passed / code_total = 本节编程题提交里通过率最高的一次（没提交过为 None；不进 LessonState.summary）。"""
     quizzes = learner.session_events(db, session.id, ("quiz_result",), topic_id=session.topic_id)
     m = learner.topic_mastery(db, pack.id, session.profile_id, session.topic_id or "", user_id=session.user_id)
     after = m.score if m else 0.0
@@ -260,7 +263,25 @@ def summary_payload(db: Session, pack: Pack, session: ChatSession) -> dict:
         "correct": last.get("correct"),
         "total": last.get("total"),
         "quizzes": len(quizzes),
+        **_best_code(db, session),
     }
+
+
+def _best_code(db: Session, session: ChatSession) -> dict:
+    """本节编程题提交（code_result）里通过率最高的一次：{code_passed, code_total}；没有提交过时两者为 None。"""
+    best: tuple[float, int, int] | None = None
+    for e in learner.session_events(db, session.id, ("code_result",), topic_id=session.topic_id):
+        p = e.payload or {}
+        try:
+            passed, total = int(p.get("passed") or 0), int(p.get("total") or 0)
+        except (TypeError, ValueError):
+            continue
+        if total <= 0:
+            continue
+        key = (passed / total, passed, total)
+        if best is None or key >= best:  # 同样的通过率取后一次
+            best = key
+    return {"code_passed": best[1] if best else None, "code_total": best[2] if best else None}
 
 
 _WIDGET_CONFIG = re.compile(r'<script[^>]*id="widget-config"[^>]*>(.*?)</script>', re.S)

@@ -9,7 +9,8 @@
 import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, Download, FileText, Presentation } from "lucide-react";
 import type { Artifact, LessonStepDef, MaterialData, StatusPartial, WidgetEvent, WorkspaceState } from "@/lib/api";
-import { activeArtifactOf, type WaitingStatus } from "@/store/chat";
+import { activeArtifactOf, useChat, type WaitingStatus } from "@/store/chat";
+import { handleCodeRequest, parseCodeRequest } from "./code-bridge";
 import { MODALITY_META, modalityOf, type WorkspaceModality } from "@/lib/theme";
 import { EXPANDED_THRESHOLD, partialPercent, writtenCounter } from "@/lib/waiting";
 import { Mascot } from "@/components/mascot";
@@ -64,7 +65,20 @@ export function WorkspacePanel({ artifacts, activeId, status, lessonSteps, progr
     const handler = (e: MessageEvent) => {
       const data = e.data as { type?: string; text?: unknown; summary?: unknown; detail?: unknown } | null;
       if (!data || !active || e.source !== iframeRef.current?.contentWindow) return;
-      if (data.type === "WIDGET_EVENT") onWidgetEvent?.(active, data as WidgetEvent);
+      if (data.type === "CODE_RUN" || data.type === "CODE_SUBMIT") {
+        // 编程题：iframe 不能直接请求后端，父页面代发后把 CODE_RESULT 回发给这个 iframe
+        const req = parseCodeRequest(data);
+        const target = e.source as Window;
+        const chat = useChat.getState();
+        if (req) {
+          void handleCodeRequest(req, {
+            target,
+            sessionId: chat.session?.id ?? null,
+            artifactId: active.id,
+            onSubmitted: (res) => useChat.getState().reportCodeSubmit(res),
+          });
+        }
+      } else if (data.type === "WIDGET_EVENT") onWidgetEvent?.(active, data as WidgetEvent);
       else if (data.type === "WIDGET_PROGRESS" && typeof data.text === "string") onProgress(active.id, data.text);
       else if (data.type === "WIDGET_STATE" && onState) {
         const state = parseWidgetState(data);

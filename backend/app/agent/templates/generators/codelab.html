@@ -6,63 +6,91 @@
 <title>__TITLE__</title>
 <style>
   __THEME__
+  /* C / C++ 编程题运行器（方案 §5.4）：不加载任何外部资源（sandbox 无 same-origin、不用 CDN）。
+     编译 / 运行 / 判题都在服务端：iframe 发 CODE_RUN / CODE_SUBMIT 给父页面代发，等 CODE_RESULT 回来。 */
   :root { --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Microsoft YaHei", "PingFang SC", monospace;
     --code-bar: #1E1C19; --code-bg: #25221E; --code-fg: #E8E1D5; --code-dim: #6F675C; --code-line: #3A352F; }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body { font-family: var(--sans); color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
-  main { display: flex; flex-direction: column; gap: 18px; padding: 2px 2px 8px; }
-  .goal { margin: 0; font-size: 15px; line-height: 1.7; color: var(--ink-2); white-space: pre-wrap; }
-  .goal code { font-family: var(--mono); font-size: 13px; background: var(--desk); color: var(--ink); padding: 1px 6px; border-radius: 5px; }
-  /* 代码区 */
+  button { font: inherit; color: inherit; touch-action: manipulation; }
+  main { display: flex; flex-direction: column; gap: 16px; padding: 2px 2px 12px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; color: var(--muted); margin-bottom: -6px; }
+  .meta .chip { border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; background: var(--paper); }
+  .goal { margin: 0; font-size: 15px; line-height: 1.75; color: var(--ink-2); white-space: pre-wrap; }
+  .goal code, .hint code { font-family: var(--mono); font-size: 13px; background: var(--desk); color: var(--ink); padding: 1px 6px; border-radius: 5px; }
+  /* 编辑器 */
   .editor { border-radius: 12px; overflow: hidden; background: var(--code-bg); }
-  .ebar { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 16px; background: var(--code-bar); }
+  .ebar { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; background: var(--code-bar); flex-wrap: wrap; }
   .ebar .file { font-family: var(--mono); font-size: 12.5px; color: #B9AFA2; }
-  #status { flex: 1; min-width: 0; font-size: 11.5px; color: #7A7266; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #status.err { color: #E89A8F; }
-  .ebar button { height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--code-line); background: transparent; color: #D9D1C4; font: 13px var(--sans); display: flex; align-items: center; gap: 6px; cursor: pointer; flex-shrink: 0; }
-  .ebar button:hover:not(:disabled) { background: #2C2925; }
-  .ebar button:disabled { opacity: .45; cursor: not-allowed; }
+  .seg { display: inline-flex; border: 1px solid var(--code-line); border-radius: 8px; overflow: hidden; }
+  .seg button { height: 26px; padding: 0 9px; border: 0; background: transparent; color: #9A9184; font: 12px var(--mono); cursor: pointer; }
+  .seg button.on { background: #3A352F; color: #F1EADF; }
+  #status { flex: 1; min-width: 80px; font-size: 11.5px; color: #7A7266; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #status.err { color: #E89A8F; } #status.ok { color: #9FCC9F; }
+  .ebar .btn { height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--code-line); background: transparent; color: #D9D1C4; font: 13px var(--sans); display: flex; align-items: center; gap: 6px; cursor: pointer; flex-shrink: 0; }
+  .ebar .btn:hover:not(:disabled) { background: #2C2925; }
+  .ebar .btn:disabled { opacity: .45; cursor: not-allowed; }
   .ebar #run-btn { border: none; background: var(--glow); color: var(--ink); font-weight: 700; padding: 0 14px; }
   .ebar #run-btn:hover:not(:disabled) { background: #F7BA55; }
-  .ebody { display: flex; padding: 12px 0; max-height: 440px; overflow: auto; position: relative; }
-  .gutter { font: 13.5px/23px var(--mono); color: var(--code-dim); text-align: right; padding: 0 12px 0 16px; white-space: pre; user-select: none; flex-shrink: 0; position: relative; z-index: 1; }
+  .ebar #submit-btn { border: none; background: #F1EADF; color: var(--ink); font-weight: 700; padding: 0 14px; }
+  .ebar #submit-btn:hover:not(:disabled) { background: #fff; }
+  .ebody { display: flex; padding: 12px 0; max-height: 460px; overflow: auto; position: relative; }
+  .gutter { font: 13.5px/23px var(--mono); color: var(--code-dim); text-align: right; padding: 0 10px 0 12px; white-space: pre; user-select: none; flex-shrink: 0; position: relative; z-index: 1; min-width: 44px; }
+  .gutter .e { color: #fff; background: var(--danger); border-radius: 4px; padding: 0 3px; cursor: pointer; }
   .area { position: relative; flex: 1; min-width: 0; display: grid; }
   .area > * { grid-area: 1 / 1; }
-  #cur { position: absolute; left: 0; right: 0; height: 23px; background: rgba(245,174,57,.10); border-left: 2px solid var(--glow); pointer-events: none; display: none; }
+  #marks { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; z-index: 0; }
+  #marks div { position: absolute; left: 0; right: 0; height: 23px; background: rgba(179,55,43,.28); border-left: 2px solid #E05A4B; }
+  #cur { position: absolute; left: 0; right: 0; height: 23px; background: rgba(245,174,57,.10); border-left: 2px solid var(--glow); pointer-events: none; display: none; z-index: 0; }
   .ebody.focus #cur { display: block; }
-  #hl, #code-input { margin: 0; border: 0; padding: 0 16px 0 4px; font: 13.5px/23px var(--mono); tab-size: 4; white-space: pre; font-variant-ligatures: none; letter-spacing: 0; }
-  #hl { color: var(--code-fg); pointer-events: none; position: relative; }
+  #hl, #code-input { margin: 0; border: 0; padding: 0 16px 0 6px; font: 13.5px/23px var(--mono); tab-size: 4; white-space: pre; font-variant-ligatures: none; letter-spacing: 0; }
+  #hl { color: var(--code-fg); pointer-events: none; position: relative; z-index: 1; }
   #code-input { position: relative; z-index: 2; resize: none; outline: 0; overflow: hidden; background: transparent; color: transparent; caret-color: var(--code-fg); }
   #code-input::selection { background: rgba(245,174,57,.28); color: transparent; }
-  .k { color: #E3A15C; } .f { color: #7FB6E8; } .n { color: #D8A9E6; } .s { color: #A9C98A; } .c { color: #8C8478; }
-  /* 提示与答案 */
+  .k { color: #E3A15C; } .t { color: #E8C07A; } .f { color: #7FB6E8; } .n { color: #D8A9E6; } .s { color: #A9C98A; } .c { color: #8C8478; font-style: italic; } .p { color: #C99BD6; }
+  /* 输入 */
+  .stdin { display: flex; flex-direction: column; gap: 6px; }
+  .shead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .lbl { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .sub { font-size: 12.5px; color: var(--muted); }
+  .grow { flex: 1; }
+  .pill { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink-2); font-size: 12.5px; cursor: pointer; }
+  .pill:hover { border-color: var(--ink-2); }
+  #stdin { width: 100%; min-height: 56px; max-height: 160px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; background: var(--page); padding: 8px 10px; font: 13px/1.55 var(--mono); color: var(--ink); outline: none; }
+  #stdin:focus { border-color: var(--ink-2); }
+  /* 提示 */
   .hints { display: flex; flex-direction: column; gap: 8px; }
   .hints:empty { display: none; }
   .hint { background: var(--glow-soft); border-radius: 10px; padding: 10px 14px; font-size: 14px; line-height: 1.65; color: var(--ink); }
   .hint b { font-weight: 600; color: #8A5A00; margin-right: 4px; }
-  #solution { display: none; background: var(--page); border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--ink-2); }
-  #solution pre { margin: 6px 0 0; white-space: pre-wrap; font: 13px/1.6 var(--mono); color: var(--ink); }
-  /* 运行结果与测试 */
+  #ask { display: none; align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: 13.5px; cursor: pointer; }
+  #ask:hover:not(:disabled) { border-color: var(--ink-2); }
+  #ask:disabled { color: var(--muted); cursor: default; }
+  /* 结果 */
   .res { display: flex; flex-direction: column; gap: 10px; }
   .rhead { display: flex; align-items: center; gap: 8px; min-height: 22px; }
-  .rhead .lbl { font-size: 13px; font-weight: 600; color: var(--ink-2); }
-  .rhead .grow { flex: 1; }
-  #output { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
-  #output.chip { background: var(--page); border: 1px solid var(--line-soft); border-radius: 6px; padding: 0 8px; white-space: pre; max-width: 60%; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
-  #output.idle { font-family: var(--sans); font-size: 13px; }
-  #out-block { display: none; margin: 0; background: var(--page); border: 1px solid var(--line-soft); border-radius: 8px; padding: 10px 12px; font: 12.5px/1.6 var(--mono); color: var(--ink); white-space: pre-wrap; max-height: 180px; overflow: auto; }
-  #out-block.err { color: #7A2118; background: var(--danger-soft); border-color: #F3D2CC; }
+  #res-msg { font-size: 13px; color: var(--muted); min-width: 0; }
+  #res-msg.err { color: var(--danger); } #res-msg.ok { color: var(--success); }
   #pass-count { font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
   #pass-count.ok { color: var(--success); } #pass-count.no { color: var(--danger); }
-  #tests { display: flex; flex-direction: column; gap: 10px; }
-  .test { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.55; }
+  .block { display: none; margin: 0; background: var(--page); border: 1px solid var(--line-soft); border-radius: 8px; padding: 10px 12px; font: 12.5px/1.6 var(--mono); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }
+  .block.err { color: #7A2118; background: var(--danger-soft); border-color: #F3D2CC; }
+  .block .el { color: var(--danger); font-weight: 600; cursor: pointer; }
+  .block .el:hover { text-decoration: underline; }
+  .blabel { font-size: 12px; color: var(--muted); margin: 2px 0 -4px; display: none; }
+  #cases { display: flex; flex-direction: column; gap: 10px; }
+  .case { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.55; }
   .mark { width: 20px; height: 20px; border-radius: 999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
   .mark.ok { background: var(--success); } .mark.no { background: var(--danger); } .mark.wait { border: 1.5px solid var(--line); }
-  .test .body { display: flex; flex-direction: column; min-width: 0; }
-  .test .name { color: var(--ink); font-weight: 500; }
-  .test .det { color: var(--muted); font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
-  .test .det.msg { font-family: var(--sans); font-size: 13px; }
+  .case .body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  .case .name { color: var(--ink); font-weight: 500; }
+  .case .name .h { color: var(--muted); font-weight: 400; font-size: 12.5px; margin-left: 6px; }
+  .case .msg { color: var(--danger); font-size: 13px; }
+  .io { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; font-size: 12.5px; }
+  .io span:nth-child(odd) { color: var(--muted); white-space: nowrap; }
+  .io code { font-family: var(--mono); color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .io code.bad { color: var(--danger); }
   .result { display: none; border-radius: 10px; padding: 10px 14px; font-size: 14px; line-height: 1.65; }
   .result.pass { display: block; background: var(--success-soft); color: #1E5E33; }
   .result b { font-weight: 600; margin-right: 4px; }
@@ -70,30 +98,41 @@
 </head>
 <body>
 <main>
+  <div class="meta" id="meta"></div>
   <p class="goal" id="goal"></p>
   <div class="editor">
     <div class="ebar">
-      <span class="file">main.py</span>
-      <span id="status">正在加载 Python 环境…</span>
-      <button id="hint-btn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span id="hint-label">提示</span></button>
-      <button id="reset-btn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>重置</button>
-      <button id="run-btn" type="button" disabled><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 20 12 6 21z"/></svg>运行</button>
+      <span class="file" id="file">main.cpp</span>
+      <span class="seg" role="group" aria-label="语言"><button type="button" data-lang="c">C</button><button type="button" data-lang="cpp">C++</button></span>
+      <span id="status">Ctrl+Enter 运行</span>
+      <button class="btn" id="hint-btn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span id="hint-label">提示</span></button>
+      <button class="btn" id="reset-btn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>重置</button>
+      <button class="btn" id="run-btn" type="button"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 20 12 6 21z"/></svg>运行</button>
+      <button class="btn" id="submit-btn" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>提交</button>
     </div>
     <div class="ebody" id="ebody">
       <div class="gutter" id="gutter">1</div>
       <div class="area" id="area">
+        <div id="marks"></div>
         <div id="cur"></div>
         <pre id="hl" aria-hidden="true"></pre>
         <textarea id="code-input" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="代码编辑区"></textarea>
       </div>
     </div>
   </div>
+  <div class="stdin">
+    <div class="shead"><span class="lbl">输入</span><span class="sub">「运行」时作为标准输入</span><span class="grow"></span><span id="fill-pills"></span></div>
+    <textarea id="stdin" spellcheck="false" aria-label="运行时的标准输入"></textarea>
+  </div>
   <div class="hints" id="hints"></div>
-  <div id="solution"><strong>参考答案</strong><pre id="solution-code"></pre></div>
+  <button id="ask" type="button">请小灯讲讲参考答案</button>
   <section class="res">
-    <div class="rhead"><span class="lbl">运行结果</span><span id="output" class="idle">点「运行」看输出</span><span class="grow"></span><span id="pass-count"></span></div>
-    <pre id="out-block"></pre>
-    <div id="tests"></div>
+    <div class="rhead"><span class="lbl" id="res-label">结果</span><span id="res-msg">「运行」用上面的输入试跑；「提交」跑全部测试用例</span><span class="grow"></span><span id="pass-count"></span></div>
+    <div class="blabel" id="compile-label">编译输出（点红色的行号跳到那一行）</div>
+    <pre class="block" id="compile"></pre>
+    <div class="blabel" id="out-label">程序输出</div>
+    <pre class="block" id="out"></pre>
+    <div id="cases"></div>
     <div class="result" id="result"></div>
   </section>
 </main>
@@ -102,100 +141,99 @@
 (function () {
   var cfg = JSON.parse(document.getElementById('widget-config').textContent);
   var $ = function (id) { return document.getElementById(id); };
-  var ta = $('code-input'), hl = $('hl'), status = $('status'), result = $('result');
-  var pyodide = null, hintIdx = 0, runs = 0, running = false;
-  // [{label, expr}]：先按行粗解析（Pyodide 加载前就能列出测试），就绪后以 checkCode 的 AST 为准
-  var tests = (function () {
-    var lines = (cfg.checkCode || '').split('\n'), out = [];
-    lines.forEach(function (ln, k) {
-      var m = /^assert\s+(.*)$/.exec(ln);
-      if (!m) return;
-      var prev = k > 0 ? lines[k - 1].trim() : '';
-      var expr = m[1].replace(/,\s*f?["'].*$/, '');
-      var eq = expr.split(' == ');
-      out.push({ label: prev.charAt(0) === '#' ? prev.replace(/^#+\s*/, '') : '', expr: eq.length === 2 ? eq[0] : expr });
-    });
-    return out;
-  })();
-  var passedOnce = false, failedOnce = false, finished = false;
+  var ta = $('code-input'), hl = $('hl');
+  var tests = (cfg.tests || []).filter(function (t) { return t && typeof t === 'object'; });
+  var total = Math.max(cfg.total || 0, tests.length);
+  var hiddenCount = total - tests.length;
+  var lang = cfg.lang === 'c' ? 'c' : 'cpp';
+  var MODE_CN = { complete: '补全代码', fix: '改错', write: '从零写' };
+  var LANG_CN = { c: 'C', cpp: 'C++' };
+  var hintIdx = 0, runs = 0, submits = 0, busy = false, reqSeq = 0, pending = {};
+  var lastRun = null, lastSubmit = null, lastCompile = '', errorLines = [], passedOnce = false, asked = false;
   var ICON_OK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
   var ICON_NO = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  // 题面：纯文本，只把 `xxx` 渲染成行内代码
-  $('goal').innerHTML = esc(cfg.goal || '').replace(/`([^`\n]+)`/g, '<code>$1</code>');
-  ta.value = cfg.starterCode || '';
-  $('solution-code').textContent = cfg.solution || '';
+  function clip(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+  function headLines(s, n) { var ls = String(s || '').split('\n'); return ls.length > n ? ls.slice(0, n).join('\n') + '\n……（共 ' + ls.length + ' 行）' : ls.join('\n'); }
+  function shown(s) { s = String(s == null ? '' : s); return s.replace(/\n$/, '') === '' ? '（空）' : s.replace(/\n$/, ''); }
+  function post(msg) { try { window.parent.postMessage(msg, '*'); } catch (e) {} }
+  function notify(event, extra) { post(Object.assign({ type: 'WIDGET_EVENT', widget: 'codelab', event: event, topicId: cfg.topicId || null }, extra || {})); }
+  function progress(text) { post({ type: 'WIDGET_PROGRESS', widget: 'codelab', text: text }); }
 
-  function notify(event, extra) {
-    try { window.parent.postMessage(Object.assign({ type: 'WIDGET_EVENT', widget: 'codelab', event: event }, extra || {}), '*'); } catch (e) {}
+  // ---------- 题面 ----------
+  var meta = $('meta');
+  [LANG_CN[lang], MODE_CN[cfg.mode] || '', total + ' 个测试用例' + (hiddenCount > 0 ? '（' + hiddenCount + ' 个隐藏）' : ''), cfg.source || '']
+    .filter(Boolean).forEach(function (t) { meta.appendChild(el('span', 'chip', t)); });
+  $('goal').innerHTML = esc(cfg.goal || '').replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  ta.value = cfg.starter || '';
+  $('stdin').value = tests.length ? String(tests[0].stdin || '') : '';
+  tests.forEach(function (t, k) {
+    var b = el('button', 'pill', '填入「' + clip(t.name || ('用例 ' + (k + 1)), 8) + '」');
+    b.type = 'button';
+    b.addEventListener('click', function () { $('stdin').value = String(t.stdin || ''); emitStateSoon(); });
+    $('fill-pills').appendChild(b);
+  });
+
+  // ---------- 语言切换 ----------
+  function syncLang() {
+    $('file').textContent = lang === 'c' ? 'main.c' : 'main.cpp';
+    Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) { b.classList.toggle('on', b.getAttribute('data-lang') === lang); });
   }
-  function progress(text) {
-    try { window.parent.postMessage({ type: 'WIDGET_PROGRESS', widget: 'codelab', text: text }, '*'); } catch (e) {}
-  }
-  // 学生此刻的状态 → 父页面（小灯据此理解"我的代码 / 这个报错"；输入框上方小标签也用 summary）
-  var last = null;          // 最近一次运行：{ stdout, error, passed, total, tests, code }
-  var envError = '', solutionShown = false, lastState = '', stateTimer = 0;
-  function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
-  function emitState() {
-    clearTimeout(stateTimer);
-    var code = ta.value, edited = code !== (cfg.starterCode || ''), summary;
-    if (envError) summary = 'Python 环境没加载出来，暂时不能运行';
-    else if (!last) summary = edited ? '正在写代码，还没运行过' : '还没动手写，也还没运行';
-    else if (last.passed === last.total && !last.error) summary = '已全部通过（' + last.passed + ' / ' + last.total + '），运行了 ' + runs + ' 次';
-    else if (last.error) summary = '正在写代码，已运行 ' + runs + ' 次，最近一次报错';
-    else summary = '已运行 ' + runs + ' 次，通过 ' + last.passed + ' / ' + last.total + ' 个测试';
-    if (last && code !== last.code) summary += '（之后又改过代码）';
-    var detail = { '当前代码': clip(code, 3000) };
-    if (last) {
-      if (last.stdout) detail['最近一次输出'] = clip(last.stdout, 800);
-      if (last.error) detail['最近一次报错'] = clip(last.error, 400);
-      detail['测试结果'] = clip('通过 ' + last.passed + ' / ' + last.total + '：' + last.tests, 800);
-      if (code !== last.code) detail['运行之后'] = '又改过代码，还没重新运行';
-    }
-    var hints = cfg.hints || [];
-    if (hints.length) detail['已看提示'] = hintIdx + ' / ' + hints.length;
-    if (solutionShown) detail['已看参考答案'] = '是';
-    if (envError) detail['环境'] = envError;
-    var msg = { type: 'WIDGET_STATE', widget: 'codelab', summary: clip(summary, 60), detail: detail };
-    var key = JSON.stringify(msg);
-    if (key === lastState) return;
-    lastState = key;
-    try { window.parent.postMessage(msg, '*'); } catch (e) {}
-  }
-  // 打字时别每个键都发：停 400 ms 再报
-  function emitStateSoon() { clearTimeout(stateTimer); stateTimer = setTimeout(emitState, 400); }
-  // 测试个数 = assert 条数（+1 条期望输出）；没有任何检查时算 1 个"能运行不报错"
-  function testCount() {
-    var n = tests.length || ((cfg.checkCode || '').match(/^assert\b/mg) || []).length;
-    if (cfg.expectedOutput) n += 1;
-    return Math.max(n, 1);
-  }
+  Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-lang');
+      if (v === lang) return;
+      lang = v; syncLang();
+      setStatus(v !== cfg.lang ? '已切到 ' + LANG_CN[v] + '（题目按 ' + LANG_CN[cfg.lang === 'c' ? 'c' : 'cpp'] + ' 写，可能编译不过）' : '已切回 ' + LANG_CN[v], '');
+      emitState();
+    });
+  });
+  syncLang();
 
   // ---------- 编辑器：透明 textarea 叠在高亮 pre 上 ----------
-  var TOKEN = /(#[^\n]*)|('''[\s\S]*?'''|"""[\s\S]*?"""|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|\b(\d+(?:\.\d+)?)\b|\b(def|return|if|elif|else|for|while|in|not|and|or|import|from|as|class|try|except|finally|with|lambda|pass|break|continue|True|False|None|is|yield|global|nonlocal|raise|assert|del)\b|\b(print|range|len|sum|zip|min|max|abs|int|float|str|list|dict|set|tuple|enumerate|sorted|reversed|round|isinstance|type|map|filter|any|all|open|super|format)\b(?=\s*\()|((?<=\bdef\s+)[A-Za-z_]\w*)/g;
+  var KW = 'auto|break|case|const|continue|default|do|else|enum|extern|for|goto|if|inline|register|return|sizeof|static|struct|switch|typedef|union|volatile|while|new|delete|class|public|private|protected|template|typename|using|namespace|this|operator|true|false|NULL|nullptr|try|catch|throw';
+  var TY = 'int|char|float|double|long|short|signed|unsigned|void|bool|size_t|string|vector|stack|queue|map|set|FILE|Status|ElemType|TElemType|BiTree|BiTNode|BiNode|HuffmanTree|HuffmanCode|SqStack|LinkQueue|SqQueue';
+  var TOKEN = new RegExp(
+    '(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?(?:\\*\\/|$))' +                         // 1 注释
+    '|("(?:\\\\.|[^"\\\\\\n])*"|\'(?:\\\\.|[^\'\\\\\\n])*\')' +               // 2 字符串 / 字符
+    '|(^[ \\t]*#[ \\t]*\\w+(?:[ \\t]*<[^>\\n]*>)?)' +                         // 3 预处理
+    '|\\b(\\d+(?:\\.\\d+)?[uUlLfF]*|0[xX][0-9a-fA-F]+)\\b' +                  // 4 数字
+    '|\\b(' + KW + ')\\b' +                                                   // 5 关键字
+    '|\\b(' + TY + ')\\b' +                                                   // 6 类型
+    '|\\b([A-Za-z_]\\w*)(?=\\s*\\()',                                         // 7 函数名
+    'gm');
+  var CLS = [null, 'c', 's', 'p', 'n', 'k', 't', 'f'];
   function highlight(src) {
     var out = '', last = 0, m;
     TOKEN.lastIndex = 0;
     while ((m = TOKEN.exec(src))) {
       if (m[0] === '') { TOKEN.lastIndex++; continue; }
+      var g = 1; while (g < 8 && m[g] === undefined) g++;
       out += esc(src.slice(last, m.index));
-      var cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'n' : m[4] ? 'k' : 'f';
-      out += '<span class="' + cls + '">' + esc(m[0]) + '</span>';
+      out += '<span class="' + CLS[g] + '">' + esc(m[0]) + '</span>';
       last = m.index + m[0].length;
     }
     return out + esc(src.slice(last)) + '\n';
   }
+  function lineCount() { return ta.value.split('\n').length; }
   function curLine() {
     var line = ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
     $('cur').style.top = (line * 23) + 'px';
   }
+  function renderGutter() {
+    var n = lineCount(), bad = {}, s = '';
+    errorLines.forEach(function (l) { bad[l] = 1; });
+    for (var i = 1; i <= n; i++) s += (bad[i] ? '<span class="e" data-line="' + i + '">' + i + '</span>' : i) + (i < n ? '\n' : '');
+    $('gutter').innerHTML = s;
+    var marks = '';
+    errorLines.forEach(function (l) { if (l >= 1 && l <= n) marks += '<div style="top:' + ((l - 1) * 23) + 'px"></div>'; });
+    $('marks').innerHTML = marks;
+  }
   function refresh() {
     hl.innerHTML = highlight(ta.value);
-    var n = ta.value.split('\n').length, s = '';
-    for (var i = 1; i <= n; i++) s += i + (i < n ? '\n' : '');
-    $('gutter').textContent = s;
+    renderGutter();
     // textarea 与 pre 同格叠放：宽高都跟着内容撑开，滚动交给外层 .ebody
     ta.style.height = '0px';
     ta.style.width = '0px';
@@ -205,9 +243,20 @@
     curLine();
     emitStateSoon();
   }
-  ta.addEventListener('input', refresh);
-  // 初次 refresh 时 iframe 可能还没布局（工作区刚展开，宽为 0），textarea 被量成 0 高、点不进去；
-  // 之后也不一定有 resize 事件，所以盯住编辑区宽度，变了就再量一次
+  function gotoLine(n) {
+    var lines = ta.value.split('\n'), pos = 0;
+    for (var i = 0; i < n - 1 && i < lines.length; i++) pos += lines[i].length + 1;
+    ta.focus();
+    ta.selectionStart = ta.selectionEnd = pos;
+    curLine();
+    var body = $('ebody');
+    body.scrollTop = Math.max(0, (n - 4) * 23);
+  }
+  $('gutter').addEventListener('click', function (e) { var l = e.target && e.target.getAttribute && e.target.getAttribute('data-line'); if (l) gotoLine(+l); });
+  ta.addEventListener('input', function () {
+    if (errorLines.length) { errorLines = []; }   // 改了代码，旧的报错行号就不准了
+    refresh();
+  });
   if (window.ResizeObserver) {
     var areaW = -1;
     new ResizeObserver(function () { var w = $('area').clientWidth; if (w !== areaW) { areaW = w; refresh(); } }).observe($('area'));
@@ -216,264 +265,279 @@
   ta.addEventListener('click', curLine);
   ta.addEventListener('focus', function () { $('ebody').classList.add('focus'); curLine(); });
   ta.addEventListener('blur', function () { $('ebody').classList.remove('focus'); });
+  function replaceRange(s, t, text, selS, selE) {
+    ta.setRangeText ? ta.setRangeText(text, s, t, 'end') : (ta.value = ta.value.slice(0, s) + text + ta.value.slice(t));
+    ta.selectionStart = selS != null ? selS : s + text.length;
+    ta.selectionEnd = selE != null ? selE : s + text.length;
+    refresh();
+  }
   ta.addEventListener('keydown', function (e) {
+    var v = ta.value, s = ta.selectionStart, t = ta.selectionEnd;
     if (e.key === 'Tab') {
       e.preventDefault();
-      var s = ta.selectionStart, t = ta.selectionEnd;
-      ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(t);
-      ta.selectionStart = ta.selectionEnd = s + 4;
-      refresh();
+      var ls = v.lastIndexOf('\n', s - 1) + 1;
+      var multi = v.slice(s, t).indexOf('\n') >= 0;
+      if (!multi && !e.shiftKey) { replaceRange(s, t, '    '); return; }
+      var le = v.indexOf('\n', t - (t > s && v[t - 1] === '\n' ? 1 : 0)); if (le < 0) le = v.length;
+      var block = v.slice(ls, le).split('\n');
+      var out = block.map(function (line) { return e.shiftKey ? line.replace(/^( {1,4}|\t)/, '') : '    ' + line; }).join('\n');
+      replaceRange(ls, le, out, ls, ls + out.length);
+      return;
     }
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runCode(); }
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      var start = v.lastIndexOf('\n', s - 1) + 1;
+      var indent = (/^[ \t]*/.exec(v.slice(start, s)) || [''])[0];
+      var before = v.slice(start, s).replace(/\s+$/, '');
+      var extra = /[{(]$/.test(before) ? '    ' : '';
+      if (extra && v[t] === '}') { replaceRange(s, t, '\n' + indent + extra + '\n' + indent, s + 1 + indent.length + extra.length, s + 1 + indent.length + extra.length); return; }
+      replaceRange(s, t, '\n' + indent + extra);
+      return;
+    }
+    if (e.key === '}' && s === t) {
+      var ls2 = v.lastIndexOf('\n', s - 1) + 1;
+      var pre = v.slice(ls2, s);
+      if (/^ {4,}$/.test(pre)) { e.preventDefault(); replaceRange(s - 4, s, '}'); return; }
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (e.shiftKey) submitCode(); else runCode(); }
   });
   window.addEventListener('resize', refresh);
-  refresh();
 
-  // ---------- 测试列表 ----------
-  function renderTests(results) {
-    var box = $('tests'); box.innerHTML = '';
-    var list = results || pendingList();
-    list.forEach(function (t, k) {
-      var row = el('div', 'test');
-      var mark = el('span', 'mark ' + (t.ok === true ? 'ok' : t.ok === false ? 'no' : 'wait'));
-      if (t.ok === true) mark.innerHTML = ICON_OK; else if (t.ok === false) mark.innerHTML = ICON_NO;
-      row.appendChild(mark);
-      var body = el('div', 'body');
-      body.appendChild(el('span', 'name', '测试 ' + (k + 1) + (t.label ? ' · ' + t.label : '')));
-      if (t.detail) body.appendChild(el('span', 'det' + (t.detailPlain ? ' msg' : ''), t.detail));
-      row.appendChild(body);
-      box.appendChild(row);
-    });
-  }
-  function pendingList() {
-    var list = tests.map(function (t) { return { label: t.label, detail: t.expr }; });
-    if (cfg.expectedOutput) list.push({ label: '输出和题目要求一致' });
-    if (!list.length) list.push({ label: '代码能运行、不报错' });
-    return list;
-  }
-  renderTests();
-  progress('Python · ' + testCount() + ' 个测试');
-
-  // ---------- Pyodide ----------
-  var PY_HELPERS = [
-    'import ast, json',
-    'def _wm_label(lines, node):',
-    '    k = node.lineno - 2',
-    '    if 0 <= k < len(lines) and lines[k].strip().startswith("#"):',
-    '        return lines[k].strip().lstrip("#").strip()',
-    '    return ""',
-    'def _wm_eq(t):',
-    '    return isinstance(t, ast.Compare) and len(t.ops) == 1 and isinstance(t.ops[0], ast.Eq)',
-    'def _wm_short(v):',
-    '    s = repr(v)',
-    '    return s if len(s) <= 80 else s[:77] + "..."',
-    'def _wm_ev(node, ns):',
-    '    return eval(compile(ast.Expression(node), "<check>", "eval"), ns)',
-    'def _wm_list(src):',
-    '    out = []',
-    '    try:',
-    '        tree = ast.parse(src or "")',
-    '    except SyntaxError:',
-    '        return "[]"',
-    '    lines = (src or "").splitlines()',
-    '    for node in tree.body:',
-    '        if isinstance(node, ast.Assert):',
-    '            t = node.test',
-    '            out.append({"label": _wm_label(lines, node), "expr": ast.unparse(t.left if _wm_eq(t) else t)})',
-    '    return json.dumps(out, ensure_ascii=False)',
-    'def _wm_check(src, ns):',
-    '    res = []',
-    '    tree = ast.parse(src or "")',
-    '    lines = (src or "").splitlines()',
-    '    setup_err = None',
-    '    for node in tree.body:',
-    '        if not isinstance(node, ast.Assert):',
-    '            if setup_err is None:',
-    '                try:',
-    '                    exec(compile(ast.Module(body=[node], type_ignores=[]), "<check>", "exec"), ns)',
-    '                except Exception as e:',
-    '                    setup_err = type(e).__name__ + ": " + str(e)',
-    '            continue',
-    '        t = node.test',
-    '        item = {"label": _wm_label(lines, node), "expr": ast.unparse(t.left if _wm_eq(t) else t), "ok": False, "expected": None, "actual": None, "msg": "", "error": setup_err}',
-    '        if setup_err is None:',
-    '            try:',
-    '                if _wm_eq(t):',
-    '                    a = _wm_ev(t.left, ns); b = _wm_ev(t.comparators[0], ns)',
-    '                    item["ok"] = bool(a == b); item["actual"] = _wm_short(a); item["expected"] = _wm_short(b)',
-    '                else:',
-    '                    item["ok"] = bool(_wm_ev(t, ns))',
-    '                if not item["ok"] and node.msg is not None:',
-    '                    try:',
-    '                        item["msg"] = str(_wm_ev(node.msg, ns))',
-    '                    except Exception:',
-    '                        pass',
-    '            except Exception as e:',
-    '                item["error"] = type(e).__name__ + ": " + str(e)',
-    '        res.append(item)',
-    '    return json.dumps(res, ensure_ascii=False)'
-  ].join('\n');
-
-  function loadScript(src) {
-    return new Promise(function (resolve, reject) {
-      var s = document.createElement('script');
-      s.src = src; s.onload = resolve; s.onerror = function () { reject(new Error('无法下载 ' + src)); };
-      document.head.appendChild(s);
-    });
-  }
-  async function init() {
-    try {
-      await loadScript('https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js');
-      pyodide = await loadPyodide();
-      if (cfg.packages && cfg.packages.length) await pyodide.loadPackage(cfg.packages);
-      await pyodide.runPythonAsync(PY_HELPERS);
-      try { tests = JSON.parse(pyodide.globals.get('_wm_list')(cfg.checkCode || '')); } catch (e) { /* 保留粗解析结果 */ }
-      renderTests();
-      progress('Python · ' + testCount() + ' 个测试');
-      status.textContent = '已就绪 · Ctrl+Enter 运行';
-      $('run-btn').disabled = false;
-    } catch (e) {
-      status.textContent = 'Python 环境加载失败：' + e.message;
-      status.className = 'err';
-      envError = 'Python 环境加载失败：' + e.message;
-      emitState();
+  // ---------- 状态与上报 ----------
+  function setStatus(text, cls) { var s = $('status'); s.textContent = text; s.className = cls || ''; }
+  function setBusy(v) { busy = v; $('run-btn').disabled = v; $('submit-btn').disabled = v; }
+  var lastState = '', stateTimer = 0;
+  function emitState() {
+    clearTimeout(stateTimer);
+    var code = ta.value, edited = code !== (cfg.starter || ''), summary;
+    if (lastSubmit && lastSubmit.status === 'ok' && lastSubmit.passed === lastSubmit.total) summary = '已提交，全部通过（' + lastSubmit.passed + ' / ' + lastSubmit.total + '）';
+    else if (lastSubmit && lastSubmit.status === 'ok') summary = '已提交 ' + submits + ' 次，最近一次通过 ' + lastSubmit.passed + ' / ' + lastSubmit.total;
+    else if (lastSubmit && lastSubmit.status === 'compile_error') summary = '提交时编译出错（' + (errorLines.length ? '第 ' + errorLines.join('、') + ' 行' : '见编译输出') + '）';
+    else if (lastRun && lastRun.status === 'compile_error') summary = '运行时编译出错（' + (errorLines.length ? '第 ' + errorLines.join('、') + ' 行' : '见编译输出') + '）';
+    else if (lastRun && lastRun.status !== 'ok') summary = '运行了 ' + runs + ' 次，最近一次' + clip(lastRun.message || lastRun.status, 30);
+    else if (lastRun) summary = '运行了 ' + runs + ' 次，还没提交';
+    else summary = edited ? '正在写代码，还没运行过' : '还没动手写，也还没运行';
+    if ((lastRun || lastSubmit) && code !== (lastSubmit || lastRun).code) summary += '（之后又改过代码）';
+    var detail = { '语言': LANG_CN[lang], '当前代码（前 60 行）': headLines(code, 60) };
+    if (lastCompile) detail['最近一次编译输出（前 30 行）'] = headLines(lastCompile, 30);
+    if (lastRun) {
+      detail['最近一次运行'] = '结果：' + (lastRun.message || lastRun.status) + '\n输入：' + clip(shown(lastRun.stdin), 300) +
+        (lastRun.status === 'compile_error' ? '' : '\n输出：' + clip(shown(lastRun.stdout), 600) + (lastRun.stderr ? '\n标准错误：' + clip(lastRun.stderr, 300) : ''));
     }
-  }
-  init();
-
-  function lastLine(err) {
-    var lines = String(err).trim().split('\n');
-    return lines.slice(-1)[0] || String(err);
-  }
-  // 给小灯看的报错：带上学生代码里出错的行号（Pyodide 的 traceback 里学生代码记作 "<exec>"）
-  function errorForModel(err) {
-    var s = String(err), m = s.match(/File "<exec>", line (\d+)/g);
-    var ln = m ? /line (\d+)/.exec(m[m.length - 1])[1] : null;
-    return (ln ? '第 ' + ln + ' 行：' : '') + lastLine(s);
-  }
-
-  async function runCode() {
-    if (!pyodide || running) return;
-    running = true; $('run-btn').disabled = true;
-    result.className = 'result';
-    var out = $('output'), block = $('out-block');
-    out.className = 'idle'; out.textContent = '运行中…';
-    await pyodide.runPythonAsync('import sys, io\nsys.stdout = io.StringIO()');
-    var ns = pyodide.globals.get('dict')();
-    var err = null, errFull = '', stdout = '', checks = [], code = ta.value;
-    try { await pyodide.runPythonAsync(code, { globals: ns }); }
-    catch (e) { err = lastLine(e.message || e); errFull = errorForModel(e.message || e); }
-    stdout = pyodide.runPython('sys.stdout.getvalue()');
-    if (!err && tests.length) {
-      try { checks = JSON.parse(pyodide.globals.get('_wm_check')(cfg.checkCode || '', ns)); }
-      catch (e) { checks = tests.map(function (t) { return { label: t.label, expr: t.expr, ok: false, error: lastLine(e.message || e) }; }); }
-    }
-    try { pyodide.runPython('sys.stdout = sys.__stdout__'); } catch (e) {}
-    ns.destroy();
-    runs++;
-
-    // 输出：一行短结果放小框，多行 / 报错放下面的块
-    var text = stdout.replace(/\s+$/, '');
-    block.className = ''; block.style.display = 'none';
-    if (err) {
-      out.className = 'idle'; out.textContent = '出错了';
-      block.textContent = (text ? text + '\n' : '') + '错误：' + err; block.className = 'err'; block.style.display = 'block';
-    } else if (!text) {
-      out.className = 'idle'; out.textContent = '（没有输出——用 print() 把结果打印出来）';
-    } else if (text.indexOf('\n') < 0 && text.length <= 40) {
-      out.className = 'chip'; out.textContent = text;
-    } else {
-      out.className = 'idle'; out.textContent = '';
-      block.textContent = text; block.style.display = 'block';
-    }
-
-    // 测试：assert 逐条 + 期望输出；学生代码报错时全部判不通过
-    var rows = [];
-    if (tests.length) {
-      if (err) rows = tests.map(function (t) { return { label: t.label, ok: false, detail: '代码先报错了，没法检查', detailPlain: true }; });
-      else rows = checks.map(function (c) {
-        if (c.ok) return { label: c.label, ok: true, detail: c.actual != null ? c.expr + ' → ' + c.actual : c.expr };
-        var d = c.error ? '出错：' + c.error : c.expected != null ? '期望 ' + c.expected + '，实际 ' + c.actual + (c.msg ? '：' + c.msg : '') : (c.msg || c.expr + ' 不成立');
-        return { label: c.label, ok: false, detail: d, detailPlain: !!(c.msg && c.expected == null) };
+    if (lastSubmit) {
+      var failed = (lastSubmit.cases || []).filter(function (c) { return !c.ok; });
+      var lines = ['通过 ' + lastSubmit.passed + ' / ' + lastSubmit.total + (lastSubmit.status !== 'ok' ? '（' + (lastSubmit.message || lastSubmit.status) + '）' : '')];
+      if (failed.length) lines.push('没通过的用例：' + failed.map(function (c) { return c.name + (c.hidden ? '（隐藏）' : '') + (c.message ? '：' + clip(c.message, 60) : ''); }).join('；'));
+      failed.filter(function (c) { return !c.hidden; }).slice(0, 2).forEach(function (c) {
+        lines.push('「' + c.name + '」输入 ' + clip(shown(c.stdin), 120) + '；期望 ' + clip(shown(c.expected), 160) + '；实际 ' + clip(shown(c.got), 160));
       });
+      detail['最近一次提交'] = lines.join('\n');
     }
-    if (cfg.expectedOutput) {
-      var want = String(cfg.expectedOutput).trim(), got = stdout.trim();
-      var same = !err && got === want;
-      var short = function (s) { s = s.replace(/\n/g, ' ⏎ '); return s.length > 60 ? s.slice(0, 57) + '…' : s; };
-      rows.push({ label: '输出和题目要求一致', ok: same, detail: same ? '输出 → ' + short(got) : '期望输出 ' + short(want) + '，实际 ' + (got ? short(got) : '（空）') });
-    }
-    if (!rows.length) rows.push({ label: '代码能运行、不报错', ok: !err, detail: err ? '出错：' + err : '运行通过', detailPlain: true });
-    renderTests(rows);
-
-    var passed = rows.filter(function (r) { return r.ok; }).length, total = rows.length, pass = passed === total;
-    var pc = $('pass-count'); pc.textContent = passed + ' / ' + total + ' 通过'; pc.className = pass ? 'ok' : 'no';
-    if (pass) {
-      result.className = 'result pass';
-      result.innerHTML = '<b>全部通过。</b>';
-      result.appendChild(document.createTextNode(cfg.successMessage || ''));
-      finished = true;
-    }
-    progress(pass ? '已完成' : passed + ' / ' + total + ' 通过');
-    last = { stdout: text, error: errFull, passed: passed, total: total, code: code,
-      tests: rows.map(function (r, k) { return '测试 ' + (k + 1) + (r.label ? ' · ' + r.label : '') + (r.ok ? ' ✓' : ' ✗' + (r.detail ? '（' + r.detail + '）' : '')); }).join('、') };
-    emitState();
-    notify('code_run', { ok: !err, runs: runs });
-    if (pass && !passedOnce) { passedOnce = true; notify('check_passed', { runs: runs }); }
-    else if (!pass && !failedOnce && !passedOnce) { failedOnce = true; notify('check_failed', { runs: runs }); }
-    running = false; $('run-btn').disabled = false;
-  }
-  window.runCode = runCode;
-
-  $('run-btn').addEventListener('click', runCode);
-  $('reset-btn').addEventListener('click', function () {
-    ta.value = cfg.starterCode || ''; refresh();
-    result.className = 'result';
-    $('out-block').style.display = 'none';
-    var out = $('output'); out.className = 'idle'; out.textContent = '点「运行」看输出';
-    $('pass-count').textContent = ''; $('pass-count').className = '';
-    renderTests();
-    progress(finished ? '已完成' : 'Python · ' + testCount() + ' 个测试');
-    last = null;
-    emitState();
-  });
-  // 提示逐条给；给完了按钮变成"看答案"
-  function syncHintBtn() {
     var hints = cfg.hints || [];
-    $('hint-label').textContent = hintIdx < hints.length ? '提示' + (hintIdx ? ' ' + (hintIdx + 1) : '') : '看答案';
+    if (hints.length) detail['已看提示'] = hintIdx + ' / ' + hints.length;
+    if (asked) detail['已请小灯讲参考答案'] = '是';
+    var msg = { type: 'WIDGET_STATE', widget: 'codelab', summary: clip(summary, 60), detail: detail };
+    var key = JSON.stringify(msg);
+    if (key === lastState) return;
+    lastState = key;
+    post(msg);
   }
-  syncHintBtn();
-  emitState();
-  $('hint-btn').addEventListener('click', function () {
-    var hints = cfg.hints || [];
-    if (hintIdx < hints.length) {
-      var d = el('div', 'hint'); d.id = 'hint-' + (hintIdx + 1);
-      d.appendChild(el('b', null, '提示 ' + (hintIdx + 1)));
-      d.appendChild(document.createTextNode(hints[hintIdx]));
-      $('hints').appendChild(d); hintIdx++;
-      notify('hint_used', { n: hintIdx });
-      syncHintBtn();
-      emitState();
-    } else if ($('solution').style.display !== 'block') {
-      $('solution').style.display = 'block'; notify('solution_viewed', {});
-      $('hint-btn').disabled = true;
-      solutionShown = true;
-      emitState();
-    }
-  });
+  function emitStateSoon() { clearTimeout(stateTimer); stateTimer = setTimeout(emitState, 400); }
+  function idleProgress() { return lastSubmit && lastSubmit.status === 'ok' ? (lastSubmit.passed === lastSubmit.total ? '已通过 ' : '通过 ') + lastSubmit.passed + ' / ' + lastSubmit.total : LANG_CN[cfg.lang === 'c' ? 'c' : 'cpp'] + ' · ' + total + ' 个用例'; }
 
+  // ---------- 与父页面通信：CODE_RUN / CODE_SUBMIT → CODE_RESULT ----------
+  function request(type, body) {
+    return new Promise(function (resolve) {
+      var id = 'r' + (++reqSeq) + '-' + Date.now().toString(36);
+      var timer = setTimeout(function () { delete pending[id]; resolve({ error: '等了 90 秒还没有结果，请稍后再试。' }); }, 90000);
+      pending[id] = function (d) { clearTimeout(timer); resolve(d); };
+      post(Object.assign({ type: type, id: id }, body));
+    });
+  }
   window.addEventListener('message', function (event) {
     var d = event.data || {};
-    if (d.type === 'SET_WIDGET_STATE' && d.state) {
-      if (typeof d.state.code === 'string') { ta.value = d.state.code; refresh(); }
+    if (event.source !== window.parent) return;
+    if (d.type === 'CODE_RESULT' && d.id && pending[d.id]) {
+      var fn = pending[d.id]; delete pending[d.id]; fn(d);
+    } else if (d.type === 'SET_WIDGET_STATE' && d.state) {
+      if (typeof d.state.code === 'string') { ta.value = d.state.code; errorLines = []; refresh(); }
+      if (typeof d.state.stdin === 'string') $('stdin').value = d.state.stdin;
       if (d.state.run) runCode();
     } else if (d.type === 'HIGHLIGHT_ELEMENT' && d.target) {
       var h = document.querySelector(d.target);
       if (h) { h.style.outline = '3px solid var(--glow)'; setTimeout(function () { h.style.outline = ''; }, 3000); }
-    } else if (d.type === 'REVEAL_ELEMENT' && d.target) {
-      var r = document.querySelector(d.target); if (r) r.style.display = 'block';
     }
   });
+
+  // ---------- 结果渲染 ----------
+  function showBlock(id, text, err) {
+    var b = $(id), lbl = $(id === 'compile' ? 'compile-label' : 'out-label');
+    if (text == null || text === '') { b.style.display = 'none'; lbl.style.display = 'none'; return; }
+    b.className = 'block' + (err ? ' err' : '');
+    b.style.display = 'block'; lbl.style.display = 'block';
+    if (id === 'compile') {
+      // main.cpp:12:5: error: … → 行号可点
+      b.innerHTML = esc(text).replace(/(main\.(?:c|cpp)):(\d+)(:\d+)?/g, '<span class="el" data-line="$2">$1:$2$3</span>');
+    } else b.textContent = text;
+  }
+  $('compile').addEventListener('click', function (e) { var l = e.target && e.target.getAttribute && e.target.getAttribute('data-line'); if (l) gotoLine(+l); });
+  function setMsg(text, cls) { var m = $('res-msg'); m.textContent = text; m.className = cls || ''; }
+  function setErrorLines(lines) { errorLines = (lines || []).filter(function (x) { return typeof x === 'number' && x > 0; }); renderGutter(); }
+  function caseRow(c, k, pendingRow) {
+    var row = el('div', 'case');
+    var mark = el('span', 'mark ' + (pendingRow ? 'wait' : c.ok ? 'ok' : 'no'));
+    if (!pendingRow) mark.innerHTML = c.ok ? ICON_OK : ICON_NO;
+    row.appendChild(mark);
+    var body = el('div', 'body');
+    var name = el('span', 'name', c.name || ('用例 ' + (k + 1)));
+    if (c.hidden) name.appendChild(el('span', 'h', '隐藏用例' + (pendingRow ? '' : c.ok ? ' · 通过' : ' · 未通过')));
+    else if (!pendingRow && c.time_ms != null) name.appendChild(el('span', 'h', c.time_ms + ' ms'));
+    body.appendChild(name);
+    if (!pendingRow && !c.ok && c.message) body.appendChild(el('span', 'msg', c.message));
+    if (!c.hidden) {
+      var io = el('div', 'io');
+      io.appendChild(el('span', null, '输入')); io.appendChild(el('code', null, clip(shown(c.stdin), 400)));
+      io.appendChild(el('span', null, '期望输出')); io.appendChild(el('code', null, clip(shown(c.expected), 400)));
+      if (!pendingRow && c.got != null) { io.appendChild(el('span', null, '实际输出')); io.appendChild(el('code', c.ok ? null : 'bad', clip(shown(c.got), 400))); }
+      body.appendChild(io);
+    }
+    row.appendChild(body);
+    return row;
+  }
+  function renderPendingCases() {
+    var box = $('cases'); box.innerHTML = '';
+    tests.forEach(function (t, k) { box.appendChild(caseRow(t, k, true)); });
+    for (var i = 0; i < hiddenCount; i++) box.appendChild(caseRow({ name: '用例 ' + (tests.length + i + 1), hidden: true }, tests.length + i, true));
+  }
+  function renderCases(cases) {
+    var box = $('cases'); box.innerHTML = '';
+    (cases || []).forEach(function (c, k) { box.appendChild(caseRow(c, k, false)); });
+  }
+  renderPendingCases();
+
+  // ---------- 运行 ----------
+  async function runCode() {
+    if (busy) return;
+    setBusy(true); setStatus('编译运行中……', '');
+    $('result').className = 'result';
+    var code = ta.value, stdin = $('stdin').value;
+    var d = await request('CODE_RUN', { code: code, lang: lang, stdin: stdin });
+    setBusy(false);
+    if (d.error || !d.result) { setStatus('没跑成：' + clip(d.error || '没有结果', 60), 'err'); setMsg(d.error || '没有结果', 'err'); return; }
+    var r = d.result;
+    runs++;
+    lastRun = { status: r.status, message: r.message, stdout: r.stdout, stderr: r.stderr, stdin: stdin, code: code };
+    $('res-label').textContent = '运行结果';
+    $('pass-count').textContent = ''; $('pass-count').className = '';
+    lastCompile = r.compile_output || '';
+    if (r.status === 'compile_error' || r.status === 'rejected') {
+      setErrorLines(r.error_lines);
+      setStatus(r.status === 'rejected' ? '没有运行' : '编译出错' + (errorLines.length ? '：第 ' + errorLines.join('、') + ' 行' : ''), 'err');
+      setMsg(r.message || '编译出错', 'err');
+      showBlock('compile', lastCompile || r.message, true);
+      showBlock('out', '');
+    } else {
+      setErrorLines([]);
+      var ok = r.status === 'ok';
+      setStatus(ok ? '运行完成 · ' + r.time_ms + ' ms' : clip(r.message || r.status, 40), ok ? 'ok' : 'err');
+      setMsg(ok ? '运行完成（' + r.time_ms + ' ms）。看看输出对不对，再点「提交」跑全部用例。' : (r.message || r.status), ok ? '' : 'err');
+      showBlock('compile', lastCompile ? lastCompile : '', false);
+      var out = r.stdout || '';
+      if (r.stderr) out += (out && !/\n$/.test(out) ? '\n' : '') + '[标准错误]\n' + r.stderr;
+      if (r.truncated) out += '\n……（输出太多，已截断）';
+      showBlock('out', out === '' ? '（没有输出）' : out, !ok);
+    }
+    renderPendingCases();
+    progress(idleProgress());
+    notify('code_run', { status: r.status, runs: runs });
+    emitState();
+  }
+
+  // ---------- 提交 ----------
+  async function submitCode() {
+    if (busy) return;
+    setBusy(true); setStatus('提交中：编译并跑全部 ' + total + ' 个用例……', '');
+    var code = ta.value;
+    var d = await request('CODE_SUBMIT', { code: code, lang: lang });
+    setBusy(false);
+    if (d.error || !d.result) { setStatus('没提交成功：' + clip(d.error || '没有结果', 60), 'err'); setMsg(d.error || '没有结果', 'err'); return; }
+    var r = d.result;
+    submits++;
+    lastSubmit = { status: r.status, message: r.message, passed: r.passed || 0, total: r.total || total, cases: r.cases || [], code: code };
+    $('res-label').textContent = '提交结果';
+    lastCompile = r.compile_output || '';
+    showBlock('out', '');
+    var pc = $('pass-count');
+    if (r.status !== 'ok') {
+      setErrorLines(r.error_lines);
+      setStatus(r.status === 'compile_error' ? '编译出错' + (errorLines.length ? '：第 ' + errorLines.join('、') + ' 行' : '') : clip(r.message || r.status, 40), 'err');
+      setMsg(r.message || r.status, 'err');
+      showBlock('compile', lastCompile || r.message, true);
+      pc.textContent = '0 / ' + lastSubmit.total; pc.className = 'no';
+      renderPendingCases();
+      progress(idleProgress());
+      emitState();
+      return;
+    }
+    setErrorLines([]);
+    showBlock('compile', lastCompile, false);
+    var all = r.passed === r.total;
+    pc.textContent = '通过 ' + r.passed + ' / ' + r.total; pc.className = all ? 'ok' : 'no';
+    setStatus(all ? '全部通过' : '通过 ' + r.passed + ' / ' + r.total, all ? 'ok' : 'err');
+    setMsg(all ? '全部用例通过，已记入学习记录。' : '还有 ' + (r.total - r.passed) + ' 个用例没通过，看看下面的期望和实际输出。', all ? 'ok' : 'err');
+    renderCases(r.cases);
+    if (all) {
+      var res = $('result'); res.className = 'result pass'; res.innerHTML = '<b>全部通过。</b>';
+      res.appendChild(document.createTextNode('这道题的 ' + r.total + ' 个测试用例（含隐藏用例）都对了。'));
+      passedOnce = true;
+    } else $('result').className = 'result';
+    progress(idleProgress());
+    // 学习记录 code_result 由服务端 /api/code/submit 记，这里不再发 WIDGET_EVENT，避免重复
+    emitState();
+  }
+  window.runCode = runCode;
+  window.submitCode = submitCode;
+  $('run-btn').addEventListener('click', runCode);
+  $('submit-btn').addEventListener('click', submitCode);
+
+  $('reset-btn').addEventListener('click', function () {
+    if (ta.value !== (cfg.starter || '') && !window.confirm('把代码恢复成起始代码？你写的内容会丢掉。')) return;
+    ta.value = cfg.starter || ''; errorLines = []; refresh();
+    showBlock('compile', ''); showBlock('out', '');
+    setMsg('「运行」用上面的输入试跑；「提交」跑全部测试用例');
+    setStatus('已恢复起始代码', '');
+    emitState();
+  });
+
+  // ---------- 提示：逐条给；都看完才出现"请小灯讲讲参考答案" ----------
+  function syncHintBtn() {
+    var hints = cfg.hints || [];
+    $('hint-label').textContent = hintIdx < hints.length ? '提示' + (hintIdx ? ' ' + (hintIdx + 1) : '') : '提示已看完';
+    $('hint-btn').disabled = hintIdx >= hints.length;
+    $('ask').style.display = hintIdx >= hints.length && !passedOnce ? 'inline-block' : 'none';
+  }
+  $('hint-btn').addEventListener('click', function () {
+    var hints = cfg.hints || [];
+    if (hintIdx >= hints.length) return;
+    var d = el('div', 'hint'); d.id = 'hint-' + (hintIdx + 1);
+    d.innerHTML = '<b>提示 ' + (hintIdx + 1) + '</b>' + esc(hints[hintIdx]).replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    $('hints').appendChild(d); hintIdx++;
+    notify('hint_used', { n: hintIdx });
+    syncHintBtn();
+    emitState();
+  });
+  $('ask').addEventListener('click', function () {
+    if (asked) return;
+    asked = true;
+    $('ask').disabled = true; $('ask').textContent = '已请小灯在左边讲参考答案';
+    notify('ask_solution', { hints_used: hintIdx });
+    emitState();
+  });
+  syncHintBtn();
+
+  refresh();
+  progress(idleProgress());
+  emitState();
 })();
 </script>
 </body>

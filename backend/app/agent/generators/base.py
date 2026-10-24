@@ -46,13 +46,29 @@ class Artifact:
     meta: dict = field(default_factory=dict)
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
 
-    def to_dict(self) -> dict:
+    def to_dict(self, public: bool = False) -> dict:
+        """public=False：完整（存库、服务端判题用）；public=True：发给前端的（剥掉 data 里的私有字段，见 public_artifact）。"""
         d = {"id": self.id, "kind": self.kind, "title": self.title, "meta": self.meta}
         if self.html is not None:
             d["html"] = self.html
         if self.data is not None:
             d["data"] = self.data
-        return d
+        return public_artifact(d) if public else d
+
+
+def public_artifact(artifact: Any) -> Any:
+    """产物 dict 的公开版本（SSE artifact 事件、会话详情）：去掉 data.private 与 data 里以 `_` 开头的键。
+
+    编程题的隐藏用例与参考答案放在 data.private（方案 §9.3-7），只在服务端（库里的完整 data）用。
+    不是 dict / 没有 data 的原样返回；不修改传入的对象。
+    """
+    if not isinstance(artifact, dict):
+        return artifact
+    data = artifact.get("data")
+    if not isinstance(data, dict):
+        return artifact
+    clean = {k: v for k, v in data.items() if k != "private" and not str(k).startswith("_")}
+    return {**artifact, "data": clean}
 
 
 # 学段主题色（hex 与 frontend/src/app/globals.css 的 [data-theme] 变量一致，改一处要同步另一处）：固定模板与动画提示词都靠它跟前端同色
