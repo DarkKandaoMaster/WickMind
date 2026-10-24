@@ -38,7 +38,7 @@ async def retrieve(
     min_score: float | None = None,
     topic_id: str | None = None,
 ) -> list[Hit]:
-    """topic_id 不为空时只在该知识点的文档里找（chunk.topic_id = 来源文件名去后缀，见 chunker）。"""
+    """topic_id 不为空时只在该知识点的块里找（讲义 md = 文件名；教材 / 课件 / 源代码 = sources.yaml + syllabus 推算的知识点）。"""
     idx = get_index(pack_id)
     if idx is None or len(idx) == 0 or not query.strip():
         return []
@@ -54,17 +54,26 @@ async def retrieve(
     )
 
 
+def reference_label(c) -> str:
+    """一条参考资料的出处文案（给模型看，也是前端 title 之外的定位）。
+
+    教材："教材 5.5.1 遍历二叉树 · 第 148 页"；课件："第5章课件 · 第 40 页"；
+    源代码："算法 5.3 按照先序遍历的顺序建立二叉链表 · 源代码"；自写讲义："《标题》· 小节"。
+    """
+    kind = getattr(c, "kind", "notes") or "notes"
+    loc = f"第 {c.page} 页" if c.page else c.heading
+    if kind in ("textbook", "slides", "code"):
+        return f"{c.title} · {loc}" if loc else c.title
+    return f"《{c.title}》· {loc}"
+
+
 def format_references(hits: list[Hit]) -> str:
     """给模型看的参考资料块。"""
-    lines = []
-    for i, h in enumerate(hits, start=1):
-        loc = f"第 {h.chunk.page} 页" if h.chunk.page else h.chunk.heading
-        lines.append(f"[{i}] 《{h.chunk.title}》· {loc}\n{h.chunk.text}")
-    return "\n\n".join(lines)
+    return "\n\n".join(f"[{i}] {reference_label(h.chunk)}\n{h.chunk.text}" for i, h in enumerate(hits, start=1))
 
 
 def to_citation(h: Hit) -> dict:
-    """给前端与数据库的引用对象。"""
+    """给前端与数据库的引用对象。kind = notes / textbook / slides / code（前端可按类型给小图标；旧消息里没有这个键）。"""
     c = h.chunk
     snippet = c.text.strip().replace("\n", " ")
     return {
@@ -73,6 +82,7 @@ def to_citation(h: Hit) -> dict:
         "title": c.title,
         "heading": c.heading,
         "page": c.page,
+        "kind": getattr(c, "kind", "notes") or "notes",
         "snippet": snippet[:120] + ("…" if len(snippet) > 120 else ""),
         "score": round(h.score, 3),
     }

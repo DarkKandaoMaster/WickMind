@@ -1,13 +1,13 @@
 """向量索引：data/index/<pack-id>/ 下的 vectors.npy + chunks.json + manifest.json。
 
-进程内加载一次；余弦检索 = 归一化向量的点积。
+进程内加载一次；余弦检索 = 归一化向量的点积，再加词法加权与按块类型（kind）的微调。
 """
 
 from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 
 import numpy as np
@@ -48,6 +48,17 @@ def lexical_bonus(query_terms: set[str], chunk: Chunk) -> float:
     return min(0.3, 0.08 * len(query_terms & head) + 0.02 * len(query_terms & body))
 
 
+# 按块类型微调（乘在"向量分 + 词法分"上）：自写讲义与教材优先于 PPT 碎句，避免课件页占满 top-k
+KIND_WEIGHT = {"notes": 1.0, "textbook": 1.0, "code": 1.0, "slides": 0.97}
+
+_CHUNK_FIELDS = {f.name for f in fields(Chunk)}
+
+
+def chunk_from_dict(d: dict) -> Chunk:
+    """兼容旧索引（没有 kind → notes）与将来多出来的字段（忽略）。"""
+    return Chunk(**{k: v for k, v in d.items() if k in _CHUNK_FIELDS})
+
+
 @dataclass
 class Hit:
     chunk: Chunk
@@ -66,7 +77,7 @@ class VectorIndex:
         if not (d / "vectors.npy").exists() or not (d / "chunks.json").exists():
             return None
         vectors = np.load(d / "vectors.npy")
-        chunks = [Chunk(**c) for c in json.loads((d / "chunks.json").read_text(encoding="utf-8"))]
+        chunks = [chunk_from_dict(c) for c in json.loads((d / "chunks.json").read_text(encoding="utf-8"))]
         manifest = {}
         if (d / "manifest.json").exists():
             manifest = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
@@ -107,15 +118,19 @@ class VectorIndex:
         scores = np.where(mask, scores, -1.0)
         qterms = lexical_terms(query_text) if query_text else set()
         cand = np.argsort(-scores)[: (len(self.chunks) if qterms else max(top_k * 3, top_k))]
-        rescored = [(float(scores[i]) + lexical_bonus(qterms, self.chunks[i]), i) for i in cand if scores[i] > -1.0]
+        rescored = [
+            ((float(scores[i]) + lexical_bonus(qterms, self.chunks[i])) * KIND_WEIGHT.get(self.chunks[i].kind, 1.0), i)
+            for i in cand
+            if scores[i] > -1.0
+        ]
         rescored.sort(key=lambda t: -t[0])
         hits: list[Hit] = []
-        seen: set[tuple[str, str]] = set()
+        seen: set[tuple[str, str, int | None]] = set()
         for sc, i in rescored:
             if sc < min_score:
                 break
             c = self.chunks[i]
-            key = (c.source, c.heading)
+            key = (c.source, c.heading, c.page)
             if key in seen:
                 continue
             seen.add(key)

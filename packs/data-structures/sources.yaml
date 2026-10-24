@@ -1,0 +1,72 @@
+# 外部资料清单：教材 PDF / 老师 PPT / 教材算法源代码 / LeetCode 练习题源代码 → 知识库（见方案 §4.3）。
+# 路径相对仓库根；文件找不到就警告跳过（老师机器上没有 reference/，索引在本机建好后把 data/index/ 同步过去）。
+# 知识点映射：
+#   教材 = syllabus.yaml 的 book.sections（小节号命中）+ book.pages（印刷页覆盖，多个取区间最窄）+ book.algorithms（块内"算法 x.y"优先）；
+#          都没命中 = 章级（如 ch5）。syllabus 没覆盖的小节用下面的 section_topics 按页指定；
+#          同一小节拆成多个知识点时用 subsection_topics 按页内三级标题（"1．""2．"……）先缩小候选。
+#   PPT  = 下面 slides[].topics 的幻灯片页区间（2026-10-24 按 python-pptx 逐页读标题核对过）；不在任何区间 = 章级。
+#   源代码 = 文件名里的算法号对 syllabus 的 book.algorithms；LeetCode 练习题按 leetcode.topics。
+
+chapters: [5]                # 阶段一只入第 5 章；阶段二改成 [1, 2, 3, 4, 5, 6, 7, 8]。命令行 --chapters 覆盖
+
+textbook:
+  path: reference/数据结构（C语言版）（第3版）双色版-精简.pdf
+  title: 教材
+  page_offset: 12            # 印刷页 = PDF 页序 - 12（PDF 第 150 页页眉印 138）
+  mark_scripts: true         # 识别上下标：2^k − 1、n_0 = n_2 + 1
+  margin_notes: true         # 删页边微课二维码标签（"中序遍历的 / 递归算法"）
+  strip_lines:               # 页眉页脚（只在页首 6 行、页尾 3 行里逐行匹配；各章章名行由程序按书签自动补）
+    - '^\d{1,3}$'
+    - '^数据结构\s*（C$'
+    - '^语言版）\s*（第3版）\s*(数据结构\s*（C)?$'
+    - '^第$'
+    - '^第?\d+章$'
+  section_topics:            # syllabus 没覆盖的小节：小节号 → {知识点: 印刷页区间}
+    "5.10": {traversal-apps: [176, 178], traversal-iterative: [179, 180]}
+  subsection_topics:         # 小节号 → {三级标题序号: [候选知识点]}
+    "5.5.1":
+      "1": [traversal-recursive, traversal-iterative]
+      "2": [traversal-rebuild]
+      "3": [traversal-apps]
+
+slides:
+  - path: reference/数据结构资料/数据结构第3版PPT课件-25春/第5章 树和二叉树-25春-250314.pptx
+    title: 第5章课件
+    chapter: 5
+    mark_scripts: true       # run 的 baseline 上下标 → ^ / _
+    # 知识点: [起, 止] 或 [[起, 止], [起, 止]]（幻灯片序号，含两端）。
+    # 未列出的页（封面 1、目录导航 15/18/21/35/76/86/119/133/140、小结 160～161、结束页 163）归章级 ch5。
+    topics:
+      tree-basics: [2, 10]
+      binary-tree-def: [11, 20]          # 含 16～17 案例引入、19～20 ADT
+      binary-tree-props: [22, 29]
+      binary-tree-storage: [30, 34]
+      traversal-recursive: [36, 51]
+      traversal-iterative: [[52, 53], [154, 159]]       # 154～159 = 算法练习题 5.3 LeetCode 515
+      traversal-apps: [[54, 59], [141, 153]]            # 141～153 = 算法练习题 5.1 / 5.2 LeetCode 872 / 113
+      traversal-rebuild: [60, 62]
+      threaded-tree: [63, 75]
+      tree-storage-forest: [77, 82]
+      tree-forest-traversal: [83, 85]
+      huffman-tree: [[87, 90], [95, 97], [99, 109]]
+      huffman-code: [[91, 94], [98, 98], [110, 113], [162, 162]]
+      tree-ai: [114, 118]                # Word2Vec、Transformer
+      union-find: [120, 132]
+      expression-tree: [134, 139]
+
+code:
+  dir: reference/数据结构资料/4-教材算法对应的源代码/算法源代码    # 下面是 第N章/<算法号> <名称>.cpp
+  encoding: gbk
+  max_chars: 1500
+
+leetcode:
+  dirs:                      # 按顺序找第一个有 第N章-算法练习题/ 的目录（第 5 章只在第一个里有）
+    - reference/数据结构资料/第3版新增-LeetCode算法练习题源代码
+    - reference/数据结构资料/4-教材算法对应的源代码/第3版新增-LeetCode算法练习题源代码
+  encoding: gbk
+  max_chars: 1500
+  topics: {"5.1": traversal-apps, "5.2": traversal-apps, "5.3": traversal-iterative}
+  titles:
+    "5.1": 叶子相似的树（LeetCode 872）
+    "5.2": 路径总和 II（LeetCode 113）
+    "5.3": 在每个树行中找最大值（LeetCode 515）
