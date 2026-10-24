@@ -1,8 +1,8 @@
 "use client";
 
-// 一页学习报告（/report?profile=&days=）：给家长 / 老师看的 A4 纵向纸面。
+// 一页学习报告（/report?days=）：A4 纵向纸面（学生自己留档或交给老师）。
 // 屏幕上 = 桌面底 + 居中一张 210mm 宽的白纸（内边距 14mm，和打印时的 @page 边距一致，所见即所印）；
-// 顶部工具条（学段 / 7·30 天 / 导出 PDF）不打印。导出 PDF = window.print()，打印样式见文件末尾 PRINT_CSS。
+// 顶部工具条（7·30 天 / 导出 PDF）不打印。导出 PDF = window.print()，打印样式见文件末尾 PRINT_CSS。
 // 数据来自 GET /api/learner/report（后端纯规则生成文案，不调模型）。
 
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -35,7 +35,7 @@ function ReportView() {
   const [error, setError] = useState<string | null>(null);
 
   const days = DAY_OPTIONS.includes(Number(params.get("days")) as 7 | 30) ? Number(params.get("days")) : 7;
-  const view = pack?.profiles.find((p) => p.id === (params.get("profile") ?? currentId)) ?? pack?.profiles.find((p) => p.id === currentId) ?? null;
+  const view = pack?.profiles.find((p) => p.id === currentId) ?? null;
   const viewId = view?.id ?? null;
 
   useEffect(() => {
@@ -56,16 +56,16 @@ function ReportView() {
   useEffect(() => {
     if (!data) return;
     const prev = document.title;
-    document.title = `学习报告-${data.student}-${data.profile.name}-${data.range.to}`;
+    document.title = `学习报告-${data.student}-${data.range.to}`;
     return () => {
       document.title = prev;
     };
   }, [data]);
 
-  const go = (profile: string, d: number) => router.replace(`/report?profile=${encodeURIComponent(profile)}&days=${d}`);
+  const go = (d: number) => router.replace(`/report?days=${d}`);
 
   return (
-    <main data-theme={view?.theme} className="report-root flex min-h-0 flex-1 flex-col overflow-y-auto bg-desk">
+    <main className="report-root flex min-h-0 flex-1 flex-col overflow-y-auto bg-desk">
       <style>{PRINT_CSS}</style>
 
       {/* 工具条：不打印 */}
@@ -78,19 +78,11 @@ function ReportView() {
           学习地图
         </Link>
         <span className="h-5 w-px bg-border" aria-hidden />
-        {pack && pack.profiles.length > 1 && (
-          <Segmented
-            label="报告的学段"
-            options={pack.profiles.map((p) => ({ value: p.id, label: p.name }))}
-            value={viewId}
-            onChange={(v) => go(v, days)}
-          />
-        )}
         <Segmented
           label="时间范围"
           options={DAY_OPTIONS.map((d) => ({ value: String(d), label: d === 7 ? "近 7 天" : "近 30 天" }))}
           value={String(days)}
-          onChange={(v) => viewId && go(viewId, Number(v))}
+          onChange={(v) => go(Number(v))}
         />
         <span className="flex-1" />
         <span className="hidden text-[12.5px] text-muted-foreground md:inline">打印时目标选“另存为 PDF”</span>
@@ -108,7 +100,7 @@ function ReportView() {
       <div className="flex justify-center px-6 py-8 print:block print:p-0">
         <article className="report-paper flex min-h-[297mm] w-[210mm] max-w-full shrink-0 flex-col rounded-md bg-card p-[14mm] shadow-paper print:min-h-[268mm] print:w-auto print:rounded-none print:p-0 print:shadow-none">
           {data ? (
-            <Report data={data} theme={view?.theme} />
+            <Report data={data} />
           ) : error ? (
             <p className="m-auto text-[15px] text-muted-foreground">报告生成失败：{error}</p>
           ) : (
@@ -163,7 +155,7 @@ function Segmented({
 const pctText = (v: number) => `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`;
 const shortDate = (iso: string) => iso.slice(5);
 
-function Report({ data, theme }: { data: LearnerReport; theme?: string }) {
+function Report({ data }: { data: LearnerReport }) {
   const period = data.range.days === 7 ? "本周" : `近 ${data.range.days} 天`;
   const t = data.totals;
   const rows = data.topics.slice(0, MAX_ROWS);
@@ -185,8 +177,6 @@ function Report({ data, theme }: { data: LearnerReport; theme?: string }) {
         <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-[13px] leading-[1.6]">
           <dt className="text-muted-foreground">学生</dt>
           <dd className="font-medium">{data.student}</dd>
-          <dt className="text-muted-foreground">学段</dt>
-          <dd className="font-medium">{data.profile.name}</dd>
           <dt className="text-muted-foreground">时间</dt>
           <dd className="font-mono text-[12.5px]">
             {data.range.from} 至 {shortDate(data.range.to)}（{data.range.days} 天）
@@ -249,7 +239,7 @@ function Report({ data, theme }: { data: LearnerReport; theme?: string }) {
           <SectionTitle title="小灯的话" />
           <div className="flex flex-col gap-3 rounded-lg bg-primary-soft/60 px-4 py-3.5">
             <div className="flex gap-2.5">
-              <AssistantAvatar theme={theme} size={24} />
+              <AssistantAvatar size={24} />
               <ul className="flex min-w-0 flex-1 flex-col gap-1.5 font-serif text-[13.5px] leading-[1.7]">
                 {data.highlights.length ? (
                   data.highlights.map((h, i) => <li key={i}>{h}。</li>)

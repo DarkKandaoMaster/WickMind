@@ -54,7 +54,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  /* 圆角尺度固定（不随学段变）：8 小图标按钮 / 12 控件 / 16 卡片 / 999 胶囊 */
+  /* 圆角尺度固定：8 小图标按钮 / 12 控件 / 16 卡片 / 999 胶囊 */
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
@@ -75,8 +75,9 @@
 }
 
 /* ---- 设计 token（唯一事实来源；后端 generators/base.py 的 THEME_COLORS 是 hex 副本，改这里要同步）----
-   v2「灯下书页」：暖纸色中性色；暖光（琥珀）是品牌色，不随学段变，只出现在头像光环 / 发送按钮 / 等待态。
-   **学段只换主色三件套**（--primary / --primary-deep / --primary-soft），圆角、字号全学段统一。
+   v2「灯下书页」：暖纸色中性色；暖光（琥珀）是品牌色，只出现在头像光环 / 发送按钮 / 等待态。
+   主色全站只有一套（数据结构版 = ocean 蓝）：--primary / --primary-deep / --primary-soft 写在 :root，
+   与后端 generators/base.py 的 THEME_COLORS 保持一致。
    用色规则：主色只表示状态与进度；行动按钮一律墨色（--foreground 底白字）。 */
 :root {
   --background: #f7f3ec;
@@ -92,10 +93,10 @@
   --border: #e3dacb;
   --border-soft: #eae3d6;
   --input: #e3dacb;
-  --primary: #399d57;
+  --primary: #0079b5;
   --primary-foreground: #ffffff;
-  --primary-deep: #0b5d2a;
-  --primary-soft: #e6fae9;
+  --primary-deep: #004d77;
+  --primary-soft: #e5f6ff;
   --secondary: #f1ebe1;
   --secondary-foreground: #221e19;
   --muted: #f1ebe1;
@@ -130,32 +131,6 @@
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
-}
-
-/* ---- 学段主题：只换 primary 三色，别在这里加圆角 / 字号 / 行高 ---- */
-[data-theme="sunrise"] {
-  --primary: #eb7c33;
-  --primary-deep: #943600;
-  --primary-soft: #ffefe0;
-}
-[data-theme="meadow"] {
-  --primary: #399d57;
-  --primary-deep: #0b5d2a;
-  --primary-soft: #e6fae9;
-}
-[data-theme="ocean"] {
-  --primary: #0079b5;
-  --primary-deep: #004d77;
-  --primary-soft: #e5f6ff;
-}
-[data-theme="graphite"] {
-  --primary: #3c4253;
-  --primary-deep: #232838;
-  --primary-soft: #eef0f6;
-}
-[data-theme] {
-  --primary-foreground: #ffffff;
-  --ring: var(--primary);
 }
 
 @layer base {

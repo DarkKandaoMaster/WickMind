@@ -2,7 +2,7 @@
 
 // 对话流（v2 灯下书页）：
 // - 小灯：一行"头像 24 + 小灯"，下面衬线正文 17 / 1.9 占满对话栏宽度（没有左侧头像列）；
-//   末尾依次是 产物引用细卡片 → 等待态 → "去上这一节"卡（自由提问）→ 掌握度卡（上课小结）→ 出处 → 读给我听。
+//   末尾依次是 产物引用细卡片 → 等待态 → "去上这一节"卡（自由提问）→ 掌握度卡（上课小结）→ 出处 →（开了 voice 时）读给我听。
 // - 学生：--bubble 底气泡 15 / 1.6，右对齐；语音输入下方标"语音"。
 // - note：前端插入的居中系统行（练习完成 · 答对 x / y · 已记入学习记录）。
 
@@ -23,10 +23,9 @@ interface Props {
   messages: Message[];
   streamingId: string | null;
   status: WaitingStatus | null;
-  theme?: string | null;
   profileId?: string | null;
-  /** 学段名（"去上这一节"卡的副标题用） */
-  profileName?: string | null;
+  /** 课程包开了 voice 才渲染"读给我听" */
+  voice?: boolean;
   /** 上课会话的本节进度：掌握度卡要用 next_topic / next_unlocked */
   lesson?: LessonState | null;
   activeArtifactId?: string | null;
@@ -100,9 +99,8 @@ function AssistantMessage({
   message,
   streaming,
   status,
-  theme,
   profileId,
-  profileName,
+  voice,
   lesson,
   activeArtifactId,
   onOpenArtifact,
@@ -116,7 +114,7 @@ function AssistantMessage({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2 text-[12.5px] leading-none text-muted-foreground">
-        <AssistantAvatar theme={theme} size={24} pulsing={generating || thinking} />
+        <AssistantAvatar size={24} pulsing={generating || thinking} />
         小灯
       </div>
       {(message.content || thinking) && (
@@ -136,13 +134,13 @@ function AssistantMessage({
         />
       )}
       {!streaming && message.lessonHint && (
-        <LessonHintCard hint={message.lessonHint} profileName={profileName} onOpen={() => onOpenLesson?.(message.lessonHint!.topic.id, message.lessonHint!.session_id)} />
+        <LessonHintCard hint={message.lessonHint} onOpen={() => onOpenLesson?.(message.lessonHint!.topic.id, message.lessonHint!.session_id)} />
       )}
       {message.summary && (
         <MasteryCard summary={message.summary} lesson={lesson} onNext={(id) => onOpenLesson?.(id)} onAgain={onPracticeAgain} />
       )}
       {!streaming && message.citations && message.citations.length > 0 && <Citations citations={message.citations} />}
-      {!streaming && !!message.content && <SpeakButton id={message.id} text={message.content} profileId={profileId} />}
+      {voice && !streaming && !!message.content && <SpeakButton id={message.id} text={message.content} profileId={profileId} />}
     </div>
   );
 }
@@ -172,8 +170,8 @@ function ArtifactRef({ artifact, active, onOpen }: { artifact: Artifact; active:
   );
 }
 
-/** 去上这一节（只在自由提问里）：主色浅底 + 节号 + 衬线知识点名 + "学段 · 掌握度 · 共 N 步" + 墨色按钮 */
-function LessonHintCard({ hint, profileName, onOpen }: { hint: LessonHint; profileName?: string | null; onOpen: () => void }) {
+/** 去上这一节（只在自由提问里）：主色浅底 + 节号 + 衬线知识点名 + "掌握度 · 共 N 步" + 墨色按钮 */
+function LessonHintCard({ hint, onOpen }: { hint: LessonHint; onOpen: () => void }) {
   const [busy, setBusy] = useState(false);
   const progress = hint.mastery > 0 ? `掌握度 ${pct(hint.mastery)}` : "还没开始";
   return (
@@ -185,7 +183,7 @@ function LessonHintCard({ hint, profileName, onOpen }: { hint: LessonHint; profi
           <span className="truncate font-serif text-[16.5px] font-semibold">{hint.topic.title}</span>
         </span>
         <span className="text-[12.5px] text-foreground-2">
-          {[profileName, progress, hint.steps_count ? `共 ${hint.steps_count} 步` : null].filter(Boolean).join(" · ")}
+          {[progress, hint.steps_count ? `共 ${hint.steps_count} 步` : null].filter(Boolean).join(" · ")}
         </span>
       </div>
       <button
@@ -204,7 +202,7 @@ function LessonHintCard({ hint, profileName, onOpen }: { hint: LessonHint; profi
   );
 }
 
-/** 上课小结的掌握度卡：52px 环 + "42% → 78%" + 已掌握 + 墨色"开始下一节"（未解锁灰）+ "再练一次" */
+/** 上课小结的掌握度卡：52px 环 + "42% → 78%" + 已掌握 + "开始下一节"（不硬锁；已掌握时墨色强调，否则描边）+ "再练一次" */
 function MasteryCard({
   summary,
   lesson,
@@ -217,7 +215,7 @@ function MasteryCard({
   onAgain?: () => void;
 }) {
   const next = lesson?.next_topic ?? null;
-  const unlocked = lesson ? lesson.next_unlocked : summary.mastered;
+  const emphasized = !!lesson?.next_unlocked || summary.mastered;
   return (
     <div className="flex flex-col gap-3.5 rounded-2xl border bg-card p-[18px] font-sans">
       <div className="flex items-center gap-3.5">
@@ -242,17 +240,16 @@ function MasteryCard({
         {next ? (
           <button
             type="button"
-            disabled={!unlocked}
-            title={unlocked ? undefined : "本节掌握度到 60% 后解锁"}
+            title={emphasized ? undefined : "建议先把本节练熟再往下学"}
             onClick={() => onNext(next.id)}
             className={cn(
               "flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-[14.5px] font-semibold transition-opacity",
-              unlocked ? "ink-button hover:opacity-90" : "border border-dashed text-muted-foreground",
+              emphasized ? "ink-button hover:opacity-90" : "border bg-background text-foreground-2 hover:text-foreground",
             )}
           >
-            <span className="shrink-0">{unlocked ? "开始下一节" : "下一节"}</span>
+            <span className="shrink-0">开始下一节</span>
             <span className="shrink-0 font-mono text-[12.5px] opacity-80">{next.number}</span>
-            <span className="truncate">{unlocked ? next.title : "掌握后解锁"}</span>
+            <span className="truncate">{next.title}</span>
           </button>
         ) : (
           <span className="flex h-11 flex-1 items-center justify-center rounded-xl bg-muted text-[14px] text-foreground-2">这是最后一节了</span>

@@ -1,14 +1,15 @@
 "use client";
 
-// 学习地图（/map）：标题 + 摘要 + 右侧学段分段控件（只切换查看，不改全局学段）；
-// 章卡两栏瀑布（CSS columns）：章号 + 衬线章名 + 章进度细条；节行 42 高：节号 + 掌握度环 + 名称 + 右侧状态（六种）。
-// 右栏 300：小灯的建议（3 条）/ 最近的学习（3 条）/ 导出学习报告（/report）/ 重置本学段记录 · 按学段分开保存。点任一节 = 进入该节的上课会话。
+// 学习地图（/map）：标题 + 摘要；
+// 章卡两栏瀑布（CSS columns）：章号 + 衬线章名 + 教材页码区间（后端给 book_pages 才显示）+ 章进度细条；
+// 节行 42 高：节号 + 掌握度环 + 名称（选学节带"选学"小标）+ 右侧状态。不做硬锁：后端回的 blocked 当 ready 渲染，只多一句"建议先学 X"。
+// 右栏 300：小灯的建议（3 条）/ 最近的学习（3 条）/ 导出学习报告（/report）/ 重置学习记录。点任一节 = 进入该节的上课会话。
 // 后端 /api/learner/map 未就绪（404）时，用 syllabus + mastery 拼一份简化地图（只有 已掌握 / 学习中 / 可以开始 三种状态）。
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, Clapperboard, FileText, Gamepad2, RotateCcw } from "lucide-react";
+import { BookOpen, Check, ChevronRight, FileText, ListChecks, RotateCcw } from "lucide-react";
 import { api, type LearnerMap, type MapChapter, type MapTopic, type MapSuggestion, type Pack } from "@/lib/api";
 import { AssistantAvatar } from "@/components/mascot";
 import { Ring, pct } from "@/components/ring";
@@ -29,7 +30,8 @@ async function fallbackMap(pack: Pack, profileId: string): Promise<LearnerMap> {
         const v = m?.score ?? 0;
         return {
           id: t.id,
-          number: `${ci + 1}.${ti + 1}`,
+          number: t.number ?? `${ci + 1}.${ti + 1}`,
+          optional: !!t.optional,
           title: t.title,
           mastery: v,
           attempts: m?.attempts ?? 0,
@@ -39,7 +41,14 @@ async function fallbackMap(pack: Pack, profileId: string): Promise<LearnerMap> {
           last_seen_at: m?.updated_at ?? null,
         };
       });
-      return { id: c.id, index: ci + 1, title: c.title, progress: topics.reduce((n, t) => n + t.mastery, 0) / topics.length, topics };
+      return {
+        id: c.id,
+        index: ci + 1,
+        title: c.title,
+        progress: topics.reduce((n, t) => n + t.mastery, 0) / topics.length,
+        topics,
+        book_pages: c.book_pages ?? null,
+      };
     });
   const all = out.flatMap((c) => c.topics);
   return {
@@ -60,14 +69,13 @@ async function fallbackMap(pack: Pack, profileId: string): Promise<LearnerMap> {
 export default function MapPage() {
   const router = useRouter();
   const pack = useProfile((s) => s.pack);
-  const currentId = useProfile((s) => s.profileId);
+  const profileId = useProfile((s) => s.profileId);
   const reloadOverview = useOverview((s) => s.load);
-  const [viewId, setViewId] = useState<string | null>(null);
   const [data, setData] = useState<LearnerMap | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const view = pack?.profiles.find((p) => p.id === (viewId ?? currentId)) ?? null;
+  const view = pack?.profiles.find((p) => p.id === profileId) ?? null;
 
   const reload = useCallback(async () => {
     if (!pack || !view) return;
@@ -103,7 +111,7 @@ export default function MapPage() {
     try {
       await api.resetMastery(view.id);
       await reload();
-      if (view.id === currentId) void reloadOverview(view.id, true);
+      void reloadOverview(view.id, true);
     } catch {
       /* 重置失败：保持原样 */
     }
@@ -111,7 +119,7 @@ export default function MapPage() {
 
   const t = data?.totals;
   return (
-    <main data-theme={view?.theme} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <header className="flex shrink-0 flex-wrap items-end gap-6 px-12 pb-[22px] pt-[34px]">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <h1 className="font-serif text-[34px] font-bold leading-tight">学习地图</h1>
@@ -123,30 +131,6 @@ export default function MapPage() {
                 : "正在展开地图…"}
           </p>
         </div>
-        {pack && pack.profiles.length > 1 && (
-          <div role="group" aria-label="查看哪个学段的地图" className="flex gap-0.5 rounded-full bg-desk p-1">
-            {pack.profiles.map((p) => {
-              const on = p.id === view?.id;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => {
-                    setViewId(p.id);
-                    setConfirmReset(false);
-                  }}
-                  className={cn(
-                    "h-[34px] rounded-full px-3.5 text-[13.5px] transition-colors",
-                    on ? "bg-card font-semibold text-foreground shadow-[0_1px_3px_rgba(80,55,20,0.12)]" : "text-foreground-2 hover:text-foreground",
-                  )}
-                >
-                  {p.name}
-                </button>
-              );
-            })}
-          </div>
-        )}
       </header>
 
       <div className="flex flex-1 flex-col gap-7 px-12 pb-7 lg:flex-row">
@@ -160,7 +144,7 @@ export default function MapPage() {
           {data && data.suggestions.length > 0 && (
             <div className="flex flex-col gap-2.5 rounded-[18px] bg-glow-soft p-[18px]">
               <div className="flex items-center gap-2.5">
-                <AssistantAvatar theme={view?.theme} size={28} />
+                <AssistantAvatar size={28} />
                 <span className="font-serif text-[17px] font-semibold">小灯的建议</span>
               </div>
               {data.suggestions.slice(0, 3).map((s) => (
@@ -190,13 +174,13 @@ export default function MapPage() {
           <div className="flex-1" />
           {view && (
             <Link
-              href={`/report?profile=${encodeURIComponent(view.id)}`}
+              href="/report"
               className="flex items-center gap-3 rounded-xl border bg-card py-3 pl-3.5 pr-3 transition-colors hover:border-primary/50"
             >
               <FileText className="size-[18px] shrink-0 text-foreground-2" aria-hidden />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[14.5px] font-medium leading-[1.5]">导出学习报告</span>
-                <span className="text-[12.5px] text-muted-foreground">一页 A4，给家长或老师看</span>
+                <span className="text-[12.5px] text-muted-foreground">一页 A4，可打印</span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             </Link>
@@ -204,10 +188,8 @@ export default function MapPage() {
           <div className="flex items-center gap-2 px-1 text-[13px] text-muted-foreground">
             <button type="button" onClick={() => void reset()} className="flex items-center gap-1.5 text-danger transition-opacity hover:opacity-80">
               <RotateCcw className="size-3.5" aria-hidden />
-              {confirmReset ? "确定清空？再点一次" : "重置本学段记录"}
+              {confirmReset ? "确定清空？再点一次" : "重置学习记录"}
             </button>
-            <span className="flex-1" />
-            <span>按学段分开保存</span>
           </div>
         </aside>
       </div>
@@ -221,6 +203,11 @@ function ChapterCard({ chapter, onOpen }: { chapter: MapChapter; onOpen: (topicI
       <div className="flex items-baseline gap-2.5 px-2 pb-1.5">
         <span className="shrink-0 font-mono text-[12.5px] text-muted-foreground">第 {chapter.index} 章</span>
         <h2 className="min-w-0 flex-1 truncate font-serif text-[17px] font-semibold">{chapter.title}</h2>
+        {bookPages(chapter.book_pages) && (
+          <span className="shrink-0 font-mono text-[12px] text-muted-foreground" title="教材印刷页码">
+            {bookPages(chapter.book_pages)}
+          </span>
+        )}
         <span className="h-1 w-14 shrink-0 self-center overflow-hidden rounded-full bg-border" title={`本章进度 ${pct(chapter.progress)}`}>
           <span className="block h-1 bg-primary" style={{ width: pct(chapter.progress) }} />
         </span>
@@ -230,6 +217,13 @@ function ChapterCard({ chapter, onOpen }: { chapter: MapChapter; onOpen: (topicI
       ))}
     </section>
   );
+}
+
+/** 教材页码区间："教材 p137–183"；字段缺失或格式不对返回 null */
+function bookPages(p: MapChapter["book_pages"]): string | null {
+  if (!Array.isArray(p) || p.length < 1 || typeof p[0] !== "number") return null;
+  const [a, b] = p;
+  return typeof b === "number" && b !== a ? `教材 p${a}–${b}` : `教材 p${a}`;
 }
 
 function TopicRow({ topic: t, onOpen }: { topic: MapTopic; onOpen: () => void }) {
@@ -244,16 +238,15 @@ function TopicRow({ topic: t, onOpen }: { topic: MapTopic; onOpen: () => void })
         current ? "bg-primary-soft" : "hover:bg-muted",
       )}
     >
-      <span className="w-[26px] shrink-0 font-mono text-[12.5px] text-muted-foreground">{t.number}</span>
+      <span className="w-[34px] shrink-0 font-mono text-[12.5px] text-muted-foreground">{t.number}</span>
       <Ring value={t.mastery} size={18} stroke={3} />
-      <span
-        className={cn(
-          "min-w-0 flex-1 truncate text-[15px]",
-          current && "font-semibold",
-          t.status === "blocked" && "text-muted-foreground",
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+        <span className={cn("min-w-0 truncate text-[15px]", current && "font-semibold")}>{t.title}</span>
+        {t.optional && (
+          <span className="shrink-0 rounded-[5px] border px-1 py-px text-[11px] leading-[1.4] text-muted-foreground" title="选学内容">
+            选学
+          </span>
         )}
-      >
-        {t.title}
       </span>
       <TopicStatusTag topic={t} />
     </button>
@@ -279,19 +272,20 @@ function TopicStatusTag({ topic: t }: { topic: MapTopic }) {
       );
     case "learning":
       return <span className="shrink-0 font-mono text-[12.5px] text-primary-deep">{pct(t.mastery)}</span>;
-    case "blocked":
-      return (
-        <span className="shrink-0 text-[12.5px] text-muted-foreground">
+    default:
+      // ready，以及旧后端的 blocked（不再硬锁，当 ready 渲染，有先修就弱提示一句）
+      return t.prereq_hint ? (
+        <span className="shrink-0 text-[12.5px] text-muted-foreground" title="可以直接开始，只是建议先学这一节">
           建议先学 <span className="font-mono">{t.prereq_hint}</span>
         </span>
+      ) : (
+        <span className="shrink-0 text-[12.5px] text-muted-foreground">可以开始</span>
       );
-    default:
-      return <span className="shrink-0 text-[12.5px] text-muted-foreground">可以开始</span>;
   }
 }
 
 function SuggestionRow({ s, onOpen }: { s: MapSuggestion; onOpen: () => void }) {
-  const Icon = s.kind === "review" ? RotateCcw : s.kind === "next" ? Clapperboard : Gamepad2;
+  const Icon = s.kind === "review" ? RotateCcw : s.kind === "next" ? BookOpen : ListChecks;
   return (
     <button
       type="button"

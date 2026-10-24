@@ -1,6 +1,6 @@
 "use client";
 
-// 一行会话：上课会话前是节号标签、自由提问前是学段主色圆点；hover 时右侧出现"重命名 / 删除"；
+// 一行会话：上课会话前是节号标签、自由提问前是主色圆点；hover 时右侧出现"重命名 / 删除"；
 // 重命名是行内 input（Enter 确认 / Esc 取消 / 失焦确认），删除是行内确认，都不弹窗。
 
 import { useEffect, useRef, useState } from "react";
@@ -9,7 +9,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { Pencil, Trash2 } from "lucide-react";
 import type { SessionSummary } from "@/lib/api";
 import { useChat } from "@/store/chat";
-import { useProfile } from "@/store/profile";
 import { useSessions } from "@/store/sessions";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +17,6 @@ type Mode = "idle" | "rename" | "confirm-delete";
 export function SessionRow({ session, active }: { session: SessionSummary; active: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
-  const pack = useProfile((s) => s.pack);
   const rename = useSessions((s) => s.rename);
   const remove = useSessions((s) => s.remove);
   const [mode, setMode] = useState<Mode>("idle");
@@ -28,8 +26,6 @@ export function SessionRow({ session, active }: { session: SessionSummary; activ
   const committed = useRef(false);
   /** 从 rename / confirm-delete 回到 idle 时把焦点还给这一行的链接（键盘用户别掉焦点） */
   const refocus = useRef(false);
-
-  const profile = pack?.profiles.find((p) => p.id === session.profile_id) ?? null;
 
   useEffect(() => {
     if (mode === "idle" && refocus.current) {
@@ -113,11 +109,10 @@ export function SessionRow({ session, active }: { session: SessionSummary; activ
     );
   }
 
-  // 上课会话：节号小标签（该会话学段的 deep 字 + soft 底）+ 知识点名；自由提问：学段主色 7px 圆点 + 标题
+  // 上课会话：节号小标签（deep 字 + soft 底）+ 知识点名；自由提问：主色 7px 圆点 + 标题
   const title = session.topic?.title || session.title || "未命名会话";
   return (
     <div
-      data-theme={profile?.theme}
       className={cn(
         "group flex h-9 items-center gap-2 rounded-[9px] pl-1.5 pr-1.5 transition-colors hover:bg-sidebar-accent",
         active && "bg-sidebar-accent",

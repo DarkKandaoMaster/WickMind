@@ -200,7 +200,8 @@ export const useChat = create<ChatState>((set, get) => ({
         get().pack ?? useProfile.getState().pack ?? useProfile.getState().load().then((p) => p ?? api.pack()),
         api.getSession(sessionId),
       ]);
-      const profile = pack.profiles.find((p) => p.id === session.profile_id) ?? null;
+      // 课程包只有一个 profile：旧会话的 profile_id 不在包里时退回唯一 profile
+      const profile = pack.profiles.find((p) => p.id === session.profile_id) ?? pack.profiles.find((p) => p.id === pack.default_profile) ?? null;
       const artifacts = session.messages.flatMap((m) => m.artifacts ?? []);
       set({
         pack,
@@ -313,7 +314,7 @@ export const useChat = create<ChatState>((set, get) => ({
             }
             patchAssistant((m) => ({ ...m, id: mid }));
             set((s) => (s.status?.messageId === assistantId ? { status: { ...s.status, messageId: mid } } : {}));
-            // 语音提问 → 语音回答（只在开了 voice 的学段会走到这里）
+            // 语音提问 → 语音回答（只在课程包开了 voice 时会走到这里）
             const reply = get().messages.find((m) => m.id === mid);
             if (opts?.voice && reply?.content && get().profile?.modalities.includes("voice")) {
               void useSpeech.getState().speak(mid, reply.content, get().profile?.id);

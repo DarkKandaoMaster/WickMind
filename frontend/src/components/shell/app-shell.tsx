@@ -1,16 +1,15 @@
 "use client";
 
-// 应用外壳：左侧 272px 侧边栏 + 右侧主区。`data-theme` 挂在外壳根上——
-// 会话页用**该会话自己的** profile 主题（历史回放才正确），其它页用当前学段。
+// 应用外壳：左侧 272px 侧边栏 + 右侧主区。`data-theme` 挂在外壳根上，固定为课程包唯一 profile 的主题
+// （globals.css 只有一套主色，写在 :root；这个属性只做标记）。
 // 登录 / 注册页不带侧边栏（纸面卡片居中）。Ctrl K = 新对话（回首页并聚焦输入框）。
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/store/auth";
-import { useChat } from "@/store/chat";
 import { useOverview } from "@/store/overview";
-import { useProfile } from "@/store/profile";
+import { packTheme, useProfile } from "@/store/profile";
 import { useSessions } from "@/store/sessions";
 import { HOME_INPUT_ID, useShell } from "@/store/shell";
 import { Sidebar } from "./sidebar";
@@ -28,12 +27,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const loadSessions = useSessions((s) => s.load);
   const refreshAuth = useAuth((s) => s.refresh);
   const loadOverview = useOverview((s) => s.load);
-  const sessionProfileId = useChat((s) => s.session?.profile_id ?? null);
-  const items = useSessions((s) => s.items);
 
   useEffect(() => {
     hydrate();
-    // 先问登录态再拉课程包：登录用户的学段以账号为准
+    // 先问登录态再拉课程包
     void refreshAuth().finally(() => void loadPack());
     void loadSessions();
   }, [hydrate, loadPack, loadSessions, refreshAuth]);
@@ -56,10 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const bare = pathname === "/login" || pathname === "/register";
-  // 会话页：先看 chat store 里已加载的会话，没加载完就用列表里的摘要兜底
-  const chatId = pathname?.startsWith("/chat/") ? pathname.slice("/chat/".length) : null;
-  const shownProfileId = chatId ? (sessionProfileId ?? items.find((s) => s.id === chatId)?.profile_id ?? profileId) : profileId;
-  const theme = pack?.profiles.find((p) => p.id === shownProfileId)?.theme;
+  const theme = packTheme(pack);
 
   if (bare) {
     return (

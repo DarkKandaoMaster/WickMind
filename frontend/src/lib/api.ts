@@ -4,18 +4,17 @@
 export interface Profile {
   id: string;
   name: string;
-  audience: string;
+  audience?: string;
+  /** 开放的模态；不含 "voice" 时界面不出现麦克风与"读给我听" */
   modalities: string[];
   theme: string;
-  /** 会话输入框默认"按住说话"（课程包 pack.yaml 的 voice_first；旧后端没有这个字段） */
-  voice_first?: boolean;
   /** 首页输入框的提示文字（课程包 pack.yaml 的 composer_hint；旧后端没有这个字段） */
   composer_hint?: string;
   /** 上课会话的步骤（课程包 pack.yaml 定义；旧后端没有这个字段） */
   lesson_steps?: LessonStepDef[];
 }
 
-export type LessonStepKind = "explain" | "animation" | "storybook" | "codelab" | "game" | "summary";
+export type LessonStepKind = "explain" | "animation" | "codelab" | "game" | "summary";
 
 export interface LessonStepDef {
   id: string;
@@ -23,13 +22,15 @@ export interface LessonStepDef {
   kind: LessonStepKind | string;
 }
 
-/** 知识点引用：节号 number 是该学段裁剪后的"章.节"，如 "1.3" */
+/** 知识点引用：节号 number 由后端给（syllabus 的 number，如 "5.5"） */
 export interface TopicRef {
   id: string;
   title: string;
   number: string;
   chapter_index?: number;
   chapter_title?: string;
+  /** 选学节（syllabus 的 optional） */
+  optional?: boolean;
 }
 
 export interface LessonSummary {
@@ -48,7 +49,8 @@ export interface LessonState {
   mastered: boolean;
   chapter_topics: (TopicRef & { mastery: number; mastered: boolean; current: boolean })[];
   next_topic: TopicRef | null;
-  next_unlocked: boolean;
+  /** 旧字段：数据结构版不再硬锁，前端只用它决定"下一节"按钮是否强调 */
+  next_unlocked?: boolean;
   summary: LessonSummary | null;
 }
 
@@ -73,12 +75,16 @@ export interface Topic {
   id: string;
   title: string;
   summary: string;
+  number?: string;
+  optional?: boolean;
 }
 
 export interface Chapter {
   id: string;
   title: string;
   topics: Topic[];
+  /** 教材页码区间 [起, 止]（印刷页码；后端没有就不显示） */
+  book_pages?: [number, number] | number[] | null;
 }
 
 export interface Message {
@@ -175,7 +181,7 @@ export interface MaterialData {
 
 export interface Artifact {
   id: string;
-  kind: "html" | "quiz" | "storybook" | "material";
+  kind: "html" | "quiz" | "material" | string;
   title: string;
   html?: string;
   data?: MaterialData | unknown;
@@ -210,6 +216,7 @@ export interface Citation {
 
 // ---------------------------------------------------------------- 学习地图 / 首页三卡
 
+/** blocked 是旧状态值：数据结构版不硬锁，前端把它当 ready 渲染 + "建议先学"弱提示 */
 export type TopicStatus = "mastered" | "current" | "next" | "learning" | "ready" | "blocked";
 
 export interface MapTopic {
@@ -222,6 +229,8 @@ export interface MapTopic {
   prereq_hint: string | null;
   session_id: string | null;
   last_seen_at: string | null;
+  /** 选学节 */
+  optional?: boolean;
 }
 
 export interface MapChapter {
@@ -230,6 +239,8 @@ export interface MapChapter {
   title: string;
   progress: number;
   topics: MapTopic[];
+  /** 教材页码区间 [起, 止]（印刷页码；后端没有就不显示） */
+  book_pages?: [number, number] | number[] | null;
 }
 
 export interface MapSuggestion {
@@ -307,7 +318,12 @@ export interface LearnerReport {
 export interface AuthUser {
   id: string;
   username: string;
-  profile_id: string | null;
+  /** 姓名（阶段二起后端给；没有就显示用户名） */
+  display_name?: string | null;
+  /** teacher / student（阶段二起后端给；缺省按学生显示） */
+  role?: string | null;
+  /** 旧字段，前端不再使用 */
+  profile_id?: string | null;
 }
 
 async function json<T>(res: Response): Promise<T> {
@@ -338,18 +354,17 @@ export function errorText(e: unknown): string {
 export interface Mastery {
   title?: string;
   topic_id: string;
-  /** 掌握度按学段隔离 */
   profile_id: string;
   score: number;
   attempts: number;
   updated_at: string;
 }
 
-/** 工作区 iframe 里的产物通过 postMessage 上报的事件（codelab / quiz / storybook 运行器与动画 HTML 约定；topicId 缺失时用 artifact.meta.topic_id） */
+/** 工作区 iframe 里的产物通过 postMessage 上报的事件（codelab / quiz 运行器与演示 HTML 约定；topicId 缺失时用 artifact.meta.topic_id） */
 export interface WidgetEvent {
   type: "WIDGET_EVENT";
   /** 动画是模型写的 HTML，不带 widget 字段 */
-  widget?: "codelab" | "quiz" | "storybook" | string;
+  widget?: "codelab" | "quiz" | string;
   event: string;
   topicId?: string | null;
   [k: string]: unknown;
@@ -397,7 +412,7 @@ export const api = {
     fetch("/api/learner/events", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(
       json<{ ok: boolean; mastery?: { topic_id: string; before: number; after: number } | null; lesson?: LessonState | null }>,
     ),
-  /** 学习地图（按学段查看；接口未就绪时抛 404，由页面降级） */
+  /** 学习地图（接口未就绪时抛 404，由页面降级） */
   getLessonMap: (profileId: string) => fetch(`/api/learner/map?${q(profileId)}`).then(json<LearnerMap>),
   /** 首页三卡 + 侧边栏"已掌握 / 总节数" */
   getOverview: (profileId: string) => fetch(`/api/learner/overview?${q(profileId)}`).then(json<Overview>),
@@ -417,7 +432,7 @@ export const api = {
       headers: JSON_HEADERS,
       body: JSON.stringify({ text, profile_id: profileId ?? null }),
     }).then(json<{ url: string; cached: boolean; chars: number; segments: number }>),
-  /** 不传 profileId 返回全部学段的记录（每条带 profile_id） */
+  /** 不传 profileId 返回全部记录（每条带 profile_id） */
   mastery: (profileId?: string) => fetch(`/api/learner/mastery${profileId ? `?${q(profileId)}` : ""}`).then(json<Mastery[]>),
   resetMastery: (profileId?: string) =>
     fetch(`/api/learner/mastery${profileId ? `?${q(profileId)}` : ""}`, { method: "DELETE" }).then(json<{ ok: boolean; deleted: number }>),
@@ -434,8 +449,6 @@ export const api = {
         json<{ user: AuthUser }>,
       ),
     logout: () => fetch("/api/auth/logout", { method: "POST" }).then(json<{ ok: boolean }>),
-    patchMe: (body: { profile_id: string }) =>
-      fetch("/api/auth/me", { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<{ user: AuthUser | null }>),
   },
 };
 

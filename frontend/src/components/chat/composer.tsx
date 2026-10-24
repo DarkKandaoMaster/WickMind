@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { ArrowUp, Keyboard, Loader2, Mic, Square } from "lucide-react";
+import { ArrowUp, Loader2, Mic, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { Recorder, canRecord, useSpeech } from "@/lib/speech";
@@ -10,13 +10,8 @@ import { HOME_INPUT_ID } from "@/store/shell";
 interface Props {
   disabled?: boolean;
   streaming?: boolean;
-  /**
-   * profile 的 voice_first：会话里默认"按住说话"模式（可切回键盘，选择按学段记在本机）。
-   * 其它学段（包括开了 voice 但不是 voice_first 的）默认键盘，输入框里放一个麦克风直接录。
-   */
-  voiceFirst?: boolean;
-  /** 当前学段 id：按住说话 / 键盘的选择按学段记 */
-  profileId?: string | null;
+  /** 课程包开了 voice（profile.modalities 含 "voice"）才渲染麦克风；数据结构版默认不开 */
+  voice?: boolean;
   placeholder?: string;
   /** home = 首页空态里那只大输入框（自己不带外边距、两行高、进来就聚焦） */
   variant?: "chat" | "home";
@@ -47,39 +42,15 @@ export function appendTranscript(prev: string, spoken: string): string {
 
 /**
  * 输入框（v2）：
- * - 会话里：单行 56 高（输入 + 麦克风 + 暖光发送），多行时自动长高；生成中发送位换成"停止"，输入框不禁用。
- * - voice_first 的学段：默认"键盘切换 + 按住说话（deep 底白字）"，下方提示"说完松开，小灯会把回答读给你听"。
- * - 首页（variant=home）：两行大输入框，工具行放麦克风 + 发送。
- * 麦克风手势两种：按住说话 / 点一下开始、再点一下停止。
- * 识别结果去哪：**按住说话模式**（voice_first 学段的大按钮）松开即发、带 `voice:true`（回答完自动朗读）；
- * **键盘模式**（输入框里的麦克风，含首页）只把文字追加进输入框，由用户自己按发送，走普通文字流程、不带 voice。
+ * - 会话里：单行 56 高（输入 +（开了 voice 时）麦克风 + 暖光发送），多行时自动长高；生成中发送位换成"停止"，输入框不禁用。
+ * - 首页（variant=home）：两行大输入框，工具行放（麦克风 +）发送。
+ * 麦克风（只在开了 voice 时出现）手势两种：按住录音 / 点一下开始、再点一下停止；识别结果只追加进输入框，由用户自己按发送。
  */
-export function Composer({ disabled, streaming, voiceFirst, profileId, placeholder, variant = "chat", autoFocus, sessionId, onSend, onStop }: Props) {
+export function Composer({ disabled, streaming, voice = false, placeholder, variant = "chat", autoFocus, sessionId, onSend, onStop }: Props) {
   const home = variant === "home";
   const [text, setText] = useState("");
-  /** voice_first 学段在会话里默认"按住说话"，可以切到键盘；选择按学段记在本机（wickmind.talk.<学段> = "1" / "0"） */
-  const talkKey = `wickmind.talk.${profileId ?? ""}`;
-  const [talkMode, setTalkModeState] = useState(!!voiceFirst);
-  useEffect(() => {
-    let saved: string | null = null;
-    try {
-      saved = window.localStorage.getItem(talkKey);
-    } catch {
-      /* 隐私模式 */
-    }
-    setTalkModeState(saved === "1" ? true : saved === "0" ? false : !!voiceFirst);
-  }, [talkKey, voiceFirst]);
-  const setTalkMode = (on: boolean) => {
-    setTalkModeState(on);
-    try {
-      window.localStorage.setItem(talkKey, on ? "1" : "0");
-    } catch {
-      /* 隐私模式 */
-    }
-  };
-  const holdMode = !!voiceFirst && !home && talkMode;
   const ref = useRef<HTMLTextAreaElement>(null);
-  /** 键盘模式识别结果刚追加进输入框：下一次布局时把光标放到末尾、聚焦并重新算高度 */
+  /** 识别结果刚追加进输入框：下一次布局时把光标放到末尾、聚焦并重新算高度 */
   const caretToEndRef = useRef(false);
   useLayoutEffect(() => {
     if (!caretToEndRef.current) return;
@@ -99,8 +70,9 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
   const asrReady = useSpeech((s) => s.status?.ready ?? false);
   const fetchStatus = useSpeech((s) => s.fetchStatus);
 
-  // 麦克风对所有学段都在：进来先问一次 ASR 模型是否加载好；没好就继续问——前 30 s 每 1 s 一次（模型 GPU 约 10 s 就好），之后每 3 s
+  // 开了 voice 才问 ASR 模型是否加载好；没好就继续问——前 30 s 每 1 s 一次，之后每 3 s
   useEffect(() => {
+    if (!voice) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let alive = true;
     const started = Date.now();
@@ -114,7 +86,7 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
       alive = false;
       if (timer) clearTimeout(timer);
     };
-  }, [fetchStatus]);
+  }, [fetchStatus, voice]);
 
   useEffect(() => {
     if (voiceState !== "recording") return;
@@ -123,8 +95,8 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
     return () => clearInterval(t);
   }, [voiceState]);
 
-  // 麦克风两种手势：按住说话（松开就识别发送）/ 点一下开始、再点一下停止。
-  // hold = 当前这次按压；holding = 界面上显示"松开发送"；live = 录音真的开始了（getUserMedia 已返回）
+  // 麦克风两种手势：按住录音（松开就识别）/ 点一下开始、再点一下停止。
+  // hold = 当前这次按压；holding = 界面上显示"松开结束"；live = 录音真的开始了（getUserMedia 已返回）
   const hold = useRef<{ at: number } | null>(null);
   const live = useRef(false);
   const [holding, setHolding] = useState(false);
@@ -137,7 +109,7 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
   }, [sessionId]);
   const originSessionIdRef = useRef(sessionId);
 
-  // 卸载时别把麦克风留着；mountedRef 让识别中途卸载（如首页已跳走）的那次结果不再发送
+  // 卸载时别把麦克风留着；mountedRef 让识别中途卸载（如首页已跳走）的那次结果不再写回
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -147,10 +119,7 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
     };
   }, []);
 
-  // Composer 切会话时不会卸载（同一个组件实例被复用），录音相关状态必须靠这个 effect 兜底清理：
-  // 一旦 sessionId 变了，正在录的音跟新会话已经没关系，强制取消并把交互状态清零——
-  // 哪怕此刻正处于"按住说话"的中途（麦克风按钮的 disabled 可能在切会话瞬间跟着变化，
-  // 导致 pointerup 被吞掉、hold/holding 卡死悬空），这里也要把它们归零，不能有例外分支。
+  // Composer 切会话时不会卸载（同一个组件实例被复用），录音相关状态必须靠这个 effect 兜底清理
   useEffect(() => {
     recorder.current?.cancel();
     recorder.current = null;
@@ -169,7 +138,6 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
       setHolding(false);
       return;
     }
-    // 记下这次录音发起时所在的会话；结束时若会话已经变了，识别结果要整段丢弃
     originSessionIdRef.current = sessionId;
     const r = new Recorder();
     recorder.current = r;
@@ -190,14 +158,11 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
     }
   };
 
-  // 结束录音 → 识别 → 按住说话模式直接发送（对话式语音，不用再按发送）；键盘模式只把文字填进输入框
+  // 结束录音 → 识别 → 把文字追加进输入框（不自动发送）
   const finishRecording = async () => {
     const r = recorder.current;
     if (!r || !live.current) return;
-    // 发起录音时所在的会话；识别结果出来时要跟"现在"的会话对一下，对不上就不能发
     const originSessionId = originSessionIdRef.current;
-    // 松开那一刻是哪种模式就按哪种处理（识别期间切了模式也不改主意）
-    const sendDirectly = holdMode;
     recorder.current = null;
     live.current = false;
     hold.current = null;
@@ -213,31 +178,25 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
       const file = await r.stop();
       const res = await api.asr(file);
       const t = res.text.trim();
-      // 识别这几百毫秒到几秒里，用户可能已经切到别的会话了：这条语音是发给发起时那个会话的，
-      // 会话变了就只能丢掉，不能顺着 store 当前的 session 发到新会话里去（"录音跨会话串台"）
-      if (!mountedRef.current) return; // 识别期间组件已卸载：不发、也不再 setState
+      if (!mountedRef.current) return;
       if (sessionIdRef.current !== originSessionId) {
         console.warn("[Composer] 会话已切换，丢弃本次录音识别结果", { originSessionId, currentSessionId: sessionIdRef.current, text: t });
         return;
       }
       if (!t) setVoiceError("没听清，再说一次？");
-      else if (sendDirectly) onSend(t, { voice: true });
       else {
-        // 键盘模式：追加到输入框末尾（函数式更新，识别期间用户敲进去的字不会被冲掉），不自动发送
+        // 追加到输入框末尾（函数式更新，识别期间用户敲进去的字不会被冲掉），不自动发送
         caretToEndRef.current = true;
         setText((prev) => appendTranscript(prev, t));
       }
     } catch (e) {
       if (mountedRef.current) setVoiceError((e as Error).message.includes("Permission") ? "没有麦克风权限" : "识别失败，再试一次");
     } finally {
-      // 识别期间用户可能已经开始了新一轮录音（recorder.current 已有值），这时别把它的状态冲回 idle
       if (mountedRef.current && recorder.current === null) setVoiceState("idle");
     }
   };
 
-  // 模型没加载好也允许先录：识别请求发到后端会等模型加载完再识别（asr._load 持锁等待），只是慢一点。
-  // 小灯生成中：按住说话模式会直接发送，所以禁用；键盘模式录完只是填输入框，照常允许
-  const canStart = voiceState === "idle" && !disabled && !(holdMode && streaming);
+  const canStart = voiceState === "idle" && !disabled;
 
   const onMicPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
@@ -279,17 +238,13 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
   // 录音超过 60 s 自动结束
   useEffect(() => {
     if (voiceState === "recording" && seconds >= MAX_RECORD_SECONDS) void finishRecording();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seconds, voiceState]);
 
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   const holdToTalk = holding && (voiceState === "starting" || voiceState === "recording");
-  /** 识别中但模型还没加载完：后端会等模型，提示学生稍等 */
   const transcribeLabel = asrReady ? "识别中…" : "识别中…（语音识别模型还在加载，稍等一下）";
   const micLabel = holdToTalk
-    ? holdMode
-      ? "松开发送"
-      : "松开结束，文字会填进输入框"
+    ? "松开结束，文字会填进输入框"
     : voiceState === "recording"
       ? "点一下停止"
       : voiceState === "starting"
@@ -297,7 +252,7 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
         : voiceState === "transcribing"
           ? transcribeLabel
           : asrReady
-            ? "按住说话，或点一下开始录音"
+            ? "按住录音，或点一下开始录音"
             : "语音识别准备中，可以先说，识别会稍等一下";
 
   const submit = () => {
@@ -323,10 +278,10 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
 
   const ready = !!text.trim() && !disabled;
   const recordingLike = voiceState === "recording" || voiceState === "starting";
-  const hint = voiceError ? (
+  const hint = !voice ? null : voiceError ? (
     <span className="text-danger">{voiceError}</span>
   ) : holdToTalk ? (
-    holdMode ? "我在听……松开就发送" : "我在听……松开后文字会填进输入框"
+    "我在听……松开后文字会填进输入框"
   ) : voiceState === "recording" ? (
     <>
       我在听……说完再点一下麦克风
@@ -336,12 +291,10 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
     "正在打开麦克风…"
   ) : voiceState === "transcribing" ? (
     transcribeLabel
-  ) : holdMode ? (
-    asrReady ? "说完松开，小灯会把回答读给你听" : "语音识别准备中，可以先按住说话"
   ) : null;
 
-  // 麦克风悬停只在空闲、就绪、且下方没有语音错误提示（如"没听清，再说一次？"）时给一个气泡（MicWrap 自绘，不用原生 title）；其它状态不弹提示，aria-label 仍按状态给读屏
-  const micTip = voiceState === "idle" && asrReady && !voiceError ? "按住说话，或点一下开始录音" : null;
+  // 麦克风悬停只在空闲、就绪、且下方没有语音错误提示时给一个气泡（MicWrap 自绘，不用原生 title）
+  const micTip = voiceState === "idle" && asrReady && !voiceError ? "按住录音，或点一下开始录音" : null;
   const micHandlers = {
     onPointerDown: onMicPointerDown,
     onPointerUp: onMicRelease,
@@ -349,7 +302,7 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
     onPointerLeave: onMicRelease,
     onClick: onMicClick,
     onContextMenu: (e: MouseEvent) => e.preventDefault(),
-    disabled: disabled || voiceState === "transcribing" || (voiceState === "idle" && streaming && holdMode),
+    disabled: disabled || voiceState === "transcribing",
     "aria-label": micLabel,
     "aria-pressed": recordingLike,
     "data-voice-state": voiceState,
@@ -391,8 +344,8 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
         autosize(e.target);
       }}
       onKeyDown={onKeyDown}
-      // 键盘模式识别中：占位提示"识别中…"（输入框照常可编辑，识别结果回来时按末尾追加、不覆盖）
-      placeholder={voiceState === "transcribing" && !holdMode ? transcribeLabel : (placeholder ?? "继续问小灯…")}
+      // 识别中：占位提示"识别中…"（输入框照常可编辑，识别结果回来时按末尾追加、不覆盖）
+      placeholder={voiceState === "transcribing" ? transcribeLabel : (placeholder ?? "继续问小灯…")}
       rows={home ? 2 : 1}
       disabled={disabled}
       autoFocus={autoFocus}
@@ -410,24 +363,26 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
       <div className="flex flex-col gap-3 rounded-[22px] border bg-card pb-3 pl-[22px] pr-4 pt-[18px] shadow-[0_10px_30px_rgba(80,55,20,0.07)] transition-[border-color,box-shadow] focus-within:border-primary/60">
         {textarea}
         <div className="flex items-center gap-2">
-          <MicWrap label={micTip} className="shrink-0">
-            <button
-              type="button"
-              {...micHandlers}
-              className={cn(
-                "flex h-10 shrink-0 touch-none select-none items-center justify-center gap-1.5 rounded-xl border transition-colors [-webkit-touch-callout:none] disabled:pointer-events-none",
-                holdToTalk ? "px-3" : "w-10",
-                recordingLike ? "border-danger/40 bg-danger-soft text-danger" : "bg-background text-foreground-2 hover:text-foreground disabled:opacity-50",
-              )}
-            >
-              <MicIcon state={voiceState} />
-              {holdToTalk && (
-                <span className="text-[13px] font-medium">
-                  松开发送 <span className="font-mono tabular-nums">{voiceState === "recording" ? clock : "0:00"}</span>
-                </span>
-              )}
-            </button>
-          </MicWrap>
+          {voice && (
+            <MicWrap label={micTip} className="shrink-0">
+              <button
+                type="button"
+                {...micHandlers}
+                className={cn(
+                  "flex h-10 shrink-0 touch-none select-none items-center justify-center gap-1.5 rounded-xl border transition-colors [-webkit-touch-callout:none] disabled:pointer-events-none",
+                  holdToTalk ? "px-3" : "w-10",
+                  recordingLike ? "border-danger/40 bg-danger-soft text-danger" : "bg-background text-foreground-2 hover:text-foreground disabled:opacity-50",
+                )}
+              >
+                <MicIcon state={voiceState} />
+                {holdToTalk && (
+                  <span className="text-[13px] font-medium">
+                    松开结束 <span className="font-mono tabular-nums">{voiceState === "recording" ? clock : "0:00"}</span>
+                  </span>
+                )}
+              </button>
+            </MicWrap>
+          )}
           {hint && <span className="text-[12.5px] text-muted-foreground">{hint}</span>}
           <span className="flex-1" />
           {sendOrStop}
@@ -436,73 +391,12 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
     );
   }
 
-  // ---- 会话里、voice_first 学段：键盘切换 + 按住说话
-  if (holdMode) {
-    const talkLabel = holdToTalk
-      ? `松开发送 ${voiceState === "recording" ? clock : "0:00"}`
-      : voiceState === "recording"
-        ? `点一下停止 ${clock}`
-        : voiceState === "starting"
-          ? "正在打开麦克风…"
-          : voiceState === "transcribing"
-            ? "识别中…"
-            : asrReady
-              ? "按住说话"
-              : "语音识别准备中，可以先说";
-    return (
-      <div className="shrink-0 px-[22px] pb-[18px]">
-        <div className="flex items-center gap-2.5 rounded-[18px] border bg-card p-2">
-          <button
-            type="button"
-            onClick={() => {
-              recorder.current?.cancel();
-              recorder.current = null;
-              setVoiceState("idle");
-              setTalkMode(false);
-            }}
-            aria-label="改用键盘输入"
-            title="改用键盘输入"
-            className="flex size-11 shrink-0 items-center justify-center rounded-xl border bg-background text-foreground-2 transition-colors hover:text-foreground"
-          >
-            <Keyboard className="size-[19px]" aria-hidden />
-          </button>
-          {/* 大按钮自己带文字（talkLabel），不再叠气泡 */}
-          <MicWrap label={null} className="min-w-0 flex-1">
-            <button
-              type="button"
-              {...micHandlers}
-              className={cn(
-                "flex h-12 w-full min-w-0 touch-none select-none items-center justify-center gap-2.5 rounded-[13px] text-[16px] font-bold tracking-[0.08em] text-white transition-colors [-webkit-touch-callout:none] disabled:pointer-events-none disabled:opacity-60",
-                recordingLike ? "bg-danger" : "bg-primary-deep hover:brightness-110",
-              )}
-            >
-              <MicIcon state={voiceState} />
-              <span className="truncate tabular-nums">{talkLabel}</span>
-            </button>
-          </MicWrap>
-          {streaming && sendOrStop}
-        </div>
-        <div className="pt-2 text-center text-[12.5px] text-muted-foreground">{hint}</div>
-      </div>
-    );
-  }
-
-  // ---- 会话里：单行输入 + 麦克风 + 发送
+  // ---- 会话里：单行输入 +（麦克风）+ 发送
   return (
     <div className="shrink-0 px-[22px] pb-5">
       <div className="flex min-h-14 items-end gap-2 rounded-[18px] border bg-card py-2 pl-[18px] pr-2 transition-[border-color,box-shadow] focus-within:border-primary/60">
         <div className="min-w-0 flex-1 self-center">{textarea}</div>
-        {voiceFirst ? (
-          <button
-            type="button"
-            onClick={() => setTalkMode(true)}
-            aria-label="改用按住说话"
-            title="改用按住说话"
-            className="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <Mic className="size-[19px]" aria-hidden />
-          </button>
-        ) : (
+        {voice && (
           <MicWrap label={micTip} className="shrink-0">
             <button
               type="button"
@@ -526,10 +420,8 @@ export function Composer({ disabled, streaming, voiceFirst, profileId, placehold
 }
 
 /**
- * 麦克风按钮的外壳：承载原生 title（按钮 disabled 时浏览器不一定显示按钮自己的 title，
- * 配合按钮的 disabled:pointer-events-none，悬停落在这层 span 上照样出提示），
- * 再加一个纯 CSS 的小气泡（group-hover 显示，绝对定位在按钮上方居中，不占布局）——
- * 无论浏览器显不显示原生 title，"语音识别准备中"之类的提示都一定看得见。
+ * 麦克风按钮的外壳：承载提示气泡（按钮 disabled 时浏览器不一定显示按钮自己的 title，
+ * 配合按钮的 disabled:pointer-events-none，悬停落在这层 span 上照样出提示）。
  */
 function MicWrap({ label, className, children }: { label: string | null; className?: string; children: ReactNode }) {
   return (

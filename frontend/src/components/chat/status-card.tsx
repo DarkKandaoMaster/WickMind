@@ -20,7 +20,7 @@ interface Props {
  * - 进度 = min(90%, 已用 / 预计)；动画带 partial 时 = min(92%, 已写字符 / 估计总量)，步骤条换成 搭画面 / 上色 / 写动作；
  *   收到 artifact 跳 100%（store 标 done），300 ms 后收起。
  * - 超过 60 s 没结果给"再试一次 / 换个方式讲"；错误文案不出现技术细节。
- * 进度条与光点用暖光，不用学段主色。
+ * 进度条与光点用暖光，不用主色。
  */
 export function StatusCard({ status, onRetry, onAlternative, onOpenWorkspace }: Props) {
   const elapsed = useElapsed(status.startedAt, !status.done);

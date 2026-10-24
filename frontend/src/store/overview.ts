@@ -6,7 +6,7 @@ import { api, type Overview } from "@/lib/api";
 
 interface OverviewState {
   data: Overview | null;
-  /** data 属于哪个学段 */
+  /** data 属于哪个 profile（课程包只有一个） */
   profileId: string | null;
   loading: boolean;
   /** force = 学习记录变了（练习完成 / 重置 / 登录切换），不管缓存重新拉 */

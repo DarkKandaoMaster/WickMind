@@ -18,7 +18,6 @@ import { cn } from "@/lib/utils";
 interface Props {
   artifacts: Artifact[];
   activeId: string | null;
-  theme?: string | null;
   /** 生成中的等待态：预计 ≥ 20 s 或有阶段信息时纸面上画骨架 */
   status?: WaitingStatus | null;
   /** 上课会话：切换行写"本节上一个"，空纸面列出本节步骤 */
@@ -27,7 +26,7 @@ interface Props {
   progress: Record<string, string>;
   onSelect: (id: string) => void;
   onProgress: (artifactId: string, text: string) => void;
-  /** 产物里的运行器（练习 / 代码 / 绘本）上报事件时回调；用于写学习记录 */
+  /** 产物里的运行器（练习 / 代码 / 演示）上报事件时回调；用于写学习记录 */
   onWidgetEvent?: (artifact: Artifact, ev: WidgetEvent) => void;
   /** 产物上报的实时状态（WIDGET_STATE），随下一句话发给小灯 */
   onState?: (artifactId: string, state: WorkspaceState) => void;
@@ -55,7 +54,7 @@ export function showsSkeleton(status?: WaitingStatus | null): boolean {
   return !!pending && (!!pending.partial || pending.stages.length > 0 || (pending.expected !== null && pending.expected >= EXPANDED_THRESHOLD));
 }
 
-export function WorkspacePanel({ artifacts, activeId, theme, status, lessonSteps, progress, onSelect, onProgress, onWidgetEvent, onState }: Props) {
+export function WorkspacePanel({ artifacts, activeId, status, lessonSteps, progress, onSelect, onProgress, onWidgetEvent, onState }: Props) {
   const active = activeArtifactOf(artifacts, activeId);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const skeleton = showsSkeleton(status);
@@ -85,7 +84,7 @@ export function WorkspacePanel({ artifacts, activeId, theme, status, lessonSteps
     <section aria-label="工作区" className="flex h-full min-w-0 flex-1 flex-col items-center gap-3.5 bg-desk px-8 pb-5 pt-7">
       <div className="flex min-h-0 w-full max-w-[760px] flex-1 flex-col overflow-hidden rounded-[6px] bg-card shadow-paper">
         {skeleton ? (
-          status!.partial ? <AnimationDraft status={status!} theme={theme} /> : <Skeleton status={status!} theme={theme} />
+          status!.partial ? <AnimationDraft status={status!} /> : <Skeleton status={status!} />
         ) : active ? (
           // 产物到了：草稿纸面换成成品并淡入（key 换了才重播，切换产物时同样平滑）
           <div key={active.id} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 duration-500">
@@ -97,7 +96,7 @@ export function WorkspacePanel({ artifacts, activeId, theme, status, lessonSteps
             <ArtifactView artifact={active} iframeRef={iframeRef} />
           </div>
         ) : (
-          <EmptyPaper theme={theme} steps={lessonSteps} />
+          <EmptyPaper steps={lessonSteps} />
         )}
       </div>
 
@@ -159,26 +158,25 @@ function materialCounter(a: Artifact): string | null {
 }
 
 /** 还没有产物的纸面（上课会话）：小灯 + 一句说明 + 本节步骤 */
-function EmptyPaper({ theme, steps }: { theme?: string | null; steps?: (LessonStepDef & { state?: string })[] | null }) {
+function EmptyPaper({ steps }: { steps?: (LessonStepDef & { state?: string })[] | null }) {
   const visual = (steps ?? []).filter((s) => s.kind !== "explain" && s.kind !== "summary" && s.state !== "done");
   const explaining = (steps ?? []).find((s) => s.state === "current")?.kind === "explain";
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 px-11 py-9 text-center">
-      <Mascot theme={theme} size={56} halo />
+      <Mascot size={56} halo />
       <p className="font-serif text-[20px] font-semibold">这张纸先空着</p>
       <p className="max-w-[360px] text-[14px] leading-[1.7] text-muted-foreground">
         {visual.length > 0
           ? `这一节的${visual.map((s) => s.label).join("、")}会出现在这里。${explaining ? "先在左边听小灯讲一讲。" : "跟小灯说一声就开始。"}`
-          : "小灯做的动画、练习、绘本会出现在这里。"}
+          : "小灯做的算法演示、练习、编程题会出现在这里。"}
       </p>
     </div>
   );
 }
 
 /** 生成中的纸面骨架：shimmer 1.6 s，与头像脉动同步 */
-function Skeleton({ status, theme }: { status: WaitingStatus; theme?: string | null }) {
+function Skeleton({ status }: { status: WaitingStatus }) {
   const stage = status.stageIndex >= 0 ? status.stages[status.stageIndex] : null;
-  const isStory = status.modality === "storybook";
   const label = MODALITY_META[status.modality as WorkspaceModality]?.label;
   return (
     <div className="flex flex-1 flex-col gap-5 px-11 py-9">
@@ -198,14 +196,14 @@ function Skeleton({ status, theme }: { status: WaitingStatus; theme?: string | n
         </div>
         <div className="relative flex flex-col items-center">
           <span className="flex size-14 items-center justify-center rounded-full bg-card glow-ring-pulse">
-            <Mascot theme={theme} size={40} />
+            <Mascot size={40} />
           </span>
           <p className="mt-3 font-serif text-[16px] font-semibold">
             {stage ? `小灯正在${stage}` : status.text.replace(/[…\.]+$/u, "")}
             {status.detail && <span className="ml-1 font-mono text-[13px] font-normal text-foreground-2">{status.detail}</span>}
             ……
           </p>
-          <p className="mt-1 text-[13px] text-muted-foreground">{isStory ? "每页画好就能先翻着看" : "会一次做完，不会半途出现"}</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">会一次做完，不会半途出现</p>
         </div>
       </div>
       <div className="flex gap-2">
@@ -222,9 +220,9 @@ function Skeleton({ status, theme }: { status: WaitingStatus; theme?: string | n
  * 画布框（搭画面后变实线）→ 柱子与说明条上色（上色后填主色浅底）→ 控件条（写动作时变成实心按钮）。
  * 正在写的那一块有一道 1.6 s 的高光扫过，与头像脉动同步。
  */
-function AnimationDraft({ status, theme }: { status: WaitingStatus; theme?: string | null }) {
+function AnimationDraft({ status }: { status: WaitingStatus }) {
   const p = status.partial!;
-  const label = MODALITY_META[status.modality as WorkspaceModality]?.label ?? "动画";
+  const label = MODALITY_META[status.modality as WorkspaceModality]?.label ?? "算法演示";
   const pct = partialPercent(p);
   const phaseLabel = p.phase_label ?? "写作";
   return (
@@ -247,12 +245,12 @@ function AnimationDraft({ status, theme }: { status: WaitingStatus; theme?: stri
         <DraftSketch partial={p} />
         <div className="mt-3 flex shrink-0 items-center gap-3 px-3">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-card glow-ring-pulse">
-            <Mascot theme={theme} size={24} />
+            <Mascot size={24} />
           </span>
           <p className="min-w-0 flex-1 truncate text-[14px]">
             <span className="font-serif font-semibold">小灯正在{phaseLabel}……</span>
             <span className="ml-2 text-muted-foreground">
-              {p.headline ? `刚写到“${p.headline}”` : "动画写完才会动起来，先看看草稿"}
+              {p.headline ? `刚写到“${p.headline}”` : "演示写完才会动起来，先看看草稿"}
             </span>
           </p>
           <span className="shrink-0 font-mono text-[12px] text-muted-foreground">{pct}%</span>
@@ -264,7 +262,7 @@ function AnimationDraft({ status, theme }: { status: WaitingStatus; theme?: stri
 
 const BARS = [0.42, 0.72, 0.56, 0.3, 0.64];
 
-/** 草稿线稿（viewBox 640×400，随容器等比缩放）。颜色全走主题 token（fill-* / stroke-* 类），学段换色自动跟随。 */
+/** 草稿线稿（viewBox 640×400，随容器等比缩放）。颜色全走主题 token（fill-* / stroke-* 类）。 */
 function DraftSketch({ partial }: { partial: StatusPartial }) {
   const seen = new Set(partial.seen ?? []);
   const cur = partial.phase;

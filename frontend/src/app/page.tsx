@@ -1,19 +1,19 @@
 "use client";
 
-// 首页 = 新对话：上方"小灯头像 · 当前学段" + 时段问候（衬线 42）→ 两行大输入框 → 固定 4 条示例（2×2，点了直接发、不消失）
+// 首页 = 新对话：上方"小灯头像 · 课程名" + 时段问候（衬线 42）→ 两行大输入框 → 固定 4 条示例（2×2，点了直接发、不消失）
 // → "按路线上课"三卡（继续上课 / 下一节 / 该复习了，来自 /api/learner/overview；某卡为 null 不渲染，全空整段不渲染）。
 // 发送流程：新建自由会话 → 首条消息连同会话 id 塞进 sessions.pending → 跳会话页，由 chat store 核对 id 后消费并发出。
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ChevronRight, MessageCircleQuestion, type LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronRight, MessageCircleQuestion } from "lucide-react";
 import type { OverviewCard } from "@/lib/api";
 import { Composer } from "@/components/chat/composer";
 import { AssistantAvatar } from "@/components/mascot";
 import { Ring, pct } from "@/components/ring";
 import { openLesson } from "@/lib/lesson";
-import { CHAT_EXAMPLES, MODALITY_META, workspaceModalities } from "@/lib/theme";
+import { CHAT_EXAMPLES, exampleIcon } from "@/lib/theme";
 import { useOverview } from "@/store/overview";
 import { useCurrentProfile, useProfile } from "@/store/profile";
 import { useSessions } from "@/store/sessions";
@@ -24,7 +24,7 @@ function greet(d = new Date()) {
 }
 
 /** 课程包没配 composer_hint（或旧后端）时的首页输入框提示 */
-const DEFAULT_HINT = "随便问点什么，或者说“做个动画 / 考考我 / 讲个故事”";
+const DEFAULT_HINT = "随便问点什么，或者说“演示一下 / 考考我 / 来道编程题”";
 
 const CARD_META = {
   continue: { label: "继续上课", action: "接着上" },
@@ -36,6 +36,7 @@ export default function Home() {
   const router = useRouter();
   const profile = useCurrentProfile();
   const packError = useProfile((s) => s.error);
+  const courseName = useProfile((s) => s.pack?.name ?? null);
   const create = useSessions((s) => s.create);
   const setPending = useSessions((s) => s.setPending);
   const overview = useOverview((s) => (s.profileId === profile?.id ? s.data : null));
@@ -60,11 +61,8 @@ export default function Home() {
     }
   };
 
-  // 固定 4 条：该学段开放的工作区模态各一条，不足用普通问答示例补齐
-  const examples: { text: string; icon: LucideIcon }[] = [
-    ...workspaceModalities(profile?.modalities).map((m) => ({ text: MODALITY_META[m].examples[0], icon: MODALITY_META[m].icon })),
-    ...CHAT_EXAMPLES.map((text) => ({ text, icon: MessageCircleQuestion })),
-  ].slice(0, 4);
+  // 固定 4 条示例（lib/theme.ts）；命中某个开放模态的示例句用该模态图标，其余用问答图标
+  const examples = CHAT_EXAMPLES.slice(0, 4).map((text) => ({ text, icon: exampleIcon(text, profile?.modalities) ?? MessageCircleQuestion }));
 
   const cards = overview
     ? (["continue", "next", "review"] as const).flatMap((k) => (overview.cards[k] ? [{ kind: k, card: overview.cards[k]! }] : []))
@@ -75,8 +73,8 @@ export default function Home() {
       <div className="flex w-[780px] max-w-full flex-col gap-[30px]">
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2.5 text-[14px] text-muted-foreground">
-            <AssistantAvatar theme={profile?.theme} size={28} />
-            <span>小灯{profile ? ` · ${profile.name}` : ""}</span>
+            <AssistantAvatar size={28} />
+            <span>小灯{courseName ? ` · ${courseName}` : ""}</span>
           </div>
           <h1 className="font-serif text-[42px] font-bold leading-[1.3]" suppressHydrationWarning>
             {hello}，今天从哪儿学起？
@@ -95,7 +93,7 @@ export default function Home() {
             autoFocus
             sessionId={null}
             disabled={!profile || busy}
-            profileId={profile?.id}
+            voice={!!profile?.modalities.includes("voice")}
             placeholder={profile?.composer_hint || DEFAULT_HINT}
             onSend={(t, o) => void start(t, o)}
           />

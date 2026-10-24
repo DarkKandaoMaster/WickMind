@@ -1,9 +1,9 @@
 "use client";
 
 // 会话页顶栏（76，两种）与上课会话的"本节"步骤条（46）。都没有"已连接"状态点。
-// - 自由提问：小字"[对话图标] 自由提问 · 学段" + 衬线标题。
-// - 上课：左 = 小字"第 1 章 · 章名" + 等宽 deep 节号 + 衬线知识点名；竖线后 = 本章各节掌握度小环（当前节 deep 加粗，点进地图）；
-//   最右 = 下一节：未解锁虚线灰框"下一节 2.1 · 掌握后解锁"，解锁后墨色实心"下一节 2.1 信息与数据 →"。
+// - 自由提问：小字"[对话图标] 自由提问 · 课程名" + 衬线标题。
+// - 上课：左 = 小字"第 5 章 · 章名" + 等宽 deep 节号（后端给的 number）+ 衬线知识点名；竖线后 = 本章各节掌握度小环（当前节 deep 加粗，点进地图）；
+//   最右 = 下一节（不硬锁，始终可点）：本节已掌握 / 后端说已解锁 → 墨色实心"下一节 5.6 … →"；否则描边按钮，悬停提示建议先掌握本节。
 
 import Link from "next/link";
 import { ArrowRight, Check, MessageSquare } from "lucide-react";
@@ -13,13 +13,13 @@ import { cn } from "@/lib/utils";
 
 const HEADER = "flex h-[76px] shrink-0 items-center border-b bg-background pl-7 pr-5";
 
-export function FreeHeader({ title, profileName, indent }: { title: string; profileName?: string | null; indent?: boolean }) {
+export function FreeHeader({ title, courseName, indent }: { title: string; courseName?: string | null; indent?: boolean }) {
   return (
     <header className={cn(HEADER, "gap-4", indent && "pl-14")}>
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
           <MessageSquare className="size-3.5" aria-hidden />
-          自由提问{profileName ? ` · ${profileName}` : ""}
+          自由提问{courseName ? ` · ${courseName}` : ""}
         </span>
         <h1 className="truncate font-serif text-[21px] font-bold">{title}</h1>
       </div>
@@ -39,7 +39,8 @@ export function LessonHeader({
   onNext: (topicId: string) => void;
 }) {
   const next = lesson?.next_topic ?? null;
-  const unlocked = !!lesson?.next_unlocked;
+  // 只影响强调样式，不再锁按钮
+  const emphasized = !!lesson?.next_unlocked || !!lesson?.mastered;
   return (
     <header className={cn(HEADER, "gap-[22px]", indent && "pl-14")}>
       <div className="flex min-w-0 shrink-0 flex-col gap-0.5">
@@ -73,26 +74,22 @@ export function LessonHeader({
       )}
 
       <span className="flex-1" />
-      {next &&
-        (unlocked ? (
-          <button
-            type="button"
-            onClick={() => onNext(next.id)}
-            className="ink-button flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-[14px] font-semibold transition-opacity hover:opacity-90"
-          >
-            下一节
-            <span className="font-mono text-[12.5px] opacity-80">{next.number}</span>
-            {next.title}
-            <ArrowRight className="size-4" aria-hidden />
-          </button>
-        ) : (
-          <span
-            title="本节掌握度到 60% 后解锁"
-            className="flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-dashed px-3.5 text-[13.5px] text-muted-foreground"
-          >
-            下一节 <span className="font-mono text-[12.5px]">{next.number}</span> · 掌握后解锁
-          </span>
-        ))}
+      {next && (
+        <button
+          type="button"
+          onClick={() => onNext(next.id)}
+          title={emphasized ? undefined : "建议先把本节练熟再往下学"}
+          className={cn(
+            "flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-[14px] font-semibold transition-opacity",
+            emphasized ? "ink-button hover:opacity-90" : "border bg-card text-foreground-2 hover:bg-muted hover:text-foreground",
+          )}
+        >
+          下一节
+          <span className="font-mono text-[12.5px] opacity-80">{next.number}</span>
+          {next.title}
+          <ArrowRight className="size-4" aria-hidden />
+        </button>
+      )}
     </header>
   );
 }
@@ -100,8 +97,15 @@ export function LessonHeader({
 /** 对话栏顶部"本节"步骤条：完成 = 主色实心勾、进行中 = 主色圈点、未开始 = 灰圈，之间细连线 */
 export function StepBar({ steps }: { steps: (LessonStepDef & { state?: "done" | "current" | "todo" | string })[] }) {
   return (
-    <div className="flex h-[46px] shrink-0 items-center gap-2.5 border-b border-border-soft px-[30px]">
-      <span className="shrink-0 pr-1 text-[12.5px] font-semibold tracking-[0.04em] text-muted-foreground">本节</span>
+    // 五步（预习讲解 / 算法演示 / 练习 / 编程 / 小结）在 470 宽的对话栏里放不下"本节"字样与宽间距：步数多时收紧
+    <div
+      aria-label="本节步骤"
+      className={cn(
+        "flex h-[46px] shrink-0 items-center overflow-x-auto border-b border-border-soft",
+        steps.length >= 5 ? "gap-1.5 px-[22px]" : "gap-2.5 px-[30px]",
+      )}
+    >
+      {steps.length < 5 && <span className="shrink-0 pr-1 text-[12.5px] font-semibold tracking-[0.04em] text-muted-foreground">本节</span>}
       {steps.map((s, i) => (
         <StepItem key={s.id} step={s} last={i === steps.length - 1} />
       ))}
@@ -135,7 +139,7 @@ function StepItem({ step, last }: { step: LessonStepDef & { state?: string }; la
         )}
         {step.label}
       </span>
-      {!last && <span className="h-px min-w-3 flex-1 bg-border" aria-hidden />}
+      {!last && <span className="h-px min-w-2 flex-1 bg-border" aria-hidden />}
     </>
   );
 }

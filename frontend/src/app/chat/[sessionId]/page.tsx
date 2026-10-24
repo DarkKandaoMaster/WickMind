@@ -13,6 +13,7 @@ import { FreeHeader, LessonHeader, StepBar } from "@/components/lesson/lesson-he
 import { WorkspacePanel, showsSkeleton } from "@/components/workspace/workspace-panel";
 import { openLesson } from "@/lib/lesson";
 import { activeArtifactOf, useChat } from "@/store/chat";
+import { useProfile } from "@/store/profile";
 import { useShell } from "@/store/shell";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +42,8 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
   } = useChat();
   const [loadError, setLoadError] = useState<string | null>(null);
   const sidebarCollapsed = useShell((s) => s.collapsed);
+  const courseName = useProfile((s) => s.pack?.name ?? null);
+  const voice = !!profile?.modalities.includes("voice");
 
   useEffect(() => {
     setLoadError(null); // 换会话要把上一个会话的加载错误清掉
@@ -85,7 +88,7 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
       {topic ? (
         <LessonHeader topic={topic} lesson={lesson} indent={sidebarCollapsed} onNext={(id) => goLesson(id)} />
       ) : (
-        <FreeHeader title={(ready && session.title) || "新对话"} profileName={profile?.name} indent={sidebarCollapsed} />
+        <FreeHeader title={(ready && session.title) || "新对话"} courseName={courseName} indent={sidebarCollapsed} />
       )}
 
       <div className="flex min-h-0 flex-1">
@@ -106,9 +109,8 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
                   messages={messages}
                   streamingId={streamingId}
                   status={status}
-                  theme={profile?.theme}
                   profileId={profile?.id}
-                  profileName={profile?.name}
+                  voice={voice}
                   lesson={lesson}
                   activeArtifactId={activeArtifactId}
                   onOpenArtifact={setActiveArtifact}
@@ -134,8 +136,7 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
               sessionId={sessionId}
               disabled={!ready}
               streaming={!!streamingId}
-              voiceFirst={!!profile?.voice_first && profile.modalities.includes("voice")}
-              profileId={profile?.id}
+              voice={voice}
               placeholder="继续问小灯…"
               onSend={(t, o) => send(t, o)}
               onStop={stop}
@@ -149,7 +150,6 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
             <WorkspacePanel
               artifacts={artifacts}
               activeId={activeArtifactId}
-              theme={profile?.theme}
               status={status}
               lessonSteps={isLesson ? steps : null}
               progress={progress}

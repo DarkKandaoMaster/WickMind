@@ -1,7 +1,7 @@
 "use client";
 
 // 登录 / 注册：纸面卡片居中 + 衬线标题 + 墨色主按钮；用户名 + 密码（注册再输一次确认），错误提示行。
-// 成功后回首页（useAuth 里已经按账号刷新学段 / 会话列表 / 首页三卡）。
+// 成功后回首页（useAuth 里已经按账号刷新会话列表 / 首页三卡）。
 
 import { useState } from "react";
 import Link from "next/link";
@@ -58,7 +58,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         className="flex w-full max-w-[420px] flex-col gap-5 rounded-[6px] bg-card px-10 pb-9 pt-10 shadow-paper"
       >
         <Link href="/" className="flex items-center gap-2.5 self-start">
-          <Mascot theme="meadow" size={28} />
+          <Mascot size={28} />
           <span className="font-serif text-[19px] font-bold">WickMind</span>
         </Link>
         <div className="flex flex-col gap-1.5 border-b border-border-soft pb-4">

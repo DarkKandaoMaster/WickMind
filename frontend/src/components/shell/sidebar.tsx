@@ -1,7 +1,7 @@
 "use client";
 
-// 侧边栏（272）：品牌（固定 meadow 小灯 + 衬线 WickMind + 收起）→ 新对话（Ctrl K）→ 学习地图（已掌握 / 总节数）
-// → 分割线 → 会话列表 → 底部账号区（头像 + 用户名 / 本地使用 + 学段胶囊，点开菜单切学段 / 登录 / 退出）。
+// 侧边栏（272）：品牌（小灯 + 衬线 WickMind + 收起）→ 新对话（Ctrl K）→ 学习地图（已掌握 / 总节数）
+// → 分割线 → 会话列表 → 底部账号区（头像 + 姓名 / 本地使用 + 角色，点开菜单：学习报告 / 登录 / 退出）。
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -22,9 +22,9 @@ export function Sidebar() {
 
   return (
     <aside className="relative flex h-dvh w-[272px] shrink-0 flex-col overflow-hidden border-r bg-sidebar">
-      {/* 品牌：固定小学高年级那只（meadow 表情 + 底座），不随学段变 */}
+      {/* 品牌：小灯（课程包唯一主题的底座）+ 衬线 WickMind */}
       <div className="flex h-16 shrink-0 items-center gap-2.5 pl-[18px] pr-3">
-        <Mascot theme="meadow" size={28} />
+        <Mascot size={28} />
         <span className="font-serif text-[19px] font-bold">WickMind</span>
         <span className="flex-1" />
         <button

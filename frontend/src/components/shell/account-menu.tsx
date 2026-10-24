@@ -1,23 +1,23 @@
 "use client";
 
-// 侧边栏底部账号区：头像 + 用户名（未登录 = "本地使用 / 未登录"）+ 学段胶囊。
-// 点击整块展开向上弹出的菜单：切换学段（学段是用户属性）/ 导出学习报告 / 登录、注册 / 退出登录。
-// 课程包只有一个学段时（将来的数据结构版）不显示胶囊和学段列表。
+// 侧边栏底部账号区：头像 + 姓名（display_name 优先，否则用户名）+ 角色（老师 / 学生）；未登录 = "本地使用 / 未登录"。
+// 点击整块展开向上弹出的菜单：导出学习报告 / 登录、注册 / 退出登录。
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, FileText, LogIn, LogOut, User, UserPlus } from "lucide-react";
+import { ChevronUp, FileText, LogIn, LogOut, User, UserPlus } from "lucide-react";
+import type { AuthUser } from "@/lib/api";
 import { useAuth } from "@/store/auth";
-import { useCurrentProfile, useProfile } from "@/store/profile";
 import { cn } from "@/lib/utils";
+
+/** 角色显示名：teacher → 老师，其它（含后端还没给 role）→ 学生 */
+export function roleLabel(user: AuthUser): string {
+  return user.role === "teacher" ? "老师" : "学生";
+}
 
 export function AccountMenu() {
   const router = useRouter();
-  const pack = useProfile((s) => s.pack);
-  const profileId = useProfile((s) => s.profileId);
-  const setProfile = useProfile((s) => s.setProfile);
-  const current = useCurrentProfile();
   const user = useAuth((s) => s.user);
   const logout = useAuth((s) => s.logout);
   const [open, setOpen] = useState(false);
@@ -43,9 +43,6 @@ export function AccountMenu() {
     };
   }, [open]);
 
-  const profiles = pack?.profiles ?? [];
-  const multi = profiles.length > 1;
-
   return (
     <div ref={box} className="relative shrink-0 border-t">
       <button
@@ -62,8 +59,8 @@ export function AccountMenu() {
         <span className="flex min-w-0 flex-1 flex-col">
           {user ? (
             <>
-              <span className="truncate text-[14px] font-medium">{user.username}</span>
-              <span className="text-[12px] text-muted-foreground">已登录</span>
+              <span className="truncate text-[14px] font-medium">{user.display_name || user.username}</span>
+              <span className="text-[12px] text-muted-foreground">{roleLabel(user)}</span>
             </>
           ) : (
             <>
@@ -72,64 +69,24 @@ export function AccountMenu() {
             </>
           )}
         </span>
-        {multi && current && (
-          <span
-            data-theme={current.theme}
-            className="flex h-[30px] shrink-0 items-center gap-1.5 rounded-full bg-primary-soft pl-2.5 pr-2 text-[12.5px] font-semibold text-primary-deep"
-          >
-            <i className="size-[7px] rounded-full bg-primary" aria-hidden />
-            {current.name}
-            <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
-          </span>
-        )}
+        <ChevronUp className={cn("size-4 shrink-0 text-muted-foreground transition-transform", !open && "rotate-180")} aria-hidden />
       </button>
 
       {open && (
         <div
           role="menu"
-          aria-label="账号与学段"
+          aria-label="账号"
           className="absolute bottom-[calc(100%+6px)] left-3 right-3 z-40 rounded-[14px] border bg-card p-1.5 shadow-pop"
         >
-          {multi && (
-            <>
-              <div className="px-2.5 pb-1 pt-1.5 text-[12px] font-semibold tracking-[0.04em] text-muted-foreground">学段</div>
-              {profiles.map((p) => {
-                const on = p.id === profileId;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={on}
-                    data-theme={p.theme}
-                    onClick={() => {
-                      setProfile(p.id);
-                      setOpen(false);
-                    }}
-                    className={cn(
-                      "flex h-10 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left transition-colors hover:bg-muted",
-                      on && "bg-muted",
-                    )}
-                  >
-                    <i className="size-2 shrink-0 rounded-full bg-primary" aria-hidden />
-                    <span className={cn("shrink-0 text-[14px]", on && "font-semibold")}>{p.name}</span>
-                    <span className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground">{p.audience}</span>
-                    {on && <Check className="size-[15px] shrink-0 text-primary" aria-hidden />}
-                  </button>
-                );
-              })}
-              <div className="mx-1.5 my-1.5 border-t" />
-            </>
-          )}
           <Link
-            href={`/report?profile=${encodeURIComponent(profileId ?? "")}`}
+            href="/report"
             role="menuitem"
             onClick={() => setOpen(false)}
             className="flex h-10 items-center gap-2.5 rounded-[10px] px-2.5 text-[14px] transition-colors hover:bg-muted"
           >
             <FileText className="size-4 text-foreground-2" aria-hidden />
             导出学习报告
-            <span className="ml-auto text-[12px] text-muted-foreground">给家长 / 老师</span>
+            <span className="ml-auto text-[12px] text-muted-foreground">一页 A4</span>
           </Link>
           <div className="mx-1.5 my-1.5 border-t" />
           {user ? (
