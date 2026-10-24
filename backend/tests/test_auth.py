@@ -5,7 +5,7 @@ from __future__ import annotations
 from app.auth.passwords import hash_password, verify_password
 from app.auth.service import COOKIE_NAME
 
-TOPIC = "ai-can-cannot"  # p2 学段里有的知识点
+TOPIC = "traversal-recursive"  # 小课程包 mini-ds 里的知识点
 
 
 def _register(client, username="小明", password="secret123"):
@@ -25,7 +25,7 @@ def _session_ids(client) -> set[str]:
 
 
 def _free_session_with_message(client, text="什么是人工智能") -> str:
-    sid = client.post("/api/sessions", json={"profile_id": "p2"}).json()["id"]
+    sid = client.post("/api/sessions", json={"profile_id": "undergrad"}).json()["id"]
     r = client.post("/api/chat", json={"session_id": sid, "text": text})
     assert r.status_code == 200
     return sid
@@ -130,15 +130,15 @@ def test_expired_token_is_anonymous(client):
 
 
 def test_patch_me_profile(client):
-    assert client.patch("/api/auth/me", json={"profile_id": "p3"}).status_code == 401
+    assert client.patch("/api/auth/me", json={"profile_id": "undergrad"}).status_code == 401
     _register(client)
-    r = client.patch("/api/auth/me", json={"profile_id": "p3"})
-    assert r.status_code == 200 and r.json()["user"]["profile_id"] == "p3"
-    assert _me(client)["profile_id"] == "p3"
+    r = client.patch("/api/auth/me", json={"profile_id": "undergrad"})
+    assert r.status_code == 200 and r.json()["user"]["profile_id"] == "undergrad"
+    assert _me(client)["profile_id"] == "undergrad"
     assert client.patch("/api/auth/me", json={"profile_id": "nope"}).status_code == 400
     client.post("/api/auth/logout")
     _login(client)
-    assert _me(client)["profile_id"] == "p3"
+    assert _me(client)["profile_id"] == "undergrad"
 
 
 # ---------------------------------------------------------------- 隔离与并入
@@ -156,7 +156,7 @@ def test_isolation_and_merge_on_register(client, fake_llm):
     ms = client.get("/api/learner/mastery").json()
     assert [m["topic_id"] for m in ms] == [TOPIC]
     assert len(client.get("/api/learner/events").json()) == 1
-    assert client.get("/api/learner/overview", params={"profile_id": "p2"}).status_code == 200
+    assert client.get("/api/learner/overview", params={"profile_id": "undergrad"}).status_code == 200
 
     # 登出：本机未登录数据已经空了
     client.post("/api/auth/logout")
@@ -190,7 +190,7 @@ def test_isolation_and_merge_on_register(client, fake_llm):
     client.post("/api/auth/logout")
     assert _session_ids(client) == set()
     assert client.get(f"/api/sessions/{s1}").status_code == 404
-    m = client.get("/api/learner/map", params={"profile_id": "p2"}).json()
+    m = client.get("/api/learner/map", params={"profile_id": "undergrad"}).json()
     assert m["totals"]["mastered"] == 0 and m["totals"]["learning"] == 0 and m["recent"] == []
 
 
@@ -205,32 +205,32 @@ def test_new_anonymous_session_after_logout_is_anonymous(client, fake_llm):
 
 def test_lesson_session_idempotent_per_user(client):
     _register(client, "账号A")
-    a1 = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": TOPIC}).json()
-    a2 = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": TOPIC}).json()
+    a1 = client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
+    a2 = client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
     assert a1["id"] == a2["id"]
     client.post("/api/auth/logout")
 
     _register(client, "账号B")
-    b1 = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": TOPIC}).json()
-    b2 = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": TOPIC}).json()
+    b1 = client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
+    b2 = client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
     assert b1["id"] == b2["id"] != a1["id"]
     client.post("/api/auth/logout")
 
-    anon = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": TOPIC}).json()
+    anon = client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
     assert anon["id"] not in {a1["id"], b1["id"]}
 
 
 def test_lesson_hint_and_overview_scoped_to_user(client, fake_llm):
     """上课会话里的练习只算到本账号：B 的首页三卡没有 A 在上的课。"""
     _register(client, "账号A")
-    s = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": TOPIC}).json()
+    s = client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
     _quiz(client, s["id"], correct=1, total=4)
-    ov = client.get("/api/learner/overview", params={"profile_id": "p2"}).json()
+    ov = client.get("/api/learner/overview", params={"profile_id": "undergrad"}).json()
     assert ov["cards"]["continue"]["session_id"] == s["id"]
     client.post("/api/auth/logout")
 
     _register(client, "账号B")
-    ov = client.get("/api/learner/overview", params={"profile_id": "p2"}).json()
+    ov = client.get("/api/learner/overview", params={"profile_id": "undergrad"}).json()
     assert ov["cards"]["continue"] is None
     assert all(c is None or c["session_id"] is None for c in ov["cards"].values())
 
@@ -250,7 +250,7 @@ def test_migrate_mastery_unique_index(tmp_path):
             "topic_id VARCHAR(64), score FLOAT, attempts INTEGER, updated_at DATETIME)"
         ))
         c.execute(text("CREATE UNIQUE INDEX ux_mastery_pack_profile_topic ON mastery (pack_id, profile_id, topic_id)"))
-        c.execute(text("INSERT INTO mastery VALUES (1, NULL, 'k12-ai', 'p2', 'sorting', 0.4, 2, '2026-09-20 00:00:00')"))
+        c.execute(text("INSERT INTO mastery VALUES (1, NULL, 'mini-ds', 'undergrad', 'sorting', 0.4, 2, '2026-09-20 00:00:00')"))
     base.Base.metadata.create_all(eng)
     base._migrate(eng)
     base._migrate(eng)
@@ -259,7 +259,7 @@ def test_migrate_mastery_unique_index(tmp_path):
     assert "ux_mastery_pack_profile_topic" not in names and "ux_mastery_user_pack_profile_topic" in names
     assert {"users", "auth_tokens"} <= set(insp.get_table_names())
     with eng.begin() as c:  # 另一个账号在同一知识点上可以有自己的一条
-        c.execute(text("INSERT INTO mastery VALUES (2, 'u1', 'k12-ai', 'p2', 'sorting', 0.9, 1, '2026-09-20 00:00:00')"))
+        c.execute(text("INSERT INTO mastery VALUES (2, 'u1', 'mini-ds', 'undergrad', 'sorting', 0.9, 1, '2026-09-20 00:00:00')"))
     eng.dispose()
 
 
@@ -274,12 +274,12 @@ def test_merge_anonymous_mastery_keeps_higher_score(client):
     t0 = datetime(2026, 9, 1, 8, 0, 0)
     with dbbase.get_session_factory()() as db:
         db.add_all([
-            Mastery(user_id="u1", pack_id="k12-ai", profile_id="p2", topic_id="a", score=0.3, attempts=1),
-            Mastery(user_id=None, pack_id="k12-ai", profile_id="p2", topic_id="a", score=0.8, attempts=2),
-            Mastery(user_id="u1", pack_id="k12-ai", profile_id="p2", topic_id="b", score=0.9, attempts=1),
-            Mastery(user_id=None, pack_id="k12-ai", profile_id="p2", topic_id="b", score=0.2, attempts=5),
-            Mastery(user_id=None, pack_id="k12-ai", profile_id="p2", topic_id="c", score=0.5, attempts=1),
-            ChatSession(id="s-anon", pack_id="k12-ai", profile_id="p2", created_at=t0, updated_at=t0),
+            Mastery(user_id="u1", pack_id="mini-ds", profile_id="undergrad", topic_id="a", score=0.3, attempts=1),
+            Mastery(user_id=None, pack_id="mini-ds", profile_id="undergrad", topic_id="a", score=0.8, attempts=2),
+            Mastery(user_id="u1", pack_id="mini-ds", profile_id="undergrad", topic_id="b", score=0.9, attempts=1),
+            Mastery(user_id=None, pack_id="mini-ds", profile_id="undergrad", topic_id="b", score=0.2, attempts=5),
+            Mastery(user_id=None, pack_id="mini-ds", profile_id="undergrad", topic_id="c", score=0.5, attempts=1),
+            ChatSession(id="s-anon", pack_id="mini-ds", profile_id="undergrad", created_at=t0, updated_at=t0),
         ])
         db.commit()
         merge_anonymous_data(db, "u1")
@@ -318,7 +318,7 @@ def test_logged_in_first_event_race_retries(client, monkeypatch, tmp_path):
 
     eng = _file_db(monkeypatch, tmp_path, "race.db")
     assert _register(client, "racer").status_code == 200
-    sid = client.post("/api/sessions", json={"profile_id": "p2"}).json()["id"]
+    sid = client.post("/api/sessions", json={"profile_id": "undergrad"}).json()["id"]
     orig = service.topic_mastery
 
     def slow(*a, **k):
@@ -353,13 +353,13 @@ def test_anonymous_duplicate_mastery_read_stably(client):
     from app.db.models import Mastery
 
     with dbbase.get_session_factory()() as db:
-        db.add(Mastery(user_id=None, pack_id="k12-ai", profile_id="p2", topic_id=TOPIC, score=0.9, attempts=1))
+        db.add(Mastery(user_id=None, pack_id="mini-ds", profile_id="undergrad", topic_id=TOPIC, score=0.9, attempts=1))
         db.commit()
-        db.add(Mastery(user_id=None, pack_id="k12-ai", profile_id="p2", topic_id=TOPIC, score=0.1, attempts=1))
+        db.add(Mastery(user_id=None, pack_id="mini-ds", profile_id="undergrad", topic_id=TOPIC, score=0.1, attempts=1))
         db.commit()
-    ms = client.get("/api/learner/mastery", params={"profile_id": "p2"}).json()
+    ms = client.get("/api/learner/mastery", params={"profile_id": "undergrad"}).json()
     assert [m["score"] for m in ms] == [0.9]
-    sid = client.post("/api/sessions", json={"profile_id": "p2"}).json()["id"]
+    sid = client.post("/api/sessions", json={"profile_id": "undergrad"}).json()["id"]
     r = _quiz(client, sid, correct=1, total=1)
     assert r["mastery"]["before"] == 0.9 and r["mastery"]["attempts"] == 2
     with dbbase.get_session_factory()() as db:
@@ -385,7 +385,7 @@ def test_migrate_dedupes_anonymous_mastery_and_backfills_username_lower(tmp_path
         for mid, uid, score in [(1, None, 0.3), (2, None, 0.8), (3, None, 0.8), (4, "u1", 0.1)]:
             c.execute(text(
                 "INSERT INTO mastery (id, user_id, pack_id, profile_id, topic_id, score, attempts, updated_at) "
-                "VALUES (:id, :u, 'k12-ai', 'p2', 'sorting', :s, 1, '2026-09-20 00:00:00')"
+                "VALUES (:id, :u, 'mini-ds', 'undergrad', 'sorting', :s, 1, '2026-09-20 00:00:00')"
             ), {"id": mid, "u": uid, "s": score})
     base._migrate(eng)
     base._migrate(eng)

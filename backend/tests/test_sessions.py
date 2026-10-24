@@ -20,7 +20,7 @@ def _seed(pack_id: str, n: int) -> list[str]:
     ids: list[str] = []
     with _db() as db:
         for i in range(n):
-            s = ChatSession(pack_id=pack_id, profile_id="p1", title=f"会话{i}")
+            s = ChatSession(pack_id=pack_id, profile_id="undergrad", title=f"会话{i}")
             s.created_at = base + timedelta(minutes=i)
             s.updated_at = base + timedelta(minutes=i)
             db.add(s)
@@ -156,11 +156,11 @@ def test_migrate_adds_user_id(tmp_path):
         # 老 mastery：没有 profile_id，也没有 user_id
         conn.execute(text("CREATE TABLE mastery (id INTEGER PRIMARY KEY, pack_id VARCHAR(64), topic_id VARCHAR(64), score FLOAT, attempts INTEGER, updated_at DATETIME)"))
         conn.execute(text("CREATE UNIQUE INDEX ux_mastery_pack_topic ON mastery (pack_id, topic_id)"))
-        conn.execute(text("INSERT INTO mastery (pack_id, topic_id, score, attempts) VALUES ('k12-ai', 't1', 0.5, 2)"))
+        conn.execute(text("INSERT INTO mastery (pack_id, topic_id, score, attempts) VALUES ('mini-ds', 't1', 0.5, 2)"))
         conn.execute(
             text(
                 "INSERT INTO learner_events (id, pack_id, profile_id, topic_id, created_at) "
-                "VALUES ('e1', 'k12-ai', 'p2', 't1', '2026-09-01 10:00:00')"
+                "VALUES ('e1', 'mini-ds', 'undergrad', 't1', '2026-09-01 10:00:00')"
             )
         )
 
@@ -173,7 +173,7 @@ def test_migrate_adds_user_id(tmp_path):
         assert "user_id" in cols(table), table
     assert "profile_id" in cols("mastery")
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT profile_id FROM mastery")).scalar() == "p2"
+        assert conn.execute(text("SELECT profile_id FROM mastery")).scalar() == "undergrad"
 
     dbbase._migrate(engine)  # 幂等：再跑一次不报错
     assert "user_id" in cols("mastery")

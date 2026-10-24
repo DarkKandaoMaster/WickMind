@@ -9,24 +9,21 @@ from app.rag.index import VectorIndex
 from app.rag.ingest import build_index
 
 
-def test_docs_cover_every_topic_and_profile():
+def test_docs_chunk_into_known_topics():
+    """课程包 docs/ 里的每篇讲义都能切出块：文件名 = 已知 topic id，不分 profile 小节，块长度受控。"""
     pack = get_active_pack()
     docs_dir = pack.dir / "docs"
     files = {p.stem: p for p in iter_doc_files(docs_dir)}
-    profile_ids = {p.id for p in pack.profiles}
-    for ch in pack.chapters:
-        for t in ch.topics:
-            assert t.id in files, f"缺少文档 {t.id}.md"
-            chunks = chunk_markdown(files[t.id], docs_dir)
-            assert chunks, f"{t.id}.md 没切出块"
-            assert chunks[0].title and chunks[0].topic_id == t.id
-            want = set(t.profiles) or profile_ids
-            got = {c.profile for c in chunks if c.profile}
-            assert want <= got, f"{t.id}.md 缺少学段小节 {want - got}"
-            assert got <= profile_ids, f"{t.id}.md 出现未知学段 {got - profile_ids}"
-            for c in chunks:
-                assert 0 < len(c.text) <= 1200
-                assert c.heading
+    assert files, "测试课程包应至少有一篇讲义"
+    for stem, path in files.items():
+        assert pack.topic(stem) is not None, f"{path.name} 不对应任何知识点"
+        chunks = chunk_markdown(path, docs_dir)
+        assert chunks, f"{path.name} 没切出块"
+        assert chunks[0].title and all(c.topic_id == stem for c in chunks)
+        for c in chunks:
+            assert c.profile is None
+            assert 0 < len(c.text) <= 1200
+            assert c.heading
 
 
 def _fake_embed(dim=8):
@@ -48,7 +45,7 @@ def test_build_index_and_search(tmp_path, monkeypatch):
     pack = get_active_pack()
     embed, one = _fake_embed()
     idx = build_index(pack, force=True, embed=embed)
-    assert len(idx) > 100
+    assert len(idx) >= 4
     assert (tmp_path / "index" / pack.id / "vectors.npy").exists()
     manifest = json.loads((tmp_path / "index" / pack.id / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["chunks"] == len(idx)
@@ -63,14 +60,11 @@ def test_build_index_and_search(tmp_path, monkeypatch):
     idx2 = build_index(pack, force=False, embed=embed_counting)
     assert calls == [] and len(idx2) == len(idx)
 
-    # 用某个块自己的向量去查，应该命中它自己，且学段过滤生效
-    target = next(c for c in idx.chunks if c.profile == pack.profiles[0].id)
+    # 用某个块自己的向量去查，应该命中它自己；没有 profile 小节的块对唯一的 profile 可见
+    target = next(c for c in idx.chunks if c.topic_id == "traversal-recursive")
     q = one(f"{target.title}｜{target.heading}\n{target.text}")
-    hits = idx.search(q, profile_id=target.profile, top_k=3)
-    assert hits and hits[0].chunk.id == target.id
-    other = [p.id for p in pack.profiles if p.id != target.profile][0]
-    hits_other = idx.search(q, profile_id=other, top_k=50)
-    assert all(h.chunk.profile in (None, other) for h in hits_other)
+    hits = idx.search(q, profile_id="undergrad", top_k=3)
+    assert hits and hits[0].chunk.id == target.id and hits[0].chunk.profile is None
 
 
 def test_chat_emits_citations(client, fake_llm, monkeypatch):
@@ -83,15 +77,15 @@ def test_chat_emits_citations(client, fake_llm, monkeypatch):
 
     async def fake_retrieve(pack, query, **kw):
         assert pack == pack_id and kw["profile_id"] == pid
-        return [Hit(Chunk(id="x", source="sorting.md", topic_id="sorting", title="排序算法", heading="冒泡排序", text="相邻两两比较……", profile=pid), 0.8)]
+        return [Hit(Chunk(id="x", source="binary-search.md", topic_id="binary-search", title="折半查找", heading="判定树", text="每次与中间元素比较……", profile=pid), 0.8)]
 
     monkeypatch.setattr(retriever, "retrieve", fake_retrieve)
-    r = client.post("/api/chat", json={"session_id": s["id"], "text": "冒泡排序是什么？"})
+    r = client.post("/api/chat", json={"session_id": s["id"], "text": "折半查找是什么？"})
     evs = [json.loads(l[6:]) for l in r.text.splitlines() if l.startswith("data: ")]
-    assert evs[0]["type"] == "citation" and evs[0]["citation"]["title"] == "排序算法"
-    assert "参考资料" in fake_llm[-1]["instructions"] and "相邻两两比较" in fake_llm[-1]["instructions"]
+    assert evs[0]["type"] == "citation" and evs[0]["citation"]["title"] == "折半查找"
+    assert "参考资料" in fake_llm[-1]["instructions"] and "每次与中间元素比较" in fake_llm[-1]["instructions"]
     detail = client.get(f"/api/sessions/{s['id']}").json()
-    assert detail["messages"][-1]["citations"][0]["heading"] == "冒泡排序"
+    assert detail["messages"][-1]["citations"][0]["heading"] == "判定树"
 
 
 def test_followup_query_carries_context(client, fake_llm, monkeypatch):
@@ -105,15 +99,15 @@ def test_followup_query_carries_context(client, fake_llm, monkeypatch):
 
     async def fake_retrieve(pack, query, **kw):
         queries.append(query)
-        return [Hit(Chunk(id="x", source="sorting.md", topic_id="sorting", title="排序算法", heading="冒泡排序", text="相邻两两比较", profile=pid), 0.8)]
+        return [Hit(Chunk(id="x", source="binary-search.md", topic_id="binary-search", title="折半查找", heading="判定树", text="每次与中间元素比较", profile=pid), 0.8)]
 
     monkeypatch.setattr(retriever, "retrieve", fake_retrieve)
-    client.post("/api/chat", json={"session_id": s["id"], "text": "冒泡排序是怎么把数字排好的？"})
-    client.post("/api/chat", json={"session_id": s["id"], "text": "那它为什么慢？"})
-    client.post("/api/chat", json={"session_id": s["id"], "text": "人工智能和机器学习有什么关系"})
-    assert queries[0] == "冒泡排序是怎么把数字排好的？"
-    assert queries[1] == "排序算法 冒泡排序是怎么把数字排好的？ 那它为什么慢？"
-    assert queries[2] == "人工智能和机器学习有什么关系"
+    client.post("/api/chat", json={"session_id": s["id"], "text": "折半查找是怎么缩小范围的？"})
+    client.post("/api/chat", json={"session_id": s["id"], "text": "那它为什么快？"})
+    client.post("/api/chat", json={"session_id": s["id"], "text": "二叉树的顺序存储结构适合什么样的二叉树"})
+    assert queries[0] == "折半查找是怎么缩小范围的？"
+    assert queries[1] == "折半查找 折半查找是怎么缩小范围的？ 那它为什么快？"
+    assert queries[2] == "二叉树的顺序存储结构适合什么样的二叉树"
 
 
 def _make_test_pptx(path):
@@ -187,8 +181,8 @@ def test_build_index_with_pptx_chunks(tmp_path, monkeypatch):
     pack = Pack(
         id="tmp-test-pack",
         name="临时测试课程包",
-        default_profile="p1",
-        profiles=[Profile(id="p1", name="测试学段")],
+        default_profile="undergrad",
+        profiles=[Profile(id="undergrad", name="大学本科")],
         dir=tmp_path / "pack",
     )
 
@@ -200,7 +194,7 @@ def test_build_index_with_pptx_chunks(tmp_path, monkeypatch):
 
     target = next(c for c in pptx_chunks if c.page == 1)
     q = one(f"{target.title}｜{target.heading}\n{target.text}")
-    hits = idx.search(q, profile_id="p1", top_k=3)
+    hits = idx.search(q, profile_id="undergrad", top_k=3)
     assert hits and hits[0].chunk.id == target.id
     assert hits[0].chunk.page == 1
     assert hits[0].chunk.source == "slides.pptx"
@@ -233,8 +227,8 @@ def test_build_index_skips_broken_files(tmp_path, monkeypatch):
     pack = Pack(
         id="tmp-broken-pack",
         name="临时坏文件课程包",
-        default_profile="p1",
-        profiles=[Profile(id="p1", name="测试学段")],
+        default_profile="undergrad",
+        profiles=[Profile(id="undergrad", name="大学本科")],
         dir=tmp_path / "pack",
     )
 

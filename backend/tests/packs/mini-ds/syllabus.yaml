@@ -1,0 +1,47 @@
+# 测试专用：2 章 4 节。章号 / 节号写死且故意与章序不同（第 1 个章是第 5 章），用来验证 number 直取。
+# tree-basics        概念节（steps 子集），无前置
+# traversal-recursive 五步全有，带 demos / labs / book / ppt，前置 tree-basics
+# binary-search      不写 steps（= 全部五步），无前置
+# red-black-tree     选学节，前置 binary-search，steps 子集
+
+- id: ch5
+  title: 树和二叉树
+  number: 5
+  book_pages: [137, 183]
+  topics:
+    - id: tree-basics
+      number: "5.1"
+      title: 树的定义和基本术语
+      summary: 树是 n 个结点的有限集；结点的度、叶子、双亲与孩子、层次与深度。
+      book: {sections: ["5.1.1", "5.1.2"], pages: [137, 139]}
+      steps: [preview, quiz, summary]
+    - id: traversal-recursive
+      number: "5.5"
+      title: 遍历二叉树：先序、中序、后序（递归）
+      summary: 按访问根的时机得到三种遍历序列；时间 O(n)，空间 O(h)。
+      prerequisites: [tree-basics]
+      book: {sections: ["5.5.1"], pages: [147, 149], algorithms: ["5.1"]}
+      ppt: {file: "第5章 树和二叉树-25春-250314.pptx", slides: [35, 52]}
+      steps: [preview, demo, quiz, code, summary]
+      demos:
+        - {algo: traverse, params: {order: in, tree: "ABD##E##C#F##"}}
+      labs: [inorder-complete, postorder-write]
+
+- id: ch7
+  title: 查找
+  number: 7
+  book_pages: [230, 288]
+  topics:
+    - id: binary-search
+      number: "7.3"
+      title: 折半查找与判定树
+      summary: 有序表上每次与中间元素比较，时间 O(log n)。
+      book: {sections: ["7.2.2"], pages: [232, 234]}
+    - id: red-black-tree
+      number: "7.7"
+      title: 红黑树
+      summary: 结点着红黑两色并满足五条性质，插入删除靠变色与旋转保持平衡。
+      prerequisites: [binary-search]
+      optional: true
+      book: {sections: ["7.3.3"], pages: [249, 258]}
+      steps: [preview, quiz, summary]

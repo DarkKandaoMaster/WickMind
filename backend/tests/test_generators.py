@@ -37,13 +37,13 @@ def test_chat_with_tool_call_emits_artifact(client, monkeypatch):
             yield {"type": "delta", "text": "点开始就能看到啦。"}
             yield {"type": "done", "text": "点开始就能看到啦。", "usage": {"input": 1, "output": 1}, "response_id": "r2"}
             return
-        assert kw["tools"] and kw["tools"][0]["name"] == "create_animation"
+        assert kw["tools"] and "create_animation" in [t["name"] for t in kw["tools"]]
         yield {"type": "delta", "text": "我来做个动画。"}
         yield {
             "type": "tool_call",
             "call_id": "c1",
             "name": "create_animation",
-            "arguments": json.dumps({"topic_id": "sorting", "title": "冒泡排序", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}),
+            "arguments": json.dumps({"topic_id": "binary-search", "title": "冒泡排序", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}),
         }
         yield {"type": "done", "text": "我来做个动画。", "usage": {"input": 1, "output": 1}, "response_id": "r1"}
 
@@ -71,7 +71,7 @@ def test_chat_with_tool_call_emits_artifact(client, monkeypatch):
     assert evs[4]["text"] == ""
     art = evs[3]["artifact"]
     assert art["kind"] == "html" and art["title"] == "冒泡排序" and art["html"].startswith("<!DOCTYPE")
-    assert art["meta"]["topic_id"] == "sorting"
+    assert art["meta"]["topic_id"] == "binary-search"
     assert "工作区工具" in calls[0]["instructions"]
 
     detail = client.get(f"/api/sessions/{s['id']}").json()
@@ -114,49 +114,6 @@ def test_codelab_tool_only_for_codelab_profiles():
     for p in pack.profiles:
         names = {t["name"] for t in generators.tools_for(p)}
         assert ("create_codelab" in names) == ("codelab" in p.modalities)
-
-
-def test_storybook_config_and_media(tmp_path, monkeypatch):
-    import asyncio
-
-    from app.agent.generators import storybook
-
-    monkeypatch.setattr(storybook, "MEDIA_DIR", tmp_path)
-    raw = '{"title":"小灯找玩具","characters":"a small orange fox named Dandan","style":"watercolor","pages":[{"text":"第一页","scene":"fox in room"},{"text":"第二页","scene":"fox sorting toys"}],"takeaway":"排好序更好找"}'
-    cfg = storybook.parse_config(raw)
-    assert len(cfg["pages"]) == 2 and "Dandan" in storybook.image_prompt(cfg, cfg["pages"][0])
-    br = storybook.parse_config('{"title":"t","pages":[{"text":"米米来了。<br>她问：<b>你好</b><BR/>吗","scene":"s"}]}')
-    assert br["pages"][0]["text"] == "米米来了。\n她问：你好\n吗"
-    # 比较式不能被当成标签吞掉（含跨行）；br 各种写法都换行；实体解码
-    assert storybook._plain("a<b，所以 b>a") == "a<b，所以 b>a"
-    assert storybook._plain("x<y 并且\ny>z") == "x<y 并且\ny>z"
-    assert storybook._plain("一<br/>二<BR>三</br>四") == "一\n二\n三\n四"
-    assert storybook._plain("你&nbsp;好&lt;") == "你\xa0好<"
-    assert storybook._plain('<span style="x">甲</span><p>乙</p>') == "甲乙"
-
-    async def fake_img(prompt, out, **kw):
-        out.write_bytes(b"jpg")
-        return True
-
-    async def fake_tts(text, out, **kw):
-        return False  # 配音失败 → 页面无 audio，前端退回 speechSynthesis
-
-    monkeypatch.setattr(storybook, "_gen_image", fake_img)
-    monkeypatch.setattr(storybook, "_gen_tts", fake_tts)
-    from app.agent.generators.base import GenContext
-    from app.packs.loader import get_active_pack
-
-    pack = get_active_pack()
-    reports: list[dict] = []
-    ctx = GenContext(pack=pack, profile=pack.profile("p1"), progress=reports.append)
-    cfg = asyncio.run(storybook.produce_media(cfg, "abc123", with_audio=True, ctx=ctx))
-    # 阶段汇报：画插图 0/2 → 1/2 → 配音 → 装订
-    assert [(r["stage"], r["detail"]) for r in reports] == [("画插图", "0 / 2"), ("画插图", "1 / 2"), ("配音", "2 段"), ("装订", None)]
-    assert cfg["pages"][0]["image"] == "/api/media/abc123/page-1.jpg" and cfg["pages"][0]["audio"] is None
-    assert (tmp_path / "abc123" / "page-2.jpg").exists()
-    html = storybook.render_html(cfg)
-    assert "characters" not in html and "page-1.jpg" in html and html.count("<!DOCTYPE") == 1
-    assert "__THEME__" not in html and "--paper:#FFFDF8" in html
 
 
 def test_material_builds_pptx_and_docx(tmp_path, monkeypatch):
@@ -204,16 +161,16 @@ def test_animation_prompt_has_widget_event_contract(monkeypatch):
     monkeypatch.setattr("app.agent.generators.animation.llm.stream_generate", fake_generate)
     pack = get_active_pack()
     profile = next(p for p in pack.profiles if "animation" in p.modalities)
-    ctx = GenContext(pack=pack, profile=profile, topic=pack.topic("sorting"), references="")
+    ctx = GenContext(pack=pack, profile=profile, topic=pack.topic("traversal-recursive"), references="")
     art = asyncio.run(
         animation.AnimationGenerator().run(
-            {"topic_id": "sorting", "title": "冒泡排序", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}, ctx
+            {"topic_id": "binary-search", "title": "冒泡排序", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}, ctx
         )
     )
     ins = seen["instructions"]
-    assert "parent.postMessage({ type: 'WIDGET_EVENT', event: 'animation_' + event, topicId: 'sorting' }, '*')" in ins
+    assert "parent.postMessage({ type: 'WIDGET_EVENT', event: 'animation_' + event, topicId: 'binary-search' }, '*')" in ins
     assert "animation_started" in ins and "animation_finished" in ins and "{{topic_id}}" not in ins
-    assert art.meta["topic_id"] == "sorting"
+    assert art.meta["topic_id"] == "binary-search"
 
 
 def test_animation_run_handles_missing_topic_id(monkeypatch, caplog):
@@ -292,13 +249,13 @@ def test_animation_streams_writing_progress(monkeypatch):
     pack = get_active_pack()
     profile = next(p for p in pack.profiles if "animation" in p.modalities)
     reports: list[dict] = []
-    ctx = GenContext(pack=pack, profile=profile, topic=pack.topic("sorting"), progress=reports.append)
+    ctx = GenContext(pack=pack, profile=profile, topic=pack.topic("traversal-recursive"), progress=reports.append)
     art = asyncio.run(
         animation.AnimationGenerator().run(
-            {"topic_id": "sorting", "title": "冒泡排序", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}, ctx
+            {"topic_id": "binary-search", "title": "冒泡排序", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}, ctx
         )
     )
-    assert art.kind == "html" and art.title == "冒泡排序" and art.meta["topic_id"] == "sorting"
+    assert art.kind == "html" and art.title == "冒泡排序" and art.meta["topic_id"] == "binary-search"
     assert art.html.startswith("<!DOCTYPE html>") and art.html.endswith("</html>") and "```" not in art.html
 
     first = reports[0]
@@ -353,7 +310,7 @@ def test_status_events_carry_partial_for_animation(client, monkeypatch):
             return
         yield {
             "type": "tool_call", "call_id": "c1", "name": "create_animation",
-            "arguments": json.dumps({"topic_id": "sorting", "title": "冒泡排序", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}),
+            "arguments": json.dumps({"topic_id": "binary-search", "title": "冒泡排序", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}),
         }
         yield {"type": "done", "text": "", "usage": None, "response_id": "r1"}
 
@@ -392,7 +349,7 @@ def test_non_streaming_generators_have_no_partial(client, monkeypatch):
         if kw.get("previous_response_id"):
             yield {"type": "done", "text": "", "usage": None, "response_id": "r2"}
             return
-        yield {"type": "tool_call", "call_id": "c1", "name": "create_quiz", "arguments": json.dumps({"topic_id": "sorting", "title": "小测"})}
+        yield {"type": "tool_call", "call_id": "c1", "name": "create_quiz", "arguments": json.dumps({"topic_id": "binary-search", "title": "小测"})}
         yield {"type": "done", "text": "", "usage": None, "response_id": "r1"}
 
     async def boom(**kw):

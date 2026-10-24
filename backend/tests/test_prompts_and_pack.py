@@ -1,6 +1,11 @@
+import re
+
+import pytest
+
 from app.agent import prompts
 from app.agent.orchestrator import build_system_prompt
-from app.packs.loader import get_active_pack
+from app.config import PACKS_DIR
+from app.packs.loader import Pack, Profile, Topic, get_active_pack, load_pack
 
 
 def test_render_variables_and_dotted():
@@ -18,22 +23,139 @@ def test_render_snippet():
     assert out.startswith("# 教学原则")
 
 
-def test_pack_loads_and_profiles_filter_topics():
+# ---------------------------------------------------------------- 小课程包（mini-ds）
+def test_active_pack_is_mini_ds():
     pack = get_active_pack()
-    ids = [p.id for p in pack.profiles]
-    assert pack.default_profile in ids
-    # 每个学段都至少有知识点，且第一学段的知识点少于最后一个
-    counts = [len(pack.topics_for(p.id)) for p in pack.profiles]
-    assert all(c > 0 for c in counts)
-    assert counts[0] < counts[-1]
-    # topic id 不重复
-    all_ids = [t.id for ch in pack.chapters for t in ch.topics]
-    assert len(all_ids) == len(set(all_ids))
-    # 前置知识点都存在
-    for ch in pack.chapters:
-        for t in ch.topics:
-            for pre in t.prerequisites:
-                assert pack.topic(pre) is not None, f"{t.id} 的前置 {pre} 不存在"
+    assert pack.id == "mini-ds" and pack.strict
+    assert [p.id for p in pack.profiles] == ["undergrad"] and pack.default_profile == "undergrad"
+    assert pack.profile().id == "undergrad"  # 不传 = default_profile
+    assert pack.book.short == "教材" and pack.book.page_offset == 12
+    assert [s.id for s in pack.profile().lesson_steps] == ["preview", "demo", "quiz", "code", "summary"]
+    # 没写 profiles 的知识点全返回
+    assert [t.id for _ch, t in pack.topics_for("undergrad")] == [
+        "tree-basics", "traversal-recursive", "binary-search", "red-black-tree"]
+
+
+def test_numbers_are_taken_from_syllabus():
+    pack = get_active_pack()
+    nums = pack.topic_numbers("undergrad")
+    # 章号 / 节号直接取 syllabus（第 1 个章是第 5 章，节号 5.5 不按序号推算成 5.2）
+    assert nums == {"tree-basics": (5, "5.1"), "traversal-recursive": (5, "5.5"),
+                    "binary-search": (7, "7.3"), "red-black-tree": (7, "7.7")}
+    assert pack.topic_ref("undergrad", "traversal-recursive") == {
+        "id": "traversal-recursive", "title": "遍历二叉树：先序、中序、后序（递归）", "number": "5.5",
+        "optional": False, "chapter_index": 1, "chapter_number": 5, "chapter_title": "树和二叉树",
+    }
+    assert pack.topic_ref("undergrad", "red-black-tree")["optional"] is True
+    assert pack.topic_ref("undergrad", "nope") is None and pack.topic_ref("undergrad", None) is None
+    assert pack.chapter_of("binary-search")[0] == 2 and pack.chapter_number(pack.chapters[1]) == 7
+
+
+def test_numbers_fall_back_to_order():
+    """没写 number 的章 / 节按序号推算。"""
+    pack = Pack(
+        id="x", name="x", default_profile="u", profiles=[Profile(id="u", name="u")], dir=PACKS_DIR,
+        chapters=[{"id": "a", "title": "A", "topics": [{"id": "t1", "title": "T1"}, {"id": "t2", "title": "T2"}]},
+                  {"id": "b", "title": "B", "number": 9, "topics": [{"id": "t3", "title": "T3"}, {"id": "t4", "title": "T4", "number": "9.7"}]}],
+    )
+    assert pack.topic_numbers("u") == {"t1": (1, "1.1"), "t2": (1, "1.2"), "t3": (9, "9.1"), "t4": (9, "9.7")}
+
+
+def test_steps_for_trims_and_keeps_order():
+    pack = get_active_pack()
+    assert [s.id for s in pack.steps_for("tree-basics")] == ["preview", "quiz", "summary"]
+    assert [s.kind for s in pack.steps_for(pack.topic("tree-basics"))] == ["explain", "game", "summary"]
+    # 不写 steps = 全部五步
+    assert [s.id for s in pack.steps_for("binary-search")] == ["preview", "demo", "quiz", "code", "summary"]
+    # 顺序以 profile.lesson_steps 为准，与 topic.steps 的书写顺序无关
+    t = Topic(id="z", title="z", steps=["summary", "preview"])
+    assert [s.id for s in pack.steps_for(t, "undergrad")] == ["preview", "summary"]
+
+
+def test_optional_demos_labs_book():
+    pack = get_active_pack()
+    tr = pack.topic("traversal-recursive")
+    assert tr.optional is False and pack.topic("red-black-tree").optional is True
+    assert len(tr.demos) == 1 and tr.demos[0].algo == "traverse"
+    assert tr.demos[0].params == {"order": "in", "tree": "ABD##E##C#F##"} and tr.demos[0].title is None
+    assert tr.labs == ["inorder-complete", "postorder-write"]
+    assert tr.book.sections == ["5.5.1"] and tr.book.pages == [147, 149] and tr.book.algorithms == ["5.1"]
+    assert tr.ppt.file.endswith(".pptx") and tr.ppt.slides == [[35, 52]]  # mini-ds 用单段写法，规范成多段
+    bs = pack.topic("binary-search")
+    assert bs.demos == [] and bs.labs == [] and bs.ppt is None and bs.steps == []
+    assert pack.chapters[0].number == 5 and pack.chapters[0].book_pages == [137, 183]
+
+
+def test_ppt_slides_single_and_multi_segment():
+    """ppt.slides 两种写法：单段 [a, b] 与多段 [[a, b], …]，统一规范成多段。"""
+    from app.packs.loader import PptRef
+
+    assert PptRef(file="x.pptx", slides=[36, 51]).slides == [[36, 51]]
+    multi = PptRef(file="x.pptx", slides=[[91, 94], [98, 98], [110, 113]])
+    assert multi.slides == [[91, 94], [98, 98], [110, 113]]
+    assert multi.contains(98) and multi.contains(112) and not multi.contains(95)
+    assert PptRef(file="x.pptx").slides == [] and not PptRef(file="x.pptx").contains(1)
+    for bad in ([5], [9, 3], [[1, 2], [5]], [[1, 2], 3], [[0, 2]], "1-2"):
+        with pytest.raises(ValueError):
+            PptRef(file="x.pptx", slides=bad)
+
+
+def test_next_topic_skips_optional():
+    pack = get_active_pack()
+    assert pack.next_topic_for("undergrad", "tree-basics").id == "traversal-recursive"
+    assert pack.next_topic_for("undergrad", "traversal-recursive").id == "binary-search"
+    # 后面只剩选学节 → 没有下一节
+    assert pack.next_topic_for("undergrad", "binary-search") is None
+    assert pack.next_topic_for("undergrad", "red-black-tree") is None
+
+
+def test_syllabus_outline_has_numbers():
+    text = get_active_pack().syllabus_outline("undergrad")
+    assert "# 第 5 章 树和二叉树" in text and "# 第 7 章 查找" in text
+    assert "- [traversal-recursive] 5.5 遍历二叉树：先序、中序、后序（递归）：" in text
+    assert "- [red-black-tree] 7.7 红黑树（选学）：" in text
+
+
+def test_sources_missing_returns_empty(tmp_path):
+    pack = get_active_pack()
+    assert pack.sources() == {}
+    (tmp_path / "sources.yaml").write_text("textbook:\n  page_offset: 12\n", encoding="utf-8")
+    assert pack.model_copy(update={"dir": tmp_path}).sources() == {"textbook": {"page_offset": 12}}
+
+
+def _strict_pack(**over):
+    base = dict(
+        id="s", name="s", default_profile="u", book={"title": "教材"},
+        profiles=[{"id": "u", "name": "u", "modalities": ["chat", "game"]}],
+        chapters=[{"id": "c", "title": "C", "topics": [{"id": "t", "title": "T"}]}], dir=PACKS_DIR,
+    )
+    base.update(over)
+    return Pack(**base)
+
+
+def test_strict_pack_validation():
+    assert _strict_pack().strict
+    with pytest.raises(ValueError):  # 新包只能有一个 profile
+        _strict_pack(profiles=[{"id": "u", "name": "u"}, {"id": "v", "name": "v"}])
+    with pytest.raises(ValueError):  # default_profile 必须是它
+        _strict_pack(default_profile="v")
+    with pytest.raises(ValueError):  # steps 只能取 lesson_steps 的 id
+        _strict_pack(chapters=[{"id": "c", "title": "C", "topics": [{"id": "t", "title": "T", "steps": ["demo"]}]}])
+    with pytest.raises(ValueError):  # 前置必须存在
+        _strict_pack(chapters=[{"id": "c", "title": "C", "topics": [{"id": "t", "title": "T", "prerequisites": ["nope"]}]}])
+    with pytest.raises(ValueError):  # topic id 不能重复
+        _strict_pack(chapters=[{"id": "c", "title": "C", "topics": [{"id": "t", "title": "T"}, {"id": "t", "title": "T2"}]}])
+    with pytest.raises(ValueError):  # 节号必须是字符串（YAML 里 5.10 不加引号会变成 5.1）
+        Topic(id="t", title="T", number=5.1)
+    with pytest.raises(ValueError):  # lab id 必须 kebab-case
+        Topic(id="t", title="T", labs=["Bad_Id"])
+    with pytest.raises(ValueError):  # 页码区间 [起, 止]
+        Topic(id="t", title="T", book={"pages": [149, 147]})
+    with pytest.raises(ValueError):  # demos 必须有 algo
+        Topic(id="t", title="T", demos=[{"params": {}}])
+    # 旧格式（没有 book 节）的多 profile 课程包仍可加载，P1-9 收紧
+    old = Pack(id="o", name="o", default_profile="a", profiles=[Profile(id="a", name="a"), Profile(id="b", name="b")], dir=PACKS_DIR)
+    assert not old.strict
 
 
 def test_system_prompt_contains_profile_and_syllabus():
@@ -42,5 +164,105 @@ def test_system_prompt_contains_profile_and_syllabus():
     text = build_system_prompt(pack, profile)
     assert profile.audience in text
     assert "# 教学原则" in text
-    assert "[what-is-ai]" in text
+    assert "[traversal-recursive] 5.5" in text
+    assert "以教材为准" in text  # 课程包 prompts/course.md
     assert "{{" not in text  # 没有漏渲染的占位符
+
+
+# ---------------------------------------------------------------- 真实课程包 packs/data-structures
+@pytest.fixture(scope="module")
+def ds_pack():
+    return load_pack("data-structures", base_dir=PACKS_DIR)
+
+
+CH5 = [
+    "tree-basics", "binary-tree-def", "binary-tree-props", "binary-tree-storage", "traversal-recursive",
+    "traversal-iterative", "traversal-rebuild", "traversal-apps", "threaded-tree", "tree-storage-forest",
+    "tree-forest-traversal", "huffman-tree", "huffman-code", "union-find", "expression-tree", "tree-ai",
+]
+
+
+def test_real_pack_loads(ds_pack):
+    assert ds_pack.id == "data-structures" and ds_pack.strict
+    assert [p.id for p in ds_pack.profiles] == ["undergrad"] and ds_pack.default_profile == "undergrad"
+    prof = ds_pack.profile()
+    assert "voice" not in prof.modalities and prof.theme == "ocean"
+    assert [(s.id, s.kind) for s in prof.lesson_steps] == [
+        ("preview", "explain"), ("demo", "animation"), ("quiz", "game"), ("code", "codelab"), ("summary", "summary")]
+    assert ds_pack.book.page_offset == 12
+    # 8 章，章号 1～8，每章都有节
+    assert [ch.number for ch in ds_pack.chapters] == list(range(1, 9))
+    assert all(ch.topics and len(ch.book_pages) == 2 for ch in ds_pack.chapters)
+    for name in ("course", "kickoff", "lesson", "lesson_kickoff", "lesson_summary", "teacher"):
+        assert ds_pack.prompt_snippet(name).strip(), f"缺少 prompts/{name}.md"
+
+
+def test_real_pack_chapter5(ds_pack):
+    ch5 = ds_pack.chapters[4]
+    assert ch5.id == "ch5" and ch5.number == 5 and ch5.book_pages == [137, 183]
+    assert [t.id for t in ch5.topics] == CH5
+    nums = ds_pack.topic_numbers("undergrad")
+    assert [nums[t][1] for t in CH5] == [f"5.{i}" for i in range(1, 17)]
+    assert [t.id for t in ch5.topics if t.optional] == ["union-find"]
+    tr = ds_pack.topic("traversal-recursive")
+    assert tr.prerequisites == ["binary-tree-storage"] and tr.book.pages == [147, 149] and tr.book.algorithms == ["5.1"]
+    assert [s.id for s in ds_pack.steps_for("tree-basics")] == ["preview", "quiz", "summary"]
+    assert [s.id for s in ds_pack.steps_for("binary-tree-storage")] == ["preview", "demo", "quiz", "summary"]
+    demos = {t.id: [d.algo for d in t.demos] for t in ch5.topics if t.demos}
+    assert demos == {
+        "binary-tree-storage": ["seq_storage"], "traversal-recursive": ["traverse"],
+        "traversal-iterative": ["inorder_stack", "level_order"], "traversal-apps": ["build_preorder", "tree_metrics"],
+        "huffman-tree": ["huffman_build"], "huffman-code": ["huffman_code"],
+    }
+    labs = {t.id: t.labs for t in ch5.topics if t.labs}
+    assert labs == {
+        "traversal-recursive": ["inorder-complete", "postorder-write"],
+        "traversal-iterative": ["inorder-stack-fix", "level-max-write"],
+        "traversal-apps": ["depth-complete", "count-leaves-write", "copy-tree-fix", "leaf-similar-write", "path-sum-write"],
+        "huffman-tree": ["huffman-select-complete", "huffman-wpl-write"],
+        "huffman-code": ["huffman-code-complete"],
+        "union-find": ["union-find-complete"],
+        "expression-tree": ["expr-eval-write"],
+    }
+
+
+def test_real_pack_chapter5_ppt_slides(ds_pack):
+    """第 5 章课件页区间（P1-2 逐页核对）：每节都有，可多段，各节之间不重叠。"""
+    slides = {t.id: t.ppt.slides for t in ds_pack.chapters[4].topics}
+    assert all(slides.values()), [k for k, v in slides.items() if not v]
+    assert slides["traversal-iterative"] == [[52, 53], [154, 159]]
+    assert slides["huffman-code"] == [[91, 94], [98, 98], [110, 113], [162, 162]]
+    owner: dict[int, str] = {}
+    for tid, segs in slides.items():
+        for a, b in segs:
+            for k in range(a, b + 1):
+                assert k not in owner, f"第 {k} 页同时属于 {owner[k]} 和 {tid}"
+                owner[k] = tid
+
+
+def test_real_pack_topics_well_formed(ds_pack):
+    step_ids = {s.id for s in ds_pack.profile().lesson_steps}
+    all_labs: list[str] = []
+    for ch in ds_pack.chapters:
+        lo, hi = ch.book_pages
+        for t in ch.topics:
+            assert re.fullmatch(rf"{ch.number}\.\d+", t.number), f"{t.id} 节号 {t.number} 不属于第 {ch.number} 章"
+            assert t.title and t.summary and t.steps, t.id
+            assert set(t.steps) <= step_ids and t.steps[0] == "preview" and t.steps[-1] == "summary", t.id
+            # 有演示 / 编程题的节，步骤里必须有对应步骤
+            if t.demos:
+                assert "demo" in t.steps, t.id
+            if t.labs:
+                assert "code" in t.steps, t.id
+            for d in t.demos:
+                assert re.fullmatch(r"[a-z][a-z0-9_]*", d.algo) and isinstance(d.params, dict), t.id
+            all_labs += t.labs
+            if t.book and t.book.pages:
+                assert lo <= t.book.pages[0] <= t.book.pages[1] <= hi, f"{t.id} 页码超出本章范围"
+    assert len(all_labs) == len(set(all_labs)), "lab id 全局不能重复"
+    # 每章节号连续 1..n
+    nums = ds_pack.topic_numbers("undergrad")
+    for ch in ds_pack.chapters:
+        assert [nums[t.id][1] for t in ch.topics] == [f"{ch.number}.{i}" for i in range(1, len(ch.topics) + 1)]
+    optional = sorted(t.id for ch in ds_pack.chapters for t in ch.topics if t.optional)
+    assert optional == ["external-sort", "red-black-tree", "union-find"]

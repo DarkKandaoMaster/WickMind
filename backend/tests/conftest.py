@@ -1,9 +1,25 @@
 from __future__ import annotations
 
-import pytest
-from fastapi.testclient import TestClient
+import os
+from pathlib import Path
 
-from app.db import base as dbbase
+# 所有测试都用测试专用小课程包 backend/tests/packs/mini-ds（稳定，不随真实课程包内容变）。
+# 必须在 import app 之前设好：packs.loader 按这两个环境变量找课程包目录与活动课程包。
+# 要测真实课程包时用 load_pack("data-structures", base_dir=app.config.PACKS_DIR)。
+TEST_PACKS_DIR = Path(__file__).resolve().parent / "packs"
+TEST_PACK_ID = "mini-ds"
+TEST_PROFILE_ID = "undergrad"
+os.environ["WICKMIND_PACKS_DIR"] = str(TEST_PACKS_DIR)
+os.environ["WICKMIND_ACTIVE_PACK"] = TEST_PACK_ID
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.config import get_settings  # noqa: E402
+from app.db import base as dbbase  # noqa: E402
+
+# 直接读 settings.active_pack 的代码（scripts/ingest、tools/seed_demo）也指到小课程包
+get_settings().active_pack = TEST_PACK_ID
 
 
 @pytest.fixture(autouse=True)

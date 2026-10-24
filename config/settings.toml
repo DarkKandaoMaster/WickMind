@@ -1,5 +1,5 @@
 # WickMind 运行配置（可提交）。密钥与 DATABASE_URL 在 config/.env（不提交）。
-active_pack = "k12-ai"
+active_pack = "data-structures"
 
 [models]
 chat = "gpt-6-luna"          # 编排器 / 日常问答
@@ -40,3 +40,15 @@ tts_fallback_seconds = 10     # 服务端合成超过这么久还没出声，前
 [server]
 host = "127.0.0.1"
 port = 8000
+
+[coderun]                     # C / C++ 运行器（方案 §6）。机器差异（gcc_dir）写在 config/settings.local.toml
+gcc_dir = ""                  # 空 = 用 PATH 上的 gcc / g++；本机 / 服务器在 settings.local.toml 里指向 w64devkit 的 bin
+compile_timeout_s = 15
+run_timeout_s = 3             # 墙钟超时
+cpu_time_s = 2                # 用户态 CPU 时间（Job 限制；Windows 检查粒度粗，墙钟才是主限制）
+memory_mb = 256
+output_kb = 64                # stdout / stderr 各自的上限
+max_concurrency = 2           # 同时编译 / 运行的个数（老师机器 CPU 与别人共用）
+queue_timeout_s = 20          # 排队超过这么久返回"运行的人太多"
+link = "static"               # static：-static；path：运行时给子进程 PATH 注入 gcc_dir
+keep_workdirs = false         # true = 保留 data/coderun/<uuid>/ 排查问题

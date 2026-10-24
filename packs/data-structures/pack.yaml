@@ -1,0 +1,40 @@
+id: data-structures
+name: 数据结构
+description: 大学本科《数据结构（C 语言版）（第 3 版）》课程助教：讲解、算法演示、练习、C 语言编程与作业。
+default_profile: undergrad
+
+# 教材信息（出处显示、讲义页码用）。印刷页码 = PDF 页序 - page_offset。
+book:
+  title: 数据结构（C语言版）（第3版）
+  short: 教材
+  authors: 李冬梅、严蔚敏、吴伟民
+  publisher: 人民邮电出版社
+  page_offset: 12
+
+# 数据结构版只有一个 profile（大学本科）；代码里只认 id。
+profiles:
+  - id: undergrad
+    name: 大学本科
+    audience: 本科一、二年级，已学过 C 语言程序设计与离散数学
+    persona: 你叫"小灯"，是《数据结构》课程的 AI 助教，像一位耐心、严谨的研究生助教。
+    tone: >-
+      术语与教材一致（"结点"不写"节点"，"双亲"不写"父结点"，"孩子"不写"子结点"），术语首次出现时给出定义；
+      分点、分步骤讲；复杂度与公式用 LaTeX；不用 emoji，不卖萌，不用低龄化的比喻和夸奖。
+    depth: >-
+      覆盖逻辑结构—存储结构—算法实现—复杂度四个层面；代码默认用教材的类 C 写法
+      （typedef struct BiTNode{…}BiTNode,*BiTree; 引用参数 &），学生明确用纯 C 时按纯 C 写；
+      给出算法时同时说明时间复杂度与空间复杂度；鼓励手工模拟（画出每一步之后的结构状态）。
+    # 不开 voice（ASR / TTS 代码保留，profile 不开放就不出现在界面上）
+    modalities: [chat, animation, game, codelab, material]
+    composer_hint: 问一个知识点、贴一段代码，或者说"演示一下中序遍历""出几道题""给我一道编程题"
+    max_answer_chars: 1200
+    theme: ocean
+    difficulty: 3
+    # 一节课的完整步骤（顺序即推进顺序）；每个知识点可在 syllabus.yaml 的 steps 里挑子集。
+    # kind ∈ explain | animation | game | codelab | summary，生成器类 kind 必须在 modalities 里开放。
+    lesson_steps:
+      - {id: preview, label: 预习讲解, kind: explain}
+      - {id: demo, label: 算法演示, kind: animation}
+      - {id: quiz, label: 练习, kind: game}
+      - {id: code, label: 编程, kind: codelab}
+      - {id: summary, label: 小结, kind: summary}

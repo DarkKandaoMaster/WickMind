@@ -6,10 +6,9 @@ import asyncio
 import json
 
 from app.agent import orchestrator
-from app.agent.generators import animation, codelab, material, quiz, storybook
-from app.agent.generators.base import BRIEF_LIMIT, Artifact, GenContext, brief_of, truncate, widget_config
+from app.agent.generators import animation, codelab, material, quiz
+from app.agent.generators.base import BRIEF_LIMIT, Artifact, GenContext, brief_of, truncate
 from app.api.schemas import ChatIn
-from app.config import PACKS_DIR
 from app.db import base as dbbase
 from app.db.models import Message
 from app.packs.loader import get_active_pack
@@ -32,11 +31,6 @@ CODE_CFG = {
     "expectedOutput": "12\n",
     "checkCode": "# 有偏置\nassert weighted_sum([1], [1], 1) == 2, \"别忘了加 b\"",
     "hints": ["想想公式里还有哪一项", "return 前加上 b"],
-}
-STORY_CFG = {
-    "title": "小机认水果",
-    "pages": [{"text": "小机第一次见到苹果。", "scene": "s"}, {"text": "它看了很多苹果，\n终于认出来了。", "scene": "s", "takeaway": "例子越多认得越准"}],
-    "takeaway": "机器靠大量例子学会认东西",
 }
 MATERIAL_DATA = {
     "format": "pptx",
@@ -95,14 +89,6 @@ def test_codelab_prompt_asks_for_two_hints():
     assert '"hints": ["提示 1（只指方向）", "提示 2（更具体，几乎给出关键代码）"]' in text
 
 
-def test_storybook_brief():
-    b = storybook.build_brief(STORY_CFG)
-    assert "绘本《小机认水果》，共 2 页" in b
-    assert "第 1 页：小机第一次见到苹果。" in b
-    assert "第 2 页：它看了很多苹果， 终于认出来了。" in b  # 页内换行压成空格，一页一行
-    assert "例子越多认得越准" in b and "读完点题：机器靠大量例子学会认东西" in b
-
-
 def test_material_brief():
     b = material.build_brief(MATERIAL_DATA, "决策树课件")
     assert b.startswith("PPT 课件《决策树课件》（入门），共 2 节")
@@ -130,7 +116,7 @@ def test_brief_is_capped():
 # ---------------------------------------------------------------- 生成器把 brief 写进 meta
 def _ctx():
     pack = get_active_pack()
-    return GenContext(pack=pack, profile=pack.profile("p2"))
+    return GenContext(pack=pack, profile=pack.profile("undergrad"))
 
 
 def test_generators_write_meta_brief(monkeypatch):
@@ -138,7 +124,7 @@ def test_generators_write_meta_brief(monkeypatch):
         return json.dumps(QUIZ_CFG, ensure_ascii=False)
 
     monkeypatch.setattr("app.agent.generators.quiz.llm.generate_text", fake_text)
-    art = asyncio.run(quiz.QuizGenerator().run({"topic_id": "sorting", "title": "t", "focus": "f"}, _ctx()))
+    art = asyncio.run(quiz.QuizGenerator().run({"topic_id": "binary-search", "title": QUIZ_CFG["title"], "focus": "f"}, _ctx()))
     assert art.meta["brief"] == quiz.build_brief(QUIZ_CFG) and "正确答案：B" in art.meta["brief"]
 
     async def fake_code(**kw):
@@ -153,19 +139,9 @@ def test_generators_write_meta_brief(monkeypatch):
 
     monkeypatch.setattr("app.agent.generators.animation.llm.stream_generate", fake_stream)
     art = asyncio.run(animation.AnimationGenerator().run(
-        {"topic_id": "sorting", "title": "冒泡", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}, _ctx()))
+        {"topic_id": "binary-search", "title": "冒泡", "concept_overview": "x", "key_points": ["a"], "design_idea": "y"}, _ctx()))
     assert "第 3 步：一轮后最大的到最后" in art.meta["brief"]
 
-    async def fake_story(**kw):
-        return json.dumps(STORY_CFG, ensure_ascii=False)
-
-    async def no_media(cfg, artifact_id, **kw):
-        return cfg
-
-    monkeypatch.setattr("app.agent.generators.storybook.llm.generate_text", fake_story)
-    monkeypatch.setattr("app.agent.generators.storybook.produce_media", no_media)
-    art = asyncio.run(storybook.StorybookGenerator().run({"title": "t", "lesson": "x"}, _ctx()))
-    assert "第 1 页：小机第一次见到苹果。" in art.meta["brief"]
 
 
 def test_material_generator_writes_brief(monkeypatch, tmp_path):
@@ -184,29 +160,16 @@ def test_brief_of_prefers_meta_and_recomputes_for_old_artifacts():
 
     old_quiz = {"kind": "html", "title": "t", "html": quiz.render_html(QUIZ_CFG), "meta": {"generator": "create_quiz"}}
     assert "正确答案：B（从大量照片里认出猫）" in brief_of(old_quiz)
-    # 连 generator 都没有：按 widget-config 的形状认出是练习 / 编程 / 绘本
+    # 连 generator 都没有：按 widget-config 的形状认出是练习 / 编程
     assert "第 2 题（判断）" in brief_of({**old_quiz, "meta": {}})
     old_code = {"kind": "html", "title": "t", "html": codelab.render_html(codelab.parse_config(json.dumps(CODE_CFG, ensure_ascii=False))), "meta": {}}
     assert "参考答案" in brief_of(old_code)
-    old_story = {"kind": "html", "title": "t", "html": storybook.render_html(storybook.parse_config(json.dumps(STORY_CFG, ensure_ascii=False))), "meta": {}}
-    assert "第 2 页" in brief_of(old_story)
     old_material = {"kind": "material", "title": "决策树课件", "data": MATERIAL_DATA, "meta": {}}
     assert "1. 什么是决策树" in brief_of(old_material)
     assert "分 3 步" in brief_of({"kind": "html", "title": "t", "html": ANIM_HTML, "meta": {"modality": "animation"}})
     # 什么都解析不出来：去标签文字
     assert brief_of({"kind": "html", "title": "t", "html": "<p>你好</p>", "meta": {}}) == "动画《t》页面上的文字：你好"
     assert brief_of({"kind": "html", "title": "t", "meta": {}}) == "动画《t》"
-
-
-def test_brief_of_prebuilt_demo_animations():
-    """tools/seed_demo.py 种入的手写动画没存 brief：现算出来要带说明与步骤。"""
-    files = sorted((PACKS_DIR / get_active_pack().id / "prebuilt" / "animations").glob("*.html"))
-    assert files
-    for f in files:
-        html = f.read_text(encoding="utf-8")
-        cfg = widget_config(html)
-        b = brief_of({"kind": "html", "title": cfg["title"], "html": html, "meta": {"generator": "create_animation"}})
-        assert cfg["description"] in b and "第 1 步" in b, f.name
 
 
 # ---------------------------------------------------------------- ChatIn / 注入
@@ -237,7 +200,7 @@ WS = {
 
 
 def test_workspace_injected_into_free_chat(client, fake_llm):
-    s = client.post("/api/sessions", json={"profile_id": "p2"}).json()
+    s = client.post("/api/sessions", json={"profile_id": "undergrad"}).json()
     _add_artifact(s["id"], QUIZ_ART)
 
     r = client.post("/api/chat", json={"session_id": s["id"], "text": "这题为什么错", "workspace": WS})
@@ -264,7 +227,7 @@ def test_workspace_injected_into_free_chat(client, fake_llm):
 
 
 def test_workspace_injected_into_lesson(client, fake_llm):
-    s = client.post("/api/sessions", json={"profile_id": "p2", "topic_id": "ai-can-cannot"}).json()
+    s = client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": "traversal-recursive"}).json()
     _add_artifact(s["id"], QUIZ_ART)
     client.post("/api/chat", json={"session_id": s["id"], "text": "这题选什么", "workspace": WS})
     ins = fake_llm[-1]["instructions"]
@@ -275,7 +238,7 @@ def test_workspace_injected_into_lesson(client, fake_llm):
 def test_workspace_text_limits(client):
     from app.db.models import ChatSession
 
-    s = ChatSession(pack_id="x", profile_id="p2", title="")
+    s = ChatSession(pack_id="x", profile_id="undergrad", title="")
     s.messages = [Message(session_id="s", seq=0, role="assistant", content="",
                           artifacts=[{**QUIZ_ART, "meta": {**QUIZ_ART["meta"], "brief": "说" * 3000}}])]
     text = orchestrator.workspace_text(s, {"artifact_id": "quiz0001", "summary": "s" * 500,
@@ -289,7 +252,7 @@ def test_workspace_text_limits(client):
 
 def test_answer_rules_in_templates():
     pack = get_active_pack()
-    profile = pack.profile("p2")
+    profile = pack.profile("undergrad")
     plain = orchestrator.build_system_prompt(pack, profile)
     assert "学生右侧正在看的内容" not in plain
     ins = orchestrator.build_system_prompt(pack, profile, workspace="模态：练习 · 标题：《x》")

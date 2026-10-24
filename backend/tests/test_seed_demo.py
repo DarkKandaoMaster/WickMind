@@ -1,6 +1,13 @@
-"""tools/seed_demo.py：手写演示动画种进库（内存 SQLite，不碰 MySQL / OpenAI）。"""
+"""tools/seed_demo.py：手写演示动画种进库（内存 SQLite，不碰 MySQL / OpenAI）。
+
+依赖 packs/k12-ai/prebuilt 的 K12 手写动画与多学段课程包；测试已迁到小课程包 mini-ds，整文件跳过，P1-9 处置。
+"""
 
 from __future__ import annotations
+
+import pytest
+
+pytest.skip("K12 预置动画功能将在 P1-9 处置", allow_module_level=True)
 
 import sys
 from pathlib import Path

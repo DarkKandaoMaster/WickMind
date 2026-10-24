@@ -14,19 +14,15 @@ def test_pack_and_syllabus(client):
     assert client.get("/api/pack/syllabus/nope").status_code == 404
 
 
-def test_pack_voice_first(client):
-    """voice_first 随 /api/pack 输出；只能设在开放了 voice 的学段上，默认 false。"""
-    import pytest
-    from app.packs.loader import Profile
-
-    profiles = client.get("/api/pack").json()["profiles"]
-    assert all("voice_first" in p for p in profiles)
-    first = [p for p in profiles if p["voice_first"]]
-    assert first and all("voice" in p["modalities"] for p in first)
-    assert any(not p["voice_first"] and "voice" in p["modalities"] for p in profiles)
-    assert Profile(id="x", name="x", modalities=["chat"]).voice_first is False
-    with pytest.raises(ValueError):
-        Profile(id="x", name="x", modalities=["chat"], voice_first=True)
+def test_pack_single_profile(client):
+    """数据结构版课程包只有一个 profile；不开 voice。"""
+    pack = client.get("/api/pack").json()
+    assert pack["id"] == "mini-ds" and [p["id"] for p in pack["profiles"]] == ["undergrad"]
+    prof = pack["profiles"][0]
+    assert "voice" not in prof["modalities"]
+    assert [s["id"] for s in prof["lesson_steps"]] == ["preview", "demo", "quiz", "code", "summary"]
+    syl = client.get("/api/pack/syllabus/undergrad").json()
+    assert [[t["number"] for t in ch["topics"]] for ch in syl] == [["5.1", "5.5"], ["7.3", "7.7"]]
 
 
 def test_session_lifecycle_and_chat(client, fake_llm):

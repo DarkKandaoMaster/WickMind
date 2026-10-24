@@ -1,0 +1,28 @@
+# 测试专用小课程包：结构与 packs/data-structures 一致（单 profile、五步 lesson_steps、book 节），
+# 内容固定不随真实课程包变。改这里要同步改依赖它的测试。
+id: mini-ds
+name: 数据结构（测试）
+description: 测试用的迷你数据结构课程包。
+default_profile: undergrad
+book:
+  title: 数据结构（C语言版）（第3版）
+  short: 教材
+  page_offset: 12
+profiles:
+  - id: undergrad
+    name: 大学本科
+    audience: 本科一、二年级
+    persona: 你叫"小灯"，是《数据结构》课程的 AI 助教。
+    tone: 术语与教材一致，分点讲。
+    depth: 覆盖逻辑结构、存储结构、算法实现与复杂度。
+    modalities: [chat, animation, game, codelab, material]
+    composer_hint: 问一个知识点或贴一段代码
+    max_answer_chars: 1200
+    theme: ocean
+    difficulty: 3
+    lesson_steps:
+      - {id: preview, label: 预习讲解, kind: explain}
+      - {id: demo, label: 算法演示, kind: animation}
+      - {id: quiz, label: 练习, kind: game}
+      - {id: code, label: 编程, kind: codelab}
+      - {id: summary, label: 小结, kind: summary}

@@ -79,13 +79,13 @@ def test_tts_stream_and_cache(client, monkeypatch, tmp_path):
     monkeypatch.setattr(tts.llm, "get_client", lambda: Client())
     monkeypatch.setattr(tts, "TTS_DIR", tmp_path / "tts")
     monkeypatch.setattr(tts, "_jobs", {})
-    body = {"text": "**你好**，我是小灯。今天我们一起学排序，把书从矮到高排成一排，就像小朋友按个子高矮排队一样，是不是很好玩！好不好？", "profile_id": "p1"}
+    body = {"text": "**你好**，我是小灯。今天我们学中序遍历：先遍历左子树，再访问根结点，最后遍历右子树，每个结点恰好访问一次！准备好了吗？", "profile_id": "undergrad"}
     r1 = client.post("/api/speech/tts", json=body).json()
     assert r1["cached"] is False and r1["url"].startswith("/api/speech/tts/") and r1["segments"] >= 2
     audio = client.get(r1["url"]).content
     # 各段按顺序拼接，内容 = 洗过 markdown 的口语文本
     assert audio == b"[\xe4\xbd\xa0\xe5\xa5\xbd\xef\xbc\x8c\xe6\x88\x91\xe6\x98\xaf\xe5\xb0\x8f\xe7\x81\xaf\xe3\x80\x82]#" + b"".join(f"[{c['input']}]#".encode() for c in calls[1:])
-    assert "".join(c["input"] for c in calls) == "你好，我是小灯。今天我们一起学排序，把书从矮到高排成一排，就像小朋友按个子高矮排队一样，是不是很好玩！好不好？"
+    assert "".join(c["input"] for c in calls) == "你好，我是小灯。今天我们学中序遍历：先遍历左子树，再访问根结点，最后遍历右子树，每个结点恰好访问一次！准备好了吗？"
     assert all("**" not in c["input"] for c in calls) and calls[0]["voice"] == "nova"
     # 落盘后同样文本命中缓存 → 静态 URL
     r2 = client.post("/api/speech/tts", json=body).json()
