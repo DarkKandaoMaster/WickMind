@@ -340,8 +340,8 @@ def clean_page_lines(
     return [line for line in lines if line.strip()]
 
 
-# 页内三级标题："1．遍历二叉树算法描述"、"2. 并查集的优化"
-_SUB_RE = re.compile(r"^([1-9]\d?)\s*[．.]\s*([一-鿿][^。，；]{0,24})$")
+# 页内三级标题："1．遍历二叉树算法描述"、"2. 并查集的优化"、"2．KMP 算法"、"1．B- 树的定义"
+_SUB_RE = re.compile(r"^([1-9]\d?)\s*[．.]\s*([一-鿿A-Za-z][^。，；]{0,24})$")
 # 算法标题行："算法 5.2　中序遍历的非递归算法"
 _ALGO_TITLE_RE = re.compile(r"^算法\s*(\d+\.\d+)(?![.\d])[\s　]+\S")
 ALGO_REF_RE = re.compile(r"算法\s*(\d+\.\d+)(?![.\d])")
@@ -717,6 +717,8 @@ def _shape_texts(shapes, skip_id: int | None = None, mark_scripts: bool = False)
 def _pptx_slide_text(slide, mark_scripts: bool = False) -> str:
     """一张幻灯片的正文：标题占位符 + 其余文本框/表格/分组内文字（按 shape 原始顺序）+ 讲者备注。"""
     title_shape = slide.shapes.title
+    if title_shape is not None and not title_shape.has_text_frame:
+        title_shape = None  # 标题占位符里放的是表格 / 图（第 8 章课件有），当普通 shape 处理
     title_id = title_shape.shape_id if title_shape is not None else None
     title_text = ""
     if title_shape is not None:

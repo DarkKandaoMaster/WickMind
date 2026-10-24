@@ -4,13 +4,15 @@
 # - topic id 是学习画像、题库 quiz_bank/<id>.yaml、编程题 labs/<id>/、讲义 docs/<id>.md 的坐标，定了不要改。
 # - 章 number 与教材章号一致；topic number 是本课程的节号（写死，不按序号推算），不一定等于教材小节号，
 #   教材小节号写在 book.sections 里。
-# - book.pages 是教材**印刷页码**（PDF 页序 - 12）；ppt.slides 是老师课件的幻灯片序号区间，可多段 [[起, 止], …]（第 5 章已由 P1-2 逐页核对）。
+# - book.pages 是教材**印刷页码**（PDF 页序 - 12）；ppt.slides 是老师课件的幻灯片序号区间，可多段 [[起, 止], …]（第 5 章由 P1-2、其余各章由 P2-1 逐页核对；
+#   入库时没写 topics 的课件按这里的 ppt.slides 挂知识点，见 sources.yaml）。
 # - steps 是 pack.yaml 里 lesson_steps 的 id 子集（preview 预习讲解 / demo 算法演示 / quiz 练习 / code 编程 / summary 小结），
 #   保持原顺序；不写 = 全部五步。概念节 [preview, quiz, summary]，有算法的节 [preview, demo, quiz, code, summary]。
 # - demos 是"算法演示"步骤的默认配置（algo 名与参数是与算法演示渲染器约定的契约）；不写则由模型选演示或兜底动画。
 # - labs 是编程题 id（labs/<topic>/<lab>.yaml）。
 # - optional: true = 选学节（地图标"选学"，不进"下一节"推荐链）。
-# - 第 5 章「树和二叉树」细到知识点（阶段一）；其余各章先到节（阶段二细化 summary / labs / demos）。
+# - 第 5 章「树和二叉树」细到知识点（阶段一）；其余各章到节，book（含 algorithms）/ ppt / steps 已齐（P2-1），
+#   labs / demos 待补；steps 里的 demo 只给有算法动态演示课件（reference/…/2-算法动态演示课件/第N章/*.swf）的节。
 
 - id: ch1
   title: 绪论
@@ -21,7 +23,8 @@
       number: "1.1"
       title: 数据结构的研究内容
       summary: 数据结构研究非数值计算问题中数据的逻辑结构、存储结构以及在其上定义的运算。
-      book: {sections: ["1.1"], pages: [1, 2]}
+      book: {sections: ["1.1"], pages: [1, 3]}
+      ppt: {file: "第1章 绪论-25春-250310.pptx", slides: [[2, 8], [10, 26]]}
       steps: [preview, quiz, summary]
     - id: ds-concepts
       number: "1.2"
@@ -29,20 +32,23 @@
       summary: 数据、数据元素、数据项、数据对象的层次关系；四类逻辑结构（集合、线性、树、图）与顺序、链式两种存储结构。
       prerequisites: [ds-intro]
       book: {sections: ["1.2.1", "1.2.2"], pages: [3, 6]}
+      ppt: {file: "第1章 绪论-25春-250310.pptx", slides: [[28, 41], [47, 49]]}
       steps: [preview, quiz, summary]
     - id: adt
       number: "1.3"
       title: 数据类型与抽象数据类型的表示和实现
       summary: 抽象数据类型 = 数据对象 + 数据关系 + 基本操作，用类 C 语言描述并实现。
       prerequisites: [ds-concepts]
-      book: {sections: ["1.2.3", "1.3"], pages: [6, 9]}
+      book: {sections: ["1.2.3", "1.3"], pages: [6, 10]}
+      ppt: {file: "第1章 绪论-25春-250310.pptx", slides: [[42, 46], [51, 60]]}
       steps: [preview, quiz, summary]
     - id: algorithm-analysis
       number: "1.4"
       title: 算法和算法分析：时间复杂度与空间复杂度
       summary: 算法的五个特性与评价标准；用语句频度估计时间复杂度 O(f(n))，并分析最好、最坏、平均情况与空间复杂度。
       prerequisites: [ds-concepts]
-      book: {sections: ["1.4"], pages: [10, 15]}
+      book: {sections: ["1.4"], pages: [10, 16]}
+      ppt: {file: "第1章 绪论-25春-250310.pptx", slides: [[62, 94]]}
       steps: [preview, quiz, summary]
 
 - id: ch2
@@ -55,49 +61,56 @@
       title: 线性表的定义、特点和类型定义
       summary: 线性表是 n 个数据元素的有限序列，除首尾外每个元素有且仅有一个直接前驱和一个直接后继。
       prerequisites: [adt]
-      book: {sections: ["2.1", "2.2", "2.3"], pages: [19, 22]}
+      book: {sections: ["2.1", "2.2", "2.3"], pages: [19, 23]}
+      ppt: {file: "第2章 线性表-25春-250216.pptx", slides: [[3, 4], [6, 9], [11, 14], [21, 30]]}
       steps: [preview, quiz, summary]
     - id: seq-list
       number: "2.2"
       title: 线性表的顺序表示和实现（顺序表）
       summary: 用一组地址连续的存储单元依次存放元素，可随机存取；插入、删除平均移动约一半元素，时间 O(n)。
       prerequisites: [list-def]
-      book: {sections: ["2.4"], pages: [23, 28]}
+      book: {sections: ["2.4"], pages: [23, 29], algorithms: ["2.1", "2.2", "2.3", "2.4", "2.5"]}
+      ppt: {file: "第2章 线性表-25春-250216.pptx", slides: [[32, 77], [190, 198]]}
       steps: [preview, demo, quiz, code, summary]
     - id: linked-list
       number: "2.3"
       title: 单链表的定义和基本操作
       summary: 结点由数据域和指针域组成，带头结点的单链表上取值、查找为 O(n)，已知位置的插入、删除只改指针；前插法与后插法建表。
       prerequisites: [seq-list]
-      book: {sections: ["2.5.1", "2.5.2"], pages: [29, 37]}
+      book: {sections: ["2.5.1", "2.5.2"], pages: [29, 38], algorithms: ["2.6", "2.7", "2.8", "2.9", "2.10", "2.11", "2.12"]}
+      ppt: {file: "第2章 线性表-25春-250216.pptx", slides: [[79, 125], [199, 222], [231, 233]]}
       steps: [preview, demo, quiz, code, summary]
     - id: circular-doubly-list
       number: "2.4"
       title: 循环链表与双向链表
       summary: 循环链表的尾结点指向头结点，判空与遍历终止条件随之改变；双向链表的结点有前驱、后继两个指针，插入、删除要改四个 / 两个指针。
       prerequisites: [linked-list]
-      book: {sections: ["2.5.3", "2.5.4"], pages: [38, 39]}
+      book: {sections: ["2.5.3", "2.5.4"], pages: [38, 40], algorithms: ["2.13", "2.14"]}
+      ppt: {file: "第2章 线性表-25春-250216.pptx", slides: [[126, 147]]}
       steps: [preview, demo, quiz, code, summary]
     - id: list-compare
       number: "2.5"
       title: 顺序表和链表的比较
       summary: 从存储密度、存取方式、插入删除代价比较两种存储结构，按"查多改少"还是"改多查少"选择。
       prerequisites: [seq-list, linked-list]
-      book: {sections: ["2.6"], pages: [40, 40]}
+      book: {sections: ["2.6"], pages: [40, 41]}
+      ppt: {file: "第2章 线性表-25春-250216.pptx", slides: [[149, 149]]}
       steps: [preview, quiz, summary]
     - id: list-merge
       number: "2.6"
       title: 线性表的应用：线性表的合并与有序表的合并
       summary: 求两个集合的并集与两个有序表的归并，分别用顺序表和链表实现并比较复杂度，有序表合并为 O(m+n)。
       prerequisites: [seq-list, linked-list]
-      book: {sections: ["2.7"], pages: [41, 43]}
+      book: {sections: ["2.7"], pages: [41, 44], algorithms: ["2.15", "2.16", "2.17"]}
+      ppt: {file: "第2章 线性表-25春-250216.pptx", slides: [[151, 173], [226, 230]]}
       steps: [preview, demo, quiz, code, summary]
     - id: polynomial
       number: "2.7"
       title: 案例：一元多项式的表示与运算
       summary: 用链表存储稀疏多项式的非零项，按指数有序合并实现多项式相加。
       prerequisites: [list-merge]
-      book: {sections: ["2.8"], pages: [44, 48]}
+      book: {sections: ["2.8"], pages: [44, 49], algorithms: ["2.18", "2.19"]}
+      ppt: {file: "第2章 线性表-25春-250216.pptx", slides: [[15, 20], [175, 188]]}
       steps: [preview, demo, quiz, code, summary]
 
 - id: ch3
@@ -110,49 +123,56 @@
       title: 栈和队列的定义和特点
       summary: 栈是限定仅在表尾插入删除的线性表（后进先出），队列是一端插入、另一端删除的线性表（先进先出）。
       prerequisites: [list-def]
-      book: {sections: ["3.1", "3.2"], pages: [62, 64]}
+      book: {sections: ["3.1", "3.2"], pages: [62, 65]}
+      ppt: {file: "第3章 栈和队列-25春-250310.pptx", slides: [[3, 19], [21, 24]]}
       steps: [preview, quiz, summary]
     - id: seq-stack
       number: "3.2"
       title: 顺序栈的表示和实现
       summary: 用 base、top 指针与 stacksize 描述顺序栈，栈空 top==base、栈满 top-base==stacksize，入栈出栈均为 O(1)。
       prerequisites: [stack-queue-def]
-      book: {sections: ["3.3.1", "3.3.2"], pages: [65, 67]}
+      book: {sections: ["3.3.1", "3.3.2"], pages: [65, 68], algorithms: ["3.1", "3.2", "3.3", "3.4"]}
+      ppt: {file: "第3章 栈和队列-25春-250310.pptx", slides: [[26, 47], [205, 209]]}
       steps: [preview, demo, quiz, code, summary]
     - id: linked-stack
       number: "3.3"
       title: 链栈的表示和实现
       summary: 以单链表头部作栈顶，不需要头结点，入栈出栈只改栈顶指针，不存在栈满。
       prerequisites: [seq-stack]
-      book: {sections: ["3.3.3"], pages: [68, 69]}
+      book: {sections: ["3.3.3"], pages: [68, 69], algorithms: ["3.5", "3.6", "3.7", "3.8"]}
+      ppt: {file: "第3章 栈和队列-25春-250310.pptx", slides: [[48, 59]]}
       steps: [preview, demo, quiz, code, summary]
     - id: stack-recursion
       number: "3.4"
       title: 栈与递归：递归问题、递归工作栈与递归转非递归
       summary: 定义、数据结构、问题解法是递归的三类问题；递归调用靠递归工作栈保存现场，Hanoi 塔问题的分析与非递归改写。
       prerequisites: [seq-stack]
-      book: {sections: ["3.4"], pages: [70, 76]}
+      book: {sections: ["3.4"], pages: [70, 77], algorithms: ["3.9", "3.10"]}
+      ppt: {file: "第3章 栈和队列-25春-250310.pptx", slides: [[61, 103], [210, 211]]}
       steps: [preview, demo, quiz, code, summary]
     - id: circular-queue
       number: "3.5"
       title: 队列的类型定义与循环队列
       summary: 顺序队列用 front、rear 下标并取模构成循环队列，少用一个元素空间区分队空（front==rear）与队满，入队出队 O(1)。
       prerequisites: [stack-queue-def]
-      book: {sections: ["3.5.1", "3.5.2"], pages: [77, 80]}
+      book: {sections: ["3.5.1", "3.5.2"], pages: [77, 81], algorithms: ["3.11", "3.12", "3.13", "3.14", "3.15"]}
+      ppt: {file: "第3章 栈和队列-25春-250310.pptx", slides: [[105, 118]]}
       steps: [preview, demo, quiz, code, summary]
     - id: linked-queue
       number: "3.6"
       title: 链队的表示和实现
       summary: 带头结点的单链表加队头、队尾两个指针，入队在队尾、出队在队头，删除最后一个元素时要修改队尾指针。
       prerequisites: [circular-queue]
-      book: {sections: ["3.5.3"], pages: [81, 82]}
+      book: {sections: ["3.5.3"], pages: [81, 83], algorithms: ["3.16", "3.17", "3.18", "3.19"]}
+      ppt: {file: "第3章 栈和队列-25春-250310.pptx", slides: [[119, 127], [185, 191]]}
       steps: [preview, demo, quiz, code, summary]
     - id: stack-queue-cases
       number: "3.7"
       title: 案例：数制转换、括号匹配、表达式求值与舞伴问题
       summary: 用栈实现数制转换、括号匹配检验和算符优先法表达式求值，用队列模拟舞伴配对。
       prerequisites: [seq-stack, circular-queue]
-      book: {sections: ["3.6"], pages: [83, 89]}
+      book: {sections: ["3.6"], pages: [83, 90], algorithms: ["3.20", "3.21", "3.22", "3.23"]}
+      ppt: {file: "第3章 栈和队列-25春-250310.pptx", slides: [[129, 170], [172, 184], [192, 203]]}
       steps: [preview, demo, quiz, code, summary]
 
 - id: ch4
@@ -166,48 +186,55 @@
       summary: 串是由零个或多个字符组成的有限序列；定长顺序存储、堆式顺序存储与块链存储三种表示。
       prerequisites: [list-def]
       book: {sections: ["4.1", "4.2", "4.3.1", "4.3.2"], pages: [105, 109]}
+      ppt: {file: "第4章 串、数组和广义表-25春-250310.pptx", slides: [[2, 4], [6, 7], [22, 31], [131, 135], [141, 163]]}
       steps: [preview, quiz, summary]
     - id: string-bf
       number: "4.2"
       title: 串的模式匹配：BF 算法
       summary: 主串与模式逐位比较，失配时主串指针回溯到 i-j+2、模式指针回到 1；最坏时间复杂度 O(n×m)。
       prerequisites: [string-def]
-      book: {sections: ["4.3.3"], pages: [110, 112]}
+      book: {sections: ["4.3.3"], pages: [109, 112], algorithms: ["4.1"]}
+      ppt: {file: "第4章 串、数组和广义表-25春-250310.pptx", slides: [[32, 39], [49, 49]]}
       steps: [preview, demo, quiz, code, summary]
     - id: string-kmp
       number: "4.3"
       title: 串的模式匹配：KMP 算法与 next / nextval 函数
       summary: 失配时主串指针不回溯，模式按 next[j] 右移；next 函数由模式串自身递推求得，nextval 进一步修正，匹配时间 O(n+m)。
       prerequisites: [string-bf]
-      book: {sections: ["4.3.3"], pages: [112, 117]}
+      book: {sections: ["4.3.3"], pages: [112, 118], algorithms: ["4.2", "4.3", "4.4"]}
+      ppt: {file: "第4章 串、数组和广义表-25春-250310.pptx", slides: [[51, 97], [164, 164]]}
       steps: [preview, demo, quiz, code, summary]
     - id: array-storage
       number: "4.4"
       title: 数组的类型定义与顺序存储
       summary: 多维数组按行序或列序映射到一维存储，给出任一元素的地址计算公式。
       prerequisites: [list-def]
-      book: {sections: ["4.4.1", "4.4.2"], pages: [118, 119]}
+      book: {sections: ["4.4.1", "4.4.2"], pages: [118, 120]}
+      ppt: {file: "第4章 串、数组和广义表-25春-250310.pptx", slides: [[99, 112], [136, 140]]}
       steps: [preview, quiz, summary]
     - id: special-matrix
       number: "4.5"
       title: 特殊矩阵的压缩存储
       summary: 对称矩阵、三角矩阵、对角矩阵只存必要元素并推导下标映射，稀疏矩阵用三元组表存储。
       prerequisites: [array-storage]
-      book: {sections: ["4.4.3"], pages: [120, 121]}
+      book: {sections: ["4.4.3"], pages: [120, 122]}
+      ppt: {file: "第4章 串、数组和广义表-25春-250310.pptx", slides: [[113, 118]]}
       steps: [preview, quiz, summary]
     - id: generalized-list
       number: "4.6"
       title: 广义表的定义与存储结构
       summary: 广义表的元素可以是原子或子表；表头、表尾、长度与深度的求法，头尾链表与扩展线性链表两种存储。
       prerequisites: [list-def]
-      book: {sections: ["4.5"], pages: [122, 124]}
+      book: {sections: ["4.5"], pages: [122, 125]}
+      ppt: {file: "第4章 串、数组和广义表-25春-250310.pptx", slides: [[120, 125]]}
       steps: [preview, quiz, summary]
     - id: virus-detection
       number: "4.7"
       title: 案例：病毒感染检测
       summary: 把环状病毒 DNA 序列展开成所有长度为 m 的串，用模式匹配判断是否出现在人的 DNA 序列中。
       prerequisites: [string-bf]
-      book: {sections: ["4.6"], pages: [125, 125]}
+      book: {sections: ["4.6"], pages: [125, 126], algorithms: ["4.5"]}
+      ppt: {file: "第4章 串、数组和广义表-25春-250310.pptx", slides: [[9, 21], [40, 48], [50, 50], [127, 129]]}
       steps: [preview, demo, quiz, code, summary]
 
 - id: ch5
@@ -411,21 +438,24 @@
       title: 图的定义、基本术语与类型定义
       summary: 有向图与无向图、完全图、权与网、邻接点、度（入度、出度）、路径与回路、连通图与连通分量、强连通、生成树。
       prerequisites: [tree-basics]
-      book: {sections: ["6.1", "6.2", "6.3"], pages: [184, 187]}
+      book: {sections: ["6.1", "6.2", "6.3"], pages: [184, 188]}
+      ppt: {file: "第6章 图-25春-250314.pptx", slides: [[2, 3], [5, 15], [19, 20]]}
       steps: [preview, quiz, summary]
     - id: adj-matrix
       number: "6.2"
       title: 图的存储结构：邻接矩阵
       summary: 用二维数组表示顶点间的邻接关系，判断两顶点是否相邻 O(1)，空间 O(n^2)，适合稠密图。
       prerequisites: [graph-def]
-      book: {sections: ["6.4", "6.4.1"], pages: [188, 190]}
+      book: {sections: ["6.4.1"], pages: [188, 191], algorithms: ["6.1"]}
+      ppt: {file: "第6章 图-25春-250314.pptx", slides: [[22, 31]]}
       steps: [preview, demo, quiz, code, summary]
     - id: adj-list
       number: "6.3"
       title: 图的存储结构：邻接表
       summary: 每个顶点建一个边链表，空间 O(n+e)，适合稀疏图；逆邻接表便于求入度。
       prerequisites: [adj-matrix]
-      book: {sections: ["6.4.2"], pages: [191, 192]}
+      book: {sections: ["6.4.2"], pages: [191, 193], algorithms: ["6.2"]}
+      ppt: {file: "第6章 图-25春-250314.pptx", slides: [[32, 42]]}
       steps: [preview, demo, quiz, code, summary]
     - id: orthogonal-multilist
       number: "6.4"
@@ -433,55 +463,63 @@
       summary: 十字链表是有向图的链式存储，便于同时求出度与入度；邻接多重表是无向图的链式存储，每条边只存一个结点。
       prerequisites: [adj-list]
       book: {sections: ["6.4.3", "6.4.4"], pages: [193, 195]}
+      ppt: {file: "第6章 图-25春-250314.pptx", slides: [[43, 49]]}
       steps: [preview, quiz, summary]
     - id: dfs
       number: "6.5"
       title: 图的遍历：深度优先搜索
       summary: 从某顶点出发尽可能深地访问，借助 visited 数组避免重复，递归实现；邻接矩阵 O(n^2)、邻接表 O(n+e)。
       prerequisites: [adj-matrix, adj-list]
-      book: {sections: ["6.5.1"], pages: [196, 197]}
+      book: {sections: ["6.5.1"], pages: [196, 198], algorithms: ["6.3", "6.4", "6.5", "6.6"]}
+      ppt: {file: "第6章 图-25春-250314.pptx", slides: [[51, 73], [189, 194]]}
       steps: [preview, demo, quiz, code, summary]
     - id: bfs
       number: "6.6"
       title: 图的遍历：广度优先搜索
       summary: 借助队列按层次访问顶点，先访问的顶点其邻接点也先被访问；时间复杂度与深度优先搜索相同。
       prerequisites: [adj-matrix, adj-list]
-      book: {sections: ["6.5.2"], pages: [198, 199]}
+      book: {sections: ["6.5.2"], pages: [198, 200], algorithms: ["6.7"]}
+      ppt: {file: "第6章 图-25春-250314.pptx", slides: [[74, 83], [195, 199]]}
       steps: [preview, demo, quiz, code, summary]
     - id: mst
       number: "6.7"
       title: 最小生成树：普里姆算法与克鲁斯卡尔算法
       summary: 普里姆算法从顶点出发逐步加最小边，O(n^2) 适合稠密网；克鲁斯卡尔算法按边权从小到大加边并避免回路，O(e log e) 适合稀疏网。
       prerequisites: [dfs, bfs]
-      book: {sections: ["6.6.1"], pages: [200, 204]}
+      book: {sections: ["6.6.1"], pages: [200, 205], algorithms: ["6.8", "6.9"]}
+      ppt: {file: "第6章 图-25春-250314.pptx", slides: [[85, 109]]}
       steps: [preview, demo, quiz, code, summary]
     - id: shortest-path
       number: "6.8"
       title: 最短路径：迪杰斯特拉算法与弗洛伊德算法
       summary: 迪杰斯特拉算法按路径长度递增求单源最短路径，O(n^2)；弗洛伊德算法逐个加入中间顶点求每对顶点之间的最短路径，O(n^3)。
       prerequisites: [adj-matrix]
-      book: {sections: ["6.6.2"], pages: [205, 210]}
+      book: {sections: ["6.6.2"], pages: [205, 211], algorithms: ["6.10", "6.11"]}
+      ppt: {file: "第6章 图-25春-250314.pptx", slides: [[110, 142], [183, 188]]}
       steps: [preview, demo, quiz, code, summary]
     - id: topological-sort
       number: "6.9"
       title: 拓扑排序
       summary: AOV-网中反复输出入度为 0 的顶点并删去其出边，得到拓扑序列；用栈暂存入度为 0 的顶点，O(n+e)，能检测有向环。
       prerequisites: [adj-list]
-      book: {sections: ["6.6.3"], pages: [211, 213]}
+      book: {sections: ["6.6.3"], pages: [211, 213], algorithms: ["6.12"]}
+      ppt: {file: "第6章 图-25春-250314.pptx", slides: [[143, 150]]}
       steps: [preview, demo, quiz, code, summary]
     - id: critical-path
       number: "6.10"
       title: 关键路径
       summary: AOE-网中求事件的最早、最迟发生时间与活动的最早、最迟开始时间，两者相等的活动为关键活动，构成关键路径。
       prerequisites: [topological-sort]
-      book: {sections: ["6.6.4"], pages: [214, 218]}
+      book: {sections: ["6.6.4"], pages: [214, 219], algorithms: ["6.13"]}
+      ppt: {file: "第6章 图-25春-250314.pptx", slides: [[151, 176]]}
       steps: [preview, demo, quiz, code, summary]
     - id: six-degrees
       number: "6.11"
       title: 案例：六度空间理论
       summary: 对社交网络图中每个顶点做广度优先搜索，统计 6 层以内可达顶点所占的比例来验证六度空间理论。
       prerequisites: [bfs]
-      book: {sections: ["6.7"], pages: [219, 220]}
+      book: {sections: ["6.7"], pages: [219, 221], algorithms: ["6.14"]}
+      ppt: {file: "第6章 图-25春-250314.pptx", slides: [[17, 17], [178, 181]]}
       steps: [preview, demo, quiz, code, summary]
 
 - id: ch7
@@ -494,35 +532,40 @@
       title: 查找的基本概念
       summary: 查找表、关键字、静态查找与动态查找，用平均查找长度 ASL 衡量查找算法的效率。
       prerequisites: [list-def]
-      book: {sections: ["7.1"], pages: [230, 230]}
+      book: {sections: ["7.1"], pages: [230, 231]}
+      ppt: {file: "第7章 查找-25春-250314.pptx", slides: [[2, 4], [6, 7]]}
       steps: [preview, quiz, summary]
     - id: seq-search
       number: "7.2"
       title: 顺序查找
       summary: 从表的一端逐个比较，设置监视哨省去越界判断；查找成功的 ASL 为 (n+1)/2，时间 O(n)。
       prerequisites: [search-basics]
-      book: {sections: ["7.2.1"], pages: [231, 231]}
+      book: {sections: ["7.2.1"], pages: [231, 232], algorithms: ["7.1", "7.2"]}
+      ppt: {file: "第7章 查找-25春-250314.pptx", slides: [[9, 15]]}
       steps: [preview, demo, quiz, code, summary]
     - id: binary-search
       number: "7.3"
       title: 折半查找与判定树
       summary: 有序顺序表上每次与中间元素比较、缩小一半区间，过程可用判定树描述，时间 O(log n)。
       prerequisites: [seq-search]
-      book: {sections: ["7.2.2"], pages: [232, 234]}
+      book: {sections: ["7.2.2"], pages: [232, 235], algorithms: ["7.3"]}
+      ppt: {file: "第7章 查找-25春-250314.pptx", slides: [[16, 27], [214, 227]]}
       steps: [preview, demo, quiz, code, summary]
     - id: block-search
       number: "7.4"
       title: 分块查找
       summary: 块间有序、块内无序，先在索引表中确定块再在块内顺序查找，性能介于顺序查找与折半查找之间。
       prerequisites: [binary-search]
-      book: {sections: ["7.2.3"], pages: [235, 236]}
-      steps: [preview, demo, quiz, code, summary]
+      book: {sections: ["7.2.3"], pages: [235, 237]}
+      ppt: {file: "第7章 查找-25春-250314.pptx", slides: [[28, 32]]}
+      steps: [preview, quiz, code, summary]
     - id: bst
       number: "7.5"
       title: 二叉排序树
       summary: 左子树结点均小于根、右子树均大于根，中序遍历得有序序列；查找、插入、删除的平均时间 O(log n)，最坏退化为 O(n)。
       prerequisites: [traversal-recursive, binary-search]
-      book: {sections: ["7.3.1"], pages: [237, 243]}
+      book: {sections: ["7.3.1"], pages: [237, 243], algorithms: ["7.4", "7.5", "7.6", "7.7"]}
+      ppt: {file: "第7章 查找-25春-250314.pptx", slides: [[34, 50], [207, 213]]}
       steps: [preview, demo, quiz, code, summary]
     - id: avl-tree
       number: "7.6"
@@ -530,42 +573,48 @@
       summary: 每个结点左右子树深度之差的绝对值不超过 1，插入后按 LL、RR、LR、RL 四种类型旋转调整，保证深度为 O(log n)。
       prerequisites: [bst]
       book: {sections: ["7.3.2"], pages: [244, 248]}
-      steps: [preview, demo, quiz, code, summary]
+      ppt: {file: "第7章 查找-25春-250314.pptx", slides: [[51, 59]]}
+      steps: [preview, quiz, code, summary]
     - id: red-black-tree
       number: "7.7"
       title: 红黑树
       summary: 结点着红黑两色并满足五条性质，最长路径不超过最短路径的两倍；插入与删除通过变色和旋转保持平衡。
       prerequisites: [avl-tree]
       optional: true
-      book: {sections: ["7.3.3"], pages: [249, 258]}
-      steps: [preview, demo, quiz, code, summary]
+      book: {sections: ["7.3.3"], pages: [249, 259]}
+      ppt: {file: "第7章 查找-25春-250314.pptx", slides: [[60, 112]]}
+      steps: [preview, quiz, summary]
     - id: b-tree
       number: "7.8"
       title: B- 树
       summary: 平衡的多路查找树，适合外存上的索引；m 阶 B- 树的查找、插入（结点分裂）与删除（合并）。
       prerequisites: [bst]
-      book: {sections: ["7.3.4"], pages: [259, 266]}
+      book: {sections: ["7.3.4"], pages: [259, 267], algorithms: ["7.8", "7.9"]}
+      ppt: {file: "第7章 查找-25春-250314.pptx", slides: [[113, 137], [146, 161]]}
       steps: [preview, demo, quiz, summary]
     - id: b-plus-tree
       number: "7.9"
       title: B+ 树
       summary: 所有关键字都在叶子结点中并按大小链接，非叶结点只作索引，便于顺序查找和随机查找。
       prerequisites: [b-tree]
-      book: {sections: ["7.3.5"], pages: [267, 267]}
+      book: {sections: ["7.3.5"], pages: [267, 268]}
+      ppt: {file: "第7章 查找-25春-250314.pptx", slides: [[138, 145]]}
       steps: [preview, quiz, summary]
     - id: hash-basics
       number: "7.10"
       title: 散列表的基本概念与散列函数的构造方法
       summary: 由关键字直接计算存储地址；数字分析法、平方取中法、折叠法与除留余数法等构造方法。
       prerequisites: [search-basics]
-      book: {sections: ["7.4.1", "7.4.2"], pages: [268, 271]}
+      book: {sections: ["7.4.1", "7.4.2"], pages: [268, 272]}
+      ppt: {file: "第7章 查找-25春-250314.pptx", slides: [[163, 178]]}
       steps: [preview, quiz, summary]
     - id: hash-collision
       number: "7.11"
       title: 处理冲突的方法与散列表的查找
       summary: 开放地址法（线性探测、二次探测、伪随机探测）与链地址法；散列表的 ASL 取决于装填因子而不直接取决于记录个数。
       prerequisites: [hash-basics]
-      book: {sections: ["7.4.3", "7.4.4"], pages: [272, 276]}
+      book: {sections: ["7.4.3", "7.4.4"], pages: [272, 277], algorithms: ["7.10"]}
+      ppt: {file: "第7章 查找-25春-250314.pptx", slides: [[179, 205]]}
       steps: [preview, demo, quiz, code, summary]
 
 - id: ch8
@@ -579,62 +628,71 @@
       summary: 排序的稳定性、内部排序与外部排序、待排序记录的存储方式，以及用比较次数、移动次数和辅助空间评价排序算法。
       prerequisites: [list-def]
       book: {sections: ["8.1"], pages: [289, 291]}
+      ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[2, 5], [7, 11], [230, 234], [248, 253]]}
       steps: [preview, quiz, summary]
     - id: insertion-sort
       number: "8.2"
       title: 直接插入排序与折半插入排序
       summary: 把待排记录逐个插入已排好序的子序列，O(n^2)、稳定；折半插入用折半查找定位，只减少比较次数。
       prerequisites: [sort-basics]
-      book: {sections: ["8.2.1", "8.2.2"], pages: [292, 293]}
+      book: {sections: ["8.2.1", "8.2.2"], pages: [291, 294], algorithms: ["8.1", "8.2"]}
+      ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[13, 33]]}
       steps: [preview, demo, quiz, code, summary]
     - id: shell-sort
       number: "8.3"
       title: 希尔排序
       summary: 按递减的增量分组做直接插入排序，最后增量为 1；时间复杂度依赖增量序列，不稳定。
       prerequisites: [insertion-sort]
-      book: {sections: ["8.2.3"], pages: [294, 295]}
+      book: {sections: ["8.2.3"], pages: [294, 296], algorithms: ["8.3"]}
+      ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[34, 40]]}
       steps: [preview, demo, quiz, code, summary]
     - id: bubble-sort
       number: "8.4"
       title: 冒泡排序
       summary: 相邻记录两两比较交换，每趟把最大的记录沉到最后，某趟无交换即可提前结束；O(n^2)、稳定。
       prerequisites: [sort-basics]
-      book: {sections: ["8.3.1"], pages: [296, 297]}
+      book: {sections: ["8.3.1"], pages: [296, 298], algorithms: ["8.4"]}
+      ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[42, 49]]}
       steps: [preview, demo, quiz, code, summary]
     - id: quick-sort
       number: "8.5"
       title: 快速排序
       summary: 以枢轴把序列划分为两部分再递归排序；平均 O(n log n)，最坏 O(n^2)，递归栈空间 O(log n)，不稳定。
       prerequisites: [bubble-sort]
-      book: {sections: ["8.3.2"], pages: [298, 300]}
+      book: {sections: ["8.3.2"], pages: [298, 301], algorithms: ["8.5"]}
+      ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[50, 88], [235, 240]]}
       steps: [preview, demo, quiz, code, summary]
     - id: selection-sort
       number: "8.6"
       title: 简单选择排序与树形选择排序
       summary: 每趟从未排序部分选出最小记录放到前面，简单选择排序 O(n^2)；树形选择排序（锦标赛排序）用比较树减少比较次数。
       prerequisites: [sort-basics]
-      book: {sections: ["8.4.1", "8.4.2"], pages: [301, 303]}
+      book: {sections: ["8.4.1", "8.4.2"], pages: [301, 304], algorithms: ["8.6"]}
+      ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[90, 102]]}
       steps: [preview, demo, quiz, code, summary]
     - id: heap-sort
       number: "8.7"
       title: 堆排序
       summary: 把序列看成完全二叉树，建大根堆后反复交换堆顶与末尾并筛选调整；O(n log n)，辅助空间 O(1)，不稳定。
       prerequisites: [selection-sort, binary-tree-props]
-      book: {sections: ["8.4.3"], pages: [304, 308]}
+      book: {sections: ["8.4.3"], pages: [304, 309], algorithms: ["8.7", "8.8", "8.9"]}
+      ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[103, 135]]}
       steps: [preview, demo, quiz, code, summary]
     - id: merge-sort
       number: "8.8"
       title: 归并排序
       summary: 将两个或多个有序表合并成一个有序表，2-路归并排序 O(n log n)、需要 O(n) 辅助空间，稳定。
       prerequisites: [sort-basics]
-      book: {sections: ["8.5"], pages: [309, 310]}
+      book: {sections: ["8.5"], pages: [309, 311], algorithms: ["8.10", "8.11"]}
+      ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[137, 153], [241, 246]]}
       steps: [preview, demo, quiz, code, summary]
     - id: radix-sort
       number: "8.9"
       title: 基数排序
       summary: 借助多关键字排序的思想，按位做"分配"与"收集"，不比较关键字；链式基数排序 O(d(n+rd))，稳定。
       prerequisites: [sort-basics]
-      book: {sections: ["8.6"], pages: [311, 313]}
+      book: {sections: ["8.6"], pages: [311, 314], algorithms: ["8.12"]}
+      ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[154, 167]]}
       steps: [preview, demo, quiz, code, summary]
     - id: external-sort
       number: "8.10"
@@ -643,4 +701,5 @@
       prerequisites: [merge-sort]
       optional: true
       book: {sections: ["8.7"], pages: [314, 321]}
+      ppt: {file: "第8章 排序-25春-250314.pptx", slides: [[169, 228]]}
       steps: [preview, quiz, summary]

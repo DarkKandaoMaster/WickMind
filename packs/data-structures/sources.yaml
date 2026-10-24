@@ -4,10 +4,12 @@
 #   教材 = syllabus.yaml 的 book.sections（小节号命中）+ book.pages（印刷页覆盖，多个取区间最窄）+ book.algorithms（块内"算法 x.y"优先）；
 #          都没命中 = 章级（如 ch5）。syllabus 没覆盖的小节用下面的 section_topics 按页指定；
 #          同一小节拆成多个知识点时用 subsection_topics 按页内三级标题（"1．""2．"……）先缩小候选。
-#   PPT  = 下面 slides[].topics 的幻灯片页区间（2026-10-24 按 python-pptx 逐页读标题核对过）；不在任何区间 = 章级。
-#   源代码 = 文件名里的算法号对 syllabus 的 book.algorithms；LeetCode 练习题按 leetcode.topics。
+#   PPT  = slides[].topics 的幻灯片页区间（第 5 章写在下面）；没写 topics 的课件用 syllabus.yaml 各知识点的 ppt.slides
+#          （ppt.file 与课件同名的；第 1～4、6～8 章 2026-10-25 按 python-pptx 逐页读标题核对过）；不在任何区间 = 章级。
+#   源代码 = 文件名（或目录名，如 4.5病毒感染检测/）里的算法号对 syllabus 的 book.algorithms；LeetCode 练习题按 leetcode.topics
+#          （教材 x.y 节【算法练习题 x.y】下的段落也按它挂知识点）。
 
-chapters: [5]                # 阶段一只入第 5 章；阶段二改成 [1, 2, 3, 4, 5, 6, 7, 8]。命令行 --chapters 覆盖
+chapters: [1, 2, 3, 4, 5, 6, 7, 8]   # 全书（阶段二 P2-1 起）。命令行 --chapters 覆盖
 
 textbook:
   path: reference/数据结构（C语言版）（第3版）双色版-精简.pdf
@@ -21,15 +23,36 @@ textbook:
     - '^语言版）\s*（第3版）\s*(数据结构\s*（C)?$'
     - '^第$'
     - '^第?\d+章$'
+    - '^串、\s*数组和广义表(第)?$'   # 第 4 章页眉抽出来带空格（"串、 数组和广义表"），书签章名对不上
   section_topics:            # syllabus 没覆盖的小节：小节号 → {知识点: 印刷页区间}
+    "2.9": {linked-list: [49, 49]}          # 本节导语：练习题用的链表结构定义
     "5.10": {traversal-apps: [176, 178], traversal-iterative: [179, 180]}
   subsection_topics:         # 小节号 → {三级标题序号: [候选知识点]}
     "5.5.1":
       "1": [traversal-recursive, traversal-iterative]
       "2": [traversal-rebuild]
       "3": [traversal-apps]
+    "4.3.3":                 # 串的模式匹配：1．BF 算法 / 2．KMP 算法（KMP 段落常提到算法 4.1，不能只按算法号挂）
+      "1": [string-bf]
+      "2": [string-kmp]
 
 slides:
+  - path: reference/数据结构资料/数据结构第3版PPT课件-25春/第1章 绪论-25春-250310.pptx
+    title: 第1章课件
+    chapter: 1
+    mark_scripts: true
+  - path: reference/数据结构资料/数据结构第3版PPT课件-25春/第2章 线性表-25春-250216.pptx
+    title: 第2章课件
+    chapter: 2
+    mark_scripts: true
+  - path: reference/数据结构资料/数据结构第3版PPT课件-25春/第3章 栈和队列-25春-250310.pptx
+    title: 第3章课件
+    chapter: 3
+    mark_scripts: true
+  - path: reference/数据结构资料/数据结构第3版PPT课件-25春/第4章 串、数组和广义表-25春-250310.pptx
+    title: 第4章课件
+    chapter: 4
+    mark_scripts: true
   - path: reference/数据结构资料/数据结构第3版PPT课件-25春/第5章 树和二叉树-25春-250314.pptx
     title: 第5章课件
     chapter: 5
@@ -53,6 +76,18 @@ slides:
       tree-ai: [114, 118]                # Word2Vec、Transformer
       union-find: [120, 132]
       expression-tree: [134, 139]
+  - path: reference/数据结构资料/数据结构第3版PPT课件-25春/第6章 图-25春-250314.pptx
+    title: 第6章课件
+    chapter: 6
+    mark_scripts: true
+  - path: reference/数据结构资料/数据结构第3版PPT课件-25春/第7章 查找-25春-250314.pptx
+    title: 第7章课件
+    chapter: 7
+    mark_scripts: true
+  - path: reference/数据结构资料/数据结构第3版PPT课件-25春/第8章 排序-25春-250314.pptx
+    title: 第8章课件
+    chapter: 8
+    mark_scripts: true
 
 code:
   dir: reference/数据结构资料/4-教材算法对应的源代码/算法源代码    # 下面是 第N章/<算法号> <名称>.cpp
@@ -65,8 +100,59 @@ leetcode:
     - reference/数据结构资料/4-教材算法对应的源代码/第3版新增-LeetCode算法练习题源代码
   encoding: gbk
   max_chars: 1500
-  topics: {"5.1": traversal-apps, "5.2": traversal-apps, "5.3": traversal-iterative}
+  topics:                    # 练习题号 → 知识点（2026-10-25 按题目与参考代码核对）
+    "2.1": seq-list
+    "2.2": linked-list
+    "2.3": linked-list
+    "2.4": linked-list
+    "2.5": linked-list
+    "3.1": stack-queue-cases
+    "3.2": stack-queue-cases
+    "3.3": linked-queue        # 约瑟夫环，参考代码用链表模拟队列
+    "3.4": stack-queue-cases
+    "3.5": stack-queue-cases
+    "4.1": string-def
+    "4.2": array-storage
+    "4.3": string-def
+    "4.4": string-def
+    "4.5": string-def
+    "5.1": traversal-apps
+    "5.2": traversal-apps
+    "5.3": traversal-iterative
+    "6.1": shortest-path
+    "6.2": dfs
+    "6.3": bfs
+    "7.1": bst
+    "7.2": binary-search
+    "7.3": binary-search
+    "8.1": sort-basics
+    "8.2": quick-sort          # 快速选择
+    "8.3": merge-sort
   titles:
+    "2.1": 删除有序数组中的重复项（LeetCode 26）
+    "2.2": 旋转链表（LeetCode 61）
+    "2.3": 分隔链表（LeetCode 86）
+    "2.4": 环形链表 II（LeetCode 142）
+    "2.5": k 个一组翻转链表（LeetCode 25）
+    "3.1": 逆波兰表达式求值（LeetCode 150）
+    "3.2": 移除无效的括号（LeetCode 1249）
+    "3.3": 找出游戏的获胜者（LeetCode 1823）
+    "3.4": 最长有效括号（LeetCode 32）
+    "3.5": 解析布尔表达式（LeetCode 1106）
+    "4.1": 验证回文串（LeetCode 125）
+    "4.2": 重塑矩阵（LeetCode 566）
+    "4.3": 无重复字符的最长子串（LeetCode 3）
+    "4.4": Z 字形变换（LeetCode 6）
+    "4.5": 压缩字符串（LeetCode 443）
     "5.1": 叶子相似的树（LeetCode 872）
     "5.2": 路径总和 II（LeetCode 113）
     "5.3": 在每个树行中找最大值（LeetCode 515）
+    "6.1": 网络延迟时间（LeetCode 743）
+    "6.2": 省份数量（LeetCode 547）
+    "6.3": 钥匙和房间（LeetCode 841）
+    "7.1": 二叉搜索树的最近公共祖先（LeetCode 235）
+    "7.2": 在排序数组中查找元素的第一个和最后一个位置（LeetCode 34）
+    "7.3": 寻找旋转排序数组中的最小值（LeetCode 153）
+    "8.1": 最多能完成排序的块（LeetCode 769）
+    "8.2": 数组中的第 K 个最大元素（LeetCode 215）
+    "8.3": 合并 K 个升序链表（LeetCode 23）

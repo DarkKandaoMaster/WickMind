@@ -369,3 +369,157 @@ def test_build_index_with_sources_and_text_based_reuse(tmp_path, monkeypatch):
     f.write_bytes("// 改过了\nint main(){return 0;}\n".encode("utf-8"))
     build_index(pack, embed=embed, root=tmp_path)
     assert calls == [4, 1]
+
+
+# ---------------------------------------------------------------- P2-1：其余各章（多份课件、目录形式的源代码、英文开头的三级标题）
+
+CH2_CH4 = [
+    {
+        "id": "ch2", "number": 2, "title": "线性表",
+        "topics": [
+            {"id": "seq-list", "book": {"sections": ["2.4"], "pages": [23, 29], "algorithms": ["2.1", "2.2"]},
+             "ppt": {"file": "第2章 线性表.pptx", "slides": [[2, 3]]}},
+            {"id": "linked-list", "book": {"sections": ["2.5.1", "2.5.2"], "pages": [29, 38], "algorithms": ["2.6"]},
+             "ppt": {"file": "第2章 线性表.pptx", "slides": [[4, 4], [6, 6]]}},
+        ],
+    },
+    {
+        "id": "ch4", "number": 4, "title": "串、数组和广义表",
+        "topics": [
+            {"id": "string-bf", "book": {"sections": ["4.3.3"], "pages": [109, 112], "algorithms": ["4.1"]}},
+            {"id": "string-kmp", "book": {"sections": ["4.3.3"], "pages": [112, 118], "algorithms": ["4.2", "4.3", "4.4"]}},
+            {"id": "virus-detection", "book": {"sections": ["4.6"], "pages": [125, 126], "algorithms": ["4.5"]}},
+        ],
+    },
+]
+
+
+def _pptx(path, n):
+    from pptx import Presentation
+
+    prs = Presentation()
+    for k in range(n):
+        prs.slides.add_slide(prs.slide_layouts[5]).shapes.title.text = f"{path.stem} 第 {k + 1} 页"
+    prs.save(str(path))
+
+
+def test_multiple_slides_topics_from_syllabus_or_sources(tmp_path):
+    """多份课件：写了 topics 的按 sources.yaml（第 5 章），没写的按 syllabus 的 ppt.slides（按文件名对上）；只入 chapters 里的章。"""
+    pack = tmp_path / "packs" / "ds"
+    pack.mkdir(parents=True)
+    (pack / "syllabus.yaml").write_text(yaml.safe_dump(CH5 + CH2_CH4, allow_unicode=True), encoding="utf-8")
+    ppt_dir = tmp_path / "ref" / "ppt"
+    ppt_dir.mkdir(parents=True)
+    _pptx(ppt_dir / "第2章 线性表.pptx", 7)
+    _pptx(ppt_dir / "第5章 树和二叉树.pptx", 3)
+    _pptx(ppt_dir / "第4章 串.pptx", 2)
+    cfg = {
+        "chapters": [2, 5],
+        "slides": [
+            {"path": "ref/ppt/第2章 线性表.pptx", "title": "第2章课件", "chapter": 2},
+            {"path": "ref/ppt/第4章 串.pptx", "title": "第4章课件", "chapter": 4},
+            {"path": "ref/ppt/第5章 树和二叉树.pptx", "title": "第5章课件", "chapter": 5,
+             "topics": {"tree-basics": [2, 3]}},
+        ],
+    }
+    (pack / "sources.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    chunks, files = build_source_chunks(pack, root=tmp_path)
+    got = {(c.title, c.page): c.topic_id for c in chunks}
+    assert [got[("第2章课件", p)] for p in range(1, 8)] == [
+        "ch2", "seq-list", "seq-list", "linked-list", "ch2", "linked-list", "ch2"]
+    assert [got[("第5章课件", p)] for p in range(1, 4)] == ["ch5", "tree-basics", "tree-basics"]
+    assert not any(c.title == "第4章课件" for c in chunks)  # 第 4 章不在 chapters 里
+    assert len(files) == 2
+    # syllabus 侧的反查
+    idx = load_syllabus_index(pack)
+    assert idx.slide_topics("第2章 线性表.pptx") == {"seq-list": [(2, 3)], "linked-list": [(4, 4), (6, 6)]}
+    assert idx.slide_topics("别的.pptx") == {}
+
+
+def test_code_dir_per_algorithm_and_other_chapters(tmp_path):
+    """第 4 章：文件名不带空格（"4.1BF算法.cpp"）；4.5 是一个目录（多份 .cpp + 数据 .txt）。"""
+    pack = tmp_path / "packs" / "ds"
+    pack.mkdir(parents=True)
+    (pack / "syllabus.yaml").write_text(yaml.safe_dump(CH5 + CH2_CH4, allow_unicode=True), encoding="utf-8")
+    d4 = tmp_path / "ref" / "src" / "第4章"
+    (d4 / "4.5病毒感染检测").mkdir(parents=True)
+    (d4 / "4.1BF算法.cpp").write_bytes("int Index_BF(){} // 朴素匹配\n".encode("gbk"))
+    (d4 / "4.2KMP算法.cpp").write_bytes("int Index_KMP(){}\n".encode("gbk"))
+    (d4 / "4.5病毒感染检测" / "BF_Algorithm.cpp").write_bytes("// 病毒 DNA 环状\nint main(){}\n".encode("gbk"))
+    (d4 / "4.5病毒感染检测" / "Extend_KMP_Algorithm.cpp").write_bytes("int main(){}\n".encode("gbk"))
+    (d4 / "4.5病毒感染检测" / "病毒感染检测输入数据.txt").write_bytes("3\nbaa bbaabbba\n".encode("gbk"))
+    cfg = {"chapters": [4], "code": {"dir": "ref/src", "encoding": "gbk"}}
+    (pack / "sources.yaml").write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+    chunks, files = build_source_chunks(pack, root=tmp_path)
+    assert [(c.title, c.topic_id) for c in chunks] == [
+        ("算法 4.1 BF算法", "string-bf"),
+        ("算法 4.2 KMP算法", "string-kmp"),
+        ("算法 4.5 病毒感染检测（BF_Algorithm）", "virus-detection"),
+        ("算法 4.5 病毒感染检测（Extend_KMP_Algorithm）", "virus-detection"),
+    ]
+    assert "病毒 DNA 环状" in chunks[2].text and chunks[2].extra["algorithms"] == ["4.5"]
+    assert not any(s.endswith(".txt") for s in files) and len(files) == 4
+    assert len({c.id for c in chunks}) == len(chunks)
+
+
+def test_latin_subheadings_and_exercises_in_other_chapters():
+    """"2．KMP 算法"这种英文开头的三级标题也要识别；KMP 段落里提到"算法 4.1"时仍按三级标题挂 KMP；
+    第 2 章 2.9 节的【算法练习题 2.4】按 leetcode.topics 挂知识点。"""
+    resolver = TextbookTopics(
+        SyllabusIndex.from_chapters(CH2_CH4),
+        section_topics={"2.9": {"linked-list": [49, 49]}},
+        subsection_topics={"4.3.3": {"1": ["string-bf"], "2": ["string-kmp"]}},
+        exercise_topics={"2.1": "seq-list", "2.4": "linked-list"},
+    )
+    sections = [
+        _sec("第2章 线性表", 31, 0, 2),
+        _sec("2.9　LeetCode算法练习题", 61, 1, 2),
+        _sec("第4章 串、数组和广义表", 117, 0, 4),
+        _sec("4.3.3　串的模式匹配算法", 121, 2, 4),
+    ]
+    p121 = "\n".join([
+        "4.3.3　串的模式匹配算法",
+        "1．BF 算法",
+        "最简单直观的模式匹配算法是BF（Brute-Force）算法，也称串匹配的朴素算法。",
+        "算法 4.1　BF 算法",
+        "2．KMP 算法",
+        "根据 BF 算法（算法 4.1），例 4.1 在第一趟匹配后，i 不必回溯，只需使 j 回溯到第 3 个位置继续比较。",
+    ])
+    p61 = "\n".join([
+        "2.9　LeetCode算法练习题",
+        "为使本节各算法练习题中的算法描述部分所使用的链表存储结构与 LeetCode 官方一致，定义如下。",
+        "【算法练习题 2.1】 LeetCode 26 删除有序数组中的重复项★",
+        "给你一个升序排列的数组 nums，请你原地删除重复出现的元素。",
+        "【算法练习题 2.4】LeetCode 142 环形链表 II ★★",
+        "给定一个链表的头结点 head，返回链表开始入环的第一个结点。",
+    ])
+    chunks = chunk_pdf_pages(
+        [(61, p61), (121, p121)], source="book.pdf", sections=sections, page_offset=12,
+        title_prefix="教材", topic_of=resolver,
+    )
+    kmp = [c for c in chunks if c.page == 109]
+    assert [c.topic_id for c in kmp] == ["string-bf", "string-kmp"]
+    assert kmp[1].heading == "4.3.3 串的模式匹配算法 · 2．KMP 算法" and "4.1" in kmp[1].extra["algorithms"]
+    leet = [c for c in chunks if c.page == 49]
+    assert [c.topic_id for c in leet] == ["linked-list", "seq-list", "linked-list"]  # 导语按 section_topics
+    assert leet[2].extra["exercises"] == ["2.4"]
+
+
+def test_slide_title_placeholder_holding_a_table():
+    """第 8 章课件有一页的标题占位符里放的是表格（PlaceholderGraphicFrame，没有 .text）：不能崩，表格文字照常抽出。"""
+    from lxml import etree
+    from pptx import Presentation
+    from pptx.oxml.ns import qn
+    from pptx.util import Inches
+
+    from app.rag.chunker import _pptx_slide_text
+
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    gf = slide.shapes.add_table(2, 2, Inches(1), Inches(1), Inches(4), Inches(1))
+    gf.table.cell(0, 0).text = "排序方法"
+    gf.table.cell(1, 0).text = "快速排序"
+    etree.SubElement(gf._element.xpath("./p:nvGraphicFramePr/p:nvPr")[0], qn("p:ph"), type="title")
+    slide.shapes.add_textbox(Inches(1), Inches(3), Inches(4), Inches(1)).text_frame.text = "稳定性比较"
+    assert type(slide.shapes.title).__name__ == "PlaceholderGraphicFrame"
+    assert _pptx_slide_text(slide) == "排序方法\n\n快速排序\n\n稳定性比较"

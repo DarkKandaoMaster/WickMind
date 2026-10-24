@@ -49,6 +49,8 @@ class TopicBook:
     pages: tuple[int, int] | None = None
     algorithms: list[str] = field(default_factory=list)
     order: int = 0
+    ppt_file: str = ""                                          # syllabus 的 ppt.file（文件名）
+    ppt_slides: list[tuple[int, int]] = field(default_factory=list)
 
     @property
     def width(self) -> int:
@@ -74,6 +76,10 @@ class SyllabusIndex:
                 return t.id
         return None
 
+    def slide_topics(self, ppt_name: str) -> dict[str, list[tuple[int, int]]]:
+        """syllabus 里 ppt.file 是这份课件（按文件名比）的知识点 → 幻灯片页区间。"""
+        return {t.id: t.ppt_slides for t in self.topics if t.ppt_file and t.ppt_slides and Path(t.ppt_file).name == ppt_name}
+
     @classmethod
     def from_chapters(cls, chapters: list[dict]) -> "SyllabusIndex":
         idx = cls()
@@ -88,6 +94,7 @@ class SyllabusIndex:
             for t in ch.get("topics") or []:
                 book = t.get("book") or {}
                 pages = book.get("pages")
+                ppt = t.get("ppt") or {}
                 idx.topics.append(TopicBook(
                     id=str(t["id"]),
                     chapter=num,
@@ -95,6 +102,8 @@ class SyllabusIndex:
                     pages=(int(pages[0]), int(pages[1])) if pages and len(pages) == 2 else None,
                     algorithms=[str(a) for a in book.get("algorithms") or []],
                     order=order,
+                    ppt_file=str(ppt.get("file") or ""),
+                    ppt_slides=_ranges(ppt.get("slides")),
                 ))
                 order += 1
         return idx
@@ -333,7 +342,10 @@ def slides_chunks(cfg: dict, root: Path, chapters: list[int], idx: SyllabusIndex
         log.warning("课件不存在，跳过：%s", cfg["path"])
         return []
     files[cfg["path"]] = _file_hash(path)
-    topic_ranges = {tid: _ranges(r) for tid, r in (cfg.get("topics") or {}).items()}
+    if cfg.get("topics") is not None:
+        topic_ranges = {tid: _ranges(r) for tid, r in (cfg.get("topics") or {}).items()}
+    else:  # 没写 topics：用 syllabus 各知识点的 ppt.slides（ppt.file 与本课件同名的）
+        topic_ranges = idx.slide_topics(path.name)
     default = idx.chapter_id(int(chapter)) if chapter is not None else ""
 
     def topic_of(slide_no: int) -> str:
@@ -382,18 +394,23 @@ def code_chunks(cfg: dict, root: Path, chapters: list[int], idx: SyllabusIndex, 
         if not d.exists():
             log.warning("没有第 %s 章的算法源代码：%s", n, _rel(d, root))
             continue
-        for f in sorted(d.glob("*.cpp"), key=_algo_sort_key):
-            m = _ALGO_FILE.match(f.stem)
+        # 一个算法一份 .cpp；个别算法是一个目录（如 第4章/4.5病毒感染检测/ 下有多份 .cpp），目录里每份 .cpp 各成块
+        entries = [f for f in d.glob("*.cpp")] + [x for x in d.iterdir() if x.is_dir()]
+        for f in sorted(entries, key=_algo_sort_key):
+            m = _ALGO_FILE.match(f.stem if f.is_file() else f.name)
             if not m:
                 continue
             no, name = m.group(1), m.group(2).strip()
-            source = _rel(f, root)
-            files[source] = _file_hash(f)
-            out += _code_file_chunks(
-                f, source=source, title=f"算法 {no} {name}".strip(),
-                topic_id=idx.by_algorithm(no) or idx.chapter_id(n),
-                encoding=enc, max_chars=max_chars, extra={"algorithms": [no]},
-            )
+            topic_id = idx.by_algorithm(no) or idx.chapter_id(n)
+            members = [(f, "")] if f.is_file() else [(x, x.stem) for x in sorted(f.glob("*.cpp"))]
+            for path, part in members:
+                source = _rel(path, root)
+                files[source] = _file_hash(path)
+                title = f"算法 {no} {name}".strip() + (f"（{part}）" if part else "")
+                out += _code_file_chunks(
+                    path, source=source, title=title, topic_id=topic_id,
+                    encoding=enc, max_chars=max_chars, extra={"algorithms": [no]},
+                )
     return out
 
 
