@@ -1,23 +1,60 @@
-"""游戏化练习生成器：模型出题（JSON），运行器是固定模板 quiz.html（四种保底题型 + 分数/连击/星级）。"""
+"""练习生成器：题库优先（packs/<pack>/quiz_bank/<topic>.yaml），不够再让模型按同一 schema 补题。
+
+运行器是固定模板 quiz.html：choice / truefalse / match / order / fill / tree_order / steps 七种题型 + 分数 / 连对 / 星级结算。
+题库题和模型补的题都过 ``quizbank.resolve``：tree_order 的标准序列、带 derive 的 fill / steps 答案一律由服务端（app/ds/tree.py）重算。
+题目字段说明见 ``agent/quizbank.py`` 顶部。
+"""
 
 from __future__ import annotations
 
+import inspect
 import json
 import logging
+import random
 import re
+from collections.abc import Awaitable, Callable
 
 from ...config import TEMPLATES_DIR, get_settings
-from .. import llm, prompts
+from .. import llm, prompts, quizbank
 from .base import BRIEF_LIMIT, Artifact, GenContext, Generator, theme_css, topic_brief, truncate
 
 log = logging.getLogger("wickmind.quiz")
 
 _TEMPLATE = TEMPLATES_DIR / "generators" / "quiz.html"
 _FENCE = re.compile(r"^\s*```(?:json)?\s*\n(.*?)\n```\s*$", re.S)
-TYPES = {"choice", "truefalse", "match", "order"}
+TYPES = set(quizbank.TYPES)
+DEFAULT_COUNT = 6
+MIN_COUNT, MAX_COUNT = 3, 10
+
+# 代码追踪填空题（fill + code + verify: run）的运行校验钩子，由 C 运行器（P1-4）接入：
+#   async/同步 hook(item) -> list[str] | None：返回真跑出来的答案列表（覆盖 answers），None = 跑不通、丢掉这道题。
+# 没接入时（None）不校验，题目原样保留。
+VerifyHook = Callable[[dict], "list[str] | None | Awaitable[list[str] | None]"]
+verify_hook: VerifyHook | None = None
 
 
-def parse_config(raw: str) -> dict:
+def set_verify_hook(fn: VerifyHook | None) -> None:
+    global verify_hook
+    verify_hook = fn
+
+
+async def _verify(item: dict) -> dict | None:
+    """fill + verify: run：有钩子就真跑，答案以运行结果为准；没钩子原样返回。"""
+    if item.get("type") != "fill" or item.get("verify") != "run" or verify_hook is None:
+        return item
+    try:
+        res = verify_hook(item)
+        if inspect.isawaitable(res):
+            res = await res
+    except Exception:  # noqa: BLE001
+        log.warning("代码追踪题 %s 运行校验出错，丢弃", item.get("id"), exc_info=True)
+        return None
+    if not res:
+        return None
+    return {**item, "answers": [str(a) for a in res], "derive": None} if isinstance(res, list) else item
+
+
+def _parse_json(raw: str) -> dict:
     text = raw.strip()
     m = _FENCE.match(text)
     if m:
@@ -26,41 +63,35 @@ def parse_config(raw: str) -> dict:
     if start < 0 or end < 0:
         raise ValueError("生成器没有返回 JSON")
     cfg = json.loads(text[start : end + 1])
+    if not isinstance(cfg, dict):
+        raise ValueError("生成器返回的不是 JSON 对象")
+    return cfg
+
+
+def parse_config(raw: str) -> dict:
+    """解析模型输出的练习 JSON：逐题宽松校验（不合格的题丢掉）+ 服务端重算答案。没有一道有效题就抛 ValueError。"""
+    cfg = _parse_json(raw)
     items = []
     for it in cfg.get("items") or []:
-        t = it.get("type")
-        if t not in TYPES:
-            continue
-        if t == "choice":
-            opts = it.get("options") or []
-            ans = it.get("answer")
-            if not it.get("question") or len(opts) < 2 or not isinstance(ans, int) or not 0 <= ans < len(opts):
-                continue
-        elif t == "truefalse":
-            if not it.get("statement") or not isinstance(it.get("answer"), bool):
-                continue
-        elif t == "match":
-            pairs = [p for p in it.get("pairs") or [] if isinstance(p, list) and len(p) == 2 and p[0] and p[1]]
-            if len(pairs) < 2:
-                continue
-            it["pairs"] = pairs
-        elif t == "order":
-            steps = [s for s in it.get("steps") or [] if s]
-            if len(steps) < 3:
-                continue
-            it["steps"] = steps
-        it.setdefault("explanation", "")
-        items.append(it)
+        try:
+            v = quizbank.validate_item(it, strict=False, where="模型补题")
+            v.pop("book_page", None)  # 模型不许编页码
+            v["source"] = "AI 补题"
+            items.append(v)
+        except quizbank.BankError as e:
+            log.info("丢弃一道模型补的题：%s", e)
     if not items:
         raise ValueError("没有有效的题目")
     cfg["items"] = items
-    cfg.setdefault("title", "闯关练习")
+    cfg.setdefault("title", "练习")
     cfg.setdefault("intro", "")
     cfg.setdefault("praise", "")
     return cfg
 
 
-_TYPE_CN = {"choice": "单选", "truefalse": "判断", "match": "连线", "order": "排序"}
+_TYPE_CN = {"choice": "单选", "truefalse": "判断", "match": "连线", "order": "排序",
+            "fill": "填空", "tree_order": "点结点", "steps": "手工模拟"}
+_ORDER_CN = {"pre": "先序", "in": "中序", "post": "后序", "level": "层次"}
 
 
 def build_brief(cfg: dict) -> str:
@@ -72,30 +103,88 @@ def build_brief(cfg: dict) -> str:
         head = f"第 {k} 题（{_TYPE_CN.get(t, t)}）："
         if t == "choice":
             opts = it.get("options") or []
-            ans = it.get("answer")
             lines.append(head + str(it.get("question", "")))
             lines.append("选项：" + " / ".join(f"{chr(65 + i)}. {o}" for i, o in enumerate(opts)))
-            if isinstance(ans, int) and 0 <= ans < len(opts):
-                lines.append(f"正确答案：{chr(65 + ans)}（{opts[ans]}）")
         elif t == "truefalse":
             lines.append(head + str(it.get("statement", "")))
-            lines.append("正确答案：" + ("对" if it.get("answer") else "错"))
         elif t == "match":
             lines.append(head + str(it.get("prompt") or "把左右两边对应的连起来"))
-            lines.append("正确配对：" + "；".join(f"{a} — {b}" for a, b in it.get("pairs") or []))
         elif t == "order":
             lines.append(head + str(it.get("prompt") or "按正确顺序排好"))
-            lines.append("正确顺序：" + " → ".join(str(x) for x in it.get("steps") or []))
+        elif t == "fill":
+            lines.append(head + str(it.get("question") or it.get("prompt") or ""))
+        elif t == "tree_order":
+            lines.append(head + str(it.get("prompt") or f"按{_ORDER_CN.get(it.get('order'), '')}遍历次序点击结点"))
+        elif t == "steps":
+            lines.append(head + str(it.get("prompt") or ""))
+            lines.append("要填的行：" + "；".join(str(r.get("label")) for r in it.get("rows") or []))
         else:
             continue
+        if it.get("tree"):
+            lines.append(f"题中的二叉树（扩展先序串，# 为空）：{it['tree']}")
+        if it.get("array"):
+            lines.append("题中的数组：" + " ".join(str(x) for x in it["array"]))
+        if it.get("code"):
+            lines.append("题中的代码：\n" + truncate(str(it["code"].get("text", "")), 400))
+        ans = quizbank.answer_text(it)
+        if ans:
+            lines.append(("正确配对：" if t == "match" else "正确顺序：" if t == "order" else "正确答案：") + ans)
         if it.get("explanation"):
             lines.append(f"解析：{it['explanation']}")
+        if it.get("book_page"):
+            lines.append(f"教材第 {it['book_page']} 页")
     return truncate("\n".join(lines), BRIEF_LIMIT)
 
 
 def render_html(cfg: dict, theme: str = "") -> str:
     payload = json.dumps(cfg, ensure_ascii=False).replace("</", "<\\/")
-    return _TEMPLATE.read_text(encoding="utf-8").replace("__CONFIG__", payload).replace("__TITLE__", cfg["title"]).replace("__THEME__", theme or theme_css())
+    title = str(cfg.get("title", "练习")).replace("<", "&lt;")
+    return _TEMPLATE.read_text(encoding="utf-8").replace("__CONFIG__", payload).replace("__TITLE__", title).replace("__THEME__", theme or theme_css())
+
+
+# 发给前端的每题字段（其余如 verify / stdin / derive 不下发）
+_CLIENT_DROP = {"verify", "stdin", "derive"}
+
+
+def _client_item(it: dict) -> dict:
+    out = {k: v for k, v in it.items() if k not in _CLIENT_DROP}
+    out.setdefault("tags", [])
+    return out
+
+
+def _done_ids(ctx: GenContext, topic_id: str | None) -> set[str]:
+    """本用户在该知识点做过的题 id。GenContext 没有 db / user，按 session_id 查会话拿 user_id；查不到就当没做过。"""
+    db = getattr(ctx, "db", None)
+    try:
+        from ...db.base import get_session_factory
+        from ...db.models import ChatSession
+
+        own = db is None
+        db = db or get_session_factory()()
+        try:
+            user_id = getattr(ctx, "user_id", None)
+            if user_id is None and ctx.session_id:
+                s = db.get(ChatSession, ctx.session_id)
+                user_id = s.user_id if s else None
+            return quizbank.done_item_ids(db, user_id, ctx.pack.id, ctx.profile.id, topic_id)
+        finally:
+            if own:
+                db.close()
+    except Exception:  # noqa: BLE001
+        log.warning("查做过的题失败，按没做过处理", exc_info=True)
+        return set()
+
+
+async def _resolve_all(items: list[dict]) -> list[dict]:
+    out = []
+    for it in items:
+        try:
+            v = await _verify(it)
+            if v is not None:
+                out.append(quizbank.resolve(v))
+        except (ValueError, KeyError) as e:
+            log.info("丢弃一道题 %s：%s", it.get("id"), e)
+    return out
 
 
 class QuizGenerator(Generator):
@@ -103,30 +192,97 @@ class QuizGenerator(Generator):
     modality = "game"
     status_text = "正在出题……"
     description = (
-        "生成一关游戏化练习（选择、判断、连线、排序混搭，有分数和星级），显示在学生右侧的工作区，结算结果会记入学习记录。"
-        "适用于：讲完一个知识点想检验学生是否掌握、学生说'考考我/来点题/玩一玩'、或学习记录显示某知识点掌握度低需要巩固。"
-        "调用前先用一句话告诉学生要闯关了；调用后只说怎么玩，不要剧透题目。"
+        "生成一组练习（概念题、代码追踪、手工模拟、复杂度分析；题型有单选、判断、连线、排序、填空、在二叉树上按遍历次序点结点、多行手工模拟表），"
+        "显示在学生右侧的工作区，结算结果会记入学习记录。优先从课程题库抽题（避开学生做过的），不够再补题。"
+        "适用于：讲完一个知识点要检验掌握情况、学生说'出几道题/考考我/练一练'、或学习记录显示某知识点掌握度低需要巩固。"
+        "调用前先用一句话告诉学生要做练习了；调用后只说怎么作答，不要剧透题目和答案。"
     )
     parameters = {
         "type": "object",
         "properties": {
-            "topic_id": {"type": "string", "description": "知识点清单里对应的 id（用于记录掌握度，务必填）"},
-            "title": {"type": "string", "description": "关卡标题，中文，10 字以内"},
-            "focus": {"type": "string", "description": "这关重点考什么，1～3 句；可点名要覆盖的要点或学生刚才的薄弱处"},
-            "count": {"type": "integer", "description": "题数，4～8，默认 6"},
+            "topic_id": {"type": "string", "description": "知识点清单里对应的 id（用于抽题库与记录掌握度，务必填）"},
+            "title": {"type": "string", "description": "练习标题，中文，12 字以内"},
+            "focus": {"type": "string", "description": "这组题重点考什么，1～3 句；可点名学生刚才的薄弱处（题库不够时用于补题）"},
+            "count": {"type": "integer", "description": f"题数，{MIN_COUNT}～{MAX_COUNT}，默认 {DEFAULT_COUNT}"},
+            "tags": {
+                "type": "array",
+                "items": {"type": "string", "enum": list(quizbank.TAGS)},
+                "description": "偏重的题目类别：concept 概念 / trace 代码追踪 / simulate 手工模拟 / complexity 复杂度；不填 = 混搭",
+            },
         },
-        "required": ["topic_id", "title", "focus"],
+        "required": ["topic_id", "title"],
     }
 
     async def run(self, args: dict, ctx: GenContext) -> Artifact:
+        topic_id = args.get("topic_id") or (ctx.topic.id if ctx.topic else None)
+        try:
+            count = int(args.get("count") or DEFAULT_COUNT)
+        except (TypeError, ValueError):
+            count = DEFAULT_COUNT
+        count = max(MIN_COUNT, min(MAX_COUNT, count))
+        tags = [t for t in args.get("tags") or [] if t in quizbank.TAGS]
+        title = str(args.get("title") or "练习")
+
+        # 1. 题库
+        bank: list[dict] = []
+        if topic_id:
+            try:
+                bank = quizbank.load_bank(ctx.pack.dir, topic_id)
+            except quizbank.BankError:
+                log.exception("题库 %s 不合法，跳过题库", topic_id)
+        done = _done_ids(ctx, topic_id) if bank else set()
+        rng = random.Random()
+        items = await _resolve_all(quizbank.pick(bank, count, done, tags=tags, difficulty_spread=False, rng=rng))
+
+        # 2. 不够：模型按同一 schema 补
+        intro = praise = ""
+        if len(items) < count:
+            try:
+                extra = await self._model_items(args, ctx, count - len(items), items, tags, title)
+                items += extra["items"]
+                intro, praise = extra.get("intro", ""), extra.get("praise", "")
+            except Exception:  # noqa: BLE001
+                if not bank:
+                    raise
+                log.warning("模型补题失败，只用题库里的题", exc_info=True)
+
+        # 3. 还不够：放宽"没做过"，用题库里做过的题补齐
+        if len(items) < count and bank:
+            used = {it["id"] for it in items}
+            items += await _resolve_all(quizbank.pick(bank, count - len(items), used, tags=tags, difficulty_spread=False, rng=rng))
+        if not items:
+            raise ValueError("没有可用的题目")
+        items = sorted(items[:count], key=lambda it: it.get("difficulty", 2))
+
+        cfg = {"title": title, "intro": intro, "praise": praise, "items": [_client_item(it) for it in items], "topicId": topic_id}
+        n_bank = sum(1 for it in items if not str(it.get("id", "")).startswith("gen-"))
+        return Artifact(
+            kind="html",
+            title=title,
+            html=render_html(cfg, theme_css(ctx.profile)),
+            meta={
+                "generator": self.name,
+                "topic_id": topic_id,
+                "count": len(items),
+                "bank_count": n_bank,
+                "item_ids": [it["id"] for it in items],
+                "brief": build_brief(cfg),
+            },
+        )
+
+    async def _model_items(self, args: dict, ctx: GenContext, need: int, have: list[dict], tags: list[str], title: str) -> dict:
         s = get_settings()
         instructions = prompts.build("generators/quiz", {"pack": ctx.pack, "profile": ctx.profile})
-        count = int(args.get("count") or 6)
-        count = max(4, min(8, count))
-        brief = (
-            f"请出「{args['title']}」这一关，共 {count} 题。\n\n{topic_brief(ctx)}\n\n"
-            f"## 重点考查\n{args['focus']}\n\n难度等级（1 最易，4 最难）：{ctx.profile.difficulty}\n"
-        )
+        brief = f"请为「{title}」出 {need} 道题。\n\n{topic_brief(ctx)}\n"
+        if args.get("focus"):
+            brief += f"\n## 重点考查\n{args['focus']}\n"
+        if tags:
+            brief += "\n## 偏重的类别\n" + "、".join(tags) + "\n"
+        if have:
+            brief += "\n## 已经有的题（不要重复）\n" + "\n".join(
+                f"- {_TYPE_CN.get(it['type'], it['type'])}：{it.get('question') or it.get('statement') or it.get('prompt') or ''}" for it in have
+            ) + "\n"
+        brief += f"\n难度等级（1 基础 / 2 中等 / 3 提高）：整体以 {min(3, max(1, ctx.profile.difficulty))} 为上限，从易到难。\n"
         if ctx.references:
             brief += f"\n## 课程资料（题目依据）\n{ctx.references}\n"
         raw = await llm.generate_text(
@@ -134,14 +290,10 @@ class QuizGenerator(Generator):
             instructions=instructions,
             input=brief,
             reasoning_effort=s.models.generator_reasoning_effort,
-            max_output_tokens=4000,
+            max_output_tokens=5000,
         )
         cfg = parse_config(raw)
-        topic_id = args.get("topic_id") or (ctx.topic.id if ctx.topic else None)
-        cfg["topicId"] = topic_id
-        return Artifact(
-            kind="html",
-            title=cfg["title"],
-            html=render_html(cfg, theme_css(ctx.profile)),
-            meta={"generator": self.name, "topic_id": topic_id, "count": len(cfg["items"]), "brief": build_brief(cfg)},
-        )
+        cfg["items"] = (await _resolve_all(cfg["items"]))[:need]
+        if not cfg["items"]:
+            raise ValueError("模型补的题全部无效")
+        return cfg

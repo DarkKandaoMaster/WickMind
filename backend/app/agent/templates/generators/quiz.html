@@ -63,6 +63,50 @@
   .mark { width: 22px; height: 22px; border-radius: 999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .mark.ok { background: var(--success); } .mark.no { background: var(--danger); }
   .why { margin: 10px 0 6px 32px; padding: 12px 14px; border-radius: 10px; background: var(--danger-soft); color: #7A2118; font-size: 14px; line-height: 1.7; }
+  .why.ok { background: var(--page); color: var(--ink-2); }
+  .why div + div { margin-top: 2px; }
+  .why .pg { color: var(--muted); font-size: 13px; }
+  .q.sm { font-size: 22px; }
+  /* 题目附带的代码 / 树 / 数组 */
+  .fig { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
+  .fig:empty { display: none; }
+  .code { margin: 0; padding: 14px 16px 14px 8px; border-radius: 10px; background: #2A2520; color: #F3EDE2; font-family: var(--mono); font-size: 13.5px; line-height: 1.7; overflow: auto; white-space: pre; tab-size: 4; max-height: 360px; }
+  .code .ln { display: inline-block; width: 2.6em; padding-right: .9em; text-align: right; color: #85796B; user-select: none; }
+  .tree { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .tree .edge { stroke: #B9AD9B; stroke-width: 1.6; }
+  .tree .nd circle { fill: var(--paper); stroke: var(--ink-2); stroke-width: 1.6; transition: fill .15s, stroke .15s; }
+  .tree .nd .lb { font-family: var(--serif); font-size: 17px; font-weight: 700; fill: var(--ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .tree .nd .no { font-family: var(--mono); font-size: 12px; font-weight: 600; fill: var(--primary-deep); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .tree.clickable .nd { cursor: pointer; }
+  .tree.clickable .nd:not(.on):hover circle { stroke: var(--primary); fill: var(--primary-soft); }
+  .tree .nd.on circle { fill: var(--primary); stroke: var(--primary); }
+  .tree .nd.on .lb, .tree .nd.right .lb, .tree .nd.wrong .lb { fill: #fff; }
+  .tree .nd.right circle { fill: var(--success); stroke: var(--success); }
+  .tree .nd.wrong circle { fill: var(--danger); stroke: var(--danger); }
+  .tree .nd.wrong .no { fill: var(--danger); } .tree .nd.right .no { fill: var(--success); }
+  .arr { display: flex; flex-wrap: wrap; padding-left: 1px; }
+  .arr .cell { min-width: 46px; border: 1px solid var(--line); margin-left: -1px; text-align: center; background: var(--paper); }
+  .arr .cell .v { font-family: var(--mono); font-size: 16px; padding: 8px 6px; min-height: 38px; }
+  .arr .cell .k { font-family: var(--mono); font-size: 11px; color: var(--muted); border-top: 1px solid var(--line-soft); padding: 2px; background: var(--page); }
+  /* 填空 / 手工模拟 */
+  .inp { width: 100%; height: 52px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); font-family: var(--mono); font-size: 18px; color: var(--ink); outline: none; }
+  .inp:focus { border: 2px solid var(--primary); padding: 0 15px; }
+  .inp.right { border: 2px solid var(--success); background: var(--success-soft); padding: 0 15px; }
+  .inp.wrong { border: 2px solid var(--danger); background: var(--danger-soft); padding: 0 15px; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .stbl { width: 100%; border-collapse: collapse; }
+  .stbl td { border-bottom: 1px solid var(--line-soft); padding: 8px 6px; vertical-align: middle; }
+  .stbl td.lb { font-family: var(--serif); font-size: 16px; color: var(--ink); width: 44%; line-height: 1.5; }
+  .stbl .inp { height: 44px; font-size: 16px; }
+  .stbl .ans { font-family: var(--mono); font-size: 13px; color: var(--success); margin-top: 4px; }
+  /* 点结点 */
+  .seqbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 50px; margin-top: 14px; padding: 8px 12px; border: 1.5px dashed var(--line); border-radius: 12px; font-family: var(--mono); font-size: 17px; }
+  .seqbar:empty::before { content: "按次序点上面的结点，序列会出现在这里"; color: var(--muted); font-family: var(--sans); font-size: 14px; }
+  .seqbar .tok { padding: 2px 10px; border-radius: 8px; background: var(--primary-soft); color: var(--primary-deep); }
+  .seqbar .tok.right { background: var(--success-soft); color: #1E5E33; }
+  .seqbar .tok.wrong { background: var(--danger-soft); color: #7A2118; }
+  .tools { display: flex; gap: 10px; margin-top: 10px; }
+  .btn.small { height: 38px; min-width: 0; padding: 0 16px; font-size: 14px; }
   .pop { position: fixed; right: 18px; bottom: 64px; font-family: var(--serif); font-size: 20px; font-weight: 700; color: var(--primary-deep); pointer-events: none; animation: pop 1s ease-out forwards; }
   @keyframes pop { 0% { opacity: 0; transform: translateY(8px); } 25% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-18px); } }
   @media (max-width: 480px) { .q { font-size: 23px; } .opt { font-size: 16px; } .cols { grid-template-columns: 1fr; } }
@@ -92,7 +136,10 @@
   }
   // 学生此刻的状态 → 父页面（小灯据此理解"这道题"；输入框上方小标签也用 summary）。
   // 未作答 / 未提交时 detail 里不放正确答案；作答后纸面上已经亮出答案，才写进去。
-  var TYPE_NAME = { choice: '单选', truefalse: '判断', match: '连线', order: '排序' };
+  var TYPE_NAME = { choice: '单选', truefalse: '判断', match: '连线', order: '排序', fill: '填空', tree_order: '点结点', steps: '手工模拟' };
+  var TAG_NAME = { concept: '概念', trace: '代码追踪', simulate: '手工模拟', complexity: '复杂度' };
+  var ORDER_NAME = { pre: '先序', 'in': '中序', post: '后序', level: '层次' };
+  var SVGNS = 'http://www.w3.org/2000/svg';
   var cur = null;       // 本题界面：{ options: '选项文字', pending: '选中了 B，还没提交' | null }
   var lastState = '';
   function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
@@ -113,6 +160,10 @@
       if (r) summary = head + '，本题已答：' + r.brief + '，' + (r.correct ? '答对' : '答错');
       else summary = head + (done ? '，已答 ' + done + ' 题（对 ' + ok + ' 错 ' + (done - ok) + '）' : '') + '，本题' + (cur && cur.pending ? cur.pending : '还没作答');
       detail['本题'] = qtext(it) + '（' + (TYPE_NAME[it.type] || '单选') + '）';
+      if (it.tree) detail['本题的二叉树（扩展先序串，# 为空）'] = it.tree;
+      if (it.array) detail['本题的数组'] = it.array.join(' ');
+      if (it.code && it.code.text) detail['本题代码'] = clip(it.code.text, 800);
+      if (it.type === 'steps') detail['要填的行'] = (it.rows || []).map(function (r) { return r.label; }).join('；');
       if (cur && cur.options) detail['本题选项'] = cur.options;
       detail['本题作答'] = r ? r.line : (cur && cur.pending ? cur.pending : '未作答');
     }
@@ -135,6 +186,108 @@
   function pop(text) { var p = el('div', 'pop', text); document.body.appendChild(p); setTimeout(function () { p.remove(); }, 1000); }
   function qtext(it) { return it.question || it.statement || it.prompt || ''; }
 
+  // ---- 答案归一化：与 backend/app/agent/quizbank.py 的 normalize_answer 一致，改一处要同步另一处
+  function canonNum(v) { v = parseFloat(v.toPrecision(10)); return String(v); }
+  function norm(text, mode) {
+    var s = text == null ? '' : String(text);
+    if (mode === 'exact') return s.trim();
+    s = s.normalize('NFKC').toLowerCase();
+    if (mode === 'number') {
+      var t = s.replace(/\s+/g, '');
+      return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/.test(t) ? canonNum(parseFloat(t)) : t;
+    }
+    if (mode === 'seq') return s.replace(/->|=>|[\s,;、→>|]+/g, '');
+    if (mode === 'set') {
+      var u = s.trim(), sep = /[\s,;、|]+/;
+      var parts = sep.test(u) ? u.split(sep).filter(function (p) { return p; }) : u.split('');
+      return parts.filter(function (p, i) { return parts.indexOf(p) === i; }).sort().join(',');
+    }
+    return s.replace(/\s+/g, '');
+  }
+  function accepted(value, accept, mode) { return (accept || []).indexOf(norm(value, mode)) >= 0; }
+
+  // ---- 二叉树：扩展先序串（'#' = 空树）→ 结点；x = 中序位置，y = 深度
+  function parseTree(str) {
+    var cs = String(str || '').replace(/\s+/g, '').split(''), pos = 0;
+    function build(d) {
+      if (pos >= cs.length) return null;
+      var c = cs[pos++];
+      if (c === '#') return null;
+      var n = { v: c, d: d };
+      n.l = build(d + 1); n.r = build(d + 1);
+      return n;
+    }
+    return build(0);
+  }
+  function drawTree(str, clickable) {
+    var root = parseTree(str), nodes = [], k = 0, maxd = 0;
+    (function walk(n) { if (!n) return; walk(n.l); n.x = k++; maxd = Math.max(maxd, n.d); nodes.push(n); walk(n.r); })(root);
+    var DX = 50, DY = 66, R = 19, PAD = 14;
+    var W = PAD * 2 + Math.max(0, nodes.length - 1) * DX + R * 2, H = PAD * 2 + maxd * DY + R * 2;
+    var svg = document.createElementNS(SVGNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('width', W); svg.setAttribute('class', 'tree' + (clickable ? ' clickable' : ''));
+    svg.style.width = W + 'px';
+    nodes.forEach(function (n) { n.cx = PAD + R + n.x * DX; n.cy = PAD + R + n.d * DY; });
+    nodes.forEach(function (n) {
+      [n.l, n.r].forEach(function (c) {
+        if (!c) return;
+        var e = document.createElementNS(SVGNS, 'line');
+        e.setAttribute('x1', n.cx); e.setAttribute('y1', n.cy); e.setAttribute('x2', c.cx); e.setAttribute('y2', c.cy);
+        e.setAttribute('class', 'edge'); svg.appendChild(e);
+      });
+    });
+    // 先序编号：结点 id，与扩展先序串里的出现次序一致（结点名重复时也能区分）
+    var pre = [];
+    (function walk(n) { if (!n) return; pre.push(n); walk(n.l); walk(n.r); })(root);
+    pre.forEach(function (n, idx) {
+      var g = document.createElementNS(SVGNS, 'g');
+      g.setAttribute('class', 'nd'); g.setAttribute('data-k', idx);
+      var c = document.createElementNS(SVGNS, 'circle');
+      c.setAttribute('cx', n.cx); c.setAttribute('cy', n.cy); c.setAttribute('r', R);
+      var t = document.createElementNS(SVGNS, 'text');
+      t.setAttribute('x', n.cx); t.setAttribute('y', n.cy); t.setAttribute('class', 'lb'); t.textContent = n.v;
+      var no = document.createElementNS(SVGNS, 'text');
+      no.setAttribute('x', n.cx + R + 2); no.setAttribute('y', n.cy - R + 1); no.setAttribute('class', 'no');
+      g.appendChild(c); g.appendChild(t); g.appendChild(no);
+      svg.appendChild(g);
+      n.g = g; n.k = idx;
+    });
+    return { svg: svg, nodes: pre };
+  }
+  function codeBlock(code) {
+    var pre = el('pre', 'code');
+    String(code.text || '').split('\n').forEach(function (line, i, all) {
+      pre.appendChild(el('span', 'ln', String(i + 1)));
+      pre.appendChild(document.createTextNode(line + (i < all.length - 1 ? '\n' : '')));
+    });
+    return pre;
+  }
+  function arrayBlock(arr) {
+    var box = el('div', 'arr');
+    arr.forEach(function (v, i) {
+      var c = el('div', 'cell');
+      c.appendChild(el('div', 'v', v == null ? '' : String(v)));
+      c.appendChild(el('div', 'k', String(i)));
+      box.appendChild(c);
+    });
+    return box;
+  }
+  // 题干下方的附图：代码 / 树 / 数组（noTree：点结点题自己画可点的树）
+  function figure(it, body, noTree) {
+    var fig = el('div', 'fig');
+    if (it.code && it.code.text) fig.appendChild(codeBlock(it.code));
+    if (it.tree && !noTree) fig.appendChild(drawTree(it.tree, false).svg);
+    if (it.array && it.array.length) fig.appendChild(arrayBlock(it.array));
+    body.appendChild(fig);
+    return fig;
+  }
+  function tagLine(it, text) {
+    var cat = (it.tags || []).map(function (t) { return TAG_NAME[t]; }).filter(Boolean)[0];
+    if (cat && text && text.indexOf(cat) === 0) cat = null;
+    return [cat, text].filter(Boolean).join(' · ') || null;
+  }
+
   function reset() {
     state = { i: 0, score: 0, streak: 0, results: [], finished: false };
   }
@@ -146,15 +299,20 @@
       var gain = 100 + Math.min(state.streak - 1, 4) * 25;
       state.score += gain;
       pop('+' + gain + (state.streak >= 3 ? ' · 连对 ' + state.streak : ''));
-    } else { state.streak = 0; }
+    } else {
+      state.streak = 0;
+      // 手工模拟题按行给分：没全对也拿对的那几行的分
+      var credit = detail && detail.credit;
+      if (credit > 0) { var part = Math.round(100 * credit); state.score += part; pop('+' + part); }
+    }
     state.results.push(Object.assign({ i: state.i, type: it.type, correct: !!correct, mistakes: 0 }, detail || {}));
     progress();
     emitState();
   }
-  function feedback(ok, text) {
+  function feedback(ok, text, head) {
     var fb = $('fb'); fb.className = 'fb ' + (ok ? 'ok' : 'no');
     fb.innerHTML = '';
-    fb.appendChild(el('b', null, ok ? '答对了。' : '再想想。'));
+    fb.appendChild(el('b', null, head || (ok ? '答对了。' : '再想想。')));
     if (text) fb.appendChild(document.createTextNode(text));
     $('submit-btn').style.display = 'none';
     var nb = $('next-btn'); nb.style.display = '';
@@ -165,7 +323,7 @@
   function frame(it, tagText) {
     card.innerHTML = '';
     if (tagText) card.appendChild(el('div', 'tag', tagText));
-    card.appendChild(el('h2', 'q', qtext(it)));
+    card.appendChild(el('h2', (it.code || it.tree || it.rows || it.array || qtext(it).length > 40) ? 'q sm' : 'q', qtext(it)));
     var body = el('div'); body.id = 'body'; card.appendChild(body);
     var fb = el('div', 'fb'); fb.id = 'fb'; card.appendChild(fb);
     card.appendChild(el('div', 'grow'));
@@ -186,6 +344,9 @@
     if (it.type === 'truefalse') renderTF(it);
     else if (it.type === 'match') renderMatch(it);
     else if (it.type === 'order') renderOrder(it);
+    else if (it.type === 'fill') renderFill(it);
+    else if (it.type === 'tree_order') renderTreeOrder(it);
+    else if (it.type === 'steps') renderSteps(it);
     else renderChoice(it);
     emitState();
   }
@@ -223,7 +384,8 @@
   }
 
   function renderChoice(it) {
-    var f = frame(it, null);
+    var f = frame(it, tagLine(it, null));
+    figure(it, f.body);
     var opts = el('div', 'opts'); f.body.appendChild(opts);
     it.options.forEach(function (o, idx) { opts.appendChild(opt(String.fromCharCode(65 + idx), o)); });
     var labels = it.options.map(function (o, idx) { return String.fromCharCode(65 + idx) + ' ' + o; });
@@ -232,7 +394,8 @@
   }
 
   function renderTF(it) {
-    var f = frame(it, '判断对错');
+    var f = frame(it, tagLine(it, '判断对错'));
+    figure(it, f.body);
     var opts = el('div', 'opts tf'); f.body.appendChild(opts);
     opts.appendChild(opt('✓', '对'));
     opts.appendChild(opt('✗', '错'));
@@ -242,7 +405,7 @@
   }
 
   function renderMatch(it) {
-    var f = frame(it, '连一连 · 先点左边，再点右边对应的项');
+    var f = frame(it, tagLine(it, '连一连 · 先点左边，再点右边对应的项'));
     f.submit.style.display = 'none';
     var cols = el('div', 'cols'); f.body.appendChild(cols);
     var left = el('div', 'opts'), right = el('div', 'opts');
@@ -271,7 +434,7 @@
           selected = null; matched++;
           if (matched === pairs.length) {
             var ok = mistakes === 0, brief = '全部连完' + (mistakes ? '，中间连错 ' + mistakes + ' 次' : '');
-            record(ok, { mistakes: mistakes, yours: '连错了 ' + mistakes + ' 次', answer: pairs.map(function (p) { return p[0] + ' — ' + p[1]; }).join('；'),
+            record(ok, { mistakes: mistakes, yours: mistakes ? '中间连错了 ' + mistakes + ' 次' : '全部连对', answer: pairs.map(function (p) { return p[0] + ' — ' + p[1]; }).join('；'),
               brief: brief, line: brief + (ok ? '（对）' : '（算错）') + '；正确连法：' + pairs.map(function (p) { return p[0] + ' — ' + p[1]; }).join('；'),
               short: ok ? '' : '连错 ' + mistakes + ' 次' });
             feedback(ok, (mistakes ? '中间连错了 ' + mistakes + ' 次。' : '') + (it.explanation || ''));
@@ -287,7 +450,7 @@
   }
 
   function renderOrder(it) {
-    var f = frame(it, '排一排 · 按正确顺序依次点选，点上面已选的可以撤回');
+    var f = frame(it, tagLine(it, '排一排 · 按正确顺序依次点选，点上面已选的可以撤回'));
     var seq = el('div', 'seq'); f.body.appendChild(seq);
     var pool = el('div', 'opts'); pool.style.marginTop = '12px'; f.body.appendChild(pool);
     var steps = it.steps, chosen = [], done = false;
@@ -327,6 +490,131 @@
     redraw();
   }
 
+  // 填空：一个输入框；代码追踪题上方有代码块。按 normalize 规则与服务端给的 accept 比
+  var FILL_HINT = { seq: '按次序写出各元素，用空格或逗号分开都可以', set: '多个答案用逗号或空格分开，顺序不限', number: '填一个数', exact: '注意大小写与符号要完全一致' };
+  function renderFill(it) {
+    var f = frame(it, tagLine(it, '填空'));
+    figure(it, f.body);
+    var inp = el('input', 'inp'); inp.id = 'fill-input'; inp.type = 'text';
+    inp.setAttribute('autocomplete', 'off'); inp.spellcheck = false; inp.placeholder = '在这里填写答案';
+    f.body.appendChild(inp);
+    if (FILL_HINT[it.normalize]) f.body.appendChild(el('div', 'hint', FILL_HINT[it.normalize]));
+    var done = false;
+    inp.oninput = function () {
+      var v = inp.value.trim();
+      f.submit.disabled = !v;
+      pending(v ? '填了「' + clip(v, 30) + '」，还没提交' : null);
+    };
+    inp.onkeydown = function (e) { if (e.key === 'Enter' && !f.submit.disabled) f.submit.onclick(); };
+    f.submit.onclick = function () {
+      var v = inp.value.trim();
+      if (done || !v) return;
+      done = true; inp.readOnly = true;
+      var ok = accepted(v, it.accept, it.normalize);
+      inp.classList.add(ok ? 'right' : 'wrong');
+      var ans = (it.answers || [])[0] || '';
+      record(ok, { yours: v, answer: ans, brief: '填了「' + clip(v, 30) + '」',
+        line: '填了「' + v + '」' + (ok ? '（对）' : '（错，正确答案 ' + ans + '）'), short: ok ? '' : '填「' + clip(v, 12) + '」，应为 ' + ans });
+      feedback(ok, (ok ? '' : '正确答案：' + ans + '。') + (it.explanation || ''));
+    };
+  }
+
+  // 点结点：在 SVG 树上按遍历次序依次点击；可撤销、可重来；点满自动判
+  function renderTreeOrder(it) {
+    var oname = ORDER_NAME[it.order] || '';
+    var f = frame(it, tagLine(it, '点结点 · ' + oname + '遍历 · 点错了可以撤销'));
+    f.submit.style.display = 'none';
+    figure(it, f.body, true);
+    var t = drawTree(it.tree, true), nodes = t.nodes, answer = (it.answer || []).map(String);
+    f.body.appendChild(t.svg);
+    var bar = el('div', 'seqbar'); bar.id = 'seq-bar'; f.body.appendChild(bar);
+    var tools = el('div', 'tools'); f.body.appendChild(tools);
+    var undo = el('button', 'btn ghost small', '撤销一步'); undo.id = 'undo-btn'; undo.type = 'button';
+    var again = el('button', 'btn ghost small', '重来'); again.id = 'reset-btn'; again.type = 'button';
+    tools.appendChild(undo); tools.appendChild(again);
+    var chosen = [], done = false, undos = 0;
+    cur.options = '树上共 ' + nodes.length + ' 个结点：' + nodes.map(function (n) { return n.v; }).sort().join(' ') + '（按字母列出，不是答案）';
+    function seqText() { return chosen.map(function (k) { return nodes[k].v; }).join(' '); }
+    function redraw() {
+      nodes.forEach(function (n) {
+        var pos = chosen.indexOf(n.k);
+        n.g.setAttribute('class', 'nd' + (pos >= 0 ? ' on' : ''));
+        n.g.lastChild.textContent = pos >= 0 ? String(pos + 1) : '';
+      });
+      bar.innerHTML = '';
+      chosen.forEach(function (k) { bar.appendChild(el('span', 'tok', nodes[k].v)); });
+      undo.disabled = again.disabled = !chosen.length;
+      if (!done) pending(chosen.length ? '已点 ' + chosen.length + ' / ' + nodes.length + '：' + seqText() + '，还没点完' : null);
+    }
+    function judge() {
+      done = true;
+      var got = chosen.map(function (k) { return nodes[k].v; });
+      var ok = got.length === answer.length && got.every(function (v, i) { return v === answer[i]; });
+      Array.prototype.forEach.call(bar.children, function (tok, i) { tok.className = 'tok ' + (got[i] === answer[i] ? 'right' : 'wrong'); });
+      chosen.forEach(function (k, i) { nodes[k].g.setAttribute('class', 'nd ' + (got[i] === answer[i] ? 'right' : 'wrong')); });
+      t.svg.classList.remove('clickable');
+      tools.style.display = 'none';
+      var yours = got.join(' '), ans = answer.join(' ');
+      record(ok, { mistakes: undos, yours: yours, answer: ans, brief: '点成 ' + yours,
+        line: '点成 ' + yours + (ok ? '（对）' : '（错，正确的' + oname + '序列 ' + ans + '）'), short: ok ? '' : '序列不对' });
+      feedback(ok, (ok ? '' : '正确的' + oname + '序列：' + ans + '。') + (it.explanation || ''));
+    }
+    nodes.forEach(function (n) {
+      n.g.addEventListener('click', function () {
+        if (done || chosen.indexOf(n.k) >= 0) return;
+        chosen.push(n.k); redraw();
+        if (chosen.length === nodes.length) judge();
+      });
+    });
+    undo.onclick = function () { if (done || !chosen.length) return; chosen.pop(); undos++; redraw(); };
+    again.onclick = function () { if (done) return; chosen = []; redraw(); };
+    redraw();
+  }
+
+  // 手工模拟：多行填空表，逐行判、按行给分
+  function renderSteps(it) {
+    var f = frame(it, tagLine(it, '手工模拟 · 逐行填写，按行给分'));
+    figure(it, f.body);
+    var rows = it.rows || [], inputs = [], done = false;
+    var tbl = el('table', 'stbl'); tbl.id = 'steps-table'; f.body.appendChild(tbl);
+    rows.forEach(function (r, i) {
+      var tr = el('tr');
+      tr.appendChild(el('td', 'lb', r.label));
+      var td = el('td'), inp = el('input', 'inp'); inp.type = 'text'; inp.setAttribute('autocomplete', 'off'); inp.spellcheck = false;
+      inp.oninput = function () {
+        var filled = inputs.filter(function (x) { return x.value.trim(); }).length;
+        f.submit.disabled = filled !== rows.length;
+        pending(filled ? '已填 ' + filled + ' / ' + rows.length + ' 行，还没提交' : null);
+      };
+      inp.onkeydown = function (e) {
+        if (e.key !== 'Enter') return;
+        if (i + 1 < inputs.length) inputs[i + 1].focus(); else if (!f.submit.disabled) f.submit.onclick();
+      };
+      td.appendChild(inp); tr.appendChild(td); tbl.appendChild(tr);
+      inputs.push(inp);
+    });
+    var hintModes = rows.map(function (r) { return r.normalize || it.normalize; });
+    if (hintModes.every(function (m) { return m === hintModes[0]; }) && FILL_HINT[hintModes[0]]) f.body.appendChild(el('div', 'hint', FILL_HINT[hintModes[0]]));
+    f.submit.onclick = function () {
+      if (done || inputs.some(function (x) { return !x.value.trim(); })) return;
+      done = true;
+      var k = 0;
+      var marks = rows.map(function (r, i) {
+        var inp = inputs[i], v = inp.value.trim(), ok = accepted(v, r.accept, r.normalize || it.normalize);
+        inp.readOnly = true; inp.classList.add(ok ? 'right' : 'wrong');
+        if (!ok) inp.parentNode.appendChild(el('div', 'ans', '正确：' + r.answer));
+        if (ok) k++;
+        return ok;
+      });
+      var n = rows.length, all = k === n;
+      var yours = rows.map(function (r, i) { return r.label + '：' + inputs[i].value.trim() + (marks[i] ? '' : '（错）'); }).join('；');
+      var ans = rows.map(function (r) { return r.label + '：' + r.answer; }).join('；');
+      record(all, { credit: n ? k / n : 0, rows_right: k, rows_total: n, yours: yours, answer: ans, brief: '答对 ' + k + ' / ' + n + ' 行',
+        line: yours + (all ? '（全对）' : '（对 ' + k + ' / ' + n + ' 行；正确：' + ans + '）'), short: all ? '' : '对 ' + k + ' / ' + n + ' 行' });
+      feedback(all, (all ? '' : '答对 ' + k + ' / ' + n + ' 行，错的行下面给了正确答案。') + (it.explanation || ''), all ? null : (k ? '部分正确。' : '再想想。'));
+    };
+  }
+
   function finish() {
     state.finished = true;
     var correct = state.results.filter(function (r) { return r.correct; }).length;
@@ -346,13 +634,13 @@
       var t = el('span', 't', qtext(it)); t.title = qtext(it); row.appendChild(t);
       var m = el('span', 'mark ' + (r.correct ? 'ok' : 'no')); m.innerHTML = r.correct ? ICON_OK : ICON_NO; row.appendChild(m);
       list.appendChild(row);
-      if (!r.correct) {
-        var why = '';
-        if (r.yours) why += '你的答案：' + r.yours + '。';
-        if (r.answer && it.type !== 'match') why += '正解：' + r.answer + '。';
-        if (it.explanation) why += it.explanation;
-        list.appendChild(el('div', 'why', why));
-      }
+      // 逐题：你的答案 / 正确答案 / 解析 / 教材页码（答对的用浅色，答错的用浅红）
+      var why = el('div', 'why' + (r.correct ? ' ok' : ''));
+      if (r.yours) why.appendChild(el('div', null, '你的答案：' + r.yours));
+      if (r.answer) why.appendChild(el('div', null, (it.type === 'match' ? '正确连法：' : '正确答案：') + r.answer));
+      if (it.explanation) why.appendChild(el('div', null, '解析：' + it.explanation));
+      if (it.book_page) why.appendChild(el('div', 'pg', '教材第 ' + it.book_page + ' 页'));
+      if (why.children.length) list.appendChild(why);
     });
     card.appendChild(list);
     card.appendChild(el('div', 'grow'));
@@ -365,7 +653,11 @@
     progress();
     emitState();
     notify('quiz_result', { topicId: cfg.topicId || null, score: state.score, correct: correct, total: total, stars: stars,
-      items: state.results.map(function (r) { return { i: r.i, type: r.type, correct: r.correct, mistakes: r.mistakes || 0 }; }) });
+      items: state.results.map(function (r) {
+        var it = items[r.i], o = { i: r.i, item_id: it.id || null, type: r.type, tags: it.tags || [], correct: r.correct, mistakes: r.mistakes || 0 };
+        if (typeof r.credit === 'number') o.credit = Math.round(r.credit * 1000) / 1000;
+        return o;
+      }) });
   }
 
   window.addEventListener('message', function (event) {
