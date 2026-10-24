@@ -362,6 +362,7 @@
     var m = s && s.main;
     if (m && m.type === 'array') { drawArray($('tree'), m); lastRoots = null; }
     else if (m && m.type === 'graph') { drawGraph($('tree'), m); lastRoots = null; }
+    else if (m && AV.views && AV.views[m.type]) { AV.views[m.type].draw($('tree'), m); lastRoots = null; }   // 公共件自带的视图（_linear.js：llist / strmatch）
     else paintTree(s && s.tree);
   }
   function arrayText(a) {
@@ -420,7 +421,7 @@
       } else if (d.kind === 'read') {
         var r = v || { items: [], pos: -1 }, rr = el('div', 'row');
         cells(rr, r.items, function (i) { return i < r.pos ? 'done' : i === r.pos ? 'at' : ''; });
-        pb.hint.textContent = r.pos >= 0 ? '读到第 ' + (r.pos + 1) + ' / ' + r.items.length + ' 个字符' : '还没开始读';
+        pb.hint.textContent = r.pos >= r.items.length ? '全部' + (r.done || '读完') : r.pos >= 0 ? (r.verb || '读到') + '第 ' + (r.pos + 1) + ' / ' + r.items.length + ' 个' + (r.unit || '字符') : '还没开始' + (r.verb ? '' : '读');
         body.appendChild(rr);
       } else if (d.kind === 'vars') {
         var dl = el('dl', 'vars');
@@ -480,7 +481,7 @@
     if (d.kind === 'stack') return v.length ? v.join(' → ') + '（右边是栈顶）' : '空';
     if (d.kind === 'queue') return v.length ? v.join(' ') + '（左边是队头）' : '空';
     if (d.kind === 'seq') return v.length ? v.join(' ') : '空';
-    if (d.kind === 'read') return v.items.join('') + (v.pos >= 0 ? '，读到第 ' + (v.pos + 1) + ' 个字符「' + v.items[v.pos] + '」' : '');
+    if (d.kind === 'read') return v.items.join(v.unit ? '，' : '') + (v.pos >= 0 && v.pos < v.items.length ? '，' + (v.verb || '读到') + '第 ' + (v.pos + 1) + ' 个' + (v.unit || '字符') + '「' + v.items[v.pos] + '」' : v.pos >= v.items.length ? '，全部' + (v.done || '读完') : '');
     if (d.kind === 'vars') return v.map(function (kv) { return kv[0] + '=' + (kv[1] === '' ? '—' : kv[1]); }).join('，');
     if (d.kind === 'table') return [(v.head || []).join(' | ')].concat((v.rows || []).map(function (r) { return r.join(' | '); })).join('\n');
     if (d.kind === 'array') return arrayText(v);
@@ -553,6 +554,7 @@
     var detail = { '演示': title + '（' + tracer.name + '）', '输入': inputText(params), '这一步的解说': s.say || '' };
     if (s.line && code[s.line - 1]) detail['高亮的代码行'] = '第 ' + s.line + ' 行：' + code[s.line - 1].trim();
     if (s.main && s.main.type === 'array') detail['数组（下标:关键字）'] = arrayText(s.main);
+    else if (s.main && AV.views && AV.views[s.main.type] && AV.views[s.main.type].text) detail['示意图'] = AV.views[s.main.type].text(s.main);
     panelDefs.forEach(function (d) { var t = panelText(d, (s.panels || {})[d.key]); if (t) detail[d.title] = t; });
     if (idx === steps.length - 1) detail['进度'] = '已播放到最后一步';
     var msg = { type: 'WIDGET_STATE', widget: 'algoviz', summary: AV.clip(summary, 60), detail: detail };

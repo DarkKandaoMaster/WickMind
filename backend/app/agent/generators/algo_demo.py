@@ -16,6 +16,7 @@ from html import escape
 
 from ...config import TEMPLATES_DIR
 from ...ds import graph as dg
+from ...ds import linear as dl
 from ...ds import sorting as dsort
 from ...ds import tree as ds
 from .base import BRIEF_LIMIT, Artifact, GenContext, Generator, theme_css, truncate
@@ -68,9 +69,21 @@ ALGOS: dict[str, dict] = {
     "kruskal": {"name": "克鲁斯卡尔算法构造最小生成树（算法 6.9，Vexset）", "params": _GRAPH_W + '；必须是连通的无向网}', "lib": "_graph"},
     "dijkstra": {"name": "迪杰斯特拉算法求单源最短路径（算法 6.10，S / D / Path）", "params": _GRAPH_W + '，directed 可选（默认有向），start 源点}', "lib": "_graph"},
     "topo_sort": {"name": "拓扑排序（算法 6.12，入度表 + 栈）", "params": _GRAPH + '（有向图）}', "lib": "_graph"},
+    # ---- 第 2、3、4、7 章 线性结构与查找：参数都可不填 = 教材例子
+    "linked_list_insert": {"name": "单链表的插入（算法 2.9，带头结点）", "params": '{"list": [1～8 个元素], "i": 插入位置, "e": 插入的元素}', "lib": "_linear"},
+    "linked_list_delete": {"name": "单链表的删除（算法 2.10，带头结点）", "params": '{"list": [1～8 个元素], "i": 删除第几个}', "lib": "_linear"},
+    "seq_stack": {"name": "顺序栈的入栈 / 出栈 / 取栈顶（算法 3.1～3.4）", "params": '{"size": 最大容量 2～10, "ops": ["push 1", "pop", "top", …]}', "lib": "_linear"},
+    "circular_queue": {"name": "循环队列的入队 / 出队（算法 3.11～3.14，少用一个单元）", "params": '{"size": MAXQSIZE 3～10, "ops": ["enq A", "deq", …]}', "lib": "_linear"},
+    "kmp_next": {"name": "求模式串的 next / nextval 函数值（算法 4.3 / 4.4）", "params": '{"pattern": "模式串", "nextval": 是否求修正值}', "lib": "_linear"},
+    "kmp_match": {"name": "串的模式匹配：BF（算法 4.1）/ KMP（算法 4.2）", "params": '{"text": "主串", "pattern": "模式串", "mode": "kmp|bf", "nextval": KMP 是否用 nextval}', "lib": "_linear"},
+    "bst_insert": {"name": "二叉排序树的插入与创建（算法 7.5、7.6）", "params": '{"keys": [1～15 个 1～999 的整数，按次序插入]}', "lib": "_linear"},
+    "bst_search": {"name": "二叉排序树的递归查找（算法 7.4）", "params": '{"keys": [建树的序列], "key": 要查找的关键字}', "lib": "_linear"},
+    "bst_delete": {"name": "二叉排序树的删除（算法 7.7，三种情况）", "params": '{"keys": [建树的序列], "key": 要删除的关键字}', "lib": "_linear"},
+    "hash_linear": {"name": "散列表：除留余数法 + 线性探测、ASL（例 7.3、算法 7.10）", "params": '{"keys": [互不相同的关键字], "m": 表长, "p": 除数, "key": 可选，建好后查找}', "lib": "_linear"},
 }
 SORT_ALGOS = [a for a, v in ALGOS.items() if v.get("lib") == "_sort"]
 GRAPH_ALGOS = [a for a, v in ALGOS.items() if v.get("lib") == "_graph"]
+LINEAR_ALGOS = [a for a, v in ALGOS.items() if v.get("lib") == "_linear"]
 
 
 def available_algos() -> list[str]:
@@ -180,6 +193,8 @@ def normalize(algo: str, params: dict | None) -> dict:
         return {"arr": arr}
     if algo in GRAPH_ALGOS:
         return dg.normalize(algo, p)
+    if algo in LINEAR_ALGOS:
+        return dl.normalize(algo, p)
     if algo == "huffman_code":
         w = _weights(p)
         out: dict = {"weights": w}
@@ -220,10 +235,22 @@ def default_title(algo: str, p: dict) -> str:
         "kruskal": "克鲁斯卡尔算法构造最小生成树",
         "dijkstra": "迪杰斯特拉算法求最短路径",
         "topo_sort": "拓扑排序",
+        "linked_list_insert": "单链表的插入",
+        "linked_list_delete": "单链表的删除",
+        "seq_stack": "顺序栈的入栈和出栈",
+        "circular_queue": "循环队列的入队和出队",
+        "kmp_next": "计算 next 函数修正值 nextval" if p.get("nextval") else "计算 next 函数值",
+        "kmp_match": "BF 模式匹配算法" if p.get("mode") == "bf" else "KMP 模式匹配算法",
+        "bst_insert": "二叉排序树的创建",
+        "bst_search": f"二叉排序树的查找（key={p.get('key')}）",
+        "bst_delete": f"二叉排序树的删除（删 {p.get('key')}）",
+        "hash_linear": "散列表的查找（线性探测法）" if "key" in p else "用线性探测法构造散列表",
     }.get(algo, "算法演示")
 
 
 def input_text(algo: str, p: dict) -> str:
+    if algo in LINEAR_ALGOS:
+        return dl.input_text(algo, p)
     parts = []
     if "order" in p:
         parts.append(_ORDER_CN[p["order"]])
@@ -294,6 +321,8 @@ def result_lines(algo: str, p: dict) -> list[str]:
         lines += _sort_lines(algo, p)
     if algo in GRAPH_ALGOS:
         lines += dg.result_lines(algo, p)
+    if algo in LINEAR_ALGOS:
+        lines += dl.result_lines(algo, p)
     if algo in ("huffman_build", "huffman_code"):
         w = p["weights"]
         b = ds.huffman_build(w)
@@ -332,6 +361,20 @@ def _nodes(root) -> list:
     return out
 
 
+_LINEAR_VIEW = {
+    "linked_list_insert": ("上面是带头结点的单链表（每个结点左格数据域、右格指针域，箭头是 next，∧ 是空指针；p 指的结点暖色，新结点 s 画在下方、主色），下面是变量 i / j / p / e", "链表元素、位置 i、元素 e"),
+    "linked_list_delete": ("上面是带头结点的单链表（p 指的结点暖色、被删结点 q 红色虚线，改接的指针主色），下面是变量 i / j / p / q", "链表元素、位置 i"),
+    "seq_stack": ("上面是顺序栈的数组（下标下面标着 base / top 指针；栈中元素主色浅底、刚入栈暖色、出栈的暖色浅底），下面是操作序列、变量、出栈序列", "最大容量和操作序列"),
+    "circular_queue": ("上面是循环队列的数组（下标下面标着 front / rear；队中元素主色浅底、刚入队暖色、刚出队暖色浅底、空单元虚线），下面是操作序列和变量（含队长、(rear+1)%MAXQSIZE）", "MAXQSIZE 和操作序列"),
+    "kmp_next": ("上面两行都是模式串 T：上行标 i（后缀末尾）、下行随 j 滑动标 j（前缀末尾），已相等的前后缀主色浅底、相等暖色、不等红色；下面是 next / nextval 表（刚求出的格子高亮）和变量", "模式串、是否求 nextval"),
+    "kmp_match": ("上面是主串 S（标 i）和下方随 j 滑动的模式串 T（标 j），已匹配的主色浅底、相等暖色、失配红色；下面是 next 表（KMP）和变量（含比较次数）", "主串、模式串、算法"),
+    "bst_insert": ("左边是二叉排序树（正在比较的结点暖色、查找路径高亮、刚插入的结点主色、结点旁标着比较结果），右边是递归调用，下面是输入序列和中序序列", "关键字序列"),
+    "bst_search": ("左边是二叉排序树（当前 T 暖色、查找路径高亮、找到的结点主色，查找失败时空位置画 ∧），右边是递归工作栈，下面是比较次数和路径", "关键字序列和要查的 key"),
+    "bst_delete": ("左边是二叉排序树（结点旁标着 f / p / q / s 指针，查找路径高亮，摘下的结点画在右侧、标“待释放”），下面是指针变量", "关键字序列和要删的 key"),
+    "hash_linear": ("上面是散列表 HT（已存放的主色浅底、正在探测的暖色浅底、本次冲突过的主色描边、刚放入的暖色，下标下面标着 H0 / H1…），下面是插入序列、变量和教材表 7.4 式的“关键字 / 比较次数 / 失败查找长度”表", "关键字、表长 m、除数 p、要查找的 key"),
+}
+
+
 def build_brief(cfg: dict) -> str:
     algo, p = cfg.get("algo", ""), cfg.get("params") or {}
     info = ALGOS.get(algo, {})
@@ -348,6 +391,8 @@ def build_brief(cfg: dict) -> str:
     elif algo in GRAPH_ALGOS:
         view = "左边是图（当前顶点暖色、已访问主色浅底、选中的边主色加粗、正在看的边暖色），右边 / 下面是邻接表、栈 / 队列或辅助数组表格"
         what = "图（顶点、边、起点）"
+    elif algo in LINEAR_ALGOS:
+        view, what = _LINEAR_VIEW[algo]
     else:
         view = "左边是树（当前结点暖色、已访问主色），右边 / 下面是栈、队列、输出序列或表格"
         what = "树或权值"
@@ -425,6 +470,8 @@ class AlgoDemoGenerator(Generator):
         "图的参数：vertices 顶点名列表（可不填，按边里出现的顶点自动编号；或给 n = 顶点数，自动叫 v1..vn），"
         "edges 边列表 [[u, v, 权值?], …]（顶点写名字，如 v1；无权图不写权值），directed 是否有向，start 起点；"
         "不填 edges 就用教材的例图（DFS/BFS 用图 6.17 的 G4、Prim/Kruskal 用图 6.19 的 G5、Dijkstra 用图 6.22 的 G6、拓扑排序用图 6.27）。顶点最多 10 个。"
+        "第 2、3、4、7 章的演示参数都可以不填（= 教材例子：链表 (a,b,c,d,e)、图 3.14 的循环队列、例 4.1 的 S/T、图 4.10 的 abaabcac、"
+        "图 7.8 / 7.5(a) / 7.10 的二叉排序树、例 7.3 的散列表）；栈 / 队列的 ops 写成 [\"push 1\", \"pop\", \"top\"] / [\"enq A\", \"deq\"]。"
         "调用前用一句话告诉学生要看演示；调用后说怎么操作、重点看哪一步，不要把每一步复述一遍。"
     )
     parameters = {
@@ -436,7 +483,8 @@ class AlgoDemoGenerator(Generator):
                 "type": "object",
                 "description": "算法输入，按 algo 填：tree = 扩展先序串；order = pre|in|post；metric = depth|count|leaves|copy；"
                                "weights = 2～12 个正整数；symbols = 可选字符列表；pre / in = 先序 / 中序序列；"
-                               "arr = 排序关键字（可不填）；gaps = 希尔排序增量；vertices / n / edges / directed / start = 图（可不填 = 教材例图）",
+                               "arr = 排序关键字（可不填）；gaps = 希尔排序增量；vertices / n / edges / directed / start = 图（可不填 = 教材例图）；"
+                               "list / i / e = 单链表；size / ops = 栈或队列；pattern / nextval / text / mode = 串匹配；keys / key = 二叉排序树；keys / m / p / key = 散列表",
                 "properties": {
                     "tree": {"type": "string"},
                     "order": {"type": "string", "enum": ["pre", "in", "post"]},
@@ -452,6 +500,19 @@ class AlgoDemoGenerator(Generator):
                     "edges": {"type": "array", "items": {"type": "array", "items": {"type": ["string", "integer"]}}},
                     "directed": {"type": "boolean"},
                     "start": {"type": "string"},
+                    "list": {"type": "array", "items": {"type": "string"}},
+                    "i": {"type": "integer"},
+                    "e": {"type": "string"},
+                    "size": {"type": "integer"},
+                    "ops": {"type": "array", "items": {"type": "string"}},
+                    "pattern": {"type": "string"},
+                    "nextval": {"type": "boolean"},
+                    "text": {"type": "string"},
+                    "mode": {"type": "string", "enum": ["kmp", "bf"]},
+                    "keys": {"type": "array", "items": {"type": "integer"}},
+                    "key": {"type": "integer"},
+                    "m": {"type": "integer"},
+                    "p": {"type": "integer"},
                 },
             },
             "title": {"type": "string", "description": "演示标题，中文，16 字以内；不填按算法自动起"},

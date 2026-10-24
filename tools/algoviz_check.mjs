@@ -87,6 +87,44 @@ for (const g of [
   { edges: "A→B, B→C, C→A, C→D" },                       // 有环
   { n: 5, edges: [[1, 2], [3, 4]] },                       // 有孤立顶点
 ]) cases.push({ algo: "topo_sort", params: g });
+// ---- 第 2、3、4、7 章 线性结构与查找：{}（教材例子）+ 边界（位置非法、栈满栈空、队满队空、next 回退、查找失败、删根 / 叶子 / 单支）
+const LISTS = [["a", "b", "c", "d", "e"], ["x"], "1, 2, 3, 4, 5, 6, 7, 8", [10, 20, 30]];
+for (const list of LISTS) {
+  for (const i of [0, 1, 2, 3, 4, 5, 9, 10]) {
+    cases.push({ algo: "linked_list_insert", params: { list, i, e: "new" } });
+    cases.push({ algo: "linked_list_delete", params: { list, i } });
+  }
+}
+cases.push({ algo: "linked_list_insert", params: {} }, { algo: "linked_list_delete", params: {} });
+cases.push({ algo: "linked_list_insert", params: { list: "a b", i: "3", e: 7 } });
+cases.push({ algo: "seq_stack", params: {} }, { algo: "circular_queue", params: {} });
+for (const [size, ops] of [[3, "push a, push b, push c, push d, pop, pop, pop, pop, top"], [2, ["pop", "top", "push x", "top", "push y", "push z", "pop"]],
+  [10, "PUSH 1；push 2; Pop、top"]]) cases.push({ algo: "seq_stack", params: { size, ops } });
+for (const [size, ops] of [[3, "enq a, enq b, enq c, deq, enq d, deq, deq, deq, deq"], [4, ["deq", "enq 1", "enq 2", "enq 3", "enq 4", "deq", "enq 5", "deq", "deq", "deq", "enq 6"]],
+  [10, "enq J1\nenq J2\ndeq"]]) cases.push({ algo: "circular_queue", params: { size, ops } });
+for (const pattern of ["abaabcac", "aaaab", "abaabc", "a", "ab", "aaaaaaaaaaaa", "abcabcabcd", "ababaaababaa", "abcdabd"]) {
+  cases.push({ algo: "kmp_next", params: { pattern } }, { algo: "kmp_next", params: { pattern, nextval: true } });
+}
+cases.push({ algo: "kmp_next", params: {} }, { algo: "kmp_next", params: { pattern: "aaaab", nextval: "true" } });
+for (const [text, pattern] of [["abaabaabcde", "abaabc"], ["aaabaaaab", "aaaab"], ["ababcabcacbab", "abcac"], ["abc", "d"], ["aaaaaaaaab", "aab"],
+  ["abcdef", "abcdefg"], ["xyz", "xyz"], ["acabaabaabcacaabc", "abaabcac"], ["mississippi", "issip"]]) {
+  for (const mode of ["kmp", "bf"]) cases.push({ algo: "kmp_match", params: { text, pattern, mode } });
+  cases.push({ algo: "kmp_match", params: { text, pattern, nextval: true } });
+}
+cases.push({ algo: "kmp_match", params: {} }, { algo: "kmp_match", params: { mode: "bf" } }, { algo: "kmp_match", params: { mode: "BF", nextval: "maybe" } });
+const KEYSETS = [[45, 24, 53, 45, 12, 24, 90], [45, 12, 53, 3, 37, 100, 24, 61, 90, 78], [53, 17, 78, 9, 45, 70, 94, 23, 60, 75, 88],
+  [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [50], "30 20 40 10 25 35 45 22 28"];
+for (const keys of KEYSETS) {
+  cases.push({ algo: "bst_insert", params: { keys } });
+  for (const key of [45, 100, 40, 1, 50, 30, 25, 20, 78, 999]) {
+    cases.push({ algo: "bst_search", params: { keys, key } }, { algo: "bst_delete", params: { keys, key } });
+  }
+}
+for (const algo of ["bst_insert", "bst_search", "bst_delete", "hash_linear"]) cases.push({ algo, params: {} });
+for (const key of [79, 19, 1, 27, 13, 40, 500]) cases.push({ algo: "hash_linear", params: { key } });
+cases.push({ algo: "hash_linear", params: { keys: "5 15 25 35", m: 5 } });
+cases.push({ algo: "hash_linear", params: { keys: [3, 14, 25, 36, 7, 18], m: 11, p: 11, key: 47 } });
+cases.push({ algo: "hash_linear", params: { keys: [16, 17, 32, 48], m: 20, p: 16, key: 64 } });
 // 非法输入必须被 JS 端 normalize 拒绝
 const BAD = [
   { algo: "traverse", params: { order: "in", tree: "AB#" } },
@@ -124,6 +162,33 @@ const BAD = [
   { algo: "topo_sort", params: { edges: "v1-v2", directed: false } },
   { algo: "topo_sort", params: { vertices: "A A", edges: "A-B" } },
   { algo: "topo_sort", params: { edges: "A-B-C-D" } },
+  { algo: "linked_list_insert", params: { list: "a b c d e f g h i" } },
+  { algo: "linked_list_insert", params: { list: "abcde" } },
+  { algo: "linked_list_insert", params: { i: 21 } },
+  { algo: "linked_list_insert", params: { i: -1 } },
+  { algo: "linked_list_insert", params: { e: "a b" } },
+  { algo: "linked_list_delete", params: { i: "x" } },
+  { algo: "seq_stack", params: { size: 1 } },
+  { algo: "seq_stack", params: { ops: "push" } },
+  { algo: "seq_stack", params: { ops: "pop 1" } },
+  { algo: "seq_stack", params: { ops: "enq 1" } },
+  { algo: "seq_stack", params: { ops: Array.from({ length: 25 }, () => "pop") } },
+  { algo: "circular_queue", params: { size: 2 } },
+  { algo: "circular_queue", params: { ops: "push 1" } },
+  { algo: "kmp_next", params: { pattern: "abcdefghijklm" } },
+  { algo: "kmp_next", params: { pattern: "ab", nextval: "maybe" } },
+  { algo: "kmp_match", params: { mode: "rk" } },
+  { algo: "kmp_match", params: { text: "a".repeat(25) } },
+  { algo: "kmp_match", params: { pattern: "abcdefghijk" } },
+  { algo: "bst_insert", params: { keys: [0, 1] } },
+  { algo: "bst_insert", params: { keys: Array.from({ length: 16 }, (_, i) => i + 1) } },
+  { algo: "bst_search", params: { key: 1000 } },
+  { algo: "bst_delete", params: { key: "a" } },
+  { algo: "hash_linear", params: { keys: [1, 1, 2] } },
+  { algo: "hash_linear", params: { m: 4 } },
+  { algo: "hash_linear", params: { m: 16, p: 17 } },
+  { algo: "hash_linear", params: { keys: [1, 2, 3, 4, 5], m: 5 } },
+  { algo: "hash_linear", params: { key: 0 } },
 ];
 
 // ---------------------------------------------------------------- 跑 JS
@@ -150,6 +215,16 @@ for (const c of runnable) {
     if (s.main && s.main.type === "array") {
       for (const row of s.main.rows || []) if (!Array.isArray(row.cells) || !row.cells.length) errors.push(`${where}：数组行为空`);
     }
+    if (s.main && s.main.type === "llist") {
+      const nd = s.main.nodes || {};
+      const ids = new Set([...(s.main.row || []), ...(s.main.below ? [s.main.below.id] : [])]);
+      for (const id of ids) if (!nd[id]) errors.push(`${where}：链表结点 ${id} 没有定义`);
+      for (const [a, b] of s.main.links || []) if (!ids.has(a) || (b != null && !ids.has(b))) errors.push(`${where}：指针 ${a}→${b} 指向不在图上的结点`);
+      for (const [k, id] of Object.entries(s.main.ptr || {})) if (id && !ids.has(id)) errors.push(`${where}：指针变量 ${k} 指向不在图上的结点 ${id}`);
+    }
+    if (s.main && s.main.type === "strmatch") {
+      for (const row of s.main.rows || []) if (!row.cells.length || row.off < 0) errors.push(`${where}：串的行为空或偏移为负`);
+    }
     if (s.main && s.main.type === "graph") {
       const nV = s.main.g.names.length, nE = s.main.g.edges.length;
       for (const k of Object.keys(s.main.node || {})) if (!(+k >= 0 && +k < nV)) errors.push(`${where}：顶点下标 ${k} 越界`);
@@ -174,9 +249,9 @@ const pyCode = String.raw`
 import json, sys
 sys.path.insert(0, sys.argv[1])
 from app.ds import tree as ds
-from app.ds import sorting, graph
+from app.ds import sorting, graph, linear
 from app.agent.generators import algo_demo as ad
-SORT_ALGOS, GRAPH_ALGOS = ad.SORT_ALGOS, ad.GRAPH_ALGOS
+SORT_ALGOS, GRAPH_ALGOS, LINEAR_ALGOS = ad.SORT_ALGOS, ad.GRAPH_ALGOS, ad.LINEAR_ALGOS
 cases = json.loads(sys.stdin.read())
 out = []
 for c in cases:
@@ -207,7 +282,7 @@ for c in cases:
             res[n.data] = [None if n.left else (seq[k - 1] if k > 0 else "Thrt"), None if n.right else (seq[k + 1] if k + 1 < len(seq) else "Thrt")]
             stack += [c for c in (n.left, n.right) if c]
         out.append({"threads": res})
-    elif a in SORT_ALGOS or a in GRAPH_ALGOS:
+    elif a in SORT_ALGOS or a in GRAPH_ALGOS or a in LINEAR_ALGOS:
         np = c["normed"]
         if np is None:
             out.append(None)
@@ -216,7 +291,7 @@ for c in cases:
             pn = ad.normalize(a, c["params"])
         except Exception as e:  # noqa: BLE001
             pn = {"error": str(e)}
-        res = sorting.run(a, np) if a in SORT_ALGOS else graph.run(a, np)
+        res = sorting.run(a, np) if a in SORT_ALGOS else graph.run(a, np) if a in GRAPH_ALGOS else linear.run(a, np)
         res["normalized"] = pn
         out.append(res)
     elif a == "rebuild_pre_in":

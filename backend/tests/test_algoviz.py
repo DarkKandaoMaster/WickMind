@@ -384,3 +384,109 @@ def test_graph_algorithms_match_book():
     assert dgraph.topo_sort(ad.normalize("topo_sort", {"edges": "A→B, B→C, C→A"}))["cycle"] is True
     brief = ad.build_brief(ad.build_config("dijkstra", {}))
     assert "v5：60，路径 (v0, v4, v3, v5)" in brief and "v1：不可达" in brief
+
+
+# ---------------------------------------------------------------- P2-7（续）：第 2、3、4、7 章 线性结构与查找
+from app.ds import linear as dlin  # noqa: E402
+
+LINEAR_ALGOS = ["linked_list_insert", "linked_list_delete", "seq_stack", "circular_queue", "kmp_next", "kmp_match",
+                "bst_insert", "bst_search", "bst_delete", "hash_linear"]
+
+
+def test_linear_tracers_registered_with_lib():
+    assert ad.LINEAR_ALGOS == LINEAR_ALGOS and set(LINEAR_ALGOS) <= set(ad.available_algos())
+    for a in LINEAR_ALGOS:
+        assert ad.ALGOS[a]["lib"] == "_linear"
+        html = ad.render_html(ad.build_config(a, {}))
+        assert f"AV.tracers.{a} " in html and "AV.L = {}" in html and "AV.S = {}" not in html and "AV.G = {}" not in html
+        assert "__CONFIG__" not in html and "https://" not in html
+        brief = ad.build_brief(ad.build_config(a, {}))
+        assert "输入：" in brief and "页面：" in brief and len(brief) <= gbase.BRIEF_LIMIT
+
+
+def test_linear_algorithms_match_book():
+    # 算法 2.9 / 2.10
+    assert dlin.list_insert(list("abcde"), 3, "x")["result"] == list("abxcde")
+    assert dlin.list_insert(list("abcde"), 6, "x")["result"] == list("abcdex")
+    assert not dlin.list_insert(list("abcde"), 7, "x")["ok"] and not dlin.list_insert(list("abcde"), 0, "x")["ok"]
+    assert dlin.list_delete(list("abcde"), 5)["deleted"] == "e" and not dlin.list_delete(list("abcde"), 6)["ok"]
+    # 顺序栈：满了再入栈返回 ERROR；循环队列：图 3.14，少用一个单元
+    st = dlin.run("seq_stack", ad.normalize("seq_stack", {}))
+    assert st["stack"] == ["1", "2", "4", "5"] and st["results"][7] == "ERROR"
+    q = dlin.run("circular_queue", ad.normalize("circular_queue", {}))
+    assert q["queue"] == ["J6", "J7", "J8", "J9"] and q["results"][13] == "ERROR" and (q["front"], q["rear"]) == (5, 3)
+    # 图 4.10 / 图 4.13；例 4.1
+    assert dlin.get_next("abaabcac") == [0, 1, 1, 2, 2, 3, 1, 2]
+    assert dlin.get_next("aaaab") == [0, 1, 2, 3, 4] and dlin.get_nextval("aaaab") == [0, 0, 0, 0, 4]
+    assert dlin.index_match("abaabaabcde", "abaabc", "bf")["pos"] == 4
+    assert dlin.index_match("abaabaabcde", "abaabc", "kmp") == {"pos": 4, "compares": 10}
+    assert dlin.index_match("abc", "d", "kmp")["pos"] == 0
+    # 图 7.8 / 图 7.5(a) / 图 7.10(c)
+    assert dlin.bst_build([45, 24, 53, 45, 12, 24, 90])["inorder"] == [12, 24, 45, 53, 90]
+    keys = [45, 12, 53, 3, 37, 100, 24, 61, 90, 78]
+    assert dlin.bst_build(keys)["inorder"] == [3, 12, 24, 37, 45, 53, 61, 78, 90, 100]
+    assert dlin.bst_search(keys, 100) == {"path": [45, 53, 100], "found": True}
+    assert dlin.bst_search(keys, 40) == {"path": [45, 12, 37], "found": False}
+    d = dlin.bst_delete([53, 17, 78, 9, 45, 70, 94, 23, 60, 75, 88], 78)
+    assert d["case"] == "both" and d["pre"] == [53, 17, 9, 45, 23, 75, 70, 60, 94, 88]
+    assert dlin.bst_delete([53, 17, 78, 9, 45, 23, 65, 87], 45)["case"] == "no-right"
+    assert dlin.bst_delete([53, 17, 78, 9, 23, 94, 88], 78)["case"] == "no-left"
+    assert dlin.bst_delete([53, 17], 53)["pre"] == [17]
+    # 例 7.3 / 表 7.4：ASL成功 = 30/12 = 2.5，ASL失败 = 91/13 = 7
+    h = dlin.hash_build([19, 14, 23, 1, 68, 20, 84, 27, 55, 11, 10, 79], 16, 13)
+    assert h["table"] == [None, 14, 1, 68, 27, 55, 19, 20, 84, 79, 23, 11, 10, None, None, None]
+    assert h["succ"] == [30, 12] and h["unsucc"] == [91, 13]
+    assert dlin.hash_search(h["table"], 16, 13, 79)["cmps"] == 9 and dlin.hash_search(h["table"], 16, 13, 40)["pos"] == -1
+    brief = ad.build_brief(ad.build_config("hash_linear", {"key": 79}))
+    assert "30/12 = 2.5" in brief and "91/13 = 7" in brief and "在地址 9 找到" in brief
+
+
+def test_linear_normalize_defaults():
+    assert ad.normalize("linked_list_insert", {}) == {"list": list("abcde"), "i": 3, "e": "x"}
+    assert ad.normalize("linked_list_delete", {"list": "p q"}) == {"list": ["p", "q"], "i": 2}
+    assert ad.normalize("seq_stack", {"size": "3", "ops": "PUSH a; pop"}) == {"size": 3, "ops": ["push a", "pop"]}
+    assert ad.normalize("kmp_match", {"mode": "BF", "nextval": "x"}) == {"text": "abaabaabcde", "pattern": "abaabc", "mode": "bf", "nextval": False}
+    assert ad.normalize("hash_linear", {"keys": "1 2 3", "m": 10}) == {"keys": [1, 2, 3], "m": 10, "p": 7}
+    assert ad.normalize("bst_search", {}) == {"keys": [45, 12, 53, 3, 37, 100, 24, 61, 90, 78], "key": 100}
+
+
+@pytest.mark.parametrize(
+    "algo,params",
+    [
+        ("linked_list_insert", {"list": "a b c d e f g h i"}),
+        ("linked_list_insert", {"e": "too long"}),
+        ("linked_list_delete", {"i": 21}),
+        ("seq_stack", {"ops": "push"}),
+        ("seq_stack", {"ops": "enq 1"}),
+        ("circular_queue", {"size": 2}),
+        ("kmp_next", {"pattern": "abcdefghijklm"}),
+        ("kmp_match", {"mode": "rk"}),
+        ("bst_insert", {"keys": [0, 5]}),
+        ("bst_delete", {"key": "x"}),
+        ("hash_linear", {"keys": [1, 1]}),
+        ("hash_linear", {"keys": [1, 2, 3, 4, 5], "m": 5}),
+        ("hash_linear", {"m": 16, "p": 17}),
+    ],
+)
+def test_linear_normalize_rejects(algo, params):
+    with pytest.raises(ValueError):
+        ad.normalize(algo, params)
+
+
+def test_real_pack_demos_pass_validation():
+    """真课程包里所有 demos 都要能通过参数校验（追踪器存在 + 参数合法）。"""
+    from app.config import PACKS_DIR
+    from app.packs.loader import load_pack
+
+    pack = load_pack("data-structures", base_dir=PACKS_DIR)
+    seen = {}
+    for ch in pack.chapters:
+        for t in ch.topics:
+            for d in t.demos:
+                ad.build_config(d.algo, d.params, title=d.title, topic_id=t.id)
+                seen.setdefault(t.id, []).append(d.algo)
+    assert seen["linked-list"] == ["linked_list_insert", "linked_list_delete"]
+    assert seen["seq-stack"] == ["seq_stack"] and seen["circular-queue"] == ["circular_queue"]
+    assert seen["string-bf"] == ["kmp_match"] and seen["string-kmp"] == ["kmp_match", "kmp_next", "kmp_next"]
+    assert seen["bst"] == ["bst_insert", "bst_search", "bst_search", "bst_delete"] and seen["hash-collision"] == ["hash_linear"]
+    assert pack.topic("string-bf").demos[0].params == {"mode": "bf"}
