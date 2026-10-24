@@ -293,6 +293,8 @@
       book: {sections: ["5.5.1"], pages: [150, 151]}
       ppt: {file: "第5章 树和二叉树-25春-250314.pptx", slides: [[60, 62]]}
       steps: [preview, demo, quiz, summary]
+      demos:
+        - {algo: rebuild_pre_in, params: {pre: "ABDECF", in: "DBEACF"}}
     - id: traversal-apps
       number: "5.8"
       title: 遍历的应用：建立、复制、求深度、统计结点
@@ -317,6 +319,8 @@
       book: {sections: ["5.5.2"], pages: [154, 157], algorithms: ["5.7", "5.8", "5.9"]}
       ppt: {file: "第5章 树和二叉树-25春-250314.pptx", slides: [[63, 75]]}
       steps: [preview, demo, quiz, summary]
+      demos:
+        - {algo: inorder_thread, params: {tree: "ABD##E##C#F##"}}
     - id: tree-storage-forest
       number: "5.10"
       title: 树的存储结构与森林、二叉树的转换

@@ -48,7 +48,10 @@ def test_empty_report(client):
     assert rep["course_title"] == pack.name
     assert rep["student"] == ANONYMOUS_NAME
     assert rep["range"]["days"] == 7
-    assert rep["totals"] == {"sessions": 0, "lessons_done": 0, "quizzes": 0, "correct": 0, "total": 0, "minutes_estimate": 0}
+    assert rep["totals"] == {
+        "sessions": 0, "lessons_done": 0, "quizzes": 0, "correct": 0, "total": 0,
+        "code_submits": 0, "code_passed": 0, "code_total": 0, "code_labs": 0, "code_labs_solved": 0, "minutes_estimate": 0,
+    }
     assert rep["topics"] == [] and rep["highlights"] == []
     assert rep["mastered_now"] == 0 and rep["mastered_gain"] == 0
     assert len(rep["daily"]) == 7 and all(d["events"] == 0 and d["minutes"] == 0 for d in rep["daily"])
@@ -123,3 +126,19 @@ def test_report_isolated_by_user(client):
     client.post("/api/auth/register", json={"username": "账号B", "password": "secret123"})
     b = _report(client)
     assert b["student"] == "账号B" and b["topics"] == [] and b["mastered_now"] == 0
+
+
+def test_report_code_pass_rate(client):
+    """编程通过率：passed 之和 / total 之和；按 lab_id 数题、全部通过过的题。"""
+    sid = _session(client)
+    for lab, passed, total in (("lab-a", 3, 5), ("lab-a", 5, 5), ("lab-b", 1, 4)):
+        r = client.post(
+            "/api/learner/events",
+            json={"session_id": sid, "kind": "code_result", "topic_id": "traversal-recursive",
+                  "payload": {"artifact_id": "x", "lab_id": lab, "passed": passed, "total": total}},
+        )
+        assert r.status_code == 200, r.text
+    rep = _report(client)
+    t = rep["totals"]
+    assert (t["code_submits"], t["code_passed"], t["code_total"], t["code_labs"], t["code_labs_solved"]) == (3, 9, 14, 2, 1)
+    assert any(h.startswith("编程题提交 3 次（2 道题，1 道全部通过），测试用例通过率 64%") for h in rep["highlights"])

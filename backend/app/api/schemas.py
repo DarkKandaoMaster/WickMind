@@ -28,8 +28,7 @@ class ProfileOut(BaseModel):
     audience: str
     modalities: list[str]
     theme: str
-    voice_first: bool = False             # 会话输入框默认"按住说话"
-    composer_hint: str = ""               # 首页输入框提示文字（课程包按学段配置）
+    composer_hint: str = ""               # 首页输入框提示文字（课程包 profile 配置）
     lesson_steps: list[LessonStepOut] = []
 
 
@@ -37,14 +36,17 @@ class TopicOut(BaseModel):
     id: str
     title: str
     summary: str
-    number: str = ""                      # 节号，如 "1.3"（该学段裁剪后的章内序号）
+    number: str = ""                      # 节号，如 "5.5"（syllabus 写死的 number）
+    optional: bool = False                # 选学节
     prerequisites: list[str] = []
 
 
 class ChapterOut(BaseModel):
     id: str
-    index: int = 0                        # 章号（课程包里的章序，从 1 起）
+    index: int = 0                        # 章序（课程包里的位置，从 1 起）
+    number: int | None = None             # 显示用的章号（syllabus 的 number；数据结构版与 index 相同）
     title: str
+    book_pages: list[int] = []            # 本章教材印刷页码 [起, 止]；没有为空
     topics: list[TopicOut]
 
 
@@ -54,7 +56,9 @@ class TopicRef(BaseModel):
     id: str
     title: str
     number: str
-    chapter_index: int
+    optional: bool = False                # 选学节
+    chapter_index: int                    # 章在课程包里的位置（从 1 起）
+    chapter_number: int | None = None     # 显示用的章号
     chapter_title: str
 
 
@@ -67,7 +71,7 @@ class PackOut(BaseModel):
 
 
 class SessionCreate(BaseModel):
-    profile_id: str
+    profile_id: str | None = None  # 缺省 = 课程包唯一的 profile（pack.default_profile）
     topic_id: str | None = None  # 非空 = 按路线上课；同一知识点已有上课会话时直接返回它
 
 

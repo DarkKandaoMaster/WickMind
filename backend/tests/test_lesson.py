@@ -294,15 +294,20 @@ def _event(client, sid, topic, correct, total):
 
 
 def test_map_states_and_overview(client):
-    # 空记录：没有继续 / 复习，下一节是第一节；没掌握前置的节是 blocked
+    # 空记录：没有继续 / 复习，下一节是第一节；不锁节：没掌握前置的节也是 ready，只给"建议先学"的节号
     o0 = client.get("/api/learner/overview", params={"profile_id": PID}).json()
     assert o0["mastered"] == 0 and o0["total"] == 4
     assert o0["cards"]["continue"] is None and o0["cards"]["review"] is None
     assert o0["cards"]["next"]["topic"]["number"] == "5.1"
     m0 = client.get("/api/learner/map", params={"profile_id": PID}).json()
     st0 = {t["id"]: (t["status"], t["prereq_hint"]) for ch in m0["chapters"] for t in ch["topics"]}
-    assert st0 == {"tree-basics": ("next", None), "traversal-recursive": ("blocked", "5.1"),
-                   "binary-search": ("ready", None), "red-black-tree": ("blocked", "7.3")}
+    assert st0 == {"tree-basics": ("next", None), "traversal-recursive": ("ready", "5.1"),
+                   "binary-search": ("ready", None), "red-black-tree": ("ready", "7.3")}
+    assert "blocked" not in {t["status"] for ch in m0["chapters"] for t in ch["topics"]}
+    # 章带显示章号与教材页码，节带选学标记
+    assert [(ch["number"], ch["book_pages"]) for ch in m0["chapters"]] == [(5, [137, 183]), (7, [230, 288])]
+    assert {t["id"]: t["optional"] for ch in m0["chapters"] for t in ch["topics"]} == {
+        "tree-basics": False, "traversal-recursive": False, "binary-search": False, "red-black-tree": True}
 
     free = client.post("/api/sessions", json={"profile_id": PID}).json()["id"]
     # tree-basics：两次全对 → 0.75 已掌握；red-black-tree：3/5 → 0.3 学习中且薄弱
@@ -551,3 +556,66 @@ def test_lesson_session_create_is_serialized(client, monkeypatch, tmp_path):
         assert db.query(ChatSession).filter_by(topic_id=LESSON_TOPIC).count() == 1
     assert len(ids) == 3 and len(set(ids)) == 1
     eng.dispose()
+
+
+# ---------------------------------------------------------------- P1-9：按节裁剪步骤 / 不锁节 / 选学不推荐 / 新题型错题
+def test_lesson_steps_cropped_per_topic(client, fake_llm):
+    """概念节（tree-basics: preview / quiz / summary）的本节进度只有三步；lesson_hint 的步数也按节算。"""
+    s = client.post("/api/sessions", json={"profile_id": PID, "topic_id": "tree-basics"}).json()
+    lesson = client.get(f"/api/sessions/{s['id']}").json()["lesson"]
+    assert [x["kind"] for x in lesson["steps"]] == ["explain", "game", "summary"]
+    assert lesson["current"]["kind"] == "explain"
+    full = client.post("/api/sessions", json={"profile_id": PID, "topic_id": LESSON_TOPIC}).json()
+    lesson = client.get(f"/api/sessions/{full['id']}").json()["lesson"]
+    assert len(lesson["steps"]) == 5  # binary-search 没写 steps = 全部五步
+
+    from app.db.base import get_session_factory
+    from app.learner import lesson as lessons
+
+    with get_session_factory()() as db:
+        assert lessons.lesson_hint(db, get_active_pack(), PID, "red-black-tree")["steps_count"] == 3
+        assert lessons.lesson_hint(db, get_active_pack(), PID, "traversal-recursive")["steps_count"] == 5
+
+
+def test_optional_topic_never_recommended(client):
+    """选学节不进"下一节"推荐：前置 binary-search 掌握后，下一节推荐里也没有 red-black-tree。"""
+    free = client.post("/api/sessions", json={"profile_id": PID}).json()["id"]
+    for tid in ("tree-basics", "traversal-recursive", "binary-search"):
+        _event(client, free, tid, 1, 1)
+        _event(client, free, tid, 1, 1)
+    m = client.get("/api/learner/map", params={"profile_id": PID}).json()
+    st = {t["id"]: (t["status"], t["prereq_hint"]) for ch in m["chapters"] for t in ch["topics"]}
+    assert st["red-black-tree"] == ("ready", None)  # 前置已掌握，选学节只是 ready，不是 next
+    assert all(x["topic"]["id"] != "red-black-tree" for x in m["suggestions"])
+    o = client.get("/api/learner/overview", params={"profile_id": PID}).json()
+    assert o["cards"]["next"] is None
+
+    from app.db.base import get_session_factory
+    from app.learner import service
+
+    with get_session_factory()() as db:
+        assert "红黑树" not in service.summary(db, get_active_pack(), PID).split("按知识点树可以往下学的：")[-1]
+
+
+def test_quiz_review_answer_text_new_types():
+    """小结错题的正确答案支持新题型（fill / tree_order / steps）。"""
+    from app.learner.lesson import _answer_text
+
+    assert _answer_text({"type": "fill", "answers": ["DBEACF"]}) == "DBEACF"
+    assert _answer_text({"type": "tree_order", "answer": ["D", "B", "E"]}) == "D B E"
+    assert _answer_text({"type": "steps", "rows": [{"label": "先序", "answer": "ABD"}]}) == "先序：ABD"
+    assert _answer_text({"type": "truefalse", "answer": False}) == "错"
+    assert _answer_text({}) == ""
+
+
+def test_profile_id_optional(client):
+    """profile_id 缺省 = 课程包唯一的 profile；syllabus 章带章号 / 教材页码、节带选学。"""
+    s = client.post("/api/sessions", json={"topic_id": "tree-basics"}).json()
+    assert s["profile_id"] == PID and s["topic"]["chapter_number"] == 5 and s["topic"]["optional"] is False
+    assert client.post("/api/sessions", json={}).json()["profile_id"] == PID
+    for path in ("/api/learner/map", "/api/learner/overview", "/api/learner/report"):
+        assert client.get(path).status_code == 200, path
+    assert client.get("/api/learner/map", params={"profile_id": "nope"}).status_code == 404
+    syl = client.get(f"/api/pack/syllabus/{PID}").json()
+    assert [(c["number"], c["book_pages"]) for c in syl] == [(5, [137, 183]), (7, [230, 288])]
+    assert [t["optional"] for c in syl for t in c["topics"]] == [False, False, False, True]

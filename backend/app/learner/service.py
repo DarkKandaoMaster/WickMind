@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 from ..db.models import LearnerEvent, Mastery
 from ..packs.loader import Pack
 
-MASTERED = 0.6   # 掌握度达到这个值视为"已掌握"，可以解锁后续知识点
+MASTERED = 0.6   # 掌握度达到这个值视为"已掌握"（只用于建议与显示，不锁后续知识点）
 WEAK = 0.5       # 练过但低于这个值视为"薄弱"
 
 _RULES: dict[str, tuple[float | None, float]] = {
@@ -131,7 +131,7 @@ def _record_event_once(
 
 
 def all_mastery(db: Session, pack_id: str, profile_id: str | None = None, *, user_id: str | None = None) -> list[Mastery]:
-    """profile_id 为 None 时返回课程包下所有学段的记录（最近更新的在前）。
+    """profile_id 为 None 时返回课程包下所有 profile 的记录（最近更新的在前；数据结构版只有一个 profile）。
 
     同一 (profile, topic) 有重复行（未登录并发写入）时只保留 id 最小的那行，与 topic_mastery 取的是同一行。
     """
@@ -147,7 +147,7 @@ def all_mastery(db: Session, pack_id: str, profile_id: str | None = None, *, use
 
 
 def mastery_map(db: Session, pack_id: str, profile_id: str, *, user_id: str | None = None) -> dict[str, Mastery]:
-    """topic_id → Mastery（某学段；重复行按 id 取第一行，见 all_mastery）。"""
+    """topic_id → Mastery（某 profile；重复行按 id 取第一行，见 all_mastery）。"""
     return {m.topic_id: m for m in all_mastery(db, pack_id, profile_id, user_id=user_id)}
 
 
@@ -180,7 +180,7 @@ def session_events(
 
 
 def reset(db: Session, pack_id: str, profile_id: str | None = None, *, user_id: str | None = None) -> int:
-    """删除当前账号的掌握度与学习事件（可只删某个学段），返回删除的行数。"""
+    """删除当前账号的掌握度与学习事件（可只删某个 profile 的），返回删除的行数。"""
     n = 0
     for model in (Mastery, LearnerEvent):
         stmt = select(model).where(model.pack_id == pack_id, owner(model.user_id, user_id))
@@ -203,15 +203,16 @@ def recent_events(
 
 
 _KIND_LABEL = {
-    "quiz_result": "闯关练习",
+    "quiz_result": "做了练习",
+    "code_result": "提交了编程题",
     "code_check_passed": "编程练习通过",
     "code_check_failed": "编程练习未通过",
     "code_run": "运行了代码",
     "hint_used": "看了提示",
     "solution_viewed": "看了参考答案",
-    "animation_started": "开始看动画讲解",
-    "animation_finished": "看完了动画讲解",
-    "story_finished": "读完了绘本",
+    "demo_done": "看完了算法演示",
+    "animation_started": "开始看演示",
+    "animation_finished": "看完了演示",
     "lesson_summary": "上完一节课并做了小结",
 }
 
@@ -229,13 +230,13 @@ def _ago(t: datetime) -> str:
 
 
 def next_topics(pack: Pack, profile_id: str, scores: dict[str, float]) -> list[str]:
-    """前置都已掌握、自身未掌握的知识点（最多 3 个）。
+    """建议往下学的知识点（最多 3 个）：必修、自身未掌握、前置都已掌握。只是建议，不锁任何一节。
 
-    优先"顺着刚学会的往下走"（有前置且前置已掌握的），其次按知识点树顺序。
+    优先"顺着刚学会的往下走"（有前置且前置已掌握的），其次按知识点树顺序；选学节不进推荐。
     """
     cands: list[tuple[int, int, str]] = []
     for idx, (_ch, t) in enumerate(pack.topics_for(profile_id)):
-        if scores.get(t.id, 0.0) >= MASTERED:
+        if t.optional or scores.get(t.id, 0.0) >= MASTERED:
             continue
         prereqs = pack.prerequisites_for(profile_id, t)
         if all(scores.get(p, 0.0) >= MASTERED for p in prereqs):
@@ -268,6 +269,8 @@ def summary(db: Session, pack: Pack, profile_id: str, *, user_id: str | None = N
             detail = ""
             if e.kind == "quiz_result" and e.payload:
                 detail = f"，答对 {e.payload.get('correct', '?')}/{e.payload.get('total', '?')}"
+            elif e.kind == "code_result" and e.payload:
+                detail = f"，通过 {e.payload.get('passed', '?')}/{e.payload.get('total', '?')} 个测试用例"
             lines.append(f"- {_ago(e.created_at)}{where}{_KIND_LABEL.get(e.kind, e.kind)}{detail}")
     weak = [pack.topic(m.topic_id).title for m in masteries if m.score < WEAK and pack.topic(m.topic_id)]
     if weak:

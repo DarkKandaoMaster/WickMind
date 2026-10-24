@@ -34,7 +34,7 @@ def _pack() -> Pack:
     return get_active_pack()
 
 
-# 上课会话"先查后插"：同一 (账号, 学段, 知识点) 并发创建（前端双击 / StrictMode 双发）会建出两个，
+# 上课会话"先查后插"：同一 (账号, profile, 知识点) 并发创建（前端双击 / StrictMode 双发）会建出两个，
 # 进程内串行化这一段（单机单进程部署足够）。
 _LESSON_CREATE_LOCK = threading.Lock()
 
@@ -71,10 +71,12 @@ def get_syllabus(profile_id: str, pack: Pack = Depends(_pack)):
                 schemas.ChapterOut(
                     id=ch.id,
                     index=ci,
+                    number=pack.chapter_number(ch),
                     title=ch.title,
+                    book_pages=list(ch.book_pages),
                     topics=[
                         schemas.TopicOut(
-                            id=t.id, title=t.title, summary=t.summary, number=nums[t.id][1],
+                            id=t.id, title=t.title, summary=t.summary, number=nums[t.id][1], optional=t.optional,
                             prerequisites=pack.prerequisites_for(profile_id, t),
                         )
                         for t in topics
@@ -85,7 +87,7 @@ def get_syllabus(profile_id: str, pack: Pack = Depends(_pack)):
 
 
 def _session_out(s: ChatSession, pack: Pack) -> schemas.SessionOut:
-    """会话摘要（列表 / 详情 / 改名共用）：上课会话带知识点引用（节号按该会话自己的学段算）。"""
+    """会话摘要（列表 / 详情 / 改名共用）：上课会话带知识点引用（节号取 syllabus 的 number）。"""
     out = schemas.SessionOut.model_validate(s, from_attributes=True)
     ref = pack.topic_ref(s.profile_id, s.topic_id) if s.topic_id else None
     out.topic = schemas.TopicRef(**ref) if ref else None
@@ -99,9 +101,10 @@ def create_session(
     pack: Pack = Depends(_pack),
     uid: str | None = Depends(current_user_id),
 ):
-    """新建会话。带 topic_id = 上课会话：同一 (账号, 学段, 知识点) 已有就直接返回已有的，不新建。"""
+    """新建会话。带 topic_id = 上课会话：同一 (账号, profile, 知识点) 已有就直接返回已有的，不新建。
+    profile_id 可省略（= 课程包唯一的 profile）。"""
     try:
-        pack.profile(body.profile_id)
+        body.profile_id = pack.profile(body.profile_id).id
     except KeyError as e:
         raise HTTPException(400, str(e))
     topic_id = (body.topic_id or "").strip() or None
@@ -111,7 +114,7 @@ def create_session(
         db.commit()
         return _session_out(s, pack)
     if not pack.has_topic(body.profile_id, topic_id):
-        raise HTTPException(400, f"学段 {body.profile_id} 没有知识点 {topic_id}")
+        raise HTTPException(400, f"课程包里没有知识点 {topic_id}")
     existing = lessons.find_lesson_session(db, pack.id, body.profile_id, topic_id, uid)
     if existing is not None:
         return _session_out(existing, pack)
@@ -262,7 +265,7 @@ def post_learner_event(
 ):
     """记学习事件。返回 {ok, event_id, mastery: {…MasteryOut, before, after} | null, lesson: LessonState | null}。
 
-    知识点取值见 lesson.event_topic：只接受本学段的知识点；上课会话里缺省 / 越界 / 与产物不符的记到本节知识点上。
+    知识点取值见 lesson.event_topic：只接受课程包里的知识点；上课会话里缺省 / 越界 / 与产物不符的记到本节知识点上。
     本节的闯关练习用更大的平滑系数（lesson.event_alpha）。
     """
     session = _owned_session(db, body.session_id, uid)
@@ -309,7 +312,7 @@ def get_mastery(
     pack: Pack = Depends(_pack),
     uid: str | None = Depends(current_user_id),
 ):
-    """掌握度按学段隔离；不传 profile_id 返回全部学段（每条带 profile_id）。"""
+    """掌握度（每条带 profile_id；数据结构版只有一个 profile，不传就是全部）。"""
     return [_mastery_out(m, pack) for m in learner.all_mastery(db, pack.id, profile_id, user_id=uid)]
 
 
@@ -320,46 +323,54 @@ def reset_mastery(
     pack: Pack = Depends(_pack),
     uid: str | None = Depends(current_user_id),
 ):
-    """清空当前账号的学习记录（掌握度 + 事件），可只清某个学段。"""
+    """清空当前账号的学习记录（掌握度 + 事件）。"""
     n = learner.reset(db, pack.id, profile_id, user_id=uid)
     return {"ok": True, "deleted": n}
 
 
-def _check_profile(pack: Pack, profile_id: str) -> None:
+def _check_profile(pack: Pack, profile_id: str | None) -> str:
+    """profile_id 缺省 = 课程包唯一的 profile（pack.default_profile）；不存在 404。返回实际的 profile id。"""
     try:
-        pack.profile(profile_id)
+        return pack.profile(profile_id).id
     except KeyError as e:
         raise HTTPException(404, str(e))
 
 
 @router.get("/learner/map")
 def get_learner_map(
-    profile_id: str, db: Session = Depends(get_db), pack: Pack = Depends(_pack), uid: str | None = Depends(current_user_id)
+    profile_id: str | None = None,
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    uid: str | None = Depends(current_user_id),
 ):
-    """学习地图：章 / 节 / 节号 / 掌握度 / 状态（mastered > current > next > learning > ready > blocked）+ 建议 + 最近的学习。"""
-    _check_profile(pack, profile_id)
+    """学习地图：章（章号 / 教材页码）/ 节（节号 / 选学）/ 掌握度 / 状态（mastered > current > next > learning > ready，不锁节）
+    + 建议 + 最近的学习。"""
+    profile_id = _check_profile(pack, profile_id)
     return lessons.learner_map(db, pack, profile_id, uid)
 
 
 @router.get("/learner/overview")
 def get_learner_overview(
-    profile_id: str, db: Session = Depends(get_db), pack: Pack = Depends(_pack), uid: str | None = Depends(current_user_id)
+    profile_id: str | None = None,
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    uid: str | None = Depends(current_user_id),
 ):
     """首页三卡（继续上课 / 下一节 / 该复习了）+ 已掌握 / 总节数。"""
-    _check_profile(pack, profile_id)
+    profile_id = _check_profile(pack, profile_id)
     return lessons.overview(db, pack, profile_id, uid)
 
 
 @router.get("/learner/report")
 def get_learner_report(
-    profile_id: str,
+    profile_id: str | None = None,
     days: int = Query(7, ge=1, le=90),
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
     user=Depends(current_user),
 ):
-    """一页学习报告：最近 days 天（按本机本地日期，含今天）的练习、掌握度变化、每日活动、小灯的话。纯规则生成。"""
-    _check_profile(pack, profile_id)
+    """一页学习报告：最近 days 天（按本机本地日期，含今天）的练习、编程通过率、掌握度变化、每日活动、小灯的话。纯规则生成。"""
+    profile_id = _check_profile(pack, profile_id)
     return reports.build_report(
         db, pack, profile_id, days=days, user_id=user.id if user else None, username=user.username if user else None
     )

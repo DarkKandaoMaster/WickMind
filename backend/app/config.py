@@ -26,8 +26,6 @@ class ModelsConfig(BaseModel):
     chat: str = "gpt-6-luna"
     generator: str = "gpt-6-sol"
     embedding: str = "text-embedding-3-small"
-    image: str = "gpt-image-1-mini"
-    image_quality: str = "low"
     tts: str = "gpt-4o-mini-tts"
     reasoning_effort: str = "low"
     generator_reasoning_effort: str = "medium"
@@ -48,16 +46,24 @@ class ServerConfig(BaseModel):
 
 
 class ExpectedSecondsConfig(BaseModel):
-    """各模态生成器的预计耗时（秒），随 status 事件发给前端做等待态进度；键 = profile.modalities 里的模态名。"""
+    """各生成器的预计耗时（秒），随 status 事件发给前端做等待态进度。
+
+    键 = 模态名（animation / game / codelab / material），或去掉 create_ 前缀的生成器名（algo_demo），后者优先。
+    """
 
     animation: int = 40
-    storybook: int = 25
+    algo_demo: int = 1
     material: int = 20
     game: int = 15
     codelab: int = 12
 
     def for_modality(self, modality: str) -> int | None:
         return getattr(self, modality, None)
+
+    def for_generator(self, name: str, modality: str) -> int | None:
+        """生成器名（create_algo_demo → algo_demo）有单独配置就用它，否则按模态。"""
+        own = getattr(self, name.removeprefix("create_"), None)
+        return own if isinstance(own, int) else self.for_modality(modality)
 
 
 class SpeechConfig(BaseModel):
@@ -66,7 +72,7 @@ class SpeechConfig(BaseModel):
     asr_model: str = "iic/SenseVoiceSmall"
     asr_device: str = "auto"          # auto / cuda:0 / cpu
     asr_language: str = "auto"        # auto / zh / en
-    asr_preload: bool = True          # 服务启动时后台加载模型（首次要下载约 900 MB）
+    asr_preload: bool = False         # 服务启动时后台加载模型（首次要下载约 900 MB）；数据结构版不开语音
     tts_engine: str = "openai"        # openai：服务端合成（质量好但本机网络首字节 6～19 s）；browser：浏览器 speechSynthesis（即时）
     tts_voice: str = "nova"
     tts_instructions: str = "用亲切、清晰、稍慢的普通话朗读给学生听，语气温和自然，不要念出符号。"
@@ -91,7 +97,7 @@ class CoderunConfig(BaseModel):
 
 
 class Settings(BaseModel):
-    active_pack: str = "k12-ai"
+    active_pack: str = "data-structures"
     models: ModelsConfig = ModelsConfig()
     chat: ChatConfig = ChatConfig()
     rag: RagConfig = RagConfig()

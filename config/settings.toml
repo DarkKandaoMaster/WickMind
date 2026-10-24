@@ -3,11 +3,9 @@ active_pack = "data-structures"
 
 [models]
 chat = "gpt-6-luna"          # 编排器 / 日常问答
-generator = "gpt-6-sol"         # 写大段 HTML 的生成器（动画 / 游戏 / 编程）
+generator = "gpt-6-sol"         # 写大段 HTML / JSON 的生成器（兜底动画 / 补题 / 编程题）
 embedding = "text-embedding-3-small"
-image = "gpt-image-1-mini"     # 绘本配图；定稿可换 gpt-image-2
-image_quality = "low"          # low 快且便宜；定稿可换 medium
-tts = "gpt-4o-mini-tts"
+tts = "gpt-4o-mini-tts"        # 数据结构版默认不开语音（profile 不开 voice）
 reasoning_effort = "low"
 generator_reasoning_effort = "low"   # 生成器写 HTML 时的推理强度
 
@@ -18,9 +16,9 @@ history_turns = 12             # 送给模型的最近对话轮数
 top_k = 4                      # 每次问答注入的参考块数
 min_score = 0.35               # 余弦相似度阈值，低于它不引用
 
-[expected_seconds]            # 各模态生成器预计耗时（秒），前端等待态按它画进度；实际用最近 5 次中位数自适应
-animation = 40
-storybook = 25
+[expected_seconds]            # 各生成器预计耗时（秒），前端等待态按它画进度；实际用最近 5 次中位数自适应
+animation = 40                # 模型兜底写的演示动画
+algo_demo = 1                 # 算法演示（追踪器确定性生成，不调模型）
 material = 20
 game = 15
 codelab = 12
@@ -29,7 +27,7 @@ codelab = 12
 asr_model = "iic/SenseVoiceSmall"   # 首次使用自动从 ModelScope 下载（约 900 MB）到 ~/.cache/modelscope
 asr_device = "auto"           # auto：有 CUDA 用 GPU，否则 CPU
 asr_language = "auto"
-asr_preload = true            # 后端启动时后台加载，省掉第一句话的 10 s 等待
+asr_preload = false           # true = 后端启动时后台加载，省掉第一句话的 10 s 等待（数据结构版不开语音）
 tts_engine = "openai"         # openai：gpt-4o-mini-tts 服务端合成（分段流式）；browser：浏览器自带 speechSynthesis（即时、免费、质量一般）
 tts_voice = "nova"
 tts_instructions = "用亲切、清晰、稍慢的普通话朗读给学生听，语气温和自然，不要念出符号。"

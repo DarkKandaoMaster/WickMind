@@ -5,7 +5,7 @@ import pytest
 from app.agent import prompts
 from app.agent.orchestrator import build_system_prompt
 from app.config import PACKS_DIR
-from app.packs.loader import Pack, Profile, Topic, get_active_pack, load_pack
+from app.packs.loader import LessonStep, Pack, Profile, Topic, get_active_pack, load_pack
 
 
 def test_render_variables_and_dotted():
@@ -153,9 +153,12 @@ def test_strict_pack_validation():
         Topic(id="t", title="T", book={"pages": [149, 147]})
     with pytest.raises(ValueError):  # demos 必须有 algo
         Topic(id="t", title="T", demos=[{"params": {}}])
-    # 旧格式（没有 book 节）的多 profile 课程包仍可加载，P1-9 收紧
-    old = Pack(id="o", name="o", default_profile="a", profiles=[Profile(id="a", name="a"), Profile(id="b", name="b")], dir=PACKS_DIR)
-    assert not old.strict
+    # 没有 book 节的课程包也只能有一个 profile（K12 多学段包已不再支持）
+    with pytest.raises(ValueError):
+        Pack(id="o", name="o", default_profile="a", profiles=[Profile(id="a", name="a"), Profile(id="b", name="b")], dir=PACKS_DIR)
+    assert not Pack(id="o", name="o", default_profile="a", profiles=[Profile(id="a", name="a")], dir=PACKS_DIR).strict
+    with pytest.raises(ValueError):  # 绘本步骤类型已删除
+        LessonStep(id="story", label="绘本", kind="storybook")
 
 
 def test_system_prompt_contains_profile_and_syllabus():
@@ -213,6 +216,7 @@ def test_real_pack_chapter5(ds_pack):
         "binary-tree-storage": ["seq_storage"], "traversal-recursive": ["traverse"],
         "traversal-iterative": ["inorder_stack", "level_order"], "traversal-apps": ["build_preorder", "tree_metrics"],
         "huffman-tree": ["huffman_build"], "huffman-code": ["huffman_code"],
+        "traversal-rebuild": ["rebuild_pre_in"], "threaded-tree": ["inorder_thread"],
     }
     labs = {t.id: t.labs for t in ch5.topics if t.labs}
     assert labs == {

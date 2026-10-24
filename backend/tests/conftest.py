@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.db import base as dbbase  # noqa: E402
 
-# 直接读 settings.active_pack 的代码（scripts/ingest、tools/seed_demo）也指到小课程包
+# 直接读 settings.active_pack 的代码（scripts/ingest 等）也指到小课程包
 get_settings().active_pack = TEST_PACK_ID
 
 

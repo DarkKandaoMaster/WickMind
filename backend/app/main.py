@@ -30,8 +30,8 @@ async def lifespan(app: FastAPI):
         log.warning("OPENAI_API_KEY 未设置（config/.env），对话接口会失败")
     init_db()
     pack = get_active_pack()
-    log.info("课程包 %s（%s）：%d 个学段，%d 个知识点", pack.id, pack.name, len(pack.profiles), sum(len(c.topics) for c in pack.chapters))
-    # 预加载本地 ASR 模型（后台线程，不阻塞启动）。麦克风对所有学段都显示，所以不看学段是否开了 voice
+    log.info("课程包 %s（%s）：%d 章，%d 个知识点", pack.id, pack.name, len(pack.chapters), sum(len(c.topics) for c in pack.chapters))
+    # 预加载本地 ASR 模型（后台线程，不阻塞启动）；数据结构版不开语音，settings.toml 默认 asr_preload = false
     if settings.speech.asr_preload:
         from .speech import asr
 
@@ -49,6 +49,6 @@ app.add_middleware(
 app.include_router(router)
 app.include_router(auth_router)
 app.include_router(code_router)
-# 生成器产出的图片/音频（绘本等）
+# 生成器产出的文件（讲义 / 习题的 pptx、docx 等）
 (DATA_DIR / "media").mkdir(parents=True, exist_ok=True)
 app.mount("/api/media", StaticFiles(directory=DATA_DIR / "media"), name="media")

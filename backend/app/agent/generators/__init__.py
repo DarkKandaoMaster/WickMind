@@ -1,4 +1,4 @@
-"""生成器注册表：按学段开放的模态挑选可用工具。"""
+"""生成器注册表：按 profile 开放的模态挑选可用工具。"""
 
 from __future__ import annotations
 
@@ -9,14 +9,12 @@ from .base import MODALITY_LABELS, Artifact, GenContext, Generator, artifact_mod
 from .codelab import CodelabGenerator
 from .quiz import QuizGenerator
 from .material import MaterialGenerator
-from .storybook import StorybookGenerator
 
 _ALL: list[Generator] = [
     AlgoDemoGenerator(),   # 算法演示优先（同属 animation 模态；没有合适追踪器才用 create_animation）
     AnimationGenerator(),
     CodelabGenerator(),
     QuizGenerator(),
-    StorybookGenerator(),
     MaterialGenerator(),
 ]
 _BY_NAME: dict[str, Generator] = {g.name: g for g in _ALL}

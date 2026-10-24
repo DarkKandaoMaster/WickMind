@@ -39,7 +39,7 @@ class GenContext:
 
 @dataclass
 class Artifact:
-    kind: str                  # html / quiz / storybook / material
+    kind: str                  # html / material
     title: str
     html: str | None = None
     data: Any = None
@@ -71,16 +71,14 @@ def public_artifact(artifact: Any) -> Any:
     return {**artifact, "data": clean}
 
 
-# 学段主题色（hex 与 frontend/src/app/globals.css 的 [data-theme] 变量一致，改一处要同步另一处）：固定模板与动画提示词都靠它跟前端同色
+# 主题色（hex 与 frontend/src/app/globals.css 的 --primary / --primary-deep / --primary-soft 一致，改一处要同步另一处）：
+# 固定模板与动画提示词都靠它跟前端同色。数据结构版只有一套 ocean；profile.theme 写了别的值也按 ocean。
 THEME_COLORS: dict[str, dict[str, str]] = {
-    "sunrise": {"primary": "#eb7c33", "deep": "#943600", "soft": "#ffefe0"},
-    "meadow": {"primary": "#399d57", "deep": "#0b5d2a", "soft": "#e6fae9"},
     "ocean": {"primary": "#0079b5", "deep": "#004d77", "soft": "#e5f6ff"},
-    "graphite": {"primary": "#3c4253", "deep": "#232838", "soft": "#eef0f6"},
 }
-_DEFAULT_COLORS = {"primary": "#e58212", "deep": "#5a544f", "soft": "#fff1d6"}
+_DEFAULT_COLORS = THEME_COLORS["ocean"]
 GLOW = {"glow": "#f5ae39", "glow_deep": "#e58212", "glow_soft": "#fff1d6"}
-# 纸面中性色（与 globals.css 的暖纸色一致，不随学段变）：工作区纸面 = --paper，iframe 产物要和它协调
+# 纸面中性色（与 globals.css 的暖纸色一致，不随主题变）：工作区纸面 = --paper，iframe 产物要和它协调
 PAPER: dict[str, str] = {
     "paper": "#FFFDF8",
     "ink": "#221E19",
@@ -103,7 +101,7 @@ def theme_colors(profile: Profile | None) -> dict[str, str]:
 
 
 def theme_css(profile: Profile | None = None) -> str:
-    """注入固定模板 `<style>` 里的 `__THEME__`：学段主色 + 暖光 + 纸面中性色。profile 为空时用默认暖色。"""
+    """注入固定模板 `<style>` 里的 `__THEME__`：主色 + 暖光 + 纸面中性色。"""
     c = theme_colors(profile)
     neutrals = "".join(f"--{k}:{v};" for k, v in PAPER.items())
     return (
@@ -188,11 +186,10 @@ BRIEF_LIMIT = 1500
 
 # 模态的中文名（与前端 lib/theme.ts 的工作区标签对应）
 MODALITY_LABELS: dict[str, str] = {
-    "animation": "动画",
+    "animation": "算法演示",
     "game": "练习",
     "codelab": "编程",
-    "storybook": "绘本",
-    "material": "资料",
+    "material": "讲义与习题",
 }
 # 生成器名 → 模态（老产物 meta 里可能没有 modality，只有 generator）
 GENERATOR_MODALITY: dict[str, str] = {
@@ -200,7 +197,6 @@ GENERATOR_MODALITY: dict[str, str] = {
     "create_algo_demo": "animation",
     "create_quiz": "game",
     "create_codelab": "codelab",
-    "create_storybook": "storybook",
     "create_material": "material",
 }
 
@@ -284,13 +280,11 @@ def artifact_modality(artifact: dict) -> str:
         return "game"
     if cfg.get("starterCode") is not None or cfg.get("goal"):
         return "codelab"
-    if isinstance(cfg.get("pages"), list):
-        return "storybook"
     return "animation"
 
 
 def brief_of(artifact: dict) -> str:
-    """产物说明：有 meta.brief 就用；老产物（库里没存 brief，如 tools/seed_demo.py 种入的手写动画）按内容现算。"""
+    """产物说明：有 meta.brief 就用；老产物（库里没存 brief）按内容现算。"""
     meta = artifact.get("meta") or {}
     if isinstance(meta.get("brief"), str) and meta["brief"].strip():
         return meta["brief"]
@@ -314,10 +308,6 @@ def brief_of(artifact: dict) -> str:
             from .algo_demo import build_brief as algo_demo_brief
 
             return algo_demo_brief(cfg)
-        if modality == "storybook" and cfg and cfg.get("pages"):
-            from .storybook import build_brief as storybook_brief
-
-            return storybook_brief(cfg)
     except Exception:  # noqa: BLE001 —— 兜底只求有东西可看，配置格式不对就退回去标签文本
         pass
     if modality == "animation":

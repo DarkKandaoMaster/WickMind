@@ -82,7 +82,7 @@ def me(user: User | None = Depends(auth.current_user)):
 
 @router.patch("/me")
 def patch_me(body: MePatch, user: User | None = Depends(auth.current_user), db: Session = Depends(get_db)):
-    """存学段偏好（profile_id 为 null 表示清除）。未登录 401，学段不存在 400。"""
+    """存 profile 偏好（旧字段，数据结构版只有一个 profile；null 表示清除）。未登录 401，profile 不存在 400。"""
     if user is None:
         raise HTTPException(401, "没有登录")
     if body.profile_id is not None:

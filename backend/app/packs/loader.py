@@ -3,9 +3,8 @@
 课程包是"内容"，代码是"机制"：代码里不写死章节、知识点、教材页码、人设文案。
 
 数据结构版（docs/数据结构版方案.md §3.4、§4、§9.1）：
-- pack.yaml 有 `book` 节的是新格式课程包，校验严格：恰好一个 profile，default_profile 必须是它；
-  topic.steps 只能取 profile.lesson_steps 里的 id。
-- 没有 `book` 节的旧包（k12-ai，多学段）暂时宽松加载，P1-9 去 K12 后收紧为"只允许一个 profile"。
+- 每个课程包恰好一个 profile，default_profile 必须是它；topic.steps 只能取 profile.lesson_steps 里的 id。
+- `book` 节（教材信息）可选；有它的课程包 `strict` 为真（出处按教材印刷页码显示）。
 - 节号：章 `number` 与节 `number` 写死在 syllabus 里（直接取用）；没写才按课程包里的序号推算。
 
 测试 / 工具可用环境变量把课程包目录与活动课程包指到别处（测试用 backend/tests/packs/mini-ds）：
@@ -27,9 +26,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from ..config import PACKS_DIR, get_settings
 
 # 上课步骤的类型：explain / summary 由对话完成，其余与生成器模态名一致（见 agent/generators）。
-# storybook 是 K12 绘本，数据结构版不用；generators / learner 里还有引用，P1-9 统一删。
-LESSON_KINDS = ("explain", "animation", "storybook", "codelab", "game", "summary")
-GENERATOR_KINDS = ("animation", "storybook", "codelab", "game")
+LESSON_KINDS = ("explain", "animation", "codelab", "game", "summary")
+GENERATOR_KINDS = ("animation", "codelab", "game")
 
 _LAB_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _NUMBER = re.compile(r"^\d+(?:\.\d+)*$")
@@ -67,12 +65,10 @@ class Profile(BaseModel):
     persona: str = ""             # 智能体的自称 / 性格
     tone: str = ""                # 语气与表达要求
     depth: str = ""               # 知识深度与允许的抽象程度
-    modalities: list[str] = Field(default_factory=list)  # chat/animation/codelab/game/material/voice（storybook 为 K12 旧值）
+    modalities: list[str] = Field(default_factory=list)  # chat/animation/codelab/game/material/voice
     max_answer_chars: int = 600
     theme: str = "default"        # 前端主题色 token
     difficulty: int = 1           # 1~4，练习题难度梯度
-    # K12 旧字段：会话输入框默认"按住说话"（需开放 voice）。数据结构版不用，保留默认 False 供旧代码读取，P1-9 删。
-    voice_first: bool = False
     # 首页输入框的提示文字；空 = 前端用默认句
     composer_hint: str = ""
     # 按路线上课的完整步骤；课程包没写就用"讲一讲 →（练习）→ 小结"。每节可在 syllabus 的 steps 里挑子集（Pack.steps_for）。
@@ -86,8 +82,6 @@ class Profile(BaseModel):
                 steps.append(LessonStep(id="quiz", label="练习", kind="game"))
             steps.append(LessonStep(id="summary", label="小结", kind="summary"))
             self.lesson_steps = steps
-        if self.voice_first and "voice" not in self.modalities:
-            raise ValueError(f"profile {self.id} 设了 voice_first 但没有开放 voice")
         ids = [s.id for s in self.lesson_steps]
         if len(ids) != len(set(ids)):
             raise ValueError(f"profile {self.id} 的上课步骤 id 重复：{ids}")
@@ -173,8 +167,6 @@ class Topic(BaseModel):
     summary: str = ""
     number: str = ""              # 节号，如 "5.5"（写死；空 = 按章内序号推算）
     optional: bool = False        # 选学节：地图标"选学"，不进"下一节"推荐链
-    # K12 旧字段：哪些学段学这个点（空 = 全部）。数据结构版单 profile 不用，P1-9 删。
-    profiles: list[str] = Field(default_factory=list)
     prerequisites: list[str] = Field(default_factory=list)
     book: BookRef | None = None
     ppt: PptRef | None = None
@@ -239,7 +231,7 @@ class Pack(BaseModel):
 
     @property
     def strict(self) -> bool:
-        """新格式课程包（有 book 节）按数据结构版规则严格校验。"""
+        """有 book 节（教材信息）的课程包：出处按教材印刷页码显示。"""
         return self.book is not None
 
     @model_validator(mode="after")
@@ -249,8 +241,7 @@ class Pack(BaseModel):
             raise ValueError(f"课程包 {self.id} 没有 profile")
         if self.default_profile not in ids:
             raise ValueError(f"课程包 {self.id} 的 default_profile {self.default_profile} 不在 profiles 里")
-        if self.strict and len(ids) != 1:
-            # 旧包（k12-ai，多学段）不受此限，P1-9 收紧为所有课程包都只允许一个 profile
+        if len(ids) != 1:
             raise ValueError(f"课程包 {self.id} 只能有一个 profile，实际 {ids}")
         topic_ids = [t.id for ch in self.chapters for t in ch.topics]
         dup = {x for x in topic_ids if topic_ids.count(x) > 1}
@@ -280,14 +271,9 @@ class Pack(BaseModel):
                 return p
         raise KeyError(f"课程包 {self.id} 没有 profile {pid}")
 
-    def topics_for(self, profile_id: str) -> list[tuple[Chapter, Topic]]:
-        """(章, 知识点) 按课程顺序。没写 profiles 的知识点对所有 profile 可见（数据结构版全部如此）。"""
-        out = []
-        for ch in self.chapters:
-            for t in ch.topics:
-                if not t.profiles or profile_id in t.profiles:
-                    out.append((ch, t))
-        return out
+    def topics_for(self, profile_id: str | None = None) -> list[tuple[Chapter, Topic]]:
+        """(章, 知识点) 按课程顺序（全部知识点；profile_id 参数只为兼容旧调用）。"""
+        return [(ch, t) for ch in self.chapters for t in ch.topics]
 
     def topic(self, topic_id: str) -> Topic | None:
         for ch in self.chapters:
@@ -330,22 +316,19 @@ class Pack(BaseModel):
                 return i
         return 0
 
-    def topic_numbers(self, profile_id: str) -> dict[str, tuple[int, str]]:
+    def topic_numbers(self, profile_id: str | None = None) -> dict[str, tuple[int, str]]:
         """topic_id → (章号, 节号字符串如 "5.5")。
 
-        章号 / 节号优先取 syllabus 里写死的 number；没写才推算（章号 = 章序，节号 = 该 profile 可见知识点的章内序号，不跳号）。
+        章号 / 节号优先取 syllabus 里写死的 number；没写才推算（章号 = 章序，节号 = 章内序号）。
         """
         out: dict[str, tuple[int, str]] = {}
         for ci, ch in enumerate(self.chapters, start=1):
             cno = ch.number if ch.number is not None else ci
-            k = 0
-            for t in ch.topics:
-                if not t.profiles or profile_id in t.profiles:
-                    k += 1
-                    out[t.id] = (cno, t.number or f"{cno}.{k}")
+            for k, t in enumerate(ch.topics, start=1):
+                out[t.id] = (cno, t.number or f"{cno}.{k}")
         return out
 
-    def has_topic(self, profile_id: str, topic_id: str) -> bool:
+    def has_topic(self, profile_id: str | None, topic_id: str) -> bool:
         return topic_id in self.topic_numbers(profile_id)
 
     def topic_ref(self, profile_id: str, topic_id: str | None) -> dict | None:
@@ -354,7 +337,6 @@ class Pack(BaseModel):
 
         chapter_index = 章在课程包里的位置（从 1 起，learner 用它下标 pack.chapters）；
         chapter_number = 显示用的章号（syllabus 的 number）。数据结构版两者相同。
-        不在该 profile 范围内时 number 为空串。
         """
         if not topic_id:
             return None
@@ -382,10 +364,9 @@ class Pack(BaseModel):
                 return next((x for x in seq[i + 1 :] if not x.optional), None)
         return None
 
-    def prerequisites_for(self, profile_id: str, topic: Topic) -> list[str]:
-        """只保留该 profile 也学的前置（看不到的前置不能拿来挡路）。"""
-        nums = self.topic_numbers(profile_id)
-        return [p for p in topic.prerequisites if p in nums]
+    def prerequisites_for(self, profile_id: str | None, topic: Topic) -> list[str]:
+        """知识点的前置（只是"建议先学"，不挡路）。"""
+        return list(topic.prerequisites)
 
     def prompt_snippet(self, name: str) -> str:
         """packs/<id>/prompts/<name>.md，没有就返回空串。"""

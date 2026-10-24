@@ -277,3 +277,72 @@ def test_animation_prompt_asks_for_widget_state():
     text = (orchestrator.prompts.TEMPLATES_DIR / "generators" / "animation.md").read_text(encoding="utf-8")
     assert "type: 'WIDGET_STATE', widget: 'animation', summary: summary" in text
     assert "'参数'" in text and '"description"' in text and '"steps"' in text
+
+
+# ---------------------------------------------------------------- P1-9：参考答案按需进上下文；会话中途被删
+CODE_ART = {
+    "id": "code0001", "kind": "html", "title": "补全中序遍历", "html": "<html></html>",
+    "data": {"lab_id": "inorder-complete", "lang": "cpp", "private": {"tests": [], "solution": CODE_SOLUTION}},
+    "meta": {"generator": "create_codelab", "modality": "codelab", "topic_id": "traversal-recursive", "brief": "编程题《补全中序遍历》"},
+}
+
+
+def test_solution_only_after_hints_or_ask(client):
+    from app.db.models import ChatSession
+
+    def sess(*user_texts):
+        s = ChatSession(pack_id="x", profile_id="undergrad", title="")
+        s.messages = [Message(session_id="s", seq=0, role="assistant", content="", artifacts=[CODE_ART])] + [
+            Message(session_id="s", seq=i + 1, role="user", content=t) for i, t in enumerate(user_texts)]
+        return s
+
+    ws = {"artifact_id": "code0001", "summary": "写了一半", "detail": {"已看提示": "1 / 2"}}
+    assert CODE_SOLUTION not in orchestrator.workspace_text(sess("这题怎么写"), ws, "这题怎么写")
+    assert CODE_SOLUTION not in orchestrator.workspace_text(sess("给我答案"), ws, "给我答案")  # 提示没看完、第一次要
+    # 面板里点了"请小灯讲参考答案"
+    asked = {**ws, "detail": {"已看提示": "2 / 2", "已请小灯讲参考答案": "是"}}
+    assert CODE_SOLUTION in orchestrator.workspace_text(sess("讲讲"), asked, "讲讲")
+    # 提示看完 + 这句在要答案 / 确认
+    done = {**ws, "detail": {"已看提示": "2 / 2"}}
+    assert CODE_SOLUTION in orchestrator.workspace_text(sess("确认"), done, "确认")
+    # 第三次要答案
+    assert CODE_SOLUTION in orchestrator.workspace_text(sess("答案是什么", "直接给答案", "参考代码给我"), ws, "参考代码给我")
+
+
+def test_solution_viewed_event_unlocks_and_not_in_public_output(client, fake_llm):
+    s = client.post("/api/sessions", json={"profile_id": "undergrad"}).json()
+    _add_artifact(s["id"], CODE_ART)
+    ws = {"artifact_id": "code0001", "summary": "写了一半"}
+    client.post("/api/chat", json={"session_id": s["id"], "text": "我的代码哪里错了", "workspace": ws})
+    assert CODE_SOLUTION not in fake_llm[-1]["instructions"]
+    client.post("/api/learner/events", json={"session_id": s["id"], "kind": "solution_viewed", "topic_id": "traversal-recursive",
+                                            "payload": {"artifact_id": "code0001"}})
+    client.post("/api/chat", json={"session_id": s["id"], "text": "请讲讲参考答案", "workspace": ws})
+    assert CODE_SOLUTION in fake_llm[-1]["instructions"]
+    detail = client.get(f"/api/sessions/{s['id']}").json()
+    assert CODE_SOLUTION not in json.dumps(detail, ensure_ascii=False)
+
+
+def test_session_deleted_during_stream_ends_gracefully(client, monkeypatch):
+    """流式回答中途会话被删：不抛异常，发 error 事件结束，不留下孤儿消息。"""
+    s = client.post("/api/sessions", json={"profile_id": "undergrad"}).json()
+
+    async def _fake(**kwargs):
+        yield {"type": "delta", "text": "你好"}
+        from sqlalchemy import delete
+
+        from app.db.models import ChatSession
+
+        with dbbase.get_session_factory()() as other:  # 另一个请求（DELETE /api/sessions/{id}）把会话删了
+            other.execute(delete(Message).where(Message.session_id == s["id"]))
+            other.execute(delete(ChatSession).where(ChatSession.id == s["id"]))
+            other.commit()
+        yield {"type": "done", "text": "你好", "usage": {"input": 1, "output": 1}}
+
+    monkeypatch.setattr("app.agent.orchestrator.llm.stream_text", _fake)
+    r = client.post("/api/chat", json={"session_id": s["id"], "text": "你好"})
+    evs = [json.loads(line[6:]) for line in r.text.splitlines() if line.startswith("data: ")]
+    assert evs[-1]["type"] == "error" and "删除" in evs[-1]["message"]
+    assert "StaleDataError" not in r.text
+    with dbbase.get_session_factory()() as db:
+        assert db.query(Message).filter(Message.session_id == s["id"]).count() == 0

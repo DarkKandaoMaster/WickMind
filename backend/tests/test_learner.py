@@ -177,8 +177,11 @@ def test_summary_describes_animation_events(client):
 
     pid = client.get("/api/pack").json()["default_profile"]
     s = client.post("/api/sessions", json={"profile_id": pid}).json()
-    for kind in ("animation_started", "animation_finished"):
+    for kind in ("animation_started", "animation_finished", "demo_done"):
         client.post("/api/learner/events", json={"session_id": s["id"], "kind": kind, "topic_id": "binary-search"})
+    client.post("/api/learner/events", json={"session_id": s["id"], "kind": "code_result", "topic_id": "binary-search",
+                                             "payload": {"artifact_id": "x", "lab_id": "l", "passed": 2, "total": 5}})
     with get_session_factory()() as db:
         text = service.summary(db, get_active_pack(), pid)
-    assert "开始看动画讲解" in text and "看完了动画讲解" in text and "animation_" not in text
+    assert "开始看演示" in text and "看完了演示" in text and "看完了算法演示" in text and "animation_" not in text
+    assert "提交了编程题，通过 2/5 个测试用例" in text and "学段" not in text

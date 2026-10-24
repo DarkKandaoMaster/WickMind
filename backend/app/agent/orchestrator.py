@@ -4,7 +4,7 @@
 再让模型收尾 → 落库。
 
 两种会话：
-- 自由提问（session.topic_id 为空）：系统提示 templates/system.md，按学段开放全部工具；
+- 自由提问（session.topic_id 为空）：系统提示 templates/system.md，按 profile 开放的模态给全部工具；
   检索命中知识点时额外发 lesson_hint 事件（前端"去上这一节"卡片）。
 - 按路线上课（session.topic_id 非空）：系统提示 templates/lesson.md + 课程包 prompts/lesson.md，
   检索限定本节知识点，按 learner.lesson.lesson_state() 的当前步骤只给对应模态的工具；
@@ -21,10 +21,13 @@ import re
 from collections.abc import AsyncIterator
 from typing import Any
 
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import ObjectDeletedError, StaleDataError
 
 from ..config import get_settings
-from ..db.models import HIDDEN_MARKERS, KICKOFF_MARKER, SUMMARY_MARKER, ChatSession, Message, _now
+from ..db.models import HIDDEN_MARKERS, KICKOFF_MARKER, SUMMARY_MARKER, ChatSession, LearnerEvent, Message, _now
 from ..learner import lesson as lessons
 from ..learner import service as learner
 from ..packs.loader import GENERATOR_KINDS, Pack, Profile
@@ -66,7 +69,7 @@ def build_system_prompt(
 
 
 # ---------------------------------------------------------------- 上课
-_KIND_CN = {"explain": "讲解", "animation": "算法演示", "storybook": "绘本", "codelab": "编程", "game": "练习", "summary": "小结"}
+_KIND_CN = {"explain": "讲解", "animation": "算法演示", "codelab": "编程", "game": "练习", "summary": "小结"}
 _STATE_CN = {"done": "已完成", "current": "← 现在在这一步", "todo": "未开始"}
 
 
@@ -104,7 +107,7 @@ def build_lesson_prompt(
         if state["next_unlocked"] and state["next_topic"]:
             advice = f"建议开始下一节「{state['next_topic']['title']}」（学习地图或顶栏的“下一节”按钮）。"
         elif not state["mastered"]:
-            advice = "建议再做一次练习巩固，掌握度到 60% 就能解锁下一节。"
+            advice = "建议再做一次练习巩固，掌握度到 60% 算掌握这一节。"
     prev = []
     for t in state["chapter_topics"]:
         if t["current"]:
@@ -280,11 +283,43 @@ def find_artifact(session: ChatSession, artifact_id: str) -> dict | None:
     return None
 
 
-def workspace_text(session: ChatSession, workspace: dict | None) -> str:
+_ASK_SOLUTION = re.compile(r"答案|参考代码|参考答案|标准代码|确认")
+_SOLUTION_LIMIT = 4000
+
+
+def _solution_unlocked(session: ChatSession, art: dict, detail: dict[str, str], user_text: str | None) -> bool:
+    """编程题的参考答案能不能给模型看（模型据此按"给答案的规矩"讲参考代码）：
+    - 学生在编程面板里点了"请小灯讲参考答案"（WIDGET_STATE detail「已请小灯讲参考答案」，或本会话有该产物的 solution_viewed 事件）；
+    - 或者提示都看完了、这句话又在要答案 / 说"确认"；
+    - 或者学生在本会话里第三次（含这一次）要答案。
+    """
+    if detail.get("已请小灯讲参考答案") == "是":
+        return True
+    db = Session.object_session(session)
+    if db is not None:
+        try:
+            for ev in db.scalars(
+                select(LearnerEvent).where(LearnerEvent.session_id == session.id, LearnerEvent.kind == "solution_viewed")
+            ):
+                if (ev.payload or {}).get("artifact_id") == art.get("id"):
+                    return True
+        except Exception:  # noqa: BLE001 —— 查不到事件就按没看过处理
+            log.debug("查 solution_viewed 失败", exc_info=True)
+    if not user_text or not _ASK_SOLUTION.search(user_text):
+        return False
+    hints = re.match(r"\s*(\d+)\s*/\s*(\d+)", detail.get("已看提示", ""))
+    if hints and int(hints.group(1)) >= int(hints.group(2)):
+        return True
+    asks = sum(1 for m in session.messages if m.role == "user" and m.content not in HIDDEN_MARKERS and _ASK_SOLUTION.search(m.content))
+    return asks >= 3  # 当前这句已经写进 session.messages
+
+
+def workspace_text(session: ChatSession, workspace: dict | None, user_text: str | None = None) -> str:
     """学生右侧工作区正显示的产物 + 实时状态 → 注入系统提示的一段文字；没有 / 找不到产物返回空串。
 
     workspace = {artifact_id, summary?, detail?}（前端随 /chat 带上，状态来自 iframe 的 WIDGET_STATE）。
     brief 与 detail 各自截断，总长不超过 WORKSPACE_LIMIT。
+    编程题的参考答案（artifact.data.private.solution，前端拿不到）只在 _solution_unlocked 时附在最后。
     """
     if not workspace or not workspace.get("artifact_id"):
         return ""
@@ -300,13 +335,21 @@ def workspace_text(session: ChatSession, workspace: dict | None) -> str:
         for k, v in detail.items():
             v = truncate(v, _DETAIL_VALUE_LIMIT)
             lines.append(f"- {k}：\n{v}" if "\n" in v else f"- {k}：{v}")
-    return truncate("\n".join(lines), WORKSPACE_LIMIT)
+    text = truncate("\n".join(lines), WORKSPACE_LIMIT)
+    private = (art.get("data") or {}).get("private") if isinstance(art.get("data"), dict) else None
+    solution = private.get("solution") if isinstance(private, dict) else None
+    if isinstance(solution, str) and solution.strip() and _solution_unlocked(session, art, detail, user_text):
+        text += (
+            "\n参考答案（只有你能看到；学生已经用完提示或明确要答案，这一轮可以给出完整参考代码并讲清思路）：\n"
+            + truncate(solution, _SOLUTION_LIMIT)
+        )
+    return text
 
 
 def _expected_seconds(gen: generators.Generator, settings) -> int | None:
-    """生成器自己给了预计耗时（算法演示 1 s）就用它，否则按模态取配置。"""
+    """生成器自己给了预计耗时（算法演示 1 s）就用它，否则按 settings [expected_seconds] 的生成器名 / 模态取。"""
     own = getattr(gen, "expected_seconds", None)
-    return own if own is not None else settings.expected_seconds.for_modality(gen.modality)
+    return own if own is not None else settings.expected_seconds.for_generator(gen.name, gen.modality)
 
 
 # ---------------------------------------------------------------- 历史与检索
@@ -406,6 +449,7 @@ async def respond(
       {"type": "done", "message_id", "usage"}
     """
     settings = get_settings()
+    sid = session.id  # 会话中途被删后再读属性会抛 ObjectDeletedError，日志用这个
     profile = pack.profile(session.profile_id)
     is_lesson = bool(session.topic_id) and pack.topic(session.topic_id) is not None
     summary_mode = is_lesson and intent == "summary"
@@ -460,7 +504,7 @@ async def respond(
         log.warning("学习记录摘要失败：%s", e)
         learner_summary = ""
     history = _history(session, settings.chat.history_turns)
-    ws_text = workspace_text(session, workspace)
+    ws_text = workspace_text(session, workspace, user_text)
     summary_data: dict | None = None
     direct = _direct_demo(pack, profile, state, summary_mode, user_text)
     if state is not None:
@@ -609,20 +653,27 @@ async def respond(
     full_text = "".join(text_parts).strip()
 
     # 6. 落库
-    assistant_msg = Message(
-        session_id=session.id,
-        seq=_next_seq(session),
-        role="assistant",
-        content=full_text,
-        citations=citations or None,
-        artifacts=artifacts or None,
-    )
-    db.add(assistant_msg)
-    session.messages.append(assistant_msg)
-    if not session.title and user_text:
-        session.title = user_text[:40]
-    session.updated_at = _now()
-    db.commit()
+    try:
+        assistant_msg = Message(
+            session_id=session.id,
+            seq=_next_seq(session),
+            role="assistant",
+            content=full_text,
+            citations=citations or None,
+            artifacts=artifacts or None,
+        )
+        db.add(assistant_msg)
+        session.messages.append(assistant_msg)
+        if not session.title and user_text:
+            session.title = user_text[:40]
+        session.updated_at = _now()
+        db.commit()
+    except (StaleDataError, ObjectDeletedError, IntegrityError):
+        # 流式回答过程中会话被删了（另一个标签页 / 侧边栏删除）：回滚，发一条 error 优雅结束，不再写学习事件
+        db.rollback()
+        log.info("会话 %s 在回答过程中被删除，回复未保存", sid)
+        yield {"type": "error", "message": "这个对话已经被删除，这次的回复没有保存。"}
+        return
 
     # 7. 上课：小结写学习事件；发本节进度（步骤可能推进了）
     if summary_mode and summary_data is not None:

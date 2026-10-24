@@ -1,10 +1,15 @@
-"""用法: python chat.py <session_id|new:p2> <text|-> ；打印事件摘要与完整回复。"""
-import json, sys, time, urllib.request
+"""用法: python chat.py <session_id|new|new:<topic_id>> <text|-> ；打印事件摘要与完整回复。
+
+new = 新建自由提问会话；new:traversal-recursive = 新建（或复用）该知识点的上课会话。后端地址默认 :8000，环境变量 WICKMIND_BASE 可改。
+"""
+import json, os, sys, time, urllib.request
 sys.stdout.reconfigure(encoding="utf-8")
-BASE = "http://127.0.0.1:8000"
+BASE = os.environ.get("WICKMIND_BASE", "http://127.0.0.1:8000")
 sid, text = sys.argv[1], sys.argv[2]
-if sid.startswith("new:"):
-    req = urllib.request.Request(BASE + "/api/sessions", data=json.dumps({"profile_id": sid[4:]}).encode(), headers={"Content-Type": "application/json"})
+if sid == "new" or sid.startswith("new:"):
+    profile = json.load(urllib.request.urlopen(BASE + "/api/pack"))["default_profile"]
+    body = {"profile_id": profile, **({"topic_id": sid[4:]} if sid.startswith("new:") else {})}
+    req = urllib.request.Request(BASE + "/api/sessions", data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     sid = json.load(urllib.request.urlopen(req))["id"]
     print("SESSION", sid)
 body = json.dumps({"session_id": sid, "text": None if text == "-" else text}).encode("utf-8")

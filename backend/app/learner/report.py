@@ -1,4 +1,4 @@
-"""一页学习报告（给家长 / 老师看）：最近 N 天学了什么、掌握度怎么变化。
+"""一页学习报告（给学生自己 / 老师看）：最近 N 天学了什么、掌握度怎么变化、练习与编程题的成绩。
 
 纯规则生成，不调模型。数据全部来自 learner_events / mastery / 会话消息，按账号隔离（user_id None = 未登录）。
 
@@ -6,7 +6,9 @@
 - 知识点的 before = 本期第一条"改过掌握度"的事件里记的 mastery_before（record_event 写进 payload）；
   本期没有改过掌握度的事件 → before = 当前值（没有变化）。同一时刻的多条事件（Windows 时钟精度约 15 ms）
   按"mastery_before 没有被别的事件的 mastery_after 接上"找链头，找不到再按时间取第一条。
-- 学习时长是估计值：每类事件 / 每条学生消息按固定分钟数累加（见 _MINUTES），只用于给家长一个量级。
+- 学习时长是估计值：每类事件 / 每条学生消息按固定分钟数累加（见 _MINUTES），只用于给一个量级。
+- 编程通过率：本期全部 code_result 事件（payload {artifact_id, lab_id, passed, total}）的 passed 之和 / total 之和；
+  另按 lab_id 数提交过几道题、几道有过全部通过的提交。
 """
 
 from __future__ import annotations
@@ -29,8 +31,9 @@ ANONYMOUS_NAME = "本地学习者"
 _MINUTES = {
     "animation_started": 1.0,
     "animation_finished": 2.0,
-    "story_finished": 4.0,
+    "demo_done": 2.0,
     "code_run": 1.0,
+    "code_result": 3.0,
     "code_check_passed": 2.0,
     "code_check_failed": 2.0,
     "hint_used": 0.5,
@@ -122,6 +125,11 @@ def _highlights(days: int, topics: list[dict], totals: dict, gained: list[dict],
     if len(gained) >= 2 or (gained and not ups):
         names = "、".join(t["number"] for t in gained[:4]) + ("等" if len(gained) > 4 else "")
         out.append(f"{period}新掌握 {len(gained)} 节：{names}")
+    if totals["code_submits"]:
+        line = f"编程题提交 {totals['code_submits']} 次（{totals['code_labs']} 道题，{totals['code_labs_solved']} 道全部通过）"
+        if totals["code_total"]:
+            line += f"，测试用例通过率 {_pct(totals['code_passed'] / totals['code_total'])}%"
+        out.append(line)
     if totals["lessons_done"]:
         out.append(f"按路线上完 {totals['lessons_done']} 节课并做了小结")
     if active_days:
@@ -175,7 +183,7 @@ def build_report(
     username: str | None = None,
     now: datetime | None = None,
 ) -> dict:
-    profile = pack.profile(profile_id)  # 学段不存在 → KeyError，由接口转 404
+    profile = pack.profile(profile_id)  # profile 不存在 → KeyError，由接口转 404
     start, today, since = _range(days, now)
     nums = pack.topic_numbers(profile_id)
 
@@ -222,12 +230,25 @@ def build_report(
     correct = sum(int((e.payload or {}).get("correct") or 0) for e in quizzes)
     total = sum(int((e.payload or {}).get("total") or 0) for e in quizzes)
     sessions = {e.session_id for e in events if e.session_id} | {sid for sid, _ in msgs}
+    codes = [e for e in events if e.kind == "code_result"]
+    labs: dict = {}
+    for e in codes:
+        p = e.payload or {}
+        key = p.get("lab_id") or p.get("artifact_id") or e.id
+        ok = bool(p.get("total")) and int(p.get("passed") or 0) >= int(p.get("total") or 0)
+        labs[key] = labs.get(key, False) or ok
     totals = {
         "sessions": len(sessions),
         "lessons_done": sum(1 for e in events if e.kind == "lesson_summary"),
         "quizzes": len(quizzes),
         "correct": correct,
         "total": total,
+        # 编程题：提交次数、用例通过数之和 / 用例数之和、提交过几道题、几道有过全部通过
+        "code_submits": len(codes),
+        "code_passed": sum(int((e.payload or {}).get("passed") or 0) for e in codes),
+        "code_total": sum(int((e.payload or {}).get("total") or 0) for e in codes),
+        "code_labs": len(labs),
+        "code_labs_solved": sum(1 for v in labs.values() if v),
         "minutes_estimate": round(sum(d["minutes"] for d in daily.values())),
     }
 
