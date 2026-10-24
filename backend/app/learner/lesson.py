@@ -426,8 +426,10 @@ def _continue_detail(db: Session, pack: Pack, session: ChatSession) -> str:
 
 def _next_detail(pack: Pack, plan: dict, tid: str) -> str:
     t = pack.topic(tid)
-    if t is not None and pack.prerequisites_for(plan["profile"].id, t):
-        return "前面的都学过了，可以开始"
+    pre = pack.prerequisites_for(plan["profile"].id, t) if t is not None else []
+    if pre:
+        names = "、".join(plan["nums"][p][1] for p in pre[:3] if p in plan["nums"])
+        return f"前置 {names} 已掌握，可以开始" if names else "前置已掌握，可以开始"
     return f"共 {len(pack.steps_for(tid, plan['profile'].id))} 步 · 从这里开始"
 
 
@@ -599,3 +601,44 @@ def lesson_hint(db: Session, pack: Pack, profile_id: str, topic_id: str, user_id
         "steps_count": len(pack.steps_for(topic_id, profile_id)),
         "session_id": s.id if s else None,
     }
+
+
+# ---------------------------------------------------------------- 作业判定（assignments/service 用）
+def step_done_at(
+    db: Session, pack: Pack, session: ChatSession, *, require_code_pass: bool = False
+) -> dict[str, datetime | None]:
+    """上课会话里每类步骤最早完成的时刻（naive UTC），没完成为 None。键是步骤 kind：
+
+      explain    第一条非空 assistant 消息
+      animation  第一个本节 demo_done 事件（作业判定只认事件，不认演示产物——兜底动画没有"播完"信号）
+      game       第一个本节 quiz_result 事件
+      codelab    第一个本节 code_result 事件；require_code_pass 时要 passed == total > 0 的那次
+      summary    第一个本节 lesson_summary 事件
+
+    与 step_done 的区别：step_done 是上课步骤条用的"做没做过"（演示产物也算），这里给作业算完成时刻。
+    自由提问会话（没有 topic_id）一律全 None。
+    """
+    out: dict[str, datetime | None] = {k: None for k in ("explain", "animation", "game", "codelab", "summary")}
+    if not session.topic_id:
+        return out
+    for m in _visible(session):
+        if m.role == "assistant" and (m.content or "").strip():
+            t = _naive(m.created_at)
+            if out["explain"] is None or (t is not None and t < out["explain"]):
+                out["explain"] = t
+    kind_of = {"demo_done": "animation", "quiz_result": "game", "code_result": "codelab", "lesson_summary": "summary"}
+    events = learner.session_events(db, session.id, tuple(kind_of), topic_id=session.topic_id)
+    for e in events:  # 已按时间正序
+        k = kind_of[e.kind]
+        if out[k] is not None:
+            continue
+        if e.kind == "code_result" and require_code_pass:
+            p = e.payload or {}
+            try:
+                passed, total = int(p.get("passed") or 0), int(p.get("total") or 0)
+            except (TypeError, ValueError):
+                continue
+            if total <= 0 or passed < total:
+                continue
+        out[k] = _naive(e.created_at)
+    return out

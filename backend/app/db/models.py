@@ -1,5 +1,6 @@
 """关系数据：会话、消息、学习事件、知识点掌握度。
 
+角色与班级：users.role（student / teacher）、users.class_id → classes；老师布置的预习 / 作业在 assignments。
 账号（users / auth_tokens）可选：未登录时各表 user_id 为 NULL，行为与单机单用户一致；
 学习画像按 (user_id, pack_id, profile_id, topic_id) 记——换学段、换账号互不干扰。
 向量索引不在这里（见 rag/），放 data/index/。
@@ -132,6 +133,59 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     profile_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # 学段偏好
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    # 角色：student（默认）/ teacher（命令行 scripts/invite.py set-role 设；阶段三由邀请码决定）
+    role: Mapped[str] = mapped_column(String(16), default="student", server_default="student")
+    # 姓名（班级视图显示用，2～20 字）；没填时界面显示 username
+    display_name: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # 学生所在班级（classes.id）；老师一般为空（老师名下的班级见 classes.teacher_id）
+    class_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+
+ROLES = ("student", "teacher")
+
+
+class Class(Base):
+    """班级：一个老师可以有多个班；学生经 users.class_id 归属一个班。"""
+
+    __tablename__ = "classes"
+    __table_args__ = (Index("ix_classes_teacher", "teacher_id"), {"mysql_charset": "utf8mb4"})
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    name: Mapped[str] = mapped_column(String(100))
+    teacher_id: Mapped[str] = mapped_column(String(32))
+    pack_id: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+ASSIGNMENT_KINDS = ("preview", "homework")
+
+
+class Assignment(Base):
+    """老师布置的课前预习 / 课后作业：一份绑一个知识点。完成情况不存表，现算（assignments/service.progress）。"""
+
+    __tablename__ = "assignments"
+    __table_args__ = (
+        Index("ix_assignments_teacher", "teacher_id"),
+        Index("ix_assignments_class", "class_id"),
+        {"mysql_charset": "utf8mb4"},
+    )
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    pack_id: Mapped[str] = mapped_column(String(64))
+    teacher_id: Mapped[str] = mapped_column(String(32))
+    class_id: Mapped[str | None] = mapped_column(String(32), nullable=True)  # 空 = 该老师所有班级
+    kind: Mapped[str] = mapped_column(String(16))  # preview / homework
+    title: Mapped[str] = mapped_column(String(200))
+    topic_id: Mapped[str] = mapped_column(String(64))
+    required_steps: Mapped[list] = mapped_column(JSON)  # lesson_steps 的 id，是该节 steps 的子集
+    require_code_pass: Mapped[bool] = mapped_column(Boolean, default=False)
+    min_mastery: Mapped[float | None] = mapped_column(Float, nullable=True)
+    note: Mapped[str] = mapped_column(Text, default="")
+    opens_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # naive UTC；空 = 立即开放
+    due_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)    # naive UTC；空 = 不设截止
+    archived: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now, onupdate=_now)
 
 
 class AuthToken(Base):

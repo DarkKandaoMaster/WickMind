@@ -5,6 +5,8 @@
 - 注册时把本机未登录（user_id IS NULL）的会话 / 学习事件 / 掌握度全部并入新账号（messages 经会话关联，不用改）。
 - 用户名不区分大小写：users.username_lower（小写副本，唯一索引）负责查找与去重。
 - 登录时用户不存在也空跑一次 scrypt（假哈希），失败耗时一致。
+- 角色 users.role：注册一律 student，老师由命令行 scripts/invite.py set-role 设；
+  依赖 require_user（未登录 401）/ require_teacher（非老师 403）给老师端与作业接口用。
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request
 from sqlalchemy import delete as sa_delete, or_, select, update as sa_update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -27,6 +29,7 @@ COOKIE_NAME = "wm_session"
 TOKEN_TTL = timedelta(days=30)
 USERNAME_RE = re.compile(r"^[一-鿿A-Za-z0-9_]{2,20}$")
 PASSWORD_MIN, PASSWORD_MAX = 6, 128
+DISPLAY_NAME_MIN, DISPLAY_NAME_MAX = 2, 20
 # 用户不存在时拿来空跑一次 scrypt 的假哈希（格式合法，永远校验不过；盐与哈希值是多少不影响耗时）
 _DUMMY_HASH = "scrypt$" + "00" * 16 + "$" + "00" * 32
 
@@ -76,13 +79,27 @@ def find_user(db: Session, username: str) -> User | None:
 
 
 # ---------------------------------------------------------------- 注册 / 登录
-def register(db: Session, username: str, password: str) -> User:
-    """新建账号并把本机未登录数据并入它。重名 → AuthError(409)。"""
+def normalize_display_name(display_name: str | None) -> str | None:
+    """姓名：去首尾空白后 2～20 个字；空 / None → None（界面退回显示用户名）。"""
+    name = (display_name or "").strip()
+    if not name:
+        return None
+    if not (DISPLAY_NAME_MIN <= len(name) <= DISPLAY_NAME_MAX) or any(c in name for c in "<>\r\n\t"):
+        raise AuthError(422, f"姓名要 {DISPLAY_NAME_MIN}～{DISPLAY_NAME_MAX} 个字")
+    return name
+
+
+def register(db: Session, username: str, password: str, display_name: str | None = None) -> User:
+    """新建账号（角色 student）并把本机未登录数据并入它。重名 → AuthError(409)。"""
     name = normalize_username(username)
     password = check_password(password)
+    shown = normalize_display_name(display_name)
     if find_user(db, name) is not None:
         raise AuthError(409, "这个用户名已经有人用了")
-    user = User(username=name, username_lower=name.lower(), password_hash=hash_password(password))
+    user = User(
+        username=name, username_lower=name.lower(), password_hash=hash_password(password),
+        display_name=shown, role="student",
+    )
     db.add(user)
     try:
         db.flush()
@@ -182,3 +199,17 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User | None
 def current_user_id(user: User | None = Depends(current_user)) -> str | None:
     """当前登录用户的 id；未登录 / 令牌无效或过期 → None（按未登录数据处理）。"""
     return user.id if user is not None else None
+
+
+def require_user(user: User | None = Depends(current_user)) -> User:
+    """必须登录（未登录 / 令牌无效 → 401）。阶段二只挂在老师 / 作业路由上，阶段三挂到全部业务接口。"""
+    if user is None:
+        raise HTTPException(401, "请先登录")
+    return user
+
+
+def require_teacher(user: User = Depends(require_user)) -> User:
+    """必须是老师账号（未登录 401，学生 403）。"""
+    if (user.role or "student") != "teacher":
+        raise HTTPException(403, "只有老师账号可以使用这个功能")
+    return user

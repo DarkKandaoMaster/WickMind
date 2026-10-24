@@ -13,9 +13,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from .api.assignments import router as assignments_router
 from .api.auth import router as auth_router
 from .api.code import router as code_router
 from .api.routes import router
+from .api.teacher import router as teacher_router
 from .config import DATA_DIR, get_settings
 from .db.base import init_db
 from .packs.loader import get_active_pack
@@ -49,6 +51,8 @@ app.add_middleware(
 app.include_router(router)
 app.include_router(auth_router)
 app.include_router(code_router)
+app.include_router(assignments_router)
+app.include_router(teacher_router)
 # 生成器产出的文件（讲义 / 习题的 pptx、docx 等）
 (DATA_DIR / "media").mkdir(parents=True, exist_ok=True)
 app.mount("/api/media", StaticFiles(directory=DATA_DIR / "media"), name="media")

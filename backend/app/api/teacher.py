@@ -1,0 +1,195 @@
+"""老师端接口 /api/teacher/*（require_teacher：未登录 401，非老师 403）。方案 §8.2。
+
+班级
+- GET  /api/teacher/classes                              [{id, name, pack_id, created_at, student_count}]
+- POST /api/teacher/classes {name}                       新班级
+- GET  /api/teacher/classes/{id}/students                [{id, username, display_name, created_at, mastered, last_active_at}]
+- GET  /api/teacher/classes/{id}/mastery?chapter=ch5     学生 × 知识点掌握度（service.class_mastery）
+作业
+- GET  /api/teacher/assignments?class_id=&include_archived=   [assignment + summary]
+- POST /api/teacher/assignments {class_id?, kind, topic_ids[], title?, required_steps?, require_code_pass?, min_mastery?, note?, opens_at?, due_at?}
+       → {assignments: [assignment …]}（topic_ids 多个 = 每节一份）
+- PATCH /api/teacher/assignments/{id}                    改字段（只改出现的字段）
+- POST /api/teacher/assignments/{id}/archive             归档（学生不再看到）
+- GET  /api/teacher/assignments/{id}/progress            {assignment, summary, rows}
+- GET  /api/teacher/assignments/{id}/progress.csv        UTF-8 BOM CSV
+学生报告
+- GET  /api/teacher/students/{uid}/report?days=7         learner.report.build_report（只允许本人班级的学生）
+
+别的老师的班级 / 作业 / 学生一律 404。
+"""
+
+from __future__ import annotations
+
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
+from sqlalchemy.orm import Session
+
+from ..assignments import service as asg
+from ..assignments.schemas import AssignmentCreate, AssignmentPatch, ClassCreate
+from ..auth.service import require_teacher
+from ..db.base import get_db
+from ..db.models import User
+from ..learner import report as reports
+from ..packs.loader import Pack, get_active_pack
+
+router = APIRouter(prefix="/api/teacher")
+
+
+def _pack() -> Pack:
+    return get_active_pack()
+
+
+def _call(fn, *a, **kw):
+    try:
+        return fn(*a, **kw)
+    except asg.AssignmentError as e:
+        raise HTTPException(e.status, e.message)
+
+
+# ---------------------------------------------------------------- 班级
+@router.get("/classes")
+def list_classes(db: Session = Depends(get_db), teacher: User = Depends(require_teacher)):
+    return [asg.class_out(db, c) for c in asg.teacher_classes(db, teacher.id)]
+
+
+@router.post("/classes")
+def create_class(
+    body: ClassCreate, db: Session = Depends(get_db), pack: Pack = Depends(_pack), teacher: User = Depends(require_teacher)
+):
+    c = _call(asg.create_class, db, pack, teacher, body.name)
+    return asg.class_out(db, c)
+
+
+@router.get("/classes/{class_id}/students")
+def list_students(
+    class_id: str, db: Session = Depends(get_db), pack: Pack = Depends(_pack), teacher: User = Depends(require_teacher)
+):
+    c = _call(asg.class_for_teacher, db, teacher, class_id)
+    return asg.students_out(db, pack, c)
+
+
+@router.get("/classes/{class_id}/mastery")
+def class_mastery(
+    class_id: str,
+    chapter: str | None = None,
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    teacher: User = Depends(require_teacher),
+):
+    c = _call(asg.class_for_teacher, db, teacher, class_id)
+    return _call(asg.class_mastery, db, pack, c.id, chapter)
+
+
+# ---------------------------------------------------------------- 作业
+@router.get("/assignments")
+def list_assignments(
+    class_id: str | None = None,
+    include_archived: bool = False,
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    teacher: User = Depends(require_teacher),
+):
+    """每份带完成统计 summary（现算）。class_id 非空 = 发给该班的 + 发给全部班级的。"""
+    if class_id:
+        _call(asg.class_for_teacher, db, teacher, class_id)
+    out = []
+    for a in asg.teacher_assignments(db, pack, teacher, class_id, include_archived):
+        p = asg.progress(db, pack, a)
+        out.append({**p["assignment"], "summary": p["summary"]})
+    return out
+
+
+@router.post("/assignments")
+def create_assignments(
+    body: AssignmentCreate,
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    teacher: User = Depends(require_teacher),
+):
+    items = _call(
+        asg.create_assignments,
+        db,
+        pack,
+        teacher,
+        kind=body.kind,
+        topic_ids=body.topic_ids,
+        class_id=body.class_id,
+        title=body.title,
+        required_steps=body.required_steps,
+        require_code_pass=body.require_code_pass,
+        min_mastery=body.min_mastery,
+        note=body.note,
+        opens_at=body.opens_at,
+        due_at=body.due_at,
+    )
+    return {"assignments": [asg.assignment_out(db, pack, a) for a in items]}
+
+
+@router.get("/assignments/{assignment_id}")
+def get_assignment(
+    assignment_id: str, db: Session = Depends(get_db), pack: Pack = Depends(_pack), teacher: User = Depends(require_teacher)
+):
+    a = _call(asg.assignment_for_teacher, db, teacher, assignment_id)
+    return asg.assignment_out(db, pack, a)
+
+
+@router.patch("/assignments/{assignment_id}")
+def patch_assignment(
+    assignment_id: str,
+    body: AssignmentPatch,
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    teacher: User = Depends(require_teacher),
+):
+    a = _call(asg.assignment_for_teacher, db, teacher, assignment_id)
+    fields = {k: getattr(body, k) for k in body.model_fields_set}
+    a = _call(asg.update_assignment, db, pack, teacher, a, fields)
+    return asg.assignment_out(db, pack, a)
+
+
+@router.post("/assignments/{assignment_id}/archive")
+def archive_assignment(
+    assignment_id: str, db: Session = Depends(get_db), pack: Pack = Depends(_pack), teacher: User = Depends(require_teacher)
+):
+    a = _call(asg.assignment_for_teacher, db, teacher, assignment_id)
+    return asg.assignment_out(db, pack, asg.archive(db, a))
+
+
+@router.get("/assignments/{assignment_id}/progress")
+def assignment_progress(
+    assignment_id: str, db: Session = Depends(get_db), pack: Pack = Depends(_pack), teacher: User = Depends(require_teacher)
+):
+    a = _call(asg.assignment_for_teacher, db, teacher, assignment_id)
+    return asg.progress(db, pack, a)
+
+
+@router.get("/assignments/{assignment_id}/progress.csv")
+def assignment_progress_csv(
+    assignment_id: str, db: Session = Depends(get_db), pack: Pack = Depends(_pack), teacher: User = Depends(require_teacher)
+):
+    a = _call(asg.assignment_for_teacher, db, teacher, assignment_id)
+    body = asg.progress_csv(db, pack, a)
+    name = f"{a.title}-完成情况.csv"
+    return Response(
+        content=body.encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename=\"progress.csv\"; filename*=UTF-8''{quote(name)}"},
+    )
+
+
+# ---------------------------------------------------------------- 学生报告
+@router.get("/students/{user_id}/report")
+def student_report(
+    user_id: str,
+    days: int = Query(7, ge=1, le=90),
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    teacher: User = Depends(require_teacher),
+):
+    u = _call(asg.student_in_teacher_class, db, teacher, user_id)
+    return reports.build_report(
+        db, pack, pack.profile().id, days=days, user_id=u.id, username=u.display_name or u.username
+    )

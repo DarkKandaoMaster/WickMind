@@ -68,7 +68,8 @@ def _migrate(engine: Engine) -> None:
     5. mastery 唯一索引 (pack, profile, topic) → (user, pack, profile, topic)（2026-09-24 接登录）。
     6. 未登录（user_id NULL）的 mastery 重复行去重（唯一索引管不到 NULL，并发写入可能多出一行），保留分数高的。
     7. users.username_lower：用户名小写副本 + 唯一索引，回填老账号。
-    users / auth_tokens 是新表，create_all 直接建。
+    8. users.role / display_name / class_id（2026-10-25 数据结构版：角色 + 班级），老账号一律 student。
+    users / auth_tokens / classes / assignments 是新表，create_all 直接建。
     """
     from sqlalchemy import inspect
 
@@ -101,6 +102,26 @@ def _migrate(engine: Engine) -> None:
 
     if "users" in tables:
         _migrate_username_lower(engine)
+        _migrate_user_roles(engine)
+
+
+def _migrate_user_roles(engine: Engine) -> None:
+    """补 users.role（默认 student）/ display_name / class_id 三列（幂等）。失败只记 warning。"""
+    from sqlalchemy import inspect
+
+    try:
+        cols = {c["name"] for c in inspect(engine).get_columns("users")}
+        adds = {
+            "role": "ALTER TABLE users ADD COLUMN role VARCHAR(16) NOT NULL DEFAULT 'student'",
+            "display_name": "ALTER TABLE users ADD COLUMN display_name VARCHAR(40) NULL",
+            "class_id": "ALTER TABLE users ADD COLUMN class_id VARCHAR(32) NULL",
+        }
+        for name, ddl in adds.items():
+            if name not in cols:
+                with engine.begin() as conn:
+                    conn.execute(text(ddl))
+    except Exception as e:  # noqa: BLE001 —— 迁移失败不阻塞启动
+        log.warning("users 角色 / 班级列迁移失败（跳过）：%s: %s", type(e).__name__, e)
 
 
 def _migrate_username_lower(engine: Engine) -> None:
