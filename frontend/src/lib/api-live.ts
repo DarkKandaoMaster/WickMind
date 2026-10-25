@@ -140,6 +140,27 @@ export interface LiveMessage {
   citations?: LiveCitation[] | null;
 }
 
+/** POST /api/live/{id}/demo：课堂快速演示（不经编排器，直接 create_stage_demo） */
+export interface LiveDemoBody {
+  request: string;
+  /** 可选：扩展先序串 / 括号表示（不合法的后端丢掉） */
+  tree?: string;
+  /** 可选：pre / in / post / level */
+  order?: string;
+  /** 老师右栏正在用的会话；没有就由后端新建，回包里给 session_id */
+  session_id?: string | null;
+}
+
+export interface LiveDemoOut {
+  artifact: LiveArtifact;
+  session_id: string;
+  message_id: string;
+  /** rule = 规则命中的确定性剧本（1 s 内）；model = 小灯现写的剧本（20～40 s） */
+  path: "rule" | "model";
+  /** 服务端生成耗时（秒） */
+  seconds: number;
+}
+
 export type LiveChatEvent =
   | { type: "delta"; text: string }
   | { type: "done"; message_id?: string | null }
@@ -282,6 +303,9 @@ export const liveApi = {
   openQuestion: (id: string, qid: string, seconds: number) =>
     post<LiveQuestion>(`/api/live/${enc(id)}/questions/${enc(qid)}/open`, { seconds }),
   closeQuestion: (id: string, qid: string) => post<LiveQuestion>(`/api/live/${enc(id)}/questions/${enc(qid)}/close`),
+  /** 课堂快速演示：同步等产物（规则命中 1 s 内；模型路径 20～40 s）；signal 只停止前端等待 */
+  demo: (id: string, body: LiveDemoBody, signal?: AbortSignal) =>
+    req<LiveDemoOut>(`/api/live/${enc(id)}/demo`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body), signal }),
   results: (id: string, qid: string) => req<LiveResults>(`/api/live/${enc(id)}/questions/${enc(qid)}/results`),
 
   // 学生

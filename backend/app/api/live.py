@@ -10,6 +10,9 @@
 - POST  /api/live/{id}/questions/{qid}/open {seconds}                  → QuestionOut（open；同一时刻只能一题 open，否则 409）
 - POST  /api/live/{id}/questions/{qid}/close                           → QuestionOut（closed）
 - GET   /api/live/{id}/questions/{qid}/results                         → ResultsOut（open 时也能取；closed 后第一次取时生成 analysis）
+- POST  /api/live/{id}/demo {request, tree?, order?, session_id?}      → DemoOut {artifact, session_id, message_id, path: rule|model, seconds}
+                                                                         （不经编排器直接调 create_stage_demo；规则命中 1 s 内，模型路径同步等 20～40 s；
+                                                                         会话不是本人的 404、课堂已结束 409、生成失败 502）
 学生（登录即可）
 - GET   /api/live/current?heartbeat=1                                  → CurrentOut（默认顺便记在线心跳；每 2 s 轮询；
                                                                          heartbeat=0 不记，学生首页横幅 30 s 轮询用）
@@ -110,6 +113,21 @@ async def generate_question(
     except live.LiveError as e:
         raise HTTPException(e.status, e.message)
     return live.question_out(q, 0)
+
+
+@router.post("/{live_id}/demo", response_model=ls.DemoOut)
+async def live_demo(
+    live_id: str,
+    body: ls.DemoCreate,
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    teacher: User = Depends(require_teacher),
+):
+    lv = _call(live.live_for_teacher, db, teacher, live_id)
+    try:
+        return await live.make_demo(db, pack, teacher, lv, body.request, body.tree, body.order, body.session_id)
+    except live.LiveError as e:
+        raise HTTPException(e.status, e.message)
 
 
 @router.patch("/{live_id}/questions/{qid}", response_model=ls.QuestionOut)

@@ -45,6 +45,15 @@ class QuestionGenerate(BaseModel):
     topic_id: str | None = None              # 可选：本节知识点（把节标题与要点拼进上下文）
 
 
+class DemoCreate(BaseModel):
+    """课堂快速演示：绕过编排器直接调 create_stage_demo（clean_args → 规则 → 模型兜底）。"""
+
+    request: str = Field(..., min_length=1, max_length=500)   # 老师的原话，如"画一棵 8 个结点的树，把根、叶子、度和层次标出来"
+    tree: str | None = None                  # 可选：扩展先序串 / 括号表示；不合法的丢掉（同 clean_args）
+    order: str | None = None                 # 可选：pre / in / post / level；别的值丢掉
+    session_id: str | None = None            # 老师课堂右栏正在用的会话；没有就新建一个普通会话
+
+
 class QuestionOpen(BaseModel):
     seconds: int = Field(60, ge=10, le=600)  # 前端给 30 / 60 / 90 / 120
 
@@ -132,6 +141,14 @@ class CurrentOut(BaseModel):
     question: CurrentQuestion | None = None
     results: ResultsOut | None = None        # 最后一道发过的题已 closed 时它的结果
     server_time: str
+
+
+class DemoOut(BaseModel):
+    artifact: dict                           # public_artifact（与 SSE artifact 事件同形）
+    session_id: str
+    message_id: str                          # 写进会话的那条 assistant 消息
+    path: Literal["rule", "model"]           # rule = 规则命中的确定性剧本（不调模型）；model = 小灯现写的剧本
+    seconds: float                           # 服务端生成耗时
 
 
 class TopicOpenOut(BaseModel):

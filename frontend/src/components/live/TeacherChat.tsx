@@ -10,8 +10,8 @@ import type { ChatLine } from "./useLiveChat";
 import { LiveMascot } from "./tokens";
 
 export interface TeacherChatHandle {
-  /** 聚焦输入框；prefix 非空且输入框为空时先填上 */
-  focus: (prefix?: string) => void;
+  /** 聚焦输入框；prefix 非空且输入框为空时先填上；demo = 这次发送一定走快速演示（工具条"生成动画"） */
+  focus: (prefix?: string, opts?: { demo?: boolean }) => void;
 }
 
 interface Props {
@@ -21,7 +21,8 @@ interface Props {
   error: string | null;
   ready: boolean;
   activeArtifactId: string | null;
-  onSend: (text: string) => void;
+  /** demo = 工具条"生成动画"打开的输入，一定走快速演示通道 */
+  onSend: (text: string, opts?: { demo?: boolean }) => void;
   onStop: () => void;
   onShowArtifact: (a: LiveArtifact) => void;
 }
@@ -42,12 +43,14 @@ export const TeacherChat = forwardRef<TeacherChatHandle, Props>(function Teacher
   ref,
 ) {
   const [text, setText] = useState("");
+  const [demoMode, setDemoMode] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   useImperativeHandle(ref, () => ({
-    focus: (prefix?: string) => {
+    focus: (prefix?: string, opts?: { demo?: boolean }) => {
       if (prefix) setText((t) => (t.trim() ? t : prefix));
+      if (opts?.demo) setDemoMode(true);
       window.setTimeout(() => {
         const el = inputRef.current;
         if (!el) return;
@@ -67,8 +70,10 @@ export const TeacherChat = forwardRef<TeacherChatHandle, Props>(function Teacher
   const submit = () => {
     const t = text.trim();
     if (!t || busy || !ready) return;
-    onSend(t);
+    if (demoMode && !t.replace(/^演示[:：]?/, "").trim()) return; // 只有"演示："前缀，还没说演示什么
+    onSend(t, demoMode ? { demo: true } : undefined);
     setText("");
+    setDemoMode(false);
   };
 
   return (
@@ -137,6 +142,24 @@ export const TeacherChat = forwardRef<TeacherChatHandle, Props>(function Teacher
       </div>
 
       {error && <div style={{ flex: "none", padding: "6px 16px", fontSize: 12.5, color: "var(--bad)" }}>{error}</div>}
+
+      {demoMode && (
+        <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 8, padding: "8px 16px 0", fontSize: 12.5, color: "var(--amber-deep)" }}>
+          <span style={{ padding: "2px 8px", borderRadius: 4, background: "var(--amber-soft)" }}>生成动画</span>
+          <span style={{ color: "var(--ink-2)" }}>说要演示什么，直接放到大屏</span>
+          <button
+            type="button"
+            aria-label="取消生成动画"
+            onClick={() => {
+              setDemoMode(false);
+              setText((t) => (t.replace(/^演示[:：]?/, "").trim() ? t : ""));
+            }}
+            style={{ marginLeft: "auto", border: 0, background: "transparent", color: "var(--ink-2)", cursor: "pointer", fontFamily: "inherit", fontSize: 12.5 }}
+          >
+            取消
+          </button>
+        </div>
+      )}
 
       <form
         onSubmit={(e) => {

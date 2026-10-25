@@ -372,6 +372,85 @@ def test_generate_retry_then_502(teacher_client, model_calls):
     assert t.post(f"/api/live/{lv['id']}/questions", json=CHOICE).status_code == 409
 
 
+# ---------------------------------------------------------------- 课堂快速演示（不经编排器）
+TERMS_REQ = "画一棵 8 个结点的树，把根、叶子、度和层次标出来"
+
+
+def _stage_examples() -> list[str]:
+    import re
+    from pathlib import Path
+
+    md = Path(__file__).resolve().parents[1] / "app" / "agent" / "templates" / "generators" / "stage.md"
+    return re.findall(r"```json\n(.*?)\n```", md.read_text(encoding="utf-8"), re.S)
+
+
+def test_live_demo_rule_path(teacher_client, client, monkeypatch):
+    """规则命中：不调模型，path = rule，产物带 widget-config；没带 session_id 新建会话，带了就接着写；会话历史里有原话 + 产物。"""
+    from app.agent.generators import base as gbase
+
+    async def boom(**kw):
+        raise AssertionError("规则路径不该调模型")
+
+    monkeypatch.setattr("app.agent.generators.stage_demo.llm.generate_text", boom)
+    t = teacher_client
+    lv = _open_live(t)
+    r = t.post(f"/api/live/{lv['id']}/demo", json={"request": TERMS_REQ})
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["path"] == "rule" and out["seconds"] < 5 and out["session_id"] and out["message_id"]
+    art = out["artifact"]
+    assert art["kind"] == "html" and art["meta"]["generator"] == "create_stage_demo" and art["meta"]["modality"] == "animation"
+    assert art["meta"]["source"] == "rule" and art["meta"]["stage_kind"] == "tree_terms" and art["meta"]["live_demo"] is True
+    cfg = gbase.widget_config(art["html"])
+    assert cfg and cfg["source"] == "rule" and cfg["kind"] == "tree_terms" and cfg["title"] == art["title"]
+    sid = out["session_id"]
+    # 同一会话再来一段（显式 tree / order，非法 order 丢掉照常走规则）
+    r2 = t.post(f"/api/live/{lv['id']}/demo", json={"request": "后序遍历", "tree": "AB#D##C##", "order": "zigzag", "session_id": sid})
+    assert r2.status_code == 200, r2.text
+    assert r2.json()["session_id"] == sid and r2.json()["path"] == "rule"
+    assert gbase.widget_config(r2.json()["artifact"]["html"])["script"]["scene"][0]["tree"] == "AB#D##C##"
+    msgs = t.get(f"/api/sessions/{sid}").json()["messages"]
+    assert [m["role"] for m in msgs] == ["user", "assistant", "user", "assistant"]
+    assert msgs[0]["content"] == TERMS_REQ and msgs[1]["content"] == f"已放到大屏：{art['title']}"
+    assert msgs[1]["artifacts"][0]["id"] == art["id"] and msgs[1]["id"] == out["message_id"]
+    # 权限：学生 403；别人的会话 404；空请求 422；下课后 409
+    assert client.post(f"/api/live/{lv['id']}/demo", json={"request": TERMS_REQ}).status_code == 403
+    student_sid = client.post("/api/sessions", json={}).json()["id"]
+    assert t.post(f"/api/live/{lv['id']}/demo", json={"request": TERMS_REQ, "session_id": student_sid}).status_code == 404
+    assert t.post(f"/api/live/{lv['id']}/demo", json={"request": ""}).status_code == 422
+    t.post(f"/api/live/{lv['id']}/close")
+    assert t.post(f"/api/live/{lv['id']}/demo", json={"request": TERMS_REQ}).status_code == 409
+
+
+def test_live_demo_model_path(teacher_client, monkeypatch):
+    """规则匹配不到：生成器自己调模型写剧本（假模型），path = model；模型两次都写坏 → 502，会话里不留半截消息。"""
+    calls = []
+    examples = _stage_examples()
+
+    async def fake_generate(**kw):
+        calls.append(kw)
+        return "```json\n" + examples[1] + "\n```"
+
+    monkeypatch.setattr("app.agent.generators.stage_demo.llm.generate_text", fake_generate)
+    t = teacher_client
+    lv = _open_live(t)
+    sid = t.post("/api/sessions", json={}).json()["id"]
+    r = t.post(f"/api/live/{lv['id']}/demo", json={"request": "演示顺序栈的入栈出栈", "session_id": sid})
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["path"] == "model" and out["session_id"] == sid and len(calls) == 1
+    assert calls[0]["model"] == "gpt-6-sol" and "演示顺序栈" in calls[0]["input"]
+    assert out["artifact"]["meta"]["source"] == "model" and out["artifact"]["title"] == "顺序栈的入栈与出栈"
+
+    async def bad(**kw):
+        return "不是剧本"
+
+    monkeypatch.setattr("app.agent.generators.stage_demo.llm.generate_text", bad)
+    r = t.post(f"/api/live/{lv['id']}/demo", json={"request": "演示顺序栈的入栈出栈", "session_id": sid})
+    assert r.status_code == 502 and "没做出演示" in r.json()["detail"]
+    assert len(t.get(f"/api/sessions/{sid}").json()["messages"]) == 2
+
+
 # ---------------------------------------------------------------- 节开放
 def test_topic_visibility(teacher_client, client):
     t, s = teacher_client, client

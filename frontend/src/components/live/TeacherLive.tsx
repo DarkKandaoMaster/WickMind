@@ -30,7 +30,7 @@ import { QuestionCard, histItems } from "./QuestionCard";
 import { QuestionDrawer } from "./QuestionDrawer";
 import { TeacherChat, type TeacherChatHandle } from "./TeacherChat";
 import { LiveMascot, MONO, PAGE_ROOT } from "./tokens";
-import { useLiveChat } from "./useLiveChat";
+import { looksLikeDemo, useLiveChat } from "./useLiveChat";
 
 type Phase = "loading" | "forbidden" | "noclass" | "error" | "ready";
 type View = "demo" | "question" | "result";
@@ -241,7 +241,12 @@ export function TeacherLive() {
   const active = artifacts.find((a) => a.id === activeId) ?? artifacts[artifacts.length - 1] ?? null;
 
   const sendChat = useCallback(
-    (text: string) => {
+    (text: string, opts?: { demo?: boolean }) => {
+      // 演示类请求走快速通道（不经编排器的模型回合）；其它照旧 /api/chat
+      if (opts?.demo || looksLikeDemo(text)) {
+        void chat.sendDemo(text);
+        return;
+      }
       const st = active ? frameState[active.id] : undefined;
       void chat.send(text, active && active.kind !== "material" ? { artifact_id: active.id, ...(st ?? {}) } : null);
     },
@@ -400,7 +405,7 @@ export function TeacherLive() {
           type="button"
           onClick={() => {
             setDrawer(null);
-            chatRef.current?.focus("演示：");
+            chatRef.current?.focus("演示：", { demo: true });
           }}
           style={tbBtn}
         >

@@ -14,6 +14,8 @@
 
 模型调用只有两处（generate_question 出题、ensure_analysis 分析），都经 _model() → agent/llm.generate_text；
 测试与 tools/mock_server.py 替换 _model 即可不联网。
+另有课堂快速演示 make_demo：不经编排器，直接调生成器 create_stage_demo（规则命中 1 s 内、不调模型；
+否则生成器自己调 gpt-6-sol 写剧本，测试替换 stage_demo.llm.generate_text）。
 """
 
 from __future__ import annotations
@@ -34,7 +36,7 @@ from sqlalchemy.orm import Session
 
 from ..agent import llm, prompts
 from ..config import get_settings
-from ..db.models import Class, LiveAnswer, LiveQuestion, LiveSession, TopicVisibility, User
+from ..db.models import ChatSession, Class, LiveAnswer, LiveQuestion, LiveSession, Message, TopicVisibility, User
 from ..learner.lesson import iso
 from ..packs.loader import Pack
 
@@ -707,3 +709,76 @@ async def generate_question(db: Session, pack: Pack, live: LiveSession, prompt: 
     fields = await draft_question(pack, (prompt or "").strip()[:500], context, topic_id)
     db.refresh(live)
     return add_question(db, live, fields, source="ai")
+
+
+# ---------------------------------------------------------------- 课堂快速演示（不经编排器）
+DEMO_GENERATOR = "create_stage_demo"
+DEMO_TIMEOUT = 150.0        # 模型路径写剧本 20～40 s，校验不过还会重试一次
+
+
+def _demo_session(db: Session, pack: Pack, teacher: User, session_id: str | None) -> ChatSession:
+    """老师课堂右栏的会话：带了 id 就用它（必须是本人的，否则 404）；没带就新建一个普通会话（topic_id 空）。"""
+    if session_id:
+        s = db.get(ChatSession, session_id)
+        if s is None or s.user_id != teacher.id or s.pack_id != pack.id:
+            raise LiveError(404, "会话不存在")
+        return s
+    s = ChatSession(user_id=teacher.id, pack_id=pack.id, profile_id=pack.profile().id)
+    db.add(s)
+    db.commit()
+    return s
+
+
+async def make_demo(db: Session, pack: Pack, teacher: User, live: LiveSession, request: str,
+                    tree: str | None = None, order: str | None = None, session_id: str | None = None) -> dict:
+    """直接调 create_stage_demo 出一段舞台演示，写进老师的课堂会话（一条 user = 原话 + 一条 assistant = "已放到大屏：标题" 带产物），
+    返回 {artifact: public_artifact, session_id, message_id, path: rule|model, seconds}。
+    会话里的产物与 /api/chat 出的同形，之后老师接着问（带 workspace.artifact_id）编排器照样找得到它。"""
+    from ..agent import generators   # 晚导入：生成器注册表会拉起 codelab / coderun 等模块
+    from ..agent.generators.base import public_artifact
+
+    _ensure_live_open(live)
+    text = (request or "").strip()[:500]
+    if not text:
+        raise LiveError(422, "要演示什么？说一句就行")
+    gen = generators.get(DEMO_GENERATOR)
+    if gen is None:  # pragma: no cover —— 注册表里一定有
+        raise LiveError(503, "舞台演示不可用")
+    sess = _demo_session(db, pack, teacher, session_id)
+    sid = sess.id
+    args: dict = {"request": text}
+    if tree and tree.strip():
+        args["tree"] = tree.strip()
+    if order and order.strip():
+        args["order"] = order.strip()
+    ctx = generators.GenContext(pack=pack, profile=pack.profile(), topic=None, references="", session_id=sid)
+    t0 = time.perf_counter()
+    try:
+        art = await asyncio.wait_for(gen.run(args, ctx), timeout=DEMO_TIMEOUT)
+    except Exception as e:  # noqa: BLE001
+        log.warning("课堂快速演示失败（%s）：%s: %s", text[:60], type(e).__name__, e)
+        raise LiveError(502, "小灯这次没做出演示，换个说法再试一次") from e
+    seconds = round(time.perf_counter() - t0, 3)
+    art.meta.setdefault("modality", gen.modality)
+    art.meta["live_demo"] = True        # 课堂快速通道出的（不是编排器的模型回合）
+    full = art.to_dict()
+    path = "rule" if art.meta.get("source") == "rule" else "model"
+
+    try:
+        sess = db.get(ChatSession, sid)
+        if sess is None:
+            raise LiveError(409, "这个对话已经被删除，演示没有保存")
+        last = db.scalar(select(func.max(Message.seq)).where(Message.session_id == sid))
+        seq = 0 if last is None else last + 1
+        user_msg = Message(session_id=sid, seq=seq, role="user", content=text, voice=False)
+        bot_msg = Message(session_id=sid, seq=seq + 1, role="assistant", content=f"已放到大屏：{art.title}", artifacts=[full])
+        db.add_all([user_msg, bot_msg])
+        if not sess.title:
+            sess.title = text[:40]
+        sess.updated_at = utcnow()
+        db.commit()
+    except IntegrityError as e:
+        db.rollback()
+        raise LiveError(409, "这个对话已经被删除，演示没有保存") from e
+    log.info("课堂快速演示 %s：%s 《%s》 %.2f s", path, text[:40], art.title, seconds)
+    return {"artifact": public_artifact(full), "session_id": sid, "message_id": bot_msg.id, "path": path, "seconds": seconds}
