@@ -247,3 +247,29 @@ def student_report(
     return reports.build_report(
         db, pack, pack.profile().id, days=days, user_id=u.id, username=u.display_name or u.username
     )
+
+
+# ---------------------------------------------------------------- 节开放（课堂版 §B；没有记录 = 开放，全课程包共用一份）
+# - GET   /api/teacher/topics                 [{topic_id, open, number, title, chapter_id}]（按课程顺序，全部节）
+# - PATCH /api/teacher/topics/{topic_id} {open}   → {topic_id, open, number, title, chapter_id}；没有这一节 404
+from ..live import schemas as live_schemas  # noqa: E402
+from ..live import service as live_service  # noqa: E402
+
+
+@router.get("/topics", response_model=list[live_schemas.TopicOpenOut])
+def list_topic_visibility(db: Session = Depends(get_db), pack: Pack = Depends(_pack), teacher: User = Depends(require_teacher)):
+    return live_service.topics_out(db, pack)
+
+
+@router.patch("/topics/{topic_id}", response_model=live_schemas.TopicOpenOut)
+def set_topic_visibility(
+    topic_id: str,
+    body: live_schemas.TopicOpenPatch,
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    teacher: User = Depends(require_teacher),
+):
+    try:
+        return live_service.set_topic_open(db, pack, topic_id, body.open, teacher.id)
+    except live_service.LiveError as e:
+        raise HTTPException(e.status, e.message)

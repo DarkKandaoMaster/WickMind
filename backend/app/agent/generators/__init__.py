@@ -10,10 +10,12 @@ from .animation import AnimationGenerator
 from .base import MODALITY_LABELS, Artifact, GenContext, Generator, artifact_modality, brief_of
 from .codelab import CodelabGenerator
 from .quiz import QuizGenerator
+from .stage_demo import StageDemoGenerator
 from .material import MaterialGenerator
 
 _ALL: list[Generator] = [
-    AlgoDemoGenerator(),   # 算法演示优先（同属 animation 模态；没有合适追踪器才用 create_animation）
+    StageDemoGenerator(),  # 舞台动画最优先（animation 模态：规则剧本秒出，其余小灯写剧本）
+    AlgoDemoGenerator(),   # 算法演示（追踪器，学生可改输入重放；没有合适追踪器才用 create_animation）
     AnimationGenerator(),
     CodelabGenerator(),
     QuizGenerator(),

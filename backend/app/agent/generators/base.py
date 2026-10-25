@@ -71,27 +71,29 @@ def public_artifact(artifact: Any) -> Any:
     return {**artifact, "data": clean}
 
 
-# 主题色（hex 与 frontend/src/app/globals.css 的 --primary / --primary-deep / --primary-soft 一致，改一处要同步另一处）：
-# 固定模板与动画提示词都靠它跟前端同色。数据结构版只有一套 ocean；profile.theme 写了别的值也按 ocean。
+# 主题色（2026-10-25 起为方向 A「方格纸」：hex 与 frontend/src/app/globals.css 的 --ink / --chip / --amber 一致，改一处要同步另一处）：
+# 固定模板与动画提示词都靠它跟前端同色。数据结构版只有一套（键名沿用 ocean，profile.theme 写了别的值也按它）。
+# primary = 墨色（当前元素、主按钮），deep = 更深的墨色（强调文字），soft = 芯片浅底，accent = 小灯琥珀（唯一彩色）。
 THEME_COLORS: dict[str, dict[str, str]] = {
-    "ocean": {"primary": "#0079b5", "deep": "#004d77", "soft": "#e5f6ff"},
+    "ocean": {"primary": "#16213B", "deep": "#0E1628", "soft": "#F0F3F8", "accent": "#D9962B"},
 }
 _DEFAULT_COLORS = THEME_COLORS["ocean"]
-GLOW = {"glow": "#f5ae39", "glow_deep": "#e58212", "glow_soft": "#fff1d6"}
-# 纸面中性色（与 globals.css 的暖纸色一致，不随主题变）：工作区纸面 = --paper，iframe 产物要和它协调
+# 琥珀（= globals.css 的 --amber / --amber-deep / --amber-soft）：正在比较 / 正在变化的高亮
+GLOW = {"glow": "#D9962B", "glow_deep": "#7A4F0A", "glow_soft": "#FBEFD6"}
+# 纸面中性色（与 globals.css 的方格纸中性色一致，不随主题变）：产物嵌在白色面板里，iframe 要和它协调
 PAPER: dict[str, str] = {
-    "paper": "#FFFDF8",
-    "ink": "#221E19",
-    "ink-2": "#554C42",
-    "muted": "#6B6258",
-    "line": "#E3DACB",
-    "line-soft": "#EAE3D6",
-    "success": "#2F8A4C",
-    "success-soft": "#E8F5EC",
-    "danger": "#B3372B",
-    "danger-soft": "#FBEAE7",
-    "desk": "#ECE5D8",        # 桌面底：字母徽标、行内代码底
-    "page": "#F7F3EC",        # 页面底：禁用按钮、输出小框
+    "paper": "#FFFFFF",       # = --panel
+    "ink": "#16213B",         # = --ink
+    "ink-2": "#5A6478",       # = --ink-2
+    "muted": "#5A6478",       # 最浅的灰字也要 ≥ 4.5:1，与 ink-2 相同
+    "line": "#D9DEE7",        # = --line
+    "line-soft": "#EEF1F5",   # = --line-soft
+    "success": "#2F7D4F",     # = --ok
+    "success-soft": "#E6F4EA",
+    "danger": "#B4453B",      # = --bad
+    "danger-soft": "#FBE9E7",
+    "desk": "#F0F3F8",        # = --chip：字母徽标、行内代码底
+    "page": "#F4F6F9",        # = --bg：禁用按钮、输出小框
 }
 
 
@@ -105,7 +107,7 @@ def theme_css(profile: Profile | None = None) -> str:
     c = theme_colors(profile)
     neutrals = "".join(f"--{k}:{v};" for k, v in PAPER.items())
     return (
-        f":root{{--primary:{c['primary']};--primary-deep:{c['deep']};--primary-soft:{c['soft']};"
+        f":root{{--primary:{c['primary']};--primary-deep:{c['deep']};--primary-soft:{c['soft']};--accent:{c['accent']};"
         f"--glow:{c['glow']};--glow-deep:{c['glow_deep']};--glow-soft:{c['glow_soft']};"
         f"{neutrals}}}"
     )
@@ -116,13 +118,14 @@ def palette_brief(profile: Profile) -> str:
     c = theme_colors(profile)
     p = PAPER
     return (
-        f"主色 {c['primary']}（当前元素、选中、进度），深色 {c['deep']}（强调文字），浅底 {c['soft']}（说明区、选中底）；"
-        f"暖光 {c['glow']}（浅 {c['glow_soft']}）只用于正在比较/正在变化的元素做高亮。"
-        f"动画嵌在一张暖白纸面上：页面与画布底一律用纸色 {p['paper']}（或透明），不要纯白 #ffffff、不要深色底；"
-        f"卡片/分区用 {p['line']} 细描边（分隔线 {p['line-soft']}）区分，不要大阴影；正文墨色 {p['ink']}，次要文字 {p['ink-2']}，弱文字 {p['muted']}；"
+        f"主色（墨色）{c['primary']}（当前元素、选中、描边），深色 {c['deep']}（强调文字），浅底 {c['soft']}（说明区、选中底）；"
+        f"琥珀 {c['glow']}（浅 {c['glow_soft']}，琥珀底上只放墨色或深字 {c['glow_deep']}）是唯一的彩色，"
+        "只用于正在比较 / 正在变化 / 当前访问的元素做高亮。"
+        f"动画嵌在一张白色面板上：页面与画布底一律用 {p['paper']}（或透明），不要深色底；"
+        f"卡片/分区用 {p['line']} 细描边（分隔线 {p['line-soft']}）区分，不要阴影；正文墨色 {p['ink']}，次要文字 {p['ink-2']}；"
         f"对/错用 {p['success']} / {p['danger']}（浅底 {p['success-soft']} / {p['danger-soft']}）；"
-        f"行动按钮（开始、下一步）用墨色 {p['ink']} 底白字，圆角 12。"
-        "不要用紫色、靛蓝色或渐变背景。"
+        f"行动按钮（开始、下一步）用墨色 {p['ink']} 底白字，圆角 6。"
+        "不要用紫色、靛蓝色、蓝色或渐变背景。"
     )
 
 

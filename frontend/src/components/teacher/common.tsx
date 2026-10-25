@@ -1,59 +1,56 @@
 "use client";
 
-// 老师端共用件：权限空态（登录失效 / 非老师）、作业状态五色（标签 / 统计条）、页头、时间格式。
-// 状态配色：已完成 = success、迟交 = warn、已逾期 = danger、进行中 = primary、未开始 = 边线灰。
+// 老师端共用件（方格纸）：权限空态（登录失效 / 非老师）、作业状态（芯片 / 统计条）、页头、班级切换与新建、时间格式。
+// 状态配色：已完成 = ok、迟交 = 琥珀深、已逾期 = bad、进行中 = 琥珀、未开始 = track 灰。
 
+import { useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, GraduationCap } from "lucide-react";
-import type { AssignmentStatus, AssignmentSummary } from "@/lib/api";
-import { httpStatus } from "@/lib/api";
+import type { AssignmentStatus, AssignmentSummary, ClassInfo } from "@/lib/api";
+import { api, errorText, httpStatus } from "@/lib/api";
+import { PageHead } from "@/components/ui-kit";
 import { STATUS_LABEL } from "@/store/assignments";
 import { cn } from "@/lib/utils";
 
 export const STATUS_ORDER: AssignmentStatus[] = ["done", "late", "in_progress", "not_started", "overdue"];
 
-/** 背景色 class（统计条分段 / 标签圆点） */
+/** 背景色 class（统计条分段 / 图例圆点） */
 export const STATUS_BG: Record<AssignmentStatus, string> = {
-  done: "bg-success",
-  late: "bg-warn",
-  overdue: "bg-danger",
-  in_progress: "bg-primary",
-  not_started: "bg-border",
+  done: "bg-ok",
+  late: "bg-amber-deep",
+  overdue: "bg-bad",
+  in_progress: "bg-amber",
+  not_started: "bg-btn-line",
 };
 
-const STATUS_TAG: Record<AssignmentStatus, string> = {
-  done: "bg-success-soft text-success",
-  late: "bg-glow-soft text-glow-deep",
-  overdue: "bg-danger-soft text-danger",
-  in_progress: "bg-primary-soft text-primary-deep",
-  not_started: "bg-muted text-muted-foreground",
+const STATUS_CHIP: Record<AssignmentStatus, string> = {
+  done: "chip bg-ok-soft text-ok",
+  late: "chip chip-amber",
+  overdue: "chip bg-bad-soft text-bad",
+  in_progress: "chip chip-amber",
+  not_started: "chip chip-line text-ink-2",
 };
 
 export function StatusTag({ status }: { status: AssignmentStatus }) {
-  return (
-    <span className={cn("inline-flex h-6 items-center rounded-[6px] px-2 text-[12.5px] font-semibold whitespace-nowrap", STATUS_TAG[status])}>
-      {STATUS_LABEL[status] ?? status}
-    </span>
-  );
+  return <span className={cn(STATUS_CHIP[status], "whitespace-nowrap")}>{STATUS_LABEL[status] ?? status}</span>;
 }
 
-/** 完成统计条：五色分段（按人数比例）+ 下方图例数字 */
+/** 完成统计条：分段（按人数比例）+ 下方图例数字 */
 export function SummaryBar({ summary, compact }: { summary: AssignmentSummary; compact?: boolean }) {
   const total = summary.total || 0;
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <div className="flex h-2 w-full overflow-hidden rounded-full bg-desk" role="img" aria-label={legendText(summary)}>
+      <div className="flex h-1.5 w-full overflow-hidden rounded-[3px] bg-track" role="img" aria-label={legendText(summary)}>
         {total > 0 &&
           STATUS_ORDER.map((k) =>
             summary[k] > 0 ? <span key={k} className={cn("h-full", STATUS_BG[k])} style={{ width: `${(summary[k] / total) * 100}%` }} /> : null,
           )}
       </div>
-      <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-muted-foreground", compact && "gap-x-2.5")}>
+      <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-ink-2", compact && "gap-x-2.5")}>
         {STATUS_ORDER.map((k) => (
           <span key={k} className={cn("flex items-center gap-1", summary[k] === 0 && "opacity-55")}>
             <span className={cn("size-2 rounded-full", STATUS_BG[k])} aria-hidden />
             {STATUS_LABEL[k]}
-            <span className="font-mono text-foreground-2">{summary[k]}</span>
+            <span className="font-mono text-ink">{summary[k]}</span>
           </span>
         ))}
         <span className="font-mono">共 {total} 人</span>
@@ -82,64 +79,124 @@ export function TeacherEmpty({ kind, message }: { kind: "anon" | "forbidden" | "
           ? "没有找到（可能不是你布置的，或已被删除）"
           : `加载失败：${message ?? ""}`;
   return (
-    <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto bg-desk p-10">
-      <div className="flex w-[420px] max-w-full flex-col items-center gap-3 rounded-md bg-card px-10 py-12 text-center shadow-paper">
-        <GraduationCap className="size-8 text-muted-foreground" aria-hidden />
-        <p className="font-serif text-[20px] font-semibold">{text}</p>
-        <p className="text-[13.5px] leading-[1.7] text-muted-foreground">
-          {kind === "forbidden"
-            ? "教学页面只对老师账号开放。学生请回到首页上课、做作业。"
-            : kind === "anon"
-              ? "正在跳转到登录页…"
-              : ""}
+    <main className="flex flex-1 items-start justify-center p-6 md:p-10">
+      <div className="panel flex w-[420px] max-w-full flex-col items-center gap-3 px-8 py-10 text-center">
+        <p className="m-0 text-[18px] font-bold">{text}</p>
+        <p className="m-0 text-[13px] leading-[1.7] text-ink-2">
+          {kind === "forbidden" ? "老师端页面只对老师账号开放。学生请回到首页上课、做作业。" : kind === "anon" ? "正在跳转到登录页…" : ""}
         </p>
-        <div className="mt-2 flex gap-2">
-          {kind === "anon" ? (
-            <Link href="/login" prefetch={false} className="ink-button flex h-[38px] items-center rounded-lg px-4 text-[14px] font-semibold">
-              去登录
-            </Link>
-          ) : (
-            <Link href="/" className="flex h-[38px] items-center rounded-lg border bg-card px-4 text-[14px] font-medium hover:bg-muted">
-              回首页
-            </Link>
-          )}
-        </div>
+        {kind === "anon" ? (
+          <Link href="/login" prefetch={false} className="btn btn-ink no-underline">
+            去登录
+          </Link>
+        ) : (
+          <Link href="/" className="btn no-underline">
+            回首页
+          </Link>
+        )}
       </div>
     </main>
   );
 }
 
-/** 老师端页头：返回链接（可选）+ 衬线大标题 + 副标题 + 右侧操作 */
+/** 老师端页头：返回链接（可选）+ PageHead */
 export function TeacherHeader({
   back,
+  kicker,
   title,
   subtitle,
   children,
 }: {
   back?: { href: string; label: string };
+  kicker?: React.ReactNode;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
-    <header className="flex shrink-0 flex-col gap-2 px-12 pb-[22px] pt-[30px]">
+    <div className="flex flex-col gap-2">
       {back && (
-        <Link
-          href={back.href}
-          className="-ml-1.5 flex h-[28px] w-fit items-center gap-1 rounded-[8px] pl-1 pr-2 text-[13px] text-foreground-2 transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <ChevronLeft className="size-4" aria-hidden />
-          {back.label}
+        <Link href={back.href} className="w-fit text-[13px] text-ink-2 no-underline">
+          ‹ {back.label}
         </Link>
       )}
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <h1 className="font-serif text-[32px] font-bold leading-tight">{title}</h1>
-          {subtitle && <p className="text-[14px] text-muted-foreground">{subtitle}</p>}
-        </div>
-        {children && <div className="flex shrink-0 flex-wrap items-center gap-2">{children}</div>}
+      <PageHead kicker={kicker} title={title} sub={subtitle} actions={children} />
+    </div>
+  );
+}
+
+/** 班级切换（芯片一排，当前 = 墨色）；只有一个班时也显示，方便确认 */
+export function ClassPicker({ classes, value, onPick }: { classes: ClassInfo[]; value: string | null; onPick: (id: string) => void }) {
+  if (!classes.length) return null;
+  return (
+    <div role="tablist" aria-label="班级" className="flex flex-wrap gap-1.5">
+      {classes.map((c) => {
+        const on = c.id === value;
+        return (
+          <button
+            key={c.id}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => !on && onPick(c.id)}
+            className={cn(
+              "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-[13px] font-[inherit]",
+              on ? "border-ink bg-ink text-white" : "border-btn-line bg-panel text-ink hover:border-ink",
+            )}
+          >
+            {c.name}
+            <span className={cn("font-mono text-[12px]", on ? "text-on-ink-2" : "text-ink-2")}>{c.student_count}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 新建班级（一行输入 + 按钮） */
+export function NewClassForm({ onCreated, autoFocus }: { onCreated: (c: ClassInfo) => void; autoFocus?: boolean }) {
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const submit = async () => {
+    const n = name.trim();
+    if (!n || busy) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const c = await api.teacher.classes.create(n);
+      setName("");
+      onCreated(c);
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <div className="flex gap-2">
+        <input
+          autoFocus={autoFocus}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="新班级名"
+          maxLength={50}
+          aria-label="新班级名"
+          className="field h-9 min-w-0 flex-1"
+        />
+        <button type="submit" disabled={!name.trim() || busy} className="btn btn-ink btn-sm">
+          新建班级
+        </button>
       </div>
-    </header>
+      {err && <span className="text-[12px] text-bad">{err}</span>}
+    </form>
   );
 }
 
@@ -155,3 +212,12 @@ export function fullDateTime(iso: string | null | undefined): string {
 export const pctInt = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`);
 
 export const studentName = (s: { display_name: string | null; username: string }) => s.display_name || s.username;
+
+/** 热力格颜色（琥珀深浅）：没数据 = line-soft，<40% 最浅 … ≥80% 琥珀 */
+export function heatColor(v: number | null | undefined): string {
+  if (v == null) return "#EEF1F5";
+  if (v < 0.4) return "#FBEFD6";
+  if (v < 0.6) return "#F3D59A";
+  if (v < 0.8) return "#E8B85E";
+  return "#D9962B";
+}

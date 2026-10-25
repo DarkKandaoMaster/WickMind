@@ -20,6 +20,7 @@ from ..db.models import HIDDEN_MARKERS, ChatSession, Message, User
 from ..learner import lesson as lessons
 from ..learner import report as reports
 from ..learner import service as learner
+from ..live import service as live_service
 from ..packs.loader import Pack, get_active_pack
 from ..speech import asr, tts
 from . import schemas
@@ -57,12 +58,13 @@ def get_pack(pack: Pack = Depends(_pack)):
 
 
 @router.get("/pack/syllabus/{profile_id}", response_model=list[schemas.ChapterOut])
-def get_syllabus(profile_id: str, pack: Pack = Depends(_pack)):
+def get_syllabus(profile_id: str, pack: Pack = Depends(_pack), db: Session = Depends(get_db)):
     try:
         pack.profile(profile_id)
     except KeyError as e:
         raise HTTPException(404, str(e))
     nums = pack.topic_numbers(profile_id)
+    opened = live_service.topic_open_map(db, pack.id)  # 节开放状态（课堂版 §B），没记录 = 开放
     out = []
     for ci, ch in enumerate(pack.chapters, start=1):
         topics = [t for t in ch.topics if t.id in nums]
@@ -77,7 +79,7 @@ def get_syllabus(profile_id: str, pack: Pack = Depends(_pack)):
                     topics=[
                         schemas.TopicOut(
                             id=t.id, title=t.title, summary=t.summary, number=nums[t.id][1], optional=t.optional,
-                            prerequisites=pack.prerequisites_for(profile_id, t),
+                            prerequisites=pack.prerequisites_for(profile_id, t), open=opened.get(t.id, True),
                         )
                         for t in topics
                     ],
@@ -99,10 +101,11 @@ def create_session(
     body: schemas.SessionCreate,
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    uid: str = Depends(current_user_id),
+    user: User = Depends(require_user),
 ):
     """新建会话。带 topic_id = 上课会话：同一 (账号, profile, 知识点) 已有就直接返回已有的，不新建。
-    profile_id 可省略（= 课程包唯一的 profile）。"""
+    profile_id 可省略（= 课程包唯一的 profile）。学生访问老师没开放的节 403（老师不受限）。"""
+    uid = user.id
     try:
         body.profile_id = pack.profile(body.profile_id).id
     except KeyError as e:
@@ -115,6 +118,8 @@ def create_session(
         return _session_out(s, pack)
     if not pack.has_topic(body.profile_id, topic_id):
         raise HTTPException(400, f"课程包里没有知识点 {topic_id}")
+    if (user.role or "student") != "teacher" and not live_service.is_topic_open(db, pack.id, topic_id):
+        raise HTTPException(403, "老师还没开放这一节")
     existing = lessons.find_lesson_session(db, pack.id, body.profile_id, topic_id, uid)
     if existing is not None:
         return _session_out(existing, pack)

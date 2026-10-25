@@ -1,17 +1,29 @@
 "use client";
 
-// 布置作业（/teacher/assignments/new?class=<id>）：一张纸面表单。
-// 左：章节树勾选知识点（可多选 = 每节建一份；每节右侧列出它有的步骤）。
-// 右：发给哪个班 → 预习 / 作业 → 要求步骤（默认：预习 = 预习讲解 + 算法演示，作业 = 练习 + 编程 + 小结；
-//     只能勾所选节里有的步骤，每节实际要求 = 勾选 ∩ 该节步骤，交集为空的节会提示）→ 编程要全部通过 → 掌握度门槛（可空）
-//     → 截止时间（datetime-local，提交时转成带时区的 ISO）→ 标题（只选一节时可改）→ 留言。成功后回 /teacher。
+// 布置作业（TeacherAssign.dc.html）：面包屑"作业 › 新建" + 标题 →
+// ① 基本信息：作业类型（课前预习 / 课后作业）、关联小节（下拉，按章分组）、标题、截止日期 + 时间；
+// ② 内容：本节有的步骤逐项勾选（讲义要点 / 算法演示 / 练习 / 编程 / 小结），编程可要求全部用例通过，可设掌握度门槛，给学生的留言；
+// 底部发布条"发布给 <班级>（n 人）"；右栏 = 学生视角预览（步骤清单 + 截止）。
+// 接口：GET /api/teacher/syllabus（每节可选步骤 + 默认步骤）、POST /api/teacher/assignments（一节一份）。成功后去这份作业的完成情况页。
 
 import { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, ChevronDown, ChevronRight } from "lucide-react";
-import { api, errorText, type AssignmentKind, type ClassInfo, type TeacherSyllabus } from "@/lib/api";
-import { TeacherEmpty, TeacherHeader, gateError } from "@/components/teacher/common";
+import { api, errorText, type AssignmentKind, type TeacherSyllabus } from "@/lib/api";
+import { TeacherEmpty, gateError } from "@/components/teacher/common";
+import { Skeleton } from "@/components/ui-kit";
+import { useTeacher } from "@/store/teacher";
 import { cn } from "@/lib/utils";
+
+type SylTopic = TeacherSyllabus["chapters"][number]["topics"][number];
+
+const STEP_TEXT: Record<string, { title: string; desc: string }> = {
+  explain: { title: "看讲义要点", desc: "本节要点，带教材页码出处" },
+  animation: { title: "看算法演示", desc: "追踪器一步步演示，学生可以自己换数据" },
+  game: { title: "做练习", desc: "从本节题库抽题：概念 / 代码追踪 / 手工模拟 / 复杂度" },
+  codelab: { title: "编程题", desc: "C / C++ / Python 任选，服务端编译、测试用例判题" },
+  summary: { title: "小灯小结", desc: "做完后小灯收尾，掌握度记进学习记录" },
+};
 
 export default function NewAssignmentPage() {
   return (
@@ -21,101 +33,111 @@ export default function NewAssignmentPage() {
   );
 }
 
-/** 明天 08:00（本地时间），datetime-local 的值格式 */
-function tomorrowMorning(): string {
+const p2 = (n: number) => String(n).padStart(2, "0");
+function tomorrow(): string {
   const d = new Date();
   d.setDate(d.getDate() + 1);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T08:00`;
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+}
+function weekday(date: string): string {
+  const d = new Date(`${date}T00:00`);
+  return Number.isNaN(d.getTime()) ? "" : `周${"日一二三四五六"[d.getDay()]}`;
 }
 
 function NewAssignment() {
   const router = useRouter();
   const params = useSearchParams();
-  const [syllabus, setSyllabus] = useState<TeacherSyllabus | null>(null);
-  const [classes, setClasses] = useState<ClassInfo[] | null>(null);
+  const classes = useTeacher((s) => s.classes);
+  const currentId = useTeacher((s) => s.classId);
+  const loadClasses = useTeacher((s) => s.load);
+  const [syl, setSyl] = useState<TeacherSyllabus | null>(null);
   const [gate, setGate] = useState<ReturnType<typeof gateError> | "error" | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
 
   const [classId, setClassId] = useState<string>("");
-  const [kind, setKind] = useState<AssignmentKind>("preview");
-  const [picked, setPicked] = useState<string[]>([]);
+  const [kind, setKind] = useState<AssignmentKind>("homework");
+  const [topicId, setTopicId] = useState<string>("");
   const [steps, setSteps] = useState<string[]>([]);
   const [requireCodePass, setRequireCodePass] = useState(false);
   const [minMastery, setMinMastery] = useState("");
-  const [due, setDue] = useState(tomorrowMorning);
+  const [date, setDate] = useState(tomorrow);
+  const [time, setTime] = useState("23:59");
   const [title, setTitle] = useState("");
+  const [titleTouched, setTitleTouched] = useState(false);
   const [note, setNote] = useState("");
-  const [open, setOpen] = useState<Record<string, boolean>>({ ch5: true });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([api.teacher.syllabus(), api.teacher.classes.list()])
-      .then(([s, c]) => {
-        setSyllabus(s);
-        setClasses(c);
-        const want = params.get("class");
-        setClassId(want && c.some((x) => x.id === want) ? want : (c[0]?.id ?? ""));
-        setSteps(s.default_steps.preview);
-      })
+    void loadClasses();
+    api.teacher
+      .syllabus()
+      .then(setSyl)
       .catch((e) => {
         setGate(gateError(e) ?? "error");
         setLoadErr(errorText(e));
       });
-  }, [params]);
+  }, [loadClasses]);
 
-  const topicById = useMemo(() => {
-    const m = new Map<string, TeacherSyllabus["chapters"][number]["topics"][number]>();
-    syllabus?.chapters.forEach((ch) => ch.topics.forEach((t) => m.set(t.id, t)));
-    return m;
-  }, [syllabus]);
+  useEffect(() => {
+    if (!classes || classId) return;
+    const want = params.get("class");
+    setClassId(want && classes.some((c) => c.id === want) ? want : (currentId ?? classes[0]?.id ?? ""));
+  }, [classes, classId, currentId, params]);
 
-  // 所选各节步骤的并集（只能勾这些）
-  const available = useMemo(() => {
-    const ids = new Set<string>();
-    picked.forEach((id) => topicById.get(id)?.steps.forEach((s) => ids.add(s.id)));
-    return ids;
-  }, [picked, topicById]);
+  const all = useMemo(() => syl?.chapters.flatMap((c) => c.topics) ?? [], [syl]);
+  const topic: SylTopic | null = all.find((t) => t.id === topicId) ?? null;
 
-  const switchKind = (k: AssignmentKind) => {
-    setKind(k);
-    if (syllabus) setSteps(syllabus.default_steps[k]);
-    if (k === "preview") setRequireCodePass(false);
-  };
+  // 初始小节：?topic= → 第一节
+  useEffect(() => {
+    if (!syl || topicId) return;
+    const want = params.get("topic");
+    setTopicId(want && all.some((t) => t.id === want) ? want : (all[0]?.id ?? ""));
+  }, [syl, all, topicId, params]);
 
-  const togglePick = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
-  const toggleStep = (id: string) => setSteps((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  // 换节 / 换类型：步骤回到默认（默认 ∩ 本节有的）
+  useEffect(() => {
+    if (!syl || !topic) return;
+    const def = syl.default_steps[kind] ?? [];
+    const mine = topic.steps.map((s) => s.id);
+    const pick = def.filter((id) => mine.includes(id));
+    setSteps(pick.length ? pick : mine);
+    if (kind === "preview") setRequireCodePass(false);
+  }, [syl, topic, kind]);
 
-  // 每节实际要求的步骤（与后端 resolve_steps 一致：勾选 ∩ 该节步骤）
-  const perTopic = picked.map((id) => {
-    const t = topicById.get(id)!;
-    return { t, steps: t.steps.filter((s) => steps.includes(s.id)) };
-  });
-  const emptyTopics = perTopic.filter((x) => x.steps.length === 0);
-  const codeChosen = perTopic.some((x) => x.steps.some((s) => s.kind === "codelab"));
+  const autoTitle = topic ? `${kind === "preview" ? "课前预习" : "作业"} · ${topic.number} ${topic.title}` : "";
+  useEffect(() => {
+    if (!titleTouched) setTitle(autoTitle);
+  }, [autoTitle, titleTouched]);
 
+  const chosen = topic ? topic.steps.filter((s) => steps.includes(s.id)) : [];
+  const hasCode = chosen.some((s) => s.kind === "codelab");
   const mm = minMastery.trim() === "" ? null : Number(minMastery) / 100;
   const mmBad = mm != null && (Number.isNaN(mm) || mm < 0 || mm > 1);
-  const canSubmit = picked.length > 0 && emptyTopics.length === 0 && !mmBad && !busy;
+  const dueIso = date ? new Date(`${date}T${time || "23:59"}`).toISOString() : null;
+  const cls = classes?.find((c) => c.id === classId) ?? null;
+  const canSubmit = !!topic && chosen.length > 0 && !mmBad && !busy && !!classId;
+
+  const toggleStep = (id: string) => setSteps((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   const submit = async () => {
-    if (!canSubmit) return;
+    if (!canSubmit || !topic) return;
     setBusy(true);
     setError(null);
     try {
-      await api.teacher.assignments.create({
+      const res = await api.teacher.assignments.create({
         class_id: classId || null,
         kind,
-        topic_ids: picked,
-        title: picked.length === 1 && title.trim() ? title.trim() : null,
-        required_steps: steps,
-        require_code_pass: codeChosen && requireCodePass,
+        topic_ids: [topic.id],
+        title: title.trim() || null,
+        required_steps: chosen.map((s) => s.id),
+        require_code_pass: hasCode && requireCodePass,
         min_mastery: mm,
         note: note.trim(),
-        due_at: due ? new Date(due).toISOString() : null,
+        due_at: dueIso,
       });
-      router.push(classId ? `/teacher?class=${classId}` : "/teacher");
+      const id = res.assignments[0]?.id;
+      router.push(id ? `/teacher/assignments/${id}` : "/teacher/assignments");
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
@@ -124,239 +146,205 @@ function NewAssignment() {
 
   if (gate) return <TeacherEmpty kind={gate} message={loadErr ?? undefined} />;
 
-  const defaultTitle = picked.length === 1 ? `${kind === "preview" ? "预习" : "作业"}：${topicById.get(picked[0])?.number ?? ""} ${topicById.get(picked[0])?.title ?? ""}` : "";
-
   return (
-    <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <TeacherHeader back={{ href: classId ? `/teacher?class=${classId}` : "/teacher", label: "教学" }} title="布置预习 / 作业" subtitle="勾选知识点：选几节就建几份，学生首页会出现对应的待做卡片" />
+    <div className="flex flex-1 flex-wrap items-start gap-6 p-4 md:p-6">
+      <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+        <nav aria-label="位置" className="flex items-center gap-1.5 text-[13px] text-ink-2">
+          <Link href="/teacher/assignments" className="text-ink-2 no-underline">
+            作业
+          </Link>
+          <span aria-hidden>›</span>
+          <span>新建</span>
+        </nav>
+        <div className="flex flex-col gap-1.5">
+          <h1 className="m-0 text-[24px] font-bold leading-tight tracking-[-0.01em] md:text-[30px]">布置作业</h1>
+          <p className="m-0 text-[14px] text-ink-2">从一节里勾选要做的内容，学生按顺序完成；发布后学生首页会出现这份作业。</p>
+        </div>
 
-      {!syllabus || !classes ? (
-        <div className="mx-12 h-80 rounded-2xl shimmer" />
-      ) : (
-        <div className="flex flex-col gap-6 px-12 pb-10 lg:flex-row lg:items-start">
-          {/* 章节树 */}
-          <section className="flex min-w-0 flex-1 flex-col gap-2" aria-label="选择知识点">
-            <div className="flex items-baseline gap-2">
-              <h2 className="font-serif text-[18px] font-semibold">知识点</h2>
-              <span className="text-[13px] text-muted-foreground">{picked.length ? `已选 ${picked.length} 节` : "可多选"}</span>
-              <span className="flex-1" />
-              {picked.length > 0 && (
-                <button type="button" onClick={() => setPicked([])} className="text-[13px] text-muted-foreground hover:text-foreground">
-                  清空
-                </button>
-              )}
-            </div>
-            <div className="flex flex-col rounded-2xl border bg-card py-1.5">
-              {syllabus.chapters.map((ch, ci) => {
-                const isOpen = !!open[ch.id];
-                const n = ch.topics.filter((t) => picked.includes(t.id)).length;
-                return (
-                  <div key={ch.id} className={cn(ci > 0 && "border-t border-border-soft")}>
-                    <button
-                      type="button"
-                      onClick={() => setOpen((o) => ({ ...o, [ch.id]: !isOpen }))}
-                      aria-expanded={isOpen}
-                      className="flex h-[44px] w-full items-center gap-2.5 px-4 text-left transition-colors hover:bg-muted"
-                    >
-                      {isOpen ? <ChevronDown className="size-4 text-muted-foreground" aria-hidden /> : <ChevronRight className="size-4 text-muted-foreground" aria-hidden />}
-                      <span className="font-mono text-[12.5px] text-muted-foreground">第 {ch.number} 章</span>
-                      <span className="font-serif text-[16px] font-semibold">{ch.title}</span>
-                      <span className="flex-1" />
-                      {n > 0 && <span className="font-mono text-[12.5px] text-primary-deep">已选 {n}</span>}
-                    </button>
-                    {isOpen && (
-                      <div className="flex flex-col pb-1.5">
-                        {ch.topics.map((t) => {
-                          const on = picked.includes(t.id);
-                          return (
-                            <label
-                              key={t.id}
-                              className={cn("flex min-h-[40px] cursor-pointer items-center gap-2.5 py-1.5 pl-10 pr-4 transition-colors hover:bg-muted", on && "bg-primary-soft/60")}
-                            >
-                              <input type="checkbox" checked={on} onChange={() => togglePick(t.id)} className="size-4 accent-[var(--primary)]" />
-                              <span className="w-[38px] shrink-0 font-mono text-[12.5px] text-muted-foreground">{t.number}</span>
-                              <span className="min-w-0 flex-1 truncate text-[14.5px]">
-                                {t.title}
-                                {t.optional && <span className="ml-1.5 rounded-[5px] border px-1 text-[11px] text-muted-foreground">选学</span>}
-                              </span>
-                              <span className="hidden shrink-0 gap-1 md:flex">
-                                {t.steps.map((s) => (
-                                  <span
-                                    key={s.id}
-                                    className={cn(
-                                      "rounded-[5px] px-1.5 text-[11.5px] leading-[1.6]",
-                                      on && steps.includes(s.id) ? "bg-primary text-white" : "bg-muted text-muted-foreground",
-                                    )}
-                                  >
-                                    {s.label}
-                                  </span>
-                                ))}
-                              </span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* 表单 */}
-          <form
-            className="flex w-full shrink-0 flex-col gap-5 rounded-md bg-card p-6 shadow-paper lg:sticky lg:top-6 lg:w-[400px]"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-          >
-            <Field label="发给">
-              <select value={classId} onChange={(e) => setClassId(e.target.value)} className="h-[38px] w-full rounded-lg border bg-card px-2.5 text-[14px] outline-none focus:border-primary">
-                {classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}（{c.student_count} 人）
-                  </option>
-                ))}
-                <option value="">我的全部班级</option>
-              </select>
-            </Field>
-
-            <Field label="类型">
-              <div role="radiogroup" className="flex gap-0.5 rounded-full bg-desk p-1">
-                {(["preview", "homework"] as const).map((k) => (
-                  <button
+        {!syl ? (
+          <Skeleton className="h-96" />
+        ) : (
+          <>
+            <section className="panel flex flex-col gap-4 p-5">
+              <h2 className="m-0 flex items-center gap-2 text-[15px] font-bold">
+                <StepNo n={1} />
+                基本信息
+              </h2>
+              <fieldset className="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
+                <legend className="mb-2 p-0 text-[13px] text-ink-2">作业类型</legend>
+                {(["preview", "homework"] as AssignmentKind[]).map((k) => (
+                  <label
                     key={k}
-                    type="button"
-                    role="radio"
-                    aria-checked={kind === k}
-                    onClick={() => switchKind(k)}
                     className={cn(
-                      "h-[30px] flex-1 rounded-full text-[13.5px] transition-colors",
-                      kind === k ? "bg-card font-semibold shadow-[0_1px_3px_rgba(80,55,20,0.12)]" : "text-foreground-2 hover:text-foreground",
+                      "inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3.5 text-[14px]",
+                      kind === k ? "border-ink bg-ink text-white" : "border-btn-line bg-panel",
                     )}
                   >
+                    <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
                     {k === "preview" ? "课前预习" : "课后作业"}
-                  </button>
+                  </label>
                 ))}
+              </fieldset>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field label="关联小节">
+                  <select value={topicId} onChange={(e) => setTopicId(e.target.value)} className="field w-full">
+                    {syl.chapters.map((c) => (
+                      <optgroup key={c.id} label={`第 ${c.number} 章 ${c.title}`}>
+                        {c.topics.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.number} {t.title}
+                            {t.optional ? "（选学）" : ""}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="发给">
+                  <select value={classId} onChange={(e) => setClassId(e.target.value)} className="field w-full" disabled={!classes?.length}>
+                    {(classes ?? []).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}（{c.student_count} 人）
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="标题" className="md:col-span-2">
+                  <input
+                    value={title}
+                    onChange={(e) => {
+                      setTitle(e.target.value);
+                      setTitleTouched(true);
+                    }}
+                    maxLength={100}
+                    className="field w-full"
+                  />
+                </Field>
+                <Field label="截止日期">
+                  <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="field w-full font-mono" />
+                </Field>
+                <Field label="时间">
+                  <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="field w-full font-mono" />
+                </Field>
               </div>
-            </Field>
+              {!date && <p className="m-0 text-[12px] text-ink-2">不填截止日期 = 不设截止。</p>}
+            </section>
 
-            <Field label="要求完成的步骤" hint={picked.length ? "只能勾所选节里有的步骤" : "先在左边选知识点"}>
-              <div className="flex flex-wrap gap-1.5">
-                {syllabus.steps.map((s) => {
-                  const enabled = available.has(s.id);
+            <section className="panel flex flex-col gap-3 p-5">
+              <h2 className="m-0 flex items-center gap-2 text-[15px] font-bold">
+                <StepNo n={2} />
+                内容
+              </h2>
+              <p className="m-0 text-[13px] text-ink-2">{topic ? `从 ${topic.number} 勾选，学生按下面的顺序做` : "先选一节"}</p>
+              <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                {topic?.steps.map((s) => {
                   const on = steps.includes(s.id);
+                  const meta = STEP_TEXT[s.kind] ?? { title: s.label, desc: "" };
                   return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      disabled={!enabled}
-                      aria-pressed={on && enabled}
-                      onClick={() => toggleStep(s.id)}
-                      className={cn(
-                        "flex h-[32px] items-center gap-1.5 rounded-lg border px-2.5 text-[13.5px] transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                        on && enabled ? "border-primary bg-primary-soft font-semibold text-primary-deep" : "bg-card text-foreground-2 hover:bg-muted",
-                      )}
-                    >
-                      <span className={cn("flex size-4 items-center justify-center rounded-[4px] border", on && enabled && "border-primary bg-primary text-white")}>
-                        {on && enabled && <Check className="size-3" strokeWidth={3} aria-hidden />}
-                      </span>
-                      {s.label}
-                    </button>
+                    <li key={s.id}>
+                      <label className={cn("flex cursor-pointer items-start gap-3 rounded-md border px-3.5 py-3", on ? "border-ink" : "border-line")}>
+                        <input type="checkbox" checked={on} onChange={() => toggleStep(s.id)} className="mt-0.5 size-4 accent-[#16213b]" />
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="text-[14px] font-medium">{meta.title}</span>
+                          <span className="text-[12px] text-ink-2">{meta.desc}</span>
+                        </span>
+                      </label>
+                    </li>
                   );
                 })}
+              </ul>
+              {topic && chosen.length === 0 && <p className="m-0 text-[12px] text-bad">至少勾一项。</p>}
+              <div className="flex flex-col gap-3 border-t border-line-soft pt-3">
+                {hasCode && (
+                  <label className="flex cursor-pointer items-center gap-2 text-[14px]">
+                    <input type="checkbox" checked={requireCodePass} onChange={(e) => setRequireCodePass(e.target.checked)} className="size-4 accent-[#16213b]" />
+                    编程题要全部测试用例通过才算完成（不勾 = 提交过就算）
+                  </label>
+                )}
+                <label className="flex flex-wrap items-center gap-2 text-[14px]">
+                  掌握度门槛
+                  <input
+                    value={minMastery}
+                    onChange={(e) => setMinMastery(e.target.value.replace(/[^\d.]/g, ""))}
+                    placeholder="不设"
+                    inputMode="numeric"
+                    className={cn("field h-9 w-20 text-center font-mono", mmBad && "border-bad")}
+                  />
+                  %<span className="text-[12px] text-ink-2">（本节掌握度到这个数才算完成，可空）</span>
+                </label>
+                <Field label="给学生的留言（可空）">
+                  <textarea
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    rows={2}
+                    maxLength={500}
+                    placeholder="比如：先看演示再做练习，第 3 题想不出来可以问小灯要提示。"
+                    className="field h-auto w-full py-2 leading-[1.6]"
+                  />
+                </Field>
               </div>
-              {perTopic.length > 1 && (
-                <ul className="mt-2 flex flex-col gap-0.5 text-[12.5px] text-muted-foreground">
-                  {perTopic.map(({ t, steps: st }) => (
-                    <li key={t.id} className={cn(st.length === 0 && "text-danger")}>
-                      <span className="font-mono">{t.number}</span> {st.length ? st.map((s) => s.label).join("、") : "没有所选的步骤"}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {perTopic.length === 1 && emptyTopics.length === 1 && <p className="mt-1.5 text-[12.5px] text-danger">这一节没有所选的步骤</p>}
-            </Field>
+            </section>
 
-            <label className={cn("flex items-center gap-2 text-[14px]", !codeChosen && "opacity-45")}>
-              <input
-                type="checkbox"
-                disabled={!codeChosen}
-                checked={codeChosen && requireCodePass}
-                onChange={(e) => setRequireCodePass(e.target.checked)}
-                className="size-4 accent-[var(--primary)]"
-              />
-              编程题要全部测试用例通过才算完成
-            </label>
+            <div className="panel flex flex-wrap items-center gap-3 px-5 py-3.5">
+              <span className="text-[13px] text-ink-2">学生看到的内容在右侧预览；作业里小灯只给提示，不给答案。</span>
+              {error && <span className="text-[13px] text-bad">{error}</span>}
+              <button type="button" className="btn btn-ink ml-auto" disabled={!canSubmit} onClick={() => void submit()}>
+                {busy ? "发布中…" : cls ? `发布给 ${cls.name}（${cls.student_count} 人）` : "发布"}
+              </button>
+            </div>
+          </>
+        )}
+      </main>
 
-            <Field label="掌握度门槛" hint="可空；填了就要求该节掌握度曾达到这个值">
+      <aside className="flex w-full flex-col gap-2 lg:sticky lg:top-[72px] lg:w-[320px] lg:shrink-0">
+        <section className="panel flex flex-col gap-3 p-4" aria-label="预览 · 学生视角">
+          <div className="text-[12px] tracking-[0.04em] text-ink-2">预览 · 学生视角</div>
+          {topic ? (
+            <>
               <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={minMastery}
-                  onChange={(e) => setMinMastery(e.target.value)}
-                  placeholder="不要求"
-                  className={cn("h-[38px] w-[120px] rounded-lg border bg-card px-2.5 font-mono text-[14px] outline-none focus:border-primary", mmBad && "border-danger")}
-                />
-                <span className="text-[14px] text-foreground-2">%</span>
+                <span className={kind === "preview" ? "chip chip-amber" : "chip"}>{kind === "preview" ? "课前预习" : "课后作业"}</span>
+                <span className="font-mono text-[12px] text-ink-2">{topic.number}</span>
               </div>
-            </Field>
-
-            <Field label="截止时间" hint="清空 = 不设截止">
-              <input
-                type="datetime-local"
-                value={due}
-                onChange={(e) => setDue(e.target.value)}
-                className="h-[38px] w-full rounded-lg border bg-card px-2.5 font-mono text-[14px] outline-none focus:border-primary"
-              />
-            </Field>
-
-            {picked.length === 1 && (
-              <Field label="标题" hint="可空，默认按类型 + 节号生成">
-                <input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder={defaultTitle}
-                  maxLength={200}
-                  className="h-[38px] w-full rounded-lg border bg-card px-2.5 text-[14px] outline-none focus:border-primary"
-                />
-              </Field>
-            )}
-
-            <Field label="留言" hint="学生在上课顶栏的作业胶囊上能看到">
-              <textarea
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                rows={3}
-                placeholder="例如：周三上课前看完演示，带着问题来"
-                className="w-full resize-y rounded-lg border bg-card px-2.5 py-2 text-[14px] leading-[1.6] outline-none focus:border-primary"
-              />
-            </Field>
-
-            {error && <p className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p>}
-
-            <button type="submit" disabled={!canSubmit} className="ink-button h-[42px] rounded-xl text-[15px] font-semibold disabled:opacity-50">
-              {busy ? "正在布置…" : picked.length > 1 ? `布置 ${picked.length} 份` : "布置"}
-            </button>
-          </form>
-        </div>
-      )}
-    </main>
+              <div className="text-[16px] font-bold leading-snug">{title || autoTitle}</div>
+              <div className="font-mono text-[12px] text-ink-2">
+                {date ? `截止 ${date.slice(5)} ${weekday(date)} ${time}` : "不设截止"}
+              </div>
+              <ol className="m-0 flex list-none flex-col gap-2 p-0">
+                {chosen.map((s, i) => (
+                  <li key={s.id} className="flex items-start gap-2.5">
+                    <span className="box-border inline-flex size-[22px] shrink-0 items-center justify-center rounded-full border border-btn-line font-mono text-[12px] text-ink-2">
+                      {i + 1}
+                    </span>
+                    <span className="flex flex-col">
+                      <span className="text-[14px] font-medium">{STEP_TEXT[s.kind]?.title ?? s.label}</span>
+                      <span className="text-[12px] text-ink-2">{topic.number} {topic.title}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              {note.trim() && <p className="m-0 rounded-md bg-bg px-3 py-2 text-[12px] leading-[1.6] text-ink-2">老师留言：{note.trim()}</p>}
+              <span className="btn btn-ink btn-sm pointer-events-none self-start" aria-hidden>
+                开始做作业
+              </span>
+            </>
+          ) : (
+            <Skeleton className="h-40" />
+          )}
+        </section>
+      </aside>
+    </div>
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+function StepNo({ n }: { n: number }) {
+  return <span className="inline-flex size-[22px] items-center justify-center rounded-full bg-ink font-mono text-[12px] text-white">{n}</span>;
+}
+
+function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline gap-2">
-        <span className="text-[13px] font-semibold text-foreground-2">{label}</span>
-        {hint && <span className="text-[12px] text-muted-foreground">{hint}</span>}
-      </div>
+    <label className={cn("flex flex-col gap-1.5", className)}>
+      <span className="text-[13px] text-ink-2">{label}</span>
       {children}
-    </div>
+    </label>
   );
 }

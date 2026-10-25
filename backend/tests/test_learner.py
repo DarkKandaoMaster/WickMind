@@ -27,10 +27,10 @@ def test_quiz_config_parse_and_render():
     from app.packs.loader import get_active_pack
 
     html = quiz.render_html(cfg, theme_css(get_active_pack().profile("undergrad")))
-    # 固定模板跟随课程包主题色：靛蓝硬编码已换成变量，:root 里注入 ocean 主色
-    assert "--primary:#0079b5" in html and "#6366f1" not in html and "__THEME__" not in html
+    # 固定模板跟随课程包主题色：靛蓝硬编码已换成变量，:root 里注入主色（方格纸：墨色 + 琥珀）
+    assert "--primary:#16213B" in html and "--accent:#D9962B" in html and "#6366f1" not in html and "__THEME__" not in html
     # 纸面中性色一并注入，模板里用变量、不写死
-    assert "--paper:#FFFDF8" in html and "--danger-soft:#FBEAE7" in html and "WIDGET_PROGRESS" in html
+    assert "--paper:#FFFFFF" in html and "--danger-soft:#FBE9E7" in html and "WIDGET_PROGRESS" in html
     assert html.count("<!DOCTYPE") == 1 and '"topicId": "binary-search"' in html and "查找闯关" in html
 
 

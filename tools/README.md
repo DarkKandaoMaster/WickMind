@@ -23,3 +23,47 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\dev-up.ps1 -Mock -Fast
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\shot.ps1 -Url http://localhost:3000/ -Out shot.png
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\dev-down.ps1
 ```
+
+## 课堂版（2026-10-25）
+
+### mock 后端用 8010 端口
+
+8000 / 3000 上常有正在用的服务（真后端或别人起的 mock），自测课堂功能时另起一套，互不打扰：
+
+```powershell
+& $PY tools\mock_server.py --port 8010 --fast --db data\wickmind-mock-8010.db   # 独立库；启动时打印老师码、mock_teacher / mock123456、"演示班"学生码
+$env:BACKEND_URL="http://127.0.0.1:8010"; pnpm dev --port 3010                    # 要看前端时（frontend/ 下；next.config.ts 与透传 Route Handler 都读 BACKEND_URL）
+```
+
+下面各脚本加 `--base http://127.0.0.1:8010` 指过去；用完关掉 8010 / 3010 的进程（`dev-down.ps1` 只管 8000 / 3000）。mock 里课堂的"小灯出题"固定返回一道"结点的度"选择题、closed 后的分析固定一句话（替换 `live.service._model`，不联网）。
+
+### `live_smoke.py`：课堂接口冒烟 + 小并发压测
+
+```powershell
+& $PY tools\live_smoke.py --base http://127.0.0.1:8010 --login mock_teacher:mock123456 --students 30
+```
+
+老师开课（再调一次应返回同一个）→ 手写一题（+ 小灯出一题，`--no-generate` 跳过）→ 发题 → N 个学生并发轮询 `current` / 作答 → 统计 → 结束，打印每一步耗时与学生请求的 p50 / p95 / 最大值。参数：`--login 用户名:密码` 或 `--register 用户名:密码:姓名:老师邀请码`（二选一）、`--students 30`、`--class <班级 id 或名字>`（默认老师的第一个班，没有就建"课堂冒烟班"）、`--student-code`（默认用老师接口找 / 建一个）、`--prefix live_s`（学生账号 `live_s001…`，先登录、登不上再注册）、`--student-password`、`--seconds 30`、`--polls 5`。对真实后端也能跑（出题与分析各调一次模型）。
+
+### 老师课件快速入库 + 随堂题草稿（方案 §G，在 `backend/` 下执行）
+
+老师录课前才给课件时的分钟级管线：入库（检索出处"本次课课件 · 第 12 页"）→ 每 N 页出一道随堂题草稿 → 老师改 yaml → 录进课堂的"固定题"。
+
+```powershell
+# 1. 入库：python-pptx 逐页抽文字（标题 + 正文 + 备注），每页一块（kind=slides，id = slides:<title>:<页>），增量写 data/index/<pack>/
+& $PY -m scripts.ingest_slides --pptx <课件.pptx> --title "本次课课件" --chapter 5 --dry-run   # 每页字数 + 挂到的知识点，不调 embedding
+& $PY -m scripts.ingest_slides --pptx <课件.pptx> --title "本次课课件" --chapter 5             # 真写；同 id 同文本复用旧向量，[--force] 全部重算
+# 2. 草稿：每 N 页的文字做上下文，走 live.service 的出题提示词 / 模型 / 校验，写成 yaml（每题几秒、几分钱）
+& $PY -m scripts.live_drafts --pptx <课件.pptx> --pages 2-29 --every 5 --dry-run               # 只看分组
+& $PY -m scripts.live_drafts --pptx <课件.pptx> --pages 2-29 --every 5 --chapter 5 --limit 2   # 先试 2 道；去掉 --limit 出全部 → data/live_drafts.yaml
+& $PY -m scripts.live_drafts --pptx <课件.pptx> --every 5 --fake --out data\live_drafts-fake.yaml   # 假模型占位题，走通流程用
+# 3. 录入：课堂要先开（课堂页开课或 POST /api/live），题目进去是 draft，老师在"固定题"里挑着发
+& $PY -m scripts.live_import --file data\live_drafts.yaml --dry-run                               # 按接口规则校验（choice 答案必须在选项里等）
+& $PY -m scripts.live_import --live <课堂 id> --file data\live_drafts.yaml --login mock_teacher:mock123456 --base http://127.0.0.1:8010
+& $PY -m scripts.live_import --live <课堂 id> --file data\live_drafts.yaml --db <数据库 URL>       # 不经 HTTP，直接写库
+```
+
+- `ingest_slides` 知识点：给了 `--chapter` 就默认挂章级（如 `ch5`），再按 `sources.yaml` 同章课件的 `slides[].topics` 页区间逐页比文本相似度（2-gram Jaccard）挂节；对不上的看页首行首的小节号（"5.5.1 …"，不认"算法 5.2"）、再看前后页，都不行就章级。不给 `--chapter` 不挂知识点。
+- 同一个 `--title` 再跑会整体替换上次的块（课件删了的页也从索引里去掉），其它块不动；**之后跑 `scripts.ingest` 重建索引会把这些块丢掉**，要再跑一次 `ingest_slides`。后端进程缓存了索引，写完要重启后端（老师机器 `Restart-Service WickMindBackend -Force`）。
+- `live_drafts` 的 yaml 每项 = `POST /api/live/{id}/questions` 的请求体（kind / stem / options / answer / explanation / book_page / source: ai）+ `slides: [起, 止]`；`--prompt` 改出题要求，后面的题会带上已出过的题干防重复；`--chapter` 给了会把每组主知识点的标题与要点放进上下文。
+- `live_import` 单题不合格（422）打印原因接着录下一题；401 / 403 / 404 / 409（没登录、不是老师、课堂不存在或不是你的、课堂已结束）直接停；有失败退出码 1。

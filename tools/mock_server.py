@@ -2,7 +2,7 @@
 
 用途：没有网络 / 没有 API 额度时验证前端与上课流程。会话与消息写到 data/wickmind-mock-ds.db（SQLite）。
 - 自由提问：按关键词回固定文案并触发对应生成器，逐字流式：
-    "演示 / 动画"          → create_algo_demo（按话里的知识点挑：该节 syllabus 配了 demos 就用 demos[0]，
+    "演示 / 动画"          → create_stage_demo（工具可用时；否则 create_algo_demo（按话里的知识点挑：该节 syllabus 配了 demos 就用 demos[0]，
                               否则中序遍历教材树 ABD##E##C#F##；话里有"先序 / 后序"就换遍历次序）
     "出…题 / 练习 / 考"    → create_quiz（题库优先；题库不够时假模型补 2 道合法题）
     "编程 / 代码"          → create_codelab（labs 题库优先；没有题的节由假模型出一道"统计结点个数"）
@@ -19,6 +19,8 @@
 - 生成器：不调模型；算法演示 / 题库 / labs 本来就不调模型；兜底动画、补题、出编程题、讲义返回内置内容，
   sleep 模拟真实耗时（--fast 缩短）。/api/code/run|submit 走真编译器（config/settings.local.toml 的 gcc_dir）/ Python 解释器（[coderun] python_exe，空 = 本解释器）。
 
+- 课堂（/api/live）：老师"小灯出题"固定返回一道"结点的度"选择题，closed 后的分析固定返回一句话（替换 live.service._model，不联网）；
+  冒烟 python tools/live_smoke.py --login mock_teacher:mock123456 --students 30。
 - 强制登录与邀请码照真实后端：启动时（seed_invites）若库里没有能用的老师码就建一个；再确保有演示老师账号
   mock_teacher / mock123456 和他名下的班级"演示班"、该班一个能用的学生码；把这些都打印出来（前端联调、lesson_smoke --register 用）。
 
@@ -150,6 +152,8 @@ def _replies(text: str, tools: set[str] | None = None):
     if teacher and re.search(r"讲义|习题|PPT|ppt|课件|试卷|作业题|带答案", text):
         return _material_reply(text, tid, title)
     if re.search(r"演示|动画", text):
+        if tools is not None and "create_stage_demo" in tools:
+            return "create_stage_demo", f"好，我来演示。右边可以逐步播放、单步后退，也可以点「投影」放大。", {"request": text, "context": title}
         return "create_algo_demo", f"好，我来演示「{title}」，右边可以逐步播放、单步后退，也可以换一个输入。", demo_args(tid, text)
     if re.search(r"出.{0,15}题|做.{0,6}题|练习|练一练|考", text) and not re.search(r"编程|代码", text):
         return "create_quiz", f"来做几道「{title}」的题：", {"topic_id": tid, "title": f"{_short(title)}练习", "count": 5}
@@ -559,6 +563,25 @@ canned(quiz.QuizGenerator, QUIZ_FILL_JSON, 8)
 canned(codelab.CodelabGenerator, CODELAB_JSON, 6)
 canned(material.MaterialGenerator, lambda a: MATERIAL_EXERCISES_JSON if material.resolve_kind(a) == "exercises" else MATERIAL_JSON, 10)
 
+# ---------------------------------------------------------------- 课堂（live）：出题 / 分析的假模型
+from app.live import service as live_service  # noqa: E402
+
+LIVE_QUESTION_JSON = json.dumps({
+    "kind": "choice", "stem": "在一棵树中，结点 B 有 3 棵子树 E、F、G，结点 B 的度是多少？",
+    "options": ["1", "2", "3", "4"], "answer": "C",
+    "explanation": "结点拥有的子树数称为结点的度；B 有 E、F、G 三棵子树，度为 3。选 4 的把 B 自己也数进去了。",
+    "book_page": 111,
+}, ensure_ascii=False)
+LIVE_ANALYSIS = "选 D 的同学把结点本身也算进了度，建议对照定义再强调：度只数子树（孩子）个数。"
+
+
+async def fake_live_model(kind, *, instructions, input):
+    await asyncio.sleep((1.5 if kind == "question" else 0.8) * SLOW)
+    return LIVE_QUESTION_JSON if kind == "question" else LIVE_ANALYSIS
+
+
+live_service._model = fake_live_model
+
 # ---------------------------------------------------------------- 语音：不加载 funasr、不调 OpenAI TTS（数据结构版默认不开语音）
 from app.speech import asr, tts  # noqa: E402
 
@@ -638,6 +661,7 @@ def seed_invites() -> None:
         print(f"  演示老师账号：{MOCK_TEACHER} / {MOCK_PASSWORD}（班级 {MOCK_CLASS} id={klass.id}）")
         print(f"  {MOCK_CLASS}学生邀请码：{scode.code}（剩 {scode.max_uses - scode.used_count} 次）")
         print(f"  冒烟：python tools/lesson_smoke.py --base http://127.0.0.1:{ARGS.port} --register 用户名:密码:姓名:{scode.code}")
+        print(f"  课堂：python tools/live_smoke.py --base http://127.0.0.1:{ARGS.port} --login {MOCK_TEACHER}:{MOCK_PASSWORD} --students 30")
         print("=" * 60, flush=True)
 
 

@@ -80,10 +80,16 @@ export interface Topic {
   summary: string;
   number?: string;
   optional?: boolean;
+  prerequisites?: string[];
+  /** 老师是否已开放这一节（课堂版起后端给；没有这个字段 = 开放） */
+  open?: boolean;
 }
 
 export interface Chapter {
   id: string;
+  index?: number;
+  /** 教材章号 */
+  number?: number | null;
   title: string;
   topics: Topic[];
   /** 教材页码区间 [起, 止]（印刷页码；后端没有就不显示） */
@@ -491,6 +497,23 @@ export interface AssignmentCreateBody {
 
 export type AssignmentPatchBody = Partial<Omit<AssignmentCreateBody, "topic_ids">> & { archived?: boolean };
 
+/** GET /api/teacher/topics：每节的开放状态（没有记录的节 = 开放） */
+export interface TopicVisibility {
+  topic_id: string;
+  open: boolean;
+}
+
+/** GET /api/live/current 里学生首页只用到的部分（完整类型在课堂前端 lib/api-live.ts） */
+export interface LiveCurrentBrief {
+  live: { id: string; title: string } | null;
+}
+
+/** 讲义要点（GET /api/pack/topics/{topic_id}/notes：课程包 docs/<topic>.md 原文；后端没有这个接口时页面退回本节摘要） */
+export interface TopicNotes {
+  topic_id: string;
+  markdown: string;
+}
+
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let detail = res.statusText;
@@ -655,6 +678,10 @@ const q = (profileId: string) => `profile_id=${encodeURIComponent(profileId)}`;
 export const api = {
   pack: () => http("/api/pack").then(json<Pack>),
   syllabus: (profileId: string) => http(`/api/pack/syllabus/${profileId}`).then(json<Chapter[]>),
+  /** 本节讲义要点（markdown）；接口没有时抛 404，由页面退回 summary */
+  notes: (topicId: string) => http(`/api/pack/topics/${encodeURIComponent(topicId)}/notes`).then(json<TopicNotes>),
+  /** 我班当前有没有正在上的课（学生首页的琥珀横幅）；接口没有 / 出错时由调用方当"没有" */
+  liveCurrent: () => http("/api/live/current").then(json<LiveCurrentBrief>),
   /** 按 updated_at 倒序分页；只含发过用户消息的会话 */
   listSessions: async (opts?: { cursor?: string | null; limit?: number }): Promise<SessionPage> => {
     const p = new URLSearchParams({ limit: String(opts?.limit ?? 30) });
@@ -722,6 +749,16 @@ export const api = {
   // 老师端（未登录 401，非老师 403）
   teacher: {
     syllabus: () => http("/api/teacher/syllabus").then(json<TeacherSyllabus>),
+    /** 节的开放状态（课程目录页的开关） */
+    topics: {
+      list: () => http("/api/teacher/topics").then(json<TopicVisibility[]>),
+      setOpen: (topicId: string, open: boolean) =>
+        http(`/api/teacher/topics/${encodeURIComponent(topicId)}`, {
+          method: "PATCH",
+          headers: JSON_HEADERS,
+          body: JSON.stringify({ open }),
+        }).then(json<TopicVisibility>),
+    },
     classes: {
       list: () => http("/api/teacher/classes").then(json<ClassInfo[]>),
       create: (name: string) =>

@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from .api.assignments import router as assignments_router
 from .api.auth import router as auth_router
 from .api.code import router as code_router
+from .api.live import router as live_router
 from .api.routes import router
 from .api.teacher import router as teacher_router
 from .auth.service import enforce_login
@@ -55,6 +56,7 @@ app.include_router(auth_router)
 app.include_router(code_router)
 app.include_router(assignments_router)
 app.include_router(teacher_router)
+app.include_router(live_router)  # 课堂 /api/live（课堂版 §B）
 # 生成器产出的文件（讲义 / 习题的 pptx、docx 等）
 (DATA_DIR / "media").mkdir(parents=True, exist_ok=True)
 app.mount("/api/media", StaticFiles(directory=DATA_DIR / "media"), name="media")

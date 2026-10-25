@@ -39,6 +39,7 @@ class TopicOut(BaseModel):
     number: str = ""                      # 节号，如 "5.5"（syllabus 写死的 number）
     optional: bool = False                # 选学节
     prerequisites: list[str] = []
+    open: bool = True                     # 老师是否开放了这一节（topic_visibility；没有记录 = 开放）
 
 
 class ChapterOut(BaseModel):

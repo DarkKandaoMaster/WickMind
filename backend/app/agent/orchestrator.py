@@ -377,9 +377,12 @@ def workspace_text(session: ChatSession, workspace: dict | None, user_text: str 
     return text
 
 
-def _expected_seconds(gen: generators.Generator, settings) -> int | None:
-    """生成器自己给了预计耗时（算法演示 1 s）就用它，否则按 settings [expected_seconds] 的生成器名 / 模态取。"""
-    own = getattr(gen, "expected_seconds", None)
+def _expected_seconds(gen: generators.Generator, settings, args: dict | None = None) -> int | None:
+    """生成器自己给了预计耗时（算法演示 1 s；舞台动画按参数 estimate_seconds：规则命中 1 s）就用它，
+    否则按 settings [expected_seconds] 的生成器名 / 模态取。"""
+    est = getattr(gen, "estimate_seconds", None)
+    own = est(args) if callable(est) else None
+    own = own if own is not None else getattr(gen, "expected_seconds", None)
     return own if own is not None else settings.expected_seconds.for_generator(gen.name, gen.modality)
 
 
@@ -658,7 +661,7 @@ async def respond(
                 "type": "status",
                 "text": gen.status_text,
                 "modality": gen.modality,
-                "expected_seconds": _expected_seconds(gen, settings),
+                "expected_seconds": _expected_seconds(gen, settings, args),
                 "stages": gen.stages,
             }
             if isinstance(args.get("title"), str) and args["title"].strip():

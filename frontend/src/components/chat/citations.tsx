@@ -39,7 +39,7 @@ export function Citations({ citations }: { citations: Citation[] }) {
   }));
   if (items.length === 0) return null;
   return (
-    <p className="m-0 font-sans text-[13.5px] leading-[1.6] text-muted-foreground">
+    <p className="m-0 text-[12px] leading-[1.6] text-ink-2">
       出处：
       {items.map((it, i) => (
         <span key={it.label} title={it.snippet ? `“${it.snippet}”` : undefined}>

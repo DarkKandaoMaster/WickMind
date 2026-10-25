@@ -4,233 +4,285 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-foreground-2: var(--foreground-2);
-  --color-primary-deep: var(--primary-deep);
-  --color-primary-soft: var(--primary-soft);
-  --color-glow: var(--glow);
-  --color-glow-deep: var(--glow-deep);
-  --color-glow-soft: var(--glow-soft);
-  --color-success: var(--success);
-  --color-success-soft: var(--success-soft);
-  --color-warn: var(--warn);
-  --color-danger: var(--danger);
-  --color-danger-soft: var(--danger-soft);
-  --color-desk: var(--desk);
-  --color-bubble: var(--bubble);
-  --color-border-soft: var(--border-soft);
-  --font-sans: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: "Noto Serif SC", "Songti SC", SimSun, serif;
-  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "JetBrains Mono", monospace;
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  /* 圆角尺度固定：8 小图标按钮 / 12 控件 / 16 卡片 / 999 胶囊 */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 14px;
-  --radius-2xl: 16px;
-  --radius-3xl: 20px;
-  --radius-4xl: 24px;
-}
-
-/* ---- 自托管衬线字体：Noto Serif SC 变量字体（400～700），子集 = GB2312 一级字 + 课程包 / 界面里出现的字 + ASCII + 常用标点；
-   子集外的字按字回退到宋体（unicode 级回退），不会整段掉字体 ---- */
-@font-face {
-  font-family: "Noto Serif SC";
-  src: url("/fonts/noto-serif-sc-vf.woff2") format("woff2");
-  font-weight: 200 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* ---- 设计 token（唯一事实来源；后端 generators/base.py 的 THEME_COLORS 是 hex 副本，改这里要同步）----
-   v2「灯下书页」：暖纸色中性色；暖光（琥珀）是品牌色，只出现在头像光环 / 发送按钮 / 等待态。
-   主色全站只有一套（数据结构版 = ocean 蓝）：--primary / --primary-deep / --primary-soft 写在 :root，
-   与后端 generators/base.py 的 THEME_COLORS 保持一致。
-   用色规则：主色只表示状态与进度；行动按钮一律墨色（--foreground 底白字）。 */
+/* ---- 设计 token：方向 A「方格纸」（docs/界面重设计-方格纸规范.md）。唯一事实来源，课堂前端（D）与这里共用同一套名字。
+   后端 backend/app/agent/generators/base.py 的 THEME_COLORS / PAPER / GLOW 是 hex 副本，改这里要同步改那里。
+   用色规则：墨色 = 主文字 / 主按钮 / 选中项底；琥珀 = 唯一彩色（开放状态、进度条、小灯标识、提醒），琥珀底上只放深字；
+   正确 / 错误（ok / bad）只在练习结算时用。 */
 :root {
-  --background: #f7f3ec;
-  --foreground: #221e19;
-  --foreground-2: #554c42;
-  --muted-foreground: #6b6258;
-  --card: #fffdf8;
-  --card-foreground: #221e19;
-  --popover: #fffdf8;
-  --popover-foreground: #221e19;
-  --desk: #ece5d8;
-  --bubble: #e9e1d3;
-  --border: #e3dacb;
-  --border-soft: #eae3d6;
-  --input: #e3dacb;
-  --primary: #0079b5;
-  --primary-foreground: #ffffff;
-  --primary-deep: #004d77;
-  --primary-soft: #e5f6ff;
-  --secondary: #f1ebe1;
-  --secondary-foreground: #221e19;
-  --muted: #f1ebe1;
-  --accent: #f1ebe1;
-  --accent-foreground: #221e19;
-  --destructive: #b3372b;
-  --success: #2f8a4c;
-  --success-soft: #e8f5ec;
-  --danger: #b3372b;
-  --danger-soft: #fbeae7;
-  --warn: #c98a1b;
-  --ring: var(--primary);
-  --glow: #f5ae39;
-  --glow-deep: #b86e0a;
-  --glow-soft: #fff1d6;
-  --chart-1: var(--primary);
-  --chart-2: var(--glow);
-  --chart-3: var(--success);
-  --chart-4: var(--warn);
-  --chart-5: var(--danger);
-  --radius: 12px;
-  --fs-base: 16px;
-  --lh-base: 1.7;
-  --shadow-card: 0 2px 10px rgba(80, 55, 20, 0.05);
-  --shadow-paper: 0 1px 0 #e3dacb, 0 24px 60px rgba(80, 55, 20, 0.12);
-  --shadow-pop: 0 10px 30px rgba(80, 55, 20, 0.12);
-  --sidebar: #f1ebe1;
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: #e8e0d2;
-  --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
+  --bg: #f4f6f9;
+  --grid: #d3d9e3;
+  --panel: #ffffff;
+  --line: #d9dee7;
+  --line-soft: #eef1f5;
+  --ink: #16213b;
+  --ink-2: #5a6478;
+  --btn-line: #c7ced9;
+  --chip: #f0f3f8;
+  --track: #e6eaf1;
+  --amber: #d9962b;
+  --amber-soft: #fbefd6;
+  --amber-deep: #7a4f0a;
+  --ok: #2f7d4f;
+  --ok-soft: #e6f4ea;
+  --bad: #b4453b;
+  --bad-soft: #fbe9e7;
+  /* 深色底上的次文字（小灯卡片 / 顶栏选中项上的计数）与深色底上的描边按钮边 */
+  --on-ink-2: #c9d1e0;
+  --on-ink-line: #3b4760;
+  /* 代码块底（墨色）与代码字色 */
+  --code-bg: #16213b;
+  --code-fg: #e8edf5;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-grid: var(--grid);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-btn-line: var(--btn-line);
+  --color-chip: var(--chip);
+  --color-track: var(--track);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-amber-deep: var(--amber-deep);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-on-ink-2: var(--on-ink-2);
+  --color-on-ink-line: var(--on-ink-line);
+  --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, Consolas, "Cascadia Mono", monospace;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
+    border-color: var(--line);
   }
   html {
-    @apply font-sans;
+    font-family: var(--font-sans);
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  a {
+    color: inherit;
+  }
+  a:hover {
+    color: #b87a14;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
   }
 }
 
-/* ---- 暖光 utility：头像 / 发送按钮 / 活跃标签共用，别在各处手写阴影 ---- */
-@utility glow-ring {
-  box-shadow: 0 0 0 3px var(--glow-soft), 0 0 12px rgba(245, 174, 57, 0.33);
+/* 页面根上的 24px 点阵（只在根上用一次） */
+@utility paper-grid {
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
-@utility glow-ring-pulse {
-  animation: glow-pulse 1.6s ease-in-out infinite;
+
+@layer components {
+  /* 按钮：高 40 / 圆角 6；主 = 墨色实心白字，次 = 白底 btn-line 描边；小按钮 32 */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 6px;
+    border: 1px solid var(--btn-line);
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.15s, opacity 0.15s;
+  }
+  .btn:hover {
+    background: var(--chip);
+  }
+  .btn:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .btn-ink {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+    font-weight: 500;
+  }
+  .btn-ink:hover {
+    background: #0e1628;
+  }
+  .btn-sm {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  /* 深色（小灯）卡片里的按钮：琥珀实心墨字 / 透明描边白字 */
+  .btn-amber {
+    border-color: var(--amber);
+    background: var(--amber);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .btn-amber:hover {
+    background: #c98a22;
+  }
+  .btn-ghost-dark {
+    border-color: var(--on-ink-line);
+    background: transparent;
+    color: #fff;
+  }
+  .btn-ghost-dark:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
+  /* 芯片：12px / 2px 8px / 圆角 4；强调 = 琥珀浅底深字 */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 18px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--chip);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .chip-amber {
+    background: var(--amber-soft);
+    color: var(--amber-deep);
+  }
+  .chip-line {
+    background: transparent;
+    border: 1px solid var(--btn-line);
+    padding: 1px 7px;
+  }
+  /* 白纸面板 */
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  /* 输入框 */
+  .field {
+    height: 40px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border-radius: 6px;
+    border: 1px solid var(--btn-line);
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 14px;
+    outline: none;
+  }
+  .field:focus {
+    border-color: var(--ink);
+  }
+  /* 回复下方的动作胶囊 */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 15px;
+    border: 1px solid var(--btn-line);
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pill:hover {
+    background: var(--chip);
+  }
+  .pill:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
 }
-/* 发送 / 运行：暖光圆钮 + 4px 浅光圈，图标墨色 */
-@utility glow-button {
-  background: var(--glow);
-  color: var(--foreground);
-  box-shadow: 0 0 0 4px var(--glow-soft);
-}
-/* 行动按钮：墨色底白字（主色底白字对比度不够） */
-@utility ink-button {
-  background: var(--foreground);
-  color: #fff;
-}
-/* 工作区纸面阴影 */
-@utility shadow-paper {
-  box-shadow: var(--shadow-paper);
-}
-@utility shadow-pop {
-  box-shadow: var(--shadow-pop);
-}
-@utility shadow-card {
-  box-shadow: var(--shadow-card);
-}
-@utility shimmer {
-  background: linear-gradient(90deg, var(--desk) 25%, var(--card) 50%, var(--desk) 75%);
-  background-size: 800px 100%;
-  animation: shimmer 1.6s linear infinite;
-}
-@utility text-base-theme {
-  font-size: var(--fs-base);
-  line-height: var(--lh-base);
-}
-@keyframes glow-pulse {
-  0%, 100% { box-shadow: 0 0 0 3px var(--glow-soft), 0 0 12px rgba(245, 174, 57, 0.4); }
-  50% { box-shadow: 0 0 0 5px var(--glow-soft), 0 0 26px rgba(245, 174, 57, 0.6); }
-}
-@keyframes shimmer {
-  0% { background-position: -400px 0; }
-  100% { background-position: 400px 0; }
-}
-@keyframes glow-blink {
+
+@keyframes lamp-blink {
   0%, 80%, 100% { opacity: 0.25; }
   40% { opacity: 1; }
 }
-.glow-dots span {
+.lamp-dots span {
   display: inline-block;
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--glow-deep);
+  background: var(--amber);
   margin: 0 1.5px;
-  animation: glow-blink 1.2s infinite;
+  animation: lamp-blink 1.2s infinite;
 }
-.glow-dots span:nth-child(2) { animation-delay: 0.2s; }
-.glow-dots span:nth-child(3) { animation-delay: 0.4s; }
+.lamp-dots span:nth-child(2) { animation-delay: 0.2s; }
+.lamp-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+@utility shimmer {
+  background: linear-gradient(90deg, var(--line-soft) 25%, var(--panel) 50%, var(--line-soft) 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lamp-dots span { animation: none; opacity: 0.7; }
+}
 
-/* ---- 对话里的 markdown：小灯的回答是衬线正文 17 / 1.9（字号行高由外层 .answer 给） ---- */
+/* ---- 小灯回答里的 markdown（字号行高由外层给：浮窗 14 / 1.7，讲义 15 / 1.8） ---- */
 .prose-chat > :first-child { margin-top: 0; }
 .prose-chat > :last-child { margin-bottom: 0; }
-.prose-chat p { margin: 0.55em 0; }
-.prose-chat ul, .prose-chat ol { margin: 0.55em 0; padding-left: 1.4em; }
+.prose-chat p { margin: 0.5em 0; }
+.prose-chat ul, .prose-chat ol { margin: 0.5em 0; padding-left: 1.4em; }
 .prose-chat ul { list-style: disc; }
 .prose-chat ol { list-style: decimal; }
 .prose-chat li { margin: 0.2em 0; }
-.prose-chat li::marker { color: var(--foreground-2); }
+.prose-chat li::marker { color: var(--ink-2); }
 .prose-chat h1, .prose-chat h2, .prose-chat h3, .prose-chat h4 { font-weight: 700; margin: 0.9em 0 0.4em; line-height: 1.45; }
 .prose-chat h1 { font-size: 1.2em; }
-.prose-chat h2 { font-size: 1.12em; }
+.prose-chat h2 { font-size: 1.15em; }
 .prose-chat h3 { font-size: 1.05em; }
 .prose-chat strong { font-weight: 700; }
-.prose-chat code { font-family: var(--font-mono); font-size: 0.82em; background: var(--desk); padding: 0.1em 0.4em; border-radius: 5px; }
-.prose-chat pre { margin: 0.6em 0; padding: 0.75em 1em; border-radius: 10px; background: #2a241f; color: #f3ede3; overflow-x: auto; line-height: 1.6; }
-.prose-chat pre code { background: transparent; padding: 0; font-size: 0.8em; }
-/* shiki 输出的 pre.shiki 自带主题背景，统一压成纸面上的深色底；语言条在 code-block.tsx 里 */
-.prose-chat .code-block pre { margin: 0; border-radius: 0; background: #2a241f !important; }
-.prose-chat .code-block pre code { display: block; font-size: 0.8em; line-height: 1.6; }
-.prose-chat blockquote { margin: 0.55em 0; padding-left: 0.9em; border-left: 3px solid var(--border); color: var(--foreground-2); }
-.prose-chat table { border-collapse: collapse; margin: 0.6em 0; font-size: 0.88em; font-family: var(--font-sans); }
-.prose-chat th, .prose-chat td { border: 1px solid var(--border); padding: 0.3em 0.6em; }
-.prose-chat th { background: var(--muted); font-weight: 600; }
-.prose-chat a { color: var(--primary-deep); text-decoration: underline; text-underline-offset: 2px; }
-.prose-chat hr { margin: 0.8em 0; border-color: var(--border); }
-/* 公式块：浅纸底圆角框（Code 稿里的样子） */
-.prose-chat .katex-display { margin: 0.6em 0; padding: 0.7em 1em; border-radius: 12px; background: var(--muted); overflow-x: auto; }
+.prose-chat code { font-family: var(--font-mono); font-size: 0.88em; background: var(--chip); padding: 0 4px; border-radius: 3px; }
+.prose-chat pre { margin: 0.6em 0; padding: 12px 14px; border-radius: 6px; background: var(--code-bg); color: var(--code-fg); overflow-x: auto; line-height: 1.7; }
+.prose-chat pre code { background: transparent; padding: 0; font-size: 0.9em; }
+/* shiki 输出的 pre.shiki 自带主题背景，统一压成墨色底；语言条在 code-block.tsx 里 */
+.prose-chat .code-block pre { margin: 0; border-radius: 0; background: var(--code-bg) !important; }
+.prose-chat .code-block pre code { display: block; font-size: 0.9em; line-height: 1.7; }
+.prose-chat blockquote { margin: 0.5em 0; padding-left: 0.9em; border-left: 3px solid var(--line); color: var(--ink-2); }
+.prose-chat table { border-collapse: collapse; margin: 0.6em 0; font-size: 0.92em; }
+.prose-chat th, .prose-chat td { border: 1px solid var(--line); padding: 0.3em 0.6em; }
+.prose-chat th { background: var(--bg); font-weight: 500; color: var(--ink-2); }
+.prose-chat a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.prose-chat a:hover { color: #b87a14; }
+.prose-chat hr { margin: 0.8em 0; border-color: var(--line-soft); }
+.prose-chat .katex-display { margin: 0.6em 0; padding: 0.6em 1em; border-radius: 6px; background: var(--bg); overflow-x: auto; }
+/* 节页的讲义要点：15 / 1.8，### 小节标题 18 / 700，段间距大一些 */
+.prose-notes { font-size: 15px; line-height: 1.8; }
+.prose-notes p { margin: 0.7em 0; }
+.prose-notes h2, .prose-notes h3 { font-size: 18px; margin: 1.3em 0 0.5em; }
+.prose-notes h4 { font-size: 16px; }
+.prose-notes > .prose-chat > h2:first-child, .prose-notes > .prose-chat > h3:first-child { margin-top: 0; }
+.prose-notes pre { font-size: 13.5px; }

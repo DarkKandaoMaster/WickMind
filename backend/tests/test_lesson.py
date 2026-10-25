@@ -15,6 +15,7 @@ from app.agent.generators.animation import AnimationGenerator
 from app.agent.generators.base import Artifact
 from app.agent.generators.codelab import CodelabGenerator
 from app.agent.generators.quiz import QuizGenerator, render_html
+from app.agent.generators.stage_demo import StageDemoGenerator
 from app.db import base as dbbase
 from app.db.models import SUMMARY_MARKER, LearnerEvent, Message
 from app.packs.loader import get_active_pack
@@ -61,7 +62,7 @@ def lesson_llm(monkeypatch):
         return Artifact(kind="html", title=f"{self.modality}:{args.get('topic_id')}", html=html,
                         meta={"generator": self.name, "topic_id": args.get("topic_id")})
 
-    for cls in (AlgoDemoGenerator, AnimationGenerator, QuizGenerator, CodelabGenerator):
+    for cls in (StageDemoGenerator, AlgoDemoGenerator, AnimationGenerator, QuizGenerator, CodelabGenerator):
         monkeypatch.setattr(cls, "run", fake_run)
     monkeypatch.setattr("app.agent.orchestrator.llm.stream_text", _fake)
     return calls
@@ -177,7 +178,7 @@ def test_lesson_flow(client, lesson_llm, rag_calls):
     # 2. "继续" → 只给演示类工具（本节没配 demos，由模型选：算法演示优先，兜底动画）；产物记在本节知识点上（模型填错的 topic_id 被纠正）
     evs = _events(client.post("/api/chat", json={"session_id": sid, "text": "继续"}))
     first = lesson_llm[-2]
-    assert [t["name"] for t in first["tools"]] == ["create_algo_demo", "create_animation"]
+    assert [t["name"] for t in first["tools"]] == ["create_stage_demo", "create_algo_demo", "create_animation"]
     # 学生的话先在本节资料里找，找不到再全库找
     assert rag_calls["calls"][-2]["topic_id"] == LESSON_TOPIC and "topic_id" not in rag_calls["calls"][-1]
     art = next(e for e in evs if e["type"] == "artifact")["artifact"]

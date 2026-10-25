@@ -1,0 +1,215 @@
+"use client";
+
+// 问小灯浮窗（StudentTopic.dc.html 右侧 360 / PhoneTopic.dc.html 底部抽屉）：
+// 头（小灯 20 + "问小灯" + "正在看：…" + 收起）→ 对话流（chat store 的当前会话）→ 输入（两行 textarea + 琥珀圆钮发送）+ 一行提示。
+// 浮窗里就是 chat store 加载的那个会话（节页 = 绑本节的上课会话）；动作胶囊 / 外部按钮都经 send() 替学生发话。
+// variant：aside = 桌面右栏（自己滚动），sheet = 手机底部抽屉（420 高），page = 自由提问页的整栏。
+
+import { useCallback, useRef, useState, type KeyboardEvent } from "react";
+import type { Artifact } from "@/lib/api";
+import { Mascot } from "@/components/mascot";
+import { useChat } from "@/store/chat";
+import { LampMessages, type LampAction } from "./lamp-messages";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  /** "正在看：5.5 讲义要点" 里冒号后面那段 */
+  context?: string | null;
+  actions?: LampAction[];
+  placeholder?: string;
+  hint?: string;
+  variant?: "aside" | "sheet" | "page";
+  onCollapse?: () => void;
+  onOpenArtifact?: (a: Artifact) => void;
+  emptyText?: string;
+  className?: string;
+}
+
+export function LampPanel({
+  context,
+  actions,
+  placeholder = "问本节的问题，或者贴一段代码",
+  hint = "小灯只给思路和提示，不替你写作业。",
+  variant = "aside",
+  onCollapse,
+  onOpenArtifact,
+  emptyText,
+  className,
+}: Props) {
+  const session = useChat((s) => s.session);
+  const messages = useChat((s) => s.messages);
+  const streamingId = useChat((s) => s.streamingId);
+  const status = useChat((s) => s.status);
+  const error = useChat((s) => s.error);
+  const send = useChat((s) => s.send);
+  const stop = useChat((s) => s.stop);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const ready = !!session;
+  const sheet = variant === "sheet";
+
+  const lastUser = [...messages].reverse().find((m) => m.role === "user")?.content ?? null;
+  const retry = useCallback(() => {
+    if (!lastUser) return;
+    stop();
+    const t0 = Date.now();
+    const tick = () => {
+      if (!useChat.getState().streamingId || Date.now() - t0 > 1500) void useChat.getState().send(lastUser);
+      else setTimeout(tick, 30);
+    };
+    setTimeout(tick, 30);
+  }, [lastUser, stop]);
+
+  return (
+    <aside
+      aria-label="问小灯"
+      className={cn(
+        "flex min-h-0 flex-col bg-panel",
+        variant === "aside" && "panel",
+        sheet && "rounded-t-2xl shadow-[0_-8px_24px_rgba(22,33,59,0.12)]",
+        variant === "page" && "panel",
+        className,
+      )}
+    >
+      {sheet && (
+        <div className="flex shrink-0 justify-center pb-0.5 pt-2" aria-hidden>
+          <span className="h-1 w-9 rounded-sm bg-btn-line" />
+        </div>
+      )}
+      <div className={cn("flex shrink-0 items-center gap-2.5 border-b border-line-soft", sheet ? "px-4 pb-2.5 pt-1" : "px-4 py-3.5")}>
+        <Mascot size={20} />
+        <div className="flex min-w-0 flex-col gap-px">
+          <span className="text-[14px] font-bold">问小灯</span>
+          {context && <span className="truncate text-[12px] text-ink-2">正在看：{context}</span>}
+        </div>
+        {onCollapse && (
+          <button
+            type="button"
+            aria-label="收起"
+            title="收起"
+            onClick={onCollapse}
+            className="ml-auto inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent hover:bg-chip"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-2)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              {sheet ? <path d="M6 9l6 6 6-6" /> : <path d="M9 6l6 6-6 6" />}
+            </svg>
+          </button>
+        )}
+      </div>
+
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4 text-[14px] leading-[1.7]">
+        {ready ? (
+          <LampMessages
+            messages={messages}
+            streamingId={streamingId}
+            status={status}
+            actions={actions}
+            onAction={(t) => void send(t)}
+            onOpenArtifact={onOpenArtifact}
+            onRetry={retry}
+            scrollRef={scrollRef}
+            emptyText={emptyText}
+          />
+        ) : (
+          <div className="flex flex-col gap-3" aria-hidden>
+            <div className="h-14 w-4/5 rounded-lg shimmer" />
+            <div className="h-9 w-1/2 self-end rounded-lg shimmer" />
+          </div>
+        )}
+      </div>
+
+      {error && (
+        <p title={error} className="m-0 shrink-0 px-4 pb-1 text-center text-[12px] text-bad">
+          出错了，请再试一次。
+        </p>
+      )}
+
+      <LampComposer
+        disabled={!ready}
+        streaming={!!streamingId}
+        placeholder={placeholder}
+        hint={hint}
+        compact={sheet}
+        onSend={(t) => void send(t)}
+        onStop={stop}
+      />
+    </aside>
+  );
+}
+
+/** 输入：两行 textarea（Enter 发送，Shift+Enter 换行，输入法组合中不发）+ 琥珀圆钮；生成中换成"停止" */
+export function LampComposer({
+  disabled,
+  streaming,
+  placeholder,
+  hint,
+  compact,
+  onSend,
+  onStop,
+}: {
+  disabled?: boolean;
+  streaming?: boolean;
+  placeholder?: string;
+  hint?: string;
+  compact?: boolean;
+  onSend: (text: string) => void;
+  onStop?: () => void;
+}) {
+  const [text, setText] = useState("");
+  const ready = !!text.trim() && !disabled && !streaming;
+  const submit = () => {
+    const t = text.trim();
+    if (!t || disabled || streaming) return;
+    onSend(t);
+    setText("");
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      submit();
+    }
+  };
+  return (
+    <div className={cn("flex shrink-0 flex-col gap-2 border-t border-line-soft px-4", compact ? "pb-3 pt-2.5" : "pb-3.5 pt-3")}>
+      <div className="flex items-end gap-2">
+        <label className="sr-only" htmlFor="lamp-ask">
+          问小灯
+        </label>
+        <textarea
+          id="lamp-ask"
+          rows={compact ? 1 : 2}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={onKeyDown}
+          placeholder={placeholder}
+          disabled={disabled}
+          className="box-border min-h-11 min-w-0 flex-1 resize-none rounded-lg border border-btn-line bg-panel px-3 py-2.5 text-[14px] leading-[1.5] text-ink outline-none placeholder:text-ink-2 focus:border-ink disabled:opacity-60"
+        />
+        {streaming ? (
+          <button
+            type="button"
+            aria-label="停止"
+            title="停止"
+            onClick={onStop}
+            className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-btn-line bg-panel"
+          >
+            <span className="size-3 rounded-[2px] bg-ink" aria-hidden />
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-label="发送"
+            onClick={submit}
+            disabled={!ready}
+            className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-amber transition-opacity disabled:cursor-default disabled:opacity-45"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2.2" aria-hidden>
+              <path d="M12 19V5" />
+              <path d="M5 12l7-7 7 7" />
+            </svg>
+          </button>
+        )}
+      </div>
+      {hint && <div className="text-[12px] text-ink-2">{hint}</div>}
+    </div>
+  );
+}

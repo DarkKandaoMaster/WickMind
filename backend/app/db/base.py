@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Generator
+from collections.abc import AsyncGenerator
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine, make_url
@@ -45,7 +45,8 @@ def get_engine() -> Engine:
     if _engine is None:
         url = _resolve_url()
         _ensure_mysql_database(url)
-        kwargs = {"pool_pre_ping": True}
+        # 连接池放宽到 10 + 40（默认 5 + 10）：课堂上几十个学生每 2 s 轮询一次，SSE 对话还会长时间占着连接
+        kwargs = {"pool_pre_ping": True, "pool_size": 10, "max_overflow": 40}
         if url.startswith("sqlite"):
             kwargs["connect_args"] = {"check_same_thread": False}
         _engine = create_engine(url, **kwargs)
@@ -107,6 +108,19 @@ def _migrate(engine: Engine) -> None:
         _migrate_user_roles(engine)
 
     _migrate_invite_codes(engine)
+    _migrate_live_tables(engine)
+
+
+def _migrate_live_tables(engine: Engine) -> None:
+    """课堂四张表（2026-10-25 课堂版 §B）：live_sessions / live_questions / live_answers / topic_visibility，
+    不存在就建（checkfirst，幂等）。失败只记 warning。"""
+    from .models import LiveAnswer, LiveQuestion, LiveSession, TopicVisibility
+
+    for model in (LiveSession, LiveQuestion, LiveAnswer, TopicVisibility):
+        try:
+            model.__table__.create(engine, checkfirst=True)
+        except Exception as e:  # noqa: BLE001 —— 迁移失败不阻塞启动
+            log.warning("%s 建表失败（跳过）：%s: %s", model.__tablename__, type(e).__name__, e)
 
 
 def _migrate_invite_codes(engine: Engine) -> None:
@@ -236,8 +250,14 @@ def get_session_factory() -> sessionmaker[Session]:
     return _SessionLocal
 
 
-def get_db() -> Generator[Session, None, None]:
-    """FastAPI 依赖。"""
+async def get_db() -> AsyncGenerator[Session, None]:
+    """FastAPI 依赖（每个请求一个 Session，接口与全局依赖 enforce_login 共用）。
+
+    写成 async 生成器是为了让收尾的 db.close()（归还连接）在事件循环里跑：同步生成器的收尾要排队等线程池（默认 40 个），
+    并发请求一多（课堂 80 个学生同时作答），40 个线程都卡在等连接、而占着连接的请求等不到线程去 close，
+    就会死锁到连接池超时（QueuePool timeout 30 s，2026-10-25 live_smoke --students 80 实测）。
+    Session 本身不绑线程，同步接口照常在线程池里用它。
+    """
     db = get_session_factory()()
     try:
         yield db

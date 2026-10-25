@@ -1,166 +1,111 @@
 "use client";
 
-// 会话页主区：76 顶栏（自由提问 / 上课两种）+ 对话栏 + 工作区（桌上一张纸）。
-// 有工作区时对话栏固定 470；自由提问且没有产物时整个工作区不渲染，对话栏居中 720。
-// 上课会话（session.topic 非空）对话栏顶部多一条"本节"步骤条，工作区始终在（没有产物时是空纸面）。
+// 自由提问（/chat/<id>，首页"问小灯"进来；不在顶栏导航里）：
+// - 上课会话（绑了知识点）一律送去节页 /course/<topic>（节页右侧的问小灯就是这个会话）；
+// - 自由提问：没有产物时整页一栏问小灯（居中 760）；有产物（演示 / 练习 / 编程 / 讲义）时左边主栏放产物、右边 380 问小灯。
 
-import { use, useCallback, useEffect, useState } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Composer } from "@/components/chat/composer";
-import { MessageList } from "@/components/chat/message-list";
-import { WorkspaceContextLine } from "@/components/chat/workspace-context-line";
-import { FreeHeader, LessonHeader, StepBar } from "@/components/lesson/lesson-header";
-import { WorkspacePanel, showsSkeleton } from "@/components/workspace/workspace-panel";
-import { openLesson } from "@/lib/lesson";
+import type { Artifact } from "@/lib/api";
+import { LampPanel } from "@/components/lamp/lamp-panel";
+import { ChatArtifactFrame } from "@/components/workspace/artifact-frame";
+import { ErrorLine, Skeleton } from "@/components/ui-kit";
+import { MODALITY_META, modalityOf } from "@/lib/theme";
 import { activeArtifactOf, useChat } from "@/store/chat";
-import { useProfile } from "@/store/profile";
-import { useShell } from "@/store/shell";
 import { cn } from "@/lib/utils";
 
 export default function ChatPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = use(params);
   const router = useRouter();
-  const {
-    profile,
-    session,
-    messages,
-    lesson,
-    streamingId,
-    status,
-    error,
-    artifacts,
-    activeArtifactId,
-    progress,
-    workspaceState,
-    load,
-    send,
-    stop,
-    setActiveArtifact,
-    setProgress,
-    setWorkspaceState,
-    reportWidgetEvent,
-  } = useChat();
+  const session = useChat((s) => s.session);
+  const lesson = useChat((s) => s.lesson);
+  const artifacts = useChat((s) => s.artifacts);
+  const activeArtifactId = useChat((s) => s.activeArtifactId);
+  const setActiveArtifact = useChat((s) => s.setActiveArtifact);
+  const workspaceState = useChat((s) => s.workspaceState);
+  const status = useChat((s) => s.status);
+  const load = useChat((s) => s.load);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const sidebarCollapsed = useShell((s) => s.collapsed);
-  const courseName = useProfile((s) => s.pack?.name ?? null);
-  const voice = !!profile?.modalities.includes("voice");
 
   useEffect(() => {
-    setLoadError(null); // 换会话要把上一个会话的加载错误清掉
+    setLoadError(null);
     load(sessionId).catch((e: Error) => setLoadError(e.message));
   }, [sessionId, load]);
 
   const ready = session?.id === sessionId;
-  const topic = ready ? (session.topic ?? lesson?.topic ?? null) : null;
-  const isLesson = !!topic;
-  const steps = lesson?.steps ?? (isLesson ? (profile?.lesson_steps ?? []) : []);
-  const skeleton = showsSkeleton(status);
-  const withWorkspace = ready && (isLesson || artifacts.length > 0 || skeleton);
-  // 纸面上正显示的产物（生成中画骨架时不算）：输入框上方"正在看"那一行
-  const shownArtifact = withWorkspace && !skeleton ? activeArtifactOf(artifacts, activeArtifactId) : null;
-  const lastUserText = [...messages].reverse().find((m) => m.role === "user")?.content ?? null;
+  const topicId = ready ? (session.topic?.id ?? session.topic_id ?? lesson?.topic?.id ?? null) : null;
+  useEffect(() => {
+    if (topicId) router.replace(`/course/${topicId}`);
+  }, [topicId, router]);
 
-  // 等待超时 / 失败：再试一次 = 停掉当前流、重发上一句；换个方式讲 = 让模型改用文字
-  const stopThenSend = useCallback(
-    (text: string) => {
-      stop();
-      const t0 = Date.now();
-      const tick = () => {
-        if (!useChat.getState().streamingId || Date.now() - t0 > 1500) send(text);
-        else setTimeout(tick, 30);
-      };
-      setTimeout(tick, 30);
-    },
-    [stop, send],
-  );
-  const retry = useCallback(() => lastUserText && stopThenSend(lastUserText), [lastUserText, stopThenSend]);
-  const alternative = useCallback(() => stopThenSend("刚才那个没做出来，换个方式用文字给我讲讲吧。"), [stopThenSend]);
-  const goLesson = useCallback(
-    (topicId: string, existing?: string | null) => {
-      if (!session) return;
-      void openLesson(router, { profileId: session.profile_id, topicId, sessionId: existing });
-    },
-    [router, session],
-  );
+  const shown: Artifact | null = useMemo(() => activeArtifactOf(artifacts, activeArtifactId), [artifacts, activeArtifactId]);
+  const generating = !!status && !status.failed && !!status.text;
+  const wide = ready && !topicId && (artifacts.length > 0 || generating);
+  const st = shown ? workspaceState[shown.id] : null;
+  const context = shown ? `《${shown.title}》${st?.summary ? ` · ${st.summary}` : ""}` : "自由提问";
+
+  if (loadError) {
+    return (
+      <main className="flex flex-1 items-start justify-center p-6">
+        <div className="w-[520px] max-w-full">
+          <ErrorLine>这个对话打不开：{loadError}</ErrorLine>
+        </div>
+      </main>
+    );
+  }
+  if (topicId) {
+    return <main className="flex flex-1 items-center justify-center p-6 text-[13px] text-ink-2">正在打开这一节…</main>;
+  }
 
   return (
-    <>
-      {topic ? (
-        <LessonHeader topic={topic} lesson={lesson} indent={sidebarCollapsed} onNext={(id) => goLesson(id)} />
-      ) : (
-        <FreeHeader title={(ready && session.title) || "新对话"} courseName={courseName} indent={sidebarCollapsed} />
-      )}
-
-      <div className="flex min-h-0 flex-1">
-        {/* 对话栏 */}
-        <section
-          className={cn(
-            "flex min-w-0 flex-col bg-background",
-            withWorkspace ? "w-full shrink-0 border-r md:w-[470px]" : "flex-1 items-center",
-          )}
-        >
-          {isLesson && steps.length > 0 && <StepBar steps={steps} />}
-          <div className={cn("flex min-h-0 w-full flex-1 flex-col", !withWorkspace && "max-w-[764px]")}>
-            <div className={cn("min-h-0 flex-1 overflow-y-auto", withWorkspace ? "px-[30px]" : "px-[22px]")}>
-              {loadError ? (
-                <p className="py-6 text-sm text-danger">加载会话失败：{loadError}</p>
-              ) : ready ? (
-                <MessageList
-                  messages={messages}
-                  streamingId={streamingId}
-                  status={status}
-                  profileId={profile?.id}
-                  voice={voice}
-                  lesson={lesson}
-                  activeArtifactId={activeArtifactId}
-                  onOpenArtifact={setActiveArtifact}
-                  onRetry={retry}
-                  onAlternative={alternative}
-                  onOpenLesson={goLesson}
-                  onPracticeAgain={() => void send("再练一次")}
-                />
-              ) : (
-                <div className="flex flex-col gap-4 pt-7">
-                  <div className="h-16 w-2/3 rounded-2xl shimmer" />
-                  <div className="h-10 w-1/3 self-end rounded-2xl shimmer" />
-                </div>
-              )}
+    <div className={cn("flex flex-1 items-start gap-6 p-4 md:p-6", !wide && "justify-center")}>
+      {wide && (
+        <main className="flex min-w-0 flex-1 flex-col gap-3">
+          {artifacts.length > 1 && (
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="本次对话的产物">
+              {artifacts.map((a) => {
+                const on = a.id === shown?.id;
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    onClick={() => setActiveArtifact(a.id)}
+                    className={cn("chip cursor-pointer border-0", on ? "bg-ink text-white" : "chip-line")}
+                  >
+                    {MODALITY_META[modalityOf(a)].label} · {a.title}
+                  </button>
+                );
+              })}
             </div>
-            {error && (
-              <p title={error} className="px-[22px] pb-1.5 text-center text-[13px] text-danger">
-                出错了，请再试一次。
-              </p>
-            )}
-            {shownArtifact && <WorkspaceContextLine artifact={shownArtifact} state={workspaceState[shownArtifact.id]} />}
-            <Composer
-              sessionId={sessionId}
-              disabled={!ready}
-              streaming={!!streamingId}
-              voice={voice}
-              placeholder="继续问小灯…"
-              onSend={(t, o) => send(t, o)}
-              onStop={stop}
-            />
-          </div>
-        </section>
-
-        {/* 工作区：桌上一张纸 */}
-        {withWorkspace && (
-          <div className="hidden min-w-0 flex-1 md:flex">
-            <WorkspacePanel
-              artifacts={artifacts}
-              activeId={activeArtifactId}
-              status={status}
-              lessonSteps={isLesson ? steps : null}
-              progress={progress}
-              onSelect={setActiveArtifact}
-              onProgress={setProgress}
-              onWidgetEvent={reportWidgetEvent}
-              onState={setWorkspaceState}
-            />
-          </div>
+          )}
+          {shown && !generating ? (
+            <ChatArtifactFrame key={shown.id} artifact={shown} />
+          ) : (
+            <section className="panel flex flex-col gap-3 p-5" aria-busy>
+              <span className="text-[13px] text-ink-2">{status?.text || "小灯正在准备…"}</span>
+              <Skeleton className="h-[420px]" />
+            </section>
+          )}
+        </main>
+      )}
+      <div
+        className={cn(
+          "w-full shrink-0",
+          wide ? "lg:sticky lg:top-[72px] lg:w-[380px]" : "max-w-[760px]",
         )}
+      >
+        <LampPanel
+          variant={wide ? "aside" : "page"}
+          context={context}
+          placeholder="问一个数据结构的问题，或者贴一段代码"
+          hint="小灯的回答带教材页码出处；想系统学，点回答下面的“去上这一节”。"
+          className={wide ? "h-[520px] lg:h-[calc(100dvh-96px)]" : "h-[calc(100dvh-140px)] min-h-[480px] md:h-[calc(100dvh-104px)]"}
+          onOpenArtifact={(a) => setActiveArtifact(a.id)}
+          emptyText="问点什么吧，比如“二叉树的先序遍历怎么写”。"
+        />
       </div>
-    </>
+    </div>
   );
 }

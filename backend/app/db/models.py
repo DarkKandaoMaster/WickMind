@@ -224,3 +224,81 @@ class AuthToken(Base):
     user_id: Mapped[str] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
     expires_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+# ---------------------------------------------------------------- 课堂（live，2026-10-25 课堂版方案 §B）
+LIVE_STATUSES = ("open", "closed")
+LIVE_QUESTION_KINDS = ("choice", "truefalse", "fill")
+LIVE_QUESTION_STATUSES = ("draft", "open", "closed")
+
+
+class LiveSession(Base):
+    """一次课堂：老师对一个班开课；同一个班同一时刻最多一个 open 的（live/service.open_live 保证）。"""
+
+    __tablename__ = "live_sessions"
+    __table_args__ = (Index("ix_live_sessions_class_status", "class_id", "status"), {"mysql_charset": "utf8mb4"})
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    class_id: Mapped[str] = mapped_column(String(32))
+    teacher_id: Mapped[str] = mapped_column(String(32))
+    title: Mapped[str] = mapped_column(String(200), default="")
+    status: Mapped[str] = mapped_column(String(16), default="open")  # open / closed
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class LiveQuestion(Base):
+    """课堂随堂题。choice 的 answer 存选项字母（A、B…），truefalse 存"对" / "错"，fill 存标准答案（多个可接受答案用 | 分隔）。
+
+    状态 draft → open（opened_at / closes_at）→ closed；closes_at 过了即使没人 close 也按 closed 算（service.settle 落库）。
+    analysis 是 closed 后小灯的一句分析，只生成一次缓存在这里。
+    """
+
+    __tablename__ = "live_questions"
+    __table_args__ = (Index("ix_live_questions_live_ord", "live_id", "ord"), {"mysql_charset": "utf8mb4"})
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    live_id: Mapped[str] = mapped_column(String(32))
+    ord: Mapped[int] = mapped_column(Integer, default=1)
+    kind: Mapped[str] = mapped_column(String(16))  # choice / truefalse / fill
+    stem: Mapped[str] = mapped_column(Text)
+    options: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    answer: Mapped[str] = mapped_column(String(200))
+    explanation: Mapped[str] = mapped_column(Text, default="")
+    source: Mapped[str] = mapped_column(String(16), default="teacher")  # teacher / ai
+    status: Mapped[str] = mapped_column(String(16), default="draft")  # draft / open / closed
+    opened_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    closes_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+    book_page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    analysis: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class LiveAnswer(Base):
+    """学生对一道随堂题的作答；同一 (question, user) 一行，重复提交覆盖。correct 在提交时判（fill 判不了时为空）。"""
+
+    __tablename__ = "live_answers"
+    __table_args__ = (
+        Index("ux_live_answers_question_user", "question_id", "user_id", unique=True),
+        {"mysql_charset": "utf8mb4"},
+    )
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    question_id: Mapped[str] = mapped_column(String(32))
+    user_id: Mapped[str] = mapped_column(String(32))
+    answer: Mapped[str] = mapped_column(String(200))
+    correct: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
+
+
+class TopicVisibility(Base):
+    """节开放状态（老师在课程目录里开关）；没有记录 = 开放。学生访问未开放的节 403，老师不受限。"""
+
+    __tablename__ = "topic_visibility"
+    __table_args__ = {"mysql_charset": "utf8mb4"}
+
+    pack_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    topic_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    open: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now, onupdate=_now)

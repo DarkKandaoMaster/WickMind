@@ -236,7 +236,7 @@ def test_demo_step_question_goes_to_model_with_demo_tool(client, scripted_llm):
     evs = _events(client.post("/api/chat", json={"session_id": sid, "text": "为什么中序是左根右？"}))
     assert "artifact" not in [e["type"] for e in evs]
     names = [t["name"] for t in scripted_llm[-1]["tools"]]
-    assert names == ["create_algo_demo", "create_animation"]
+    assert names == ["create_stage_demo", "create_algo_demo", "create_animation"]   # 舞台动画优先（课堂版 §A）
     assert [e for e in evs if e["type"] == "lesson"][-1]["current"]["kind"] == "animation"
 
 
