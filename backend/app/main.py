@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -18,6 +18,7 @@ from .api.auth import router as auth_router
 from .api.code import router as code_router
 from .api.routes import router
 from .api.teacher import router as teacher_router
+from .auth.service import enforce_login
 from .config import DATA_DIR, get_settings
 from .db.base import init_db
 from .packs.loader import get_active_pack
@@ -41,7 +42,8 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="WickMind", lifespan=lifespan)
+# 强制登录（阶段三）：全局依赖，/api/* 未登录 401，例外（health / auth / pack / code/info / media）见 auth.service.is_public_path
+app = FastAPI(title="WickMind", lifespan=lifespan, dependencies=[Depends(enforce_login)])
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],

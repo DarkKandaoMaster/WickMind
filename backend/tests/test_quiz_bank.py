@@ -221,9 +221,14 @@ def test_done_item_ids_from_quiz_result_events():
         pl = {"total": 2, "correct": 1, "items": [{"i": 0, "item_id": "a1", "correct": True}, {"i": 1, "item_id": "a2", "correct": False}, {"i": 2}]}
         service.record_event(db, pack_id="p", profile_id="u", kind="quiz_result", topic_id="t1", payload=pl, user_id="U1")
         service.record_event(db, pack_id="p", profile_id="u", kind="quiz_result", topic_id="t2", payload={"total": 1, "correct": 1, "items": [{"item_id": "b1"}]}, user_id="U1")
-        service.record_event(db, pack_id="p", profile_id="u", kind="quiz_result", topic_id="t1", payload={"total": 1, "correct": 1, "items": [{"item_id": "c1"}]}, user_id=None)
+        service.record_event(db, pack_id="p", profile_id="u", kind="quiz_result", topic_id="t1", payload={"total": 1, "correct": 1, "items": [{"item_id": "c1"}]}, user_id="U3")
         assert quizbank.done_item_ids(db, "U1", "p", "u", "t1") == {"a1", "a2"}
-        assert quizbank.done_item_ids(db, None, "p", "u", "t1") == {"c1"}
+        assert quizbank.done_item_ids(db, "U3", "p", "u", "t1") == {"c1"}
+        assert quizbank.done_item_ids(db, None, "p", "u", "t1") == set()  # 不知道是谁 = 没做过
+        import pytest
+
+        with pytest.raises(ValueError):  # 学习记录必须属于一个账号
+            service.record_event(db, pack_id="p", profile_id="u", kind="quiz_result", topic_id="t1", payload=pl, user_id=None)
         assert quizbank.done_item_ids(db, "U2", "p", "u", "t1") == set()
     finally:
         db.close()

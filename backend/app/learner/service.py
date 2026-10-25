@@ -15,7 +15,8 @@
 上课会话里本节的闯关练习权重更高（α 由调用方传入，见 learner/lesson.event_alpha）。
 
 学习记录的读写都走本模块的函数（record_event / all_mastery / mastery_map / topic_mastery / recent_events / reset / summary），
-全部带 user_id 参数（默认 None = 未登录，按 user_id IS NULL 过滤）。session_events 按会话取，会话本身已按用户隔离。
+全部必须带 user_id（阶段三强制登录，没有匿名数据；owner() 拿到空 user_id 直接报错，防止误查到老库的匿名行）。
+session_events 按会话取，会话本身已按用户隔离。
 """
 
 from __future__ import annotations
@@ -43,9 +44,11 @@ _RULES: dict[str, tuple[float | None, float]] = {
 _ONLY_RAISE = {"animation_finished"}
 
 
-def owner(column, user_id: str | None):
-    """按账号过滤：None = 未登录数据（IS NULL）。"""
-    return column.is_(None) if user_id is None else column == user_id
+def owner(column, user_id: str):
+    """按账号过滤。user_id 必须非空（SQLAlchemy 里 column == None 会变成 IS NULL，查到老库的匿名数据）。"""
+    if not user_id:
+        raise ValueError("学习记录必须属于一个账号（user_id 不能为空）")
+    return column == user_id
 
 
 def _observation(kind: str, payload: dict, alpha: float | None = None) -> tuple[float, float] | None:
@@ -72,14 +75,14 @@ def record_event(
     payload: dict | None,
     session_id: str | None = None,
     alpha: float | None = None,
-    user_id: str | None = None,
+    user_id: str,
 ) -> tuple[LearnerEvent, Mastery | None]:
     """记一条学习事件并按规则更新掌握度。alpha 不为 None 时覆盖该事件的默认平滑系数。
 
-    掌握度是"先查后插"：登录用户两个并发的首个事件会有一个撞唯一索引（IntegrityError），
-    这时回滚、重查（另一个请求已经插好了那一行）再更新一次。未登录（user_id NULL）的行唯一索引管不到，
-    并发时可能多出一行：读取一律按 id 取最早那行（topic_mastery / mastery_map / all_mastery），启动迁移时去重。
+    掌握度是"先查后插"：两个并发的首个事件会有一个撞唯一索引（IntegrityError），
+    这时回滚、重查（另一个请求已经插好了那一行）再更新一次。读取一律按 id 取最早那行（topic_mastery / mastery_map / all_mastery）。
     """
+    owner(Mastery.user_id, user_id)  # 空 user_id 直接报错
     try:
         return _record_event_once(db, pack_id, profile_id, kind, topic_id, payload, session_id, alpha, user_id)
     except IntegrityError:
@@ -96,7 +99,7 @@ def _record_event_once(
     payload: dict | None,
     session_id: str | None,
     alpha: float | None,
-    user_id: str | None,
+    user_id: str,
 ) -> tuple[LearnerEvent, Mastery | None]:
     payload = dict(payload) if payload else None
     mastery = None
@@ -130,10 +133,10 @@ def _record_event_once(
     return ev, mastery
 
 
-def all_mastery(db: Session, pack_id: str, profile_id: str | None = None, *, user_id: str | None = None) -> list[Mastery]:
+def all_mastery(db: Session, pack_id: str, profile_id: str | None = None, *, user_id: str) -> list[Mastery]:
     """profile_id 为 None 时返回课程包下所有 profile 的记录（最近更新的在前；数据结构版只有一个 profile）。
 
-    同一 (profile, topic) 有重复行（未登录并发写入）时只保留 id 最小的那行，与 topic_mastery 取的是同一行。
+    同一 (profile, topic) 万一有重复行时只保留 id 最小的那行，与 topic_mastery 取的是同一行。
     """
     stmt = select(Mastery).where(Mastery.pack_id == pack_id, owner(Mastery.user_id, user_id))
     if profile_id:
@@ -146,13 +149,13 @@ def all_mastery(db: Session, pack_id: str, profile_id: str | None = None, *, use
     return [m for m in rows if first_id[(m.profile_id, m.topic_id)] == m.id]
 
 
-def mastery_map(db: Session, pack_id: str, profile_id: str, *, user_id: str | None = None) -> dict[str, Mastery]:
+def mastery_map(db: Session, pack_id: str, profile_id: str, *, user_id: str) -> dict[str, Mastery]:
     """topic_id → Mastery（某 profile；重复行按 id 取第一行，见 all_mastery）。"""
     return {m.topic_id: m for m in all_mastery(db, pack_id, profile_id, user_id=user_id)}
 
 
 def topic_mastery(
-    db: Session, pack_id: str, profile_id: str, topic_id: str, *, user_id: str | None = None
+    db: Session, pack_id: str, profile_id: str, topic_id: str, *, user_id: str
 ) -> Mastery | None:
     return db.scalar(
         select(Mastery)
@@ -179,7 +182,7 @@ def session_events(
     return list(db.scalars(stmt.order_by(LearnerEvent.created_at, LearnerEvent.id)))
 
 
-def reset(db: Session, pack_id: str, profile_id: str | None = None, *, user_id: str | None = None) -> int:
+def reset(db: Session, pack_id: str, profile_id: str | None = None, *, user_id: str) -> int:
     """删除当前账号的掌握度与学习事件（可只删某个 profile 的），返回删除的行数。"""
     n = 0
     for model in (Mastery, LearnerEvent):
@@ -194,7 +197,7 @@ def reset(db: Session, pack_id: str, profile_id: str | None = None, *, user_id: 
 
 
 def recent_events(
-    db: Session, pack_id: str, profile_id: str | None = None, limit: int = 20, *, user_id: str | None = None
+    db: Session, pack_id: str, profile_id: str | None = None, limit: int = 20, *, user_id: str
 ) -> list[LearnerEvent]:
     stmt = select(LearnerEvent).where(LearnerEvent.pack_id == pack_id, owner(LearnerEvent.user_id, user_id))
     if profile_id:
@@ -245,7 +248,7 @@ def next_topics(pack: Pack, profile_id: str, scores: dict[str, float]) -> list[s
     return [tid for _, _, tid in cands[:3]]
 
 
-def summary(db: Session, pack: Pack, profile_id: str, *, user_id: str | None = None) -> str:
+def summary(db: Session, pack: Pack, profile_id: str, *, user_id: str) -> str:
     """给模型看的学习记录摘要；没有任何记录时返回空串。"""
     masteries = all_mastery(db, pack.id, profile_id, user_id=user_id)
     events = recent_events(db, pack.id, profile_id, limit=6, user_id=user_id)

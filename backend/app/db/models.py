@@ -1,8 +1,9 @@
 """关系数据：会话、消息、学习事件、知识点掌握度。
 
-角色与班级：users.role（student / teacher）、users.class_id → classes；老师布置的预习 / 作业在 assignments。
-账号（users / auth_tokens）可选：未登录时各表 user_id 为 NULL，行为与单机单用户一致；
-学习画像按 (user_id, pack_id, profile_id, topic_id) 记——换学段、换账号互不干扰。
+角色与班级：users.role（student / teacher）、users.class_id → classes；老师布置的预习 / 作业在 assignments；
+注册用的邀请码在 invite_codes（码决定角色与班级）。
+阶段三起强制登录：新写入的会话 / 事件 / 掌握度一律带 user_id；老库里 user_id 为 NULL 的匿名数据保留但不再可见。
+学习画像按 (user_id, pack_id, profile_id, topic_id) 记——换账号互不干扰。
 向量索引不在这里（见 rag/），放 data/index/。
 """
 
@@ -38,7 +39,7 @@ class ChatSession(Base):
     __table_args__ = {"mysql_charset": "utf8mb4"}
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
-    # 所属账号；NULL = 本机未登录使用。注册时 NULL 的行并入新账号（auth/service.register）
+    # 所属账号；NULL = 阶段三以前的匿名数据（保留但不可见，新会话一律有 user_id）
     user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     pack_id: Mapped[str] = mapped_column(String(64))
     profile_id: Mapped[str] = mapped_column(String(64))
@@ -80,7 +81,7 @@ class LearnerEvent(Base):
     __table_args__ = {"mysql_charset": "utf8mb4"}
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
-    user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # NULL = 未登录
+    user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # NULL = 阶段三以前的匿名数据（不可见）
     session_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     pack_id: Mapped[str] = mapped_column(String(64))
     profile_id: Mapped[str] = mapped_column(String(64))
@@ -95,13 +96,13 @@ class Mastery(Base):
 
     __tablename__ = "mastery"
     __table_args__ = (
-        # 注意：唯一索引里 NULL 互不相等，未登录（user_id NULL）的行靠 learner.service 先查后插保证唯一
+        # 注意：唯一索引里 NULL 互不相等；老库里的匿名行（user_id NULL）启动迁移时去重，之后不再写入
         Index("ux_mastery_user_pack_profile_topic", "user_id", "pack_id", "profile_id", "topic_id", unique=True),
         {"mysql_charset": "utf8mb4"},
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # NULL = 未登录
+    user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # NULL = 阶段三以前的匿名数据（不可见）
     pack_id: Mapped[str] = mapped_column(String(64))
     profile_id: Mapped[str] = mapped_column(String(64), default="")
     topic_id: Mapped[str] = mapped_column(String(64))
@@ -133,7 +134,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     profile_id: Mapped[str | None] = mapped_column(String(64), nullable=True)  # 学段偏好
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
-    # 角色：student（默认）/ teacher（命令行 scripts/invite.py set-role 设；阶段三由邀请码决定）
+    # 角色：student（默认）/ teacher（注册时由邀请码决定；命令行 scripts/invite.py set-role 也能改）
     role: Mapped[str] = mapped_column(String(16), default="student", server_default="student")
     # 姓名（班级视图显示用，2～20 字）；没填时界面显示 username
     display_name: Mapped[str | None] = mapped_column(String(40), nullable=True)
@@ -186,6 +187,31 @@ class Assignment(Base):
     archived: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=_now, onupdate=_now)
+
+
+INVITE_ROLES = ("teacher", "student")
+
+
+class InviteCode(Base):
+    """注册邀请码：码决定新账号的角色与班级。
+
+    code 8 位大写字母数字（不含 0/O/1/I）；学生码必须带 class_id（命令行与老师接口保证），老师码 class_id 为空。
+    used_count < max_uses、未禁用、未过期（expires_at 空 = 不过期，naive UTC）才能用；注册时同一事务里 used_count + 1。
+    """
+
+    __tablename__ = "invite_codes"
+    __table_args__ = (Index("ix_invite_codes_class", "class_id"), {"mysql_charset": "utf8mb4"})
+
+    code: Mapped[str] = mapped_column(String(16), primary_key=True)
+    role: Mapped[str] = mapped_column(String(16))  # teacher / student
+    class_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(32), nullable=True)  # 建码的老师 user id；命令行建的为空
+    max_uses: Mapped[int] = mapped_column(Integer, default=1)
+    used_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    disabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    note: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
 
 
 class AuthToken(Base):

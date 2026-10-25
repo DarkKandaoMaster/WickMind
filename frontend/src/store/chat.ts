@@ -17,6 +17,7 @@ import {
 } from "@/lib/api";
 import { expectedSeconds, recordDuration } from "@/lib/waiting";
 import { useSpeech } from "@/lib/speech";
+import { useAssignments } from "@/store/assignments";
 import { useOverview } from "@/store/overview";
 import { useProfile } from "@/store/profile";
 import { toSummary, useSessions } from "@/store/sessions";
@@ -405,17 +406,24 @@ export const useChat = create<ChatState>((set, get) => ({
     delete payload.type;
     delete payload.widget;
     delete payload.event;
+    // 模型写的动画可能给出空串 topicId，一律回退到生成器记在 meta 里的 topic_id
+    const eventTopic = (typeof topicId === "string" && topicId) || artifact.meta?.topic_id || null;
     api
       .postLearnerEvent({
         session_id: session.id,
         kind,
-        // 模型写的动画可能给出空串 topicId，一律回退到生成器记在 meta 里的 topic_id
-        topic_id: (typeof topicId === "string" && topicId) || artifact.meta?.topic_id || null,
+        topic_id: eventTopic,
         payload: { widget: ev.widget ?? (kind.startsWith("animation_") ? "animation" : undefined), artifact_id: artifact.id, ...payload },
       })
       .then((res) => {
         if (get().session?.id !== session.id) return;
         if (res.lesson) set({ lesson: res.lesson });
+        // 作业的"算法演示"只认 demo_done 事件（不认演示产物）：步骤条早已打勾、lesson 签名不变，顶栏作业胶囊不会自己刷新，这里主动拉一次
+        if (kind === "demo_done") {
+          const t = res.lesson?.topic.id ?? eventTopic;
+          if (t) void useAssignments.getState().loadTopic(t);
+          void useAssignments.getState().load(true);
+        }
         if (kind !== "quiz_result") return;
         // 练习完成：居中系统行 + 刷新首页三卡 / 侧边栏计数
         const correct = Number(ev.correct ?? 0);

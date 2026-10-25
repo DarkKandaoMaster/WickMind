@@ -118,7 +118,7 @@ function TeacherHome() {
             ? "正在加载班级…"
             : current
               ? `${current.name} · ${current.student_count} 名学生 · ${active.length} 项进行中的预习 / 作业`
-              : "还没有班级：先建一个班，再用命令行把学生加进来"
+              : "还没有班级：先建一个班，再到班级页生成学生邀请码"
         }
       >
         {current && (
@@ -203,11 +203,11 @@ function TeacherHome() {
                   <div className="m-3 h-24 rounded-lg shimmer" />
                 ) : students.length === 0 ? (
                   <p className="px-4 py-4 text-[13px] leading-[1.7] text-muted-foreground">
-                    班里还没有学生。在服务器上运行
-                    <code className="mx-1 break-all rounded bg-muted px-1 font-mono text-[12px]">
-                      python -m scripts.invite join-class 用户名 &quot;{current.name}&quot;
-                    </code>
-                    把已注册的学生加进来。
+                    班里还没有学生。到
+                    <Link href={`/teacher/class/${current.id}`} className="mx-1 font-medium text-foreground underline underline-offset-2">
+                      班级页
+                    </Link>
+                    生成学生邀请码发给学生，他们注册后会自动进本班。
                   </p>
                 ) : (
                   students.map((s) => (

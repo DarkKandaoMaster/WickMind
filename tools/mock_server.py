@@ -19,6 +19,9 @@
 - 生成器：不调模型；算法演示 / 题库 / labs 本来就不调模型；兜底动画、补题、出编程题、讲义返回内置内容，
   sleep 模拟真实耗时（--fast 缩短）。/api/code/run|submit 走真编译器（config/settings.local.toml 的 gcc_dir）/ Python 解释器（[coderun] python_exe，空 = 本解释器）。
 
+- 强制登录与邀请码照真实后端：启动时（seed_invites）若库里没有能用的老师码就建一个；再确保有演示老师账号
+  mock_teacher / mock123456 和他名下的班级"演示班"、该班一个能用的学生码；把这些都打印出来（前端联调、lesson_smoke --register 用）。
+
     python tools/mock_server.py [--port 8000] [--fast] [--db data/xxx.db]
 """
 from __future__ import annotations
@@ -357,7 +360,8 @@ async def fake_stream(**kw):
         return
     last = kw["input"][-1]["content"] if kw["input"] else ""
     tools = {t["name"] for t in (kw.get("tools") or [])}
-    ws = workspace_reply(kw.get("instructions") or "", last, kw.get("input") or [])
+    # 小结请求里会带错题"正确答案"等字样，也可能带着工作区：小结优先，不当成"问右边的题"
+    ws = None if last.startswith("【小结】") else workspace_reply(kw.get("instructions") or "", last, kw.get("input") or [])
     lesson = None if ws is not None else lesson_reply(kw.get("instructions") or "", last, tools)
     if ws is not None:
         text, call = ws, None
@@ -599,10 +603,50 @@ tts._fetch_segment = fake_segment
 tts.TTS_DIR = tts.TTS_DIR.parent / "tts-mock"
 tts.TTS_URL = "/api/media/tts-mock"
 
+MOCK_TEACHER, MOCK_PASSWORD, MOCK_CLASS = "mock_teacher", "mock123456", "演示班"
+
+
+def seed_invites() -> None:
+    """联调用的账号与邀请码（幂等）：能用的老师码、演示老师 + 演示班、演示班能用的学生码；打印出来。"""
+    from sqlalchemy import select
+
+    from app.auth import invites
+    from app.auth.passwords import hash_password
+    from app.auth.service import find_user
+    from app.db import base as dbbase
+    from app.db.models import Class, User
+
+    dbbase.init_db()
+    with dbbase.get_session_factory()() as db:
+        tcodes = invites.list_invites(db, role="teacher", include_inactive=False)
+        tcode = tcodes[0] if tcodes else invites.create_invite(db, "teacher", note="mock 联调")
+        t = find_user(db, MOCK_TEACHER)
+        if t is None:
+            t = User(username=MOCK_TEACHER, username_lower=MOCK_TEACHER, password_hash=hash_password(MOCK_PASSWORD),
+                     display_name="演示老师", role="teacher")
+            db.add(t)
+            db.commit()
+        klass = db.scalar(select(Class).where(Class.teacher_id == t.id, Class.name == MOCK_CLASS))
+        if klass is None:
+            klass = Class(name=MOCK_CLASS, teacher_id=t.id, pack_id=PACK.id)
+            db.add(klass)
+            db.commit()
+        scodes = invites.list_invites(db, class_id=klass.id, include_inactive=False)
+        scode = scodes[0] if scodes else invites.create_invite(db, "student", class_id=klass.id, created_by=t.id, note="mock 联调")
+        print("=" * 60)
+        print(f"  老师邀请码：{tcode.code}（剩 {tcode.max_uses - tcode.used_count} 次）")
+        print(f"  演示老师账号：{MOCK_TEACHER} / {MOCK_PASSWORD}（班级 {MOCK_CLASS} id={klass.id}）")
+        print(f"  {MOCK_CLASS}学生邀请码：{scode.code}（剩 {scode.max_uses - scode.used_count} 次）")
+        print(f"  冒烟：python tools/lesson_smoke.py --base http://127.0.0.1:{ARGS.port} --register 用户名:密码:姓名:{scode.code}")
+        print("=" * 60, flush=True)
+
+
 if __name__ == "__main__":
     import uvicorn
 
     from app.main import app
+
+    seed_invites()
 
     # health 带 mock 标记（lesson_smoke 等工具据此区分 mock / 真实后端）；插到最前面才能盖过原路由
     @app.get("/api/health")

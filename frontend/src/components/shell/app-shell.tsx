@@ -2,7 +2,8 @@
 
 // 应用外壳：左侧 272px 侧边栏 + 右侧主区。`data-theme` 挂在外壳根上，固定为课程包唯一 profile 的主题
 // （globals.css 只有一套主色，写在 :root；这个属性只做标记）。
-// 登录 / 注册页不带侧边栏（纸面卡片居中）。Ctrl K = 新对话（回首页并聚焦输入框）。
+// 登录 / 注册页不带侧边栏（纸面卡片居中），也是唯一可能"未登录"的页面：其它页面没有 Cookie 由 middleware 跳 /login，
+// Cookie 失效由接口 401 钩子（lib/api.ts）跳 /login。Ctrl K = 新对话（回首页并聚焦输入框）。
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -27,17 +28,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const loadSessions = useSessions((s) => s.load);
   const refreshAuth = useAuth((s) => s.refresh);
   const loadOverview = useOverview((s) => s.load);
+  const user = useAuth((s) => s.user);
+
+  const bare = pathname === "/login" || pathname === "/register";
 
   useEffect(() => {
     hydrate();
-    // 先问登录态再拉课程包
-    void refreshAuth().finally(() => void loadPack());
+    // 课程包匿名可读（登录页也要显示主题）；登录态与会话列表只在需要登录的页面上拉
+    void loadPack();
+    if (bare) return;
+    void refreshAuth();
     void loadSessions();
+    // 只在首次挂载时按入口页决定；从登录页登录后是整页跳转，会重新挂载
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrate, loadPack, loadSessions, refreshAuth]);
 
   useEffect(() => {
-    if (profileId) void loadOverview(profileId);
-  }, [profileId, loadOverview]);
+    if (profileId && user) void loadOverview(profileId);
+  }, [profileId, user, loadOverview]);
 
   // Ctrl K / ⌘K：新对话
   useEffect(() => {
@@ -52,7 +60,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [router]);
 
-  const bare = pathname === "/login" || pathname === "/register";
   const theme = packTheme(pack);
 
   if (bare) {

@@ -363,8 +363,10 @@ def pick(
 def passed_lab_ids(db, user_id: str | None, pack, profile, topic=None) -> set[str]:
     """该用户（在该知识点）全部用例都通过过的编程题 id：code_result 事件 payload.lab_id 且 passed == total > 0。
 
-    pack / profile / topic 可传 id 或对象；topic 为 None 时不限知识点。
+    pack / profile / topic 可传 id 或对象；topic 为 None 时不限知识点。不知道是谁（user_id 空）就当没做过。
     """
+    if not user_id:
+        return set()
     from sqlalchemy import select
 
     from ..db.models import LearnerEvent

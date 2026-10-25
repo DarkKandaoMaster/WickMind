@@ -1,6 +1,6 @@
 """账号接口 /api/auth：注册 / 登录 / 登出 / 当前用户（Cookie `wm_session` 会话）。
 
-未登录照常使用全部功能（数据 user_id 为 NULL）；注册时本机未登录数据并入新账号。
+阶段三起强制登录：注册必须带邀请码（码决定角色 / 班级）；本组接口本身不要求登录，但 GET / PATCH /me 未登录 401。
 用户输出 {id, username, display_name, role, class: {id, name} | null, profile_id}（见 _user_out）。
 """
 
@@ -24,7 +24,8 @@ class Credentials(BaseModel):
 
 
 class RegisterBody(Credentials):
-    display_name: str | None = None  # 姓名（可选，2～20 字）；阶段三再加 invite_code
+    display_name: str  # 姓名（必填，2～20 字）
+    invite_code: str   # 邀请码（必填，大小写不敏感）
 
 
 class MePatch(BaseModel):
@@ -72,9 +73,9 @@ def _start_session(request: Request, response: Response, db: Session, user: User
 
 @router.post("/register")
 def register(body: RegisterBody, request: Request, response: Response, db: Session = Depends(get_db)):
-    """注册即登录（角色 student）；本机未登录时的会话 / 学习记录并入新账号。重名 409，格式不对 422。"""
+    """注册即登录；角色 / 班级取自邀请码。格式不对 422，邀请码无效 / 用完 / 过期 / 禁用 403，重名 409。"""
     try:
-        user = auth.register(db, body.username, body.password, body.display_name)
+        user = auth.register(db, body.username, body.password, body.display_name, body.invite_code)
     except auth.AuthError as e:
         raise HTTPException(e.status, e.message)
     return _start_session(request, response, db, user)
@@ -97,16 +98,15 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 
 
 @router.get("/me")
-def me(user: User | None = Depends(auth.current_user), db: Session = Depends(get_db)):
+def me(user: User = Depends(auth.require_user), db: Session = Depends(get_db)):
+    """当前用户；未登录 401。"""
     return {"user": _user_out(user, db)}
 
 
 @router.patch("/me")
-def patch_me(body: MePatch, user: User | None = Depends(auth.current_user), db: Session = Depends(get_db)):
+def patch_me(body: MePatch, user: User = Depends(auth.require_user), db: Session = Depends(get_db)):
     """改 profile 偏好（旧字段，数据结构版只有一个 profile；null 表示清除）/ 姓名（null 或空串表示清除）。
     只改请求体里出现的字段。未登录 401，profile 不存在 400，姓名格式不对 422。"""
-    if user is None:
-        raise HTTPException(401, "没有登录")
     fields = body.model_fields_set
     if "profile_id" in fields:
         if body.profile_id is not None:

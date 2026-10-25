@@ -42,8 +42,8 @@ def _no_trace_verify_hook(monkeypatch):
 
 
 @pytest.fixture
-def client(monkeypatch):
-    """内存 SQLite + 假 LLM 的测试客户端。"""
+def app_db(monkeypatch):
+    """内存 SQLite + 不建库 / 不加载 ASR 的 app（各 client fixture 共用同一个库）。"""
     dbbase.reset_for_tests("sqlite://")
     monkeypatch.setattr("app.main.init_db", lambda: None)
     # 测试里不加载本地 ASR 模型
@@ -51,7 +51,45 @@ def client(monkeypatch):
 
     from app.main import app
 
-    with TestClient(app) as c:
+    return app
+
+
+@pytest.fixture
+def anon_client(app_db):
+    """未登录的测试客户端（测注册 / 登录 / 401 用）。"""
+    with TestClient(app_db) as c:
+        yield c
+
+
+@pytest.fixture
+def client(app_db):
+    """已登录的测试客户端（阶段三强制登录）：库里先有老师 test_teacher 与他的班级"测试班"，
+    本客户端用该班学生码注册的学生 test_student（姓名"测试学生"）。
+    附加属性：c.user（注册回包的用户对象）、c.user_id、c.class_id、c.teacher_id。"""
+    from tests import authutil
+
+    teacher_id, class_id = authutil.bootstrap_class()
+    with TestClient(app_db) as c:
+        code = authutil.make_invite("student", class_id)
+        c.user = authutil.register_ok(c, "test_student", "测试学生", invite_code=code)
+        c.user_id = c.user["id"]
+        c.class_id = class_id
+        c.teacher_id = teacher_id
+        yield c
+
+
+@pytest.fixture
+def teacher_client(app_db, client):
+    """已登录的老师客户端：client 所在班级"测试班"的老师 test_teacher。附加属性同 client。"""
+    from tests import authutil
+
+    with TestClient(app_db) as c:
+        r = authutil.login(c, "test_teacher")
+        assert r.status_code == 200, r.text
+        c.user = r.json()["user"]
+        c.user_id = c.user["id"]
+        c.class_id = client.class_id
+        c.teacher_id = client.teacher_id
         yield c
 
 

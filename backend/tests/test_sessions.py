@@ -14,13 +14,13 @@ def _db():
     return dbbase.get_session_factory()()
 
 
-def _seed(pack_id: str, n: int) -> list[str]:
+def _seed(pack_id: str, n: int, user_id: str) -> list[str]:
     """建 n 个会话（各带一条真实用户消息），updated_at 依次递增；返回按新到旧排好的 id。"""
     base = datetime(2026, 9, 1, 12, 0, 0)
     ids: list[str] = []
     with _db() as db:
         for i in range(n):
-            s = ChatSession(pack_id=pack_id, profile_id="undergrad", title=f"会话{i}")
+            s = ChatSession(user_id=user_id, pack_id=pack_id, profile_id="undergrad", title=f"会话{i}")
             s.created_at = base + timedelta(minutes=i)
             s.updated_at = base + timedelta(minutes=i)
             db.add(s)
@@ -36,7 +36,7 @@ def _pack_id(client) -> str:
 
 
 def test_sessions_pagination(client):
-    want = _seed(_pack_id(client), 5)
+    want = _seed(_pack_id(client), 5, client.user_id)
 
     got: list[str] = []
     cursor = None
@@ -59,13 +59,13 @@ def test_sessions_pagination(client):
 
 
 def test_sessions_bad_cursor(client):
-    _seed(_pack_id(client), 2)
+    _seed(_pack_id(client), 2, client.user_id)
     assert client.get("/api/sessions", params={"cursor": "这不是游标!!"}).status_code == 400
     assert client.get("/api/sessions", params={"cursor": "YWJj"}).status_code == 400
 
 
 def test_sessions_limit_clamped(client):
-    _seed(_pack_id(client), 3)
+    _seed(_pack_id(client), 3, client.user_id)
     data = client.get("/api/sessions", params={"limit": 999}).json()
     assert len(data["items"]) == 3 and data["next_cursor"] is None
 
@@ -112,7 +112,7 @@ def test_chat_bumps_session_updated_at(client, fake_llm):
 
 
 def test_rename_session(client):
-    sid = _seed(_pack_id(client), 1)[0]
+    sid = _seed(_pack_id(client), 1, client.user_id)[0]
     before = client.get(f"/api/sessions/{sid}").json()["updated_at"]
 
     out = client.patch(f"/api/sessions/{sid}", json={"title": "  冒泡排序  "})
@@ -133,7 +133,7 @@ def test_rename_session(client):
 
 
 def test_delete_session_removes_messages(client):
-    sid = _seed(_pack_id(client), 2)[0]
+    sid = _seed(_pack_id(client), 2, client.user_id)[0]
     with _db() as db:
         assert db.query(Message).filter(Message.session_id == sid).count() == 1
 

@@ -13,6 +13,7 @@ from app.agent.generators import material
 from app.agent.generators.base import GenContext
 from app.packs.loader import get_active_pack
 from scripts import invite
+from tests.authutil import register
 
 TEACHER_FLAG = "你在给任课老师备课"   # tests/packs/mini-ds/prompts/teacher.md 的标题
 
@@ -125,14 +126,14 @@ def test_teacher_rules_for():
 
 # ---------------------------------------------------------------- /api/chat：工具列表与提示词随角色变化
 def test_chat_tools_and_prompt_follow_role(client, fake_llm, no_rag, capsys):
-    # 未登录
+    # 默认的学生账号（conftest 的 client）
     s0 = client.post("/api/sessions", json={}).json()
     client.post("/api/chat", json={"session_id": s0["id"], "text": "出一份 5.5 遍历的讲义"})
     assert "create_material" not in _tool_names(fake_llm[-1]) and "create_quiz" in _tool_names(fake_llm[-1])
     assert TEACHER_FLAG not in fake_llm[-1]["instructions"]
 
     # 学生
-    assert client.post("/api/auth/register", json={"username": "teacher_zhou", "password": "secret123"}).status_code == 200
+    assert register(client, "teacher_zhou").status_code == 200
     s = client.post("/api/sessions", json={}).json()
     client.post("/api/chat", json={"session_id": s["id"], "text": "出一份 5.5 遍历的讲义"})
     assert "create_material" not in _tool_names(fake_llm[-1])
@@ -153,7 +154,7 @@ def test_chat_tools_and_prompt_follow_role(client, fake_llm, no_rag, capsys):
 
 
 def test_lesson_prompt_has_teacher_rules_only_for_teacher(client, fake_llm, no_rag):
-    client.post("/api/auth/register", json={"username": "stu_a", "password": "secret123"})
+    register(client, "stu_a")
     s = client.post("/api/sessions", json={"topic_id": "traversal-recursive"}).json()
     client.post("/api/chat", json={"session_id": s["id"]})  # 开场（讲解步骤：不给工具）
     assert TEACHER_FLAG not in fake_llm[-1]["instructions"] and not fake_llm[-1].get("tools")
@@ -191,7 +192,7 @@ def test_teacher_chat_produces_exercises_docx(client, monkeypatch, no_rag, bank,
     seen: list = []
     _scripted(monkeypatch, {"topic_id": "traversal-recursive", "kind": "exercises", "count": 4}, seen)
 
-    client.post("/api/auth/register", json={"username": "teacher_wu", "password": "secret123"})
+    register(client, "teacher_wu")
     invite.main(["set-role", "teacher_wu", "teacher"])
     s = client.post("/api/sessions", json={}).json()
     evs = _events(client.post("/api/chat", json={"session_id": s["id"], "text": "出 4 道 5.5 遍历的习题带答案"}))
@@ -235,7 +236,7 @@ def test_teacher_chat_produces_exercises_docx(client, monkeypatch, no_rag, bank,
 def test_student_cannot_call_material(client, monkeypatch, no_rag, media):
     seen: list = []
     _scripted(monkeypatch, {"topic_id": "traversal-recursive", "kind": "handout"}, seen)
-    client.post("/api/auth/register", json={"username": "stu_b", "password": "secret123"})
+    register(client, "stu_b")
     s = client.post("/api/sessions", json={}).json()
     evs = _events(client.post("/api/chat", json={"session_id": s["id"], "text": "出一份讲义"}))
     assert not [e for e in evs if e["type"] == "artifact"]

@@ -1,50 +1,78 @@
 "use client";
 
-// 登录 / 注册：纸面卡片居中 + 衬线标题 + 墨色主按钮；用户名 + 密码（注册再输一次确认），错误提示行。
-// 成功后回首页（useAuth 里已经按账号刷新会话列表 / 首页三卡）。
+// 登录 / 注册：纸面卡片居中 + 衬线标题 + 墨色主按钮，错误提示行。
+// 登录 = 用户名 + 密码；注册 = 邀请码（老师给，决定老师 / 学生与班级）+ 姓名 + 用户名 + 密码 ×2，成功即登录。
+// 成功后整页跳回 ?next=（只接受站内相对路径，默认 /）：整页跳转能丢掉未登录时的路由缓存与上一个身份的数据。
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Mascot } from "@/components/mascot";
-import { errorText, httpStatus } from "@/lib/api";
+import { errorText, httpStatus, safeNext } from "@/lib/api";
 import { useAuth } from "@/store/auth";
 
 const NAME_RE = /^[一-龥A-Za-z0-9_]{2,20}$/;
+const INVITE_RE = /^[A-Z0-9]{8}$/;
+
+/** 邀请码输入：去掉空白、转大写、最多 8 位 */
+const cleanInvite = (v: string) => v.replace(/\s+/g, "").toUpperCase().slice(0, 8);
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
-  const router = useRouter();
+  return (
+    <Suspense fallback={null}>
+      <AuthFormView mode={mode} />
+    </Suspense>
+  );
+}
+
+function AuthFormView({ mode }: { mode: "login" | "register" }) {
+  const params = useSearchParams();
+  const rawNext = params.get("next");
+  const next = safeNext(rawNext);
   const login = useAuth((s) => s.login);
   const register = useAuth((s) => s.register);
+  const [invite, setInvite] = useState("");
+  const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const isRegister = mode === "register";
+  // 登录 / 注册互相切换时把 next 带过去
+  const nextQuery = rawNext && next !== "/" ? `?next=${encodeURIComponent(next)}` : "";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const name = username.trim();
+    const shown = displayName.trim();
+    if (isRegister) {
+      if (!INVITE_RE.test(invite)) return setError("邀请码是 8 位字母和数字，找老师要");
+      if (shown.length < 2 || shown.length > 20) return setError("姓名要 2～20 个字");
+    }
     if (!NAME_RE.test(name)) return setError("用户名 2～20 个字符，只能用中文、字母、数字和下划线");
     if (password.length < 6) return setError("密码至少 6 位");
     if (isRegister && password !== confirm) return setError("两次输入的密码不一样");
     setBusy(true);
     setError(null);
     try {
-      if (isRegister) await register(name, password);
+      if (isRegister) await register(name, password, shown, invite);
       else await login(name, password);
-      router.push("/");
+      window.location.assign(next);
     } catch (err) {
       const code = httpStatus(err);
       setError(
         code === 401
           ? "用户名或密码不对"
-          : code === 409
-            ? "这个用户名已经有人用了"
-            : code === 404
-              ? "后端还没有开放登录功能"
-              : errorText(err) || "出错了，请再试一次",
+          : code === 403
+            ? "邀请码不对或已失效"
+            : code === 409
+              ? "这个用户名已经有人用了"
+              : code === 422
+                ? errorText(err) || "填写的格式不对"
+                : code === 404
+                  ? "后端还没有开放登录功能"
+                  : errorText(err) || "出错了，请再试一次",
       );
       setBusy(false);
     }
@@ -57,18 +85,32 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         noValidate
         className="flex w-full max-w-[420px] flex-col gap-5 rounded-[6px] bg-card px-10 pb-9 pt-10 shadow-paper"
       >
-        <Link href="/" className="flex items-center gap-2.5 self-start">
+        <div className="flex items-center gap-2.5 self-start">
           <Mascot size={28} />
           <span className="font-serif text-[19px] font-bold">WickMind</span>
-        </Link>
+        </div>
         <div className="flex flex-col gap-1.5 border-b border-border-soft pb-4">
           <h1 className="font-serif text-[28px] font-bold leading-tight">{isRegister ? "注册账号" : "登录"}</h1>
           <p className="text-[13.5px] leading-[1.6] text-muted-foreground">
-            {isRegister ? "注册后，这台电脑上的学习记录会并入新账号。" : "登录后学习记录跟着账号走。不登录也能直接用。"}
+            {isRegister ? "凭老师发的邀请码注册，注册后直接登录。" : "登录后继续上课、做作业。"}
           </p>
         </div>
 
-        <Field label="用户名" value={username} onChange={setUsername} autoComplete="username" autoFocus />
+        {isRegister && (
+          <>
+            <Field
+              label="邀请码"
+              value={invite}
+              onChange={(v) => setInvite(cleanInvite(v))}
+              autoComplete="off"
+              autoFocus
+              hint="8 位，找老师要"
+              mono
+            />
+            <Field label="姓名" value={displayName} onChange={setDisplayName} autoComplete="name" hint="老师看到的名字" />
+          </>
+        )}
+        <Field label="用户名" value={username} onChange={setUsername} autoComplete="username" autoFocus={!isRegister} hint={isRegister ? "登录用" : undefined} />
         <Field
           label="密码"
           type="password"
@@ -97,22 +139,18 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           {isRegister ? (
             <>
               已经有账号了？
-              <Link href="/login" className="font-semibold text-foreground underline underline-offset-2">
+              <Link href={`/login${nextQuery}`} prefetch={false} className="font-semibold text-foreground underline underline-offset-2">
                 去登录
               </Link>
             </>
           ) : (
             <>
               还没有账号？
-              <Link href="/register" className="font-semibold text-foreground underline underline-offset-2">
-                注册一个
+              <Link href={`/register${nextQuery}`} prefetch={false} className="font-semibold text-foreground underline underline-offset-2">
+                用邀请码注册
               </Link>
             </>
           )}
-          <span className="mx-2">·</span>
-          <Link href="/" className="underline underline-offset-2 hover:text-foreground">
-            先不登录
-          </Link>
         </p>
       </form>
     </main>
@@ -127,6 +165,7 @@ function Field({
   autoComplete,
   autoFocus,
   hint,
+  mono,
 }: {
   label: string;
   value: string;
@@ -135,6 +174,7 @@ function Field({
   autoComplete?: string;
   autoFocus?: boolean;
   hint?: string;
+  mono?: boolean;
 }) {
   return (
     <label className="flex flex-col gap-1.5">
@@ -148,7 +188,12 @@ function Field({
         onChange={(e) => onChange(e.target.value)}
         autoComplete={autoComplete}
         autoFocus={autoFocus}
-        className="h-12 rounded-xl border bg-background px-3.5 text-[15px] outline-none transition-colors focus:border-primary/60 focus:bg-card"
+        spellCheck={mono ? false : undefined}
+        autoCapitalize={mono ? "characters" : undefined}
+        className={
+          "h-12 rounded-xl border bg-background px-3.5 text-[15px] outline-none transition-colors focus:border-primary/60 focus:bg-card" +
+          (mono ? " font-mono tracking-[0.18em] uppercase" : "")
+        }
       />
     </label>
   );

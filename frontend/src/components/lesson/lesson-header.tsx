@@ -47,7 +47,8 @@ export function LessonHeader({
   const emphasized = !!lesson?.next_unlocked || !!lesson?.mastered;
   return (
     <header className={cn(HEADER, "gap-[22px]", indent && "pl-14")}>
-      <div className="flex min-w-0 shrink-0 flex-col gap-0.5">
+      {/* 标题可以收缩（节名省略号）；本章小环（basis-0）只占剩余空间，先让位。否则作业胶囊 + 下一节按钮会把顶栏撑出视口 */}
+      <div className="flex min-w-[160px] shrink flex-col gap-0.5">
         <span className="font-mono text-[12.5px] text-muted-foreground">
           {(topic.chapter_number ?? topic.chapter_index) ? `第 ${topic.chapter_number ?? topic.chapter_index} 章` : ""}
           {topic.chapter_title ? ` · ${topic.chapter_title}` : ""}
@@ -64,7 +65,7 @@ export function LessonHeader({
       </div>
 
       {lesson && lesson.chapter_topics.length > 0 && (
-        <nav aria-label="本章各节" className="hidden h-9 min-w-0 items-center gap-4 overflow-hidden border-l pl-[22px] xl:flex">
+        <nav aria-label="本章各节" className="hidden h-9 min-w-0 basis-0 grow items-center gap-4 overflow-hidden border-l pl-[22px] xl:flex">
           {lesson.chapter_topics.map((t) => (
             <Link
               key={t.id}
@@ -96,7 +97,9 @@ export function LessonHeader({
         >
           下一节
           <span className="font-mono text-[12.5px] opacity-80">{next.number}</span>
-          {next.title}
+          <span className="max-w-[12em] truncate" title={next.title}>
+            {next.title}
+          </span>
           <ArrowRight className="size-4" aria-hidden />
         </button>
       )}

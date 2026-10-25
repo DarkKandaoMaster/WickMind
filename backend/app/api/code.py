@@ -3,7 +3,8 @@
 POST /api/code/run     {code, lang: "c"|"cpp"|"py", stdin}       → RunResult
 POST /api/code/submit  {session_id, artifact_id, code, lang?}     → {passed, total, cases, compile_output, status, message,
                                                                      error_lines, mastery, lesson}
-GET  /api/code/info                                                → 编译器 / Python 解释器与限制（诊断用）
+GET  /api/code/info                                                → 编译器 / Python 解释器与限制（诊断用，不用登录）
+run / submit 要登录（main.py 全局依赖 enforce_login）。
 
 submit 的测试用例只在服务端：会话消息里 id = artifact_id 的产物，`artifact.data`：
   private.tests   [{name, stdin, expected, hidden}]（各语言共用）
@@ -116,7 +117,7 @@ async def code_submit(
     body: CodeSubmitIn,
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    uid: str | None = Depends(current_user_id),
+    uid: str = Depends(current_user_id),
 ):
     """跑全部用例判题，记 code_result 学习事件（编译通过才记），回包带本节进度 lesson（同 /api/learner/events）。"""
     session = _owned_session(db, body.session_id, uid)

@@ -73,7 +73,7 @@ def build_system_prompt(
 
 
 def teacher_rules_for(pack: Pack, role: str | None) -> str:
-    """老师账号追加的系统提示（packs/<id>/prompts/teacher.md）；学生 / 未登录返回空串。"""
+    """老师账号追加的系统提示（packs/<id>/prompts/teacher.md）；学生返回空串。"""
     return pack.prompt_snippet("teacher").strip() if role == "teacher" else ""
 
 
@@ -476,7 +476,7 @@ async def respond(
     role: str | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """user_text 为 None 表示由智能体主动开场。voice 表示这条用户消息是不是语音输入。
-    role = 当前登录用户的 users.role（None = 未登录，按学生处理）：老师账号多一个讲义 / 习题工具（create_material），
+    role = 当前登录用户的 users.role（None 按学生处理）：老师账号多一个讲义 / 习题工具（create_material），
     系统提示追加课程包 prompts/teacher.md；学生不给、不加。
     workspace = {artifact_id, summary?, detail?}：学生右侧工作区正显示的产物与实时状态，找得到产物就注入系统提示
     （"学生右侧正在看的内容"一节），找不到忽略。

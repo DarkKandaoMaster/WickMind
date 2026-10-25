@@ -1,5 +1,5 @@
-"""角色与班级（阶段二，无邀请码）：注册带姓名、/me 字段、命令行 set-role / create-class / join-class、
-老师路由 401 / 403、users 新列迁移。"""
+"""角色与班级：注册带姓名（必填）、/me 字段、命令行 set-role / create-class / join-class、
+老师路由 401 / 403、users 新列迁移。本文件的 client 是未登录的（下面覆盖了 conftest 的 client），注册走 authutil 现造的邀请码。"""
 
 from __future__ import annotations
 
@@ -7,13 +7,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from scripts import invite
+from tests import authutil
 
 
-def _register(client, username="小明", password="secret123", display_name=None):
-    body = {"username": username, "password": password}
-    if display_name is not None:
-        body["display_name"] = display_name
-    return client.post("/api/auth/register", json=body)
+@pytest.fixture
+def client(anon_client):
+    return anon_client
+
+
+def _register(client, username="小明", password="secret123", display_name="测试同学"):
+    return authutil.register(client, username, password, display_name)
 
 
 def _me(client):
@@ -29,9 +32,9 @@ def test_register_with_display_name_and_me_fields(client):
     assert _me(client) == user
 
 
-def test_register_without_display_name(client):
-    user = _register(client, "lisi").json()["user"]
-    assert user["display_name"] is None and user["role"] == "student"
+def test_register_requires_display_name(client):
+    assert _register(client, "lisi", display_name=None).status_code == 422
+    assert _register(client, "lisi", display_name="").status_code == 422
 
 
 @pytest.mark.parametrize("name", ["张", "x" * 21, "<b>王五</b>"])

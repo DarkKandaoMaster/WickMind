@@ -54,9 +54,7 @@ function ReportView() {
         setError(
           userId && code === 403
             ? "仅老师可用：只有老师账号能看学生的学习报告"
-            : userId && code === 401
-              ? "请先登录老师账号"
-              : userId && code === 404
+            : userId && code === 404
                 ? "没有找到这个学生（或不在你的班级里）"
                 : errorText(e),
         );

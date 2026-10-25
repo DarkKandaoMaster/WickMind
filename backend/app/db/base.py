@@ -69,7 +69,9 @@ def _migrate(engine: Engine) -> None:
     6. 未登录（user_id NULL）的 mastery 重复行去重（唯一索引管不到 NULL，并发写入可能多出一行），保留分数高的。
     7. users.username_lower：用户名小写副本 + 唯一索引，回填老账号。
     8. users.role / display_name / class_id（2026-10-25 数据结构版：角色 + 班级），老账号一律 student。
-    users / auth_tokens / classes / assignments 是新表，create_all 直接建。
+    9. invite_codes（2026-10-25 阶段三：邀请码注册）：create_all 已建，这里再 checkfirst 建一次（幂等）。
+    users / auth_tokens / classes / assignments / invite_codes 是新表，create_all 直接建。
+    阶段三起强制登录：老库里 user_id 为 NULL 的匿名会话 / 事件 / 掌握度不删，只是没有账号看得到。
     """
     from sqlalchemy import inspect
 
@@ -103,6 +105,18 @@ def _migrate(engine: Engine) -> None:
     if "users" in tables:
         _migrate_username_lower(engine)
         _migrate_user_roles(engine)
+
+    _migrate_invite_codes(engine)
+
+
+def _migrate_invite_codes(engine: Engine) -> None:
+    """invite_codes 表不存在就建（幂等）。失败只记 warning。"""
+    from .models import InviteCode
+
+    try:
+        InviteCode.__table__.create(engine, checkfirst=True)
+    except Exception as e:  # noqa: BLE001 —— 迁移失败不阻塞启动
+        log.warning("invite_codes 建表失败（跳过）：%s: %s", type(e).__name__, e)
 
 
 def _migrate_user_roles(engine: Engine) -> None:

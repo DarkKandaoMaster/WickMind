@@ -5,6 +5,10 @@
 - POST /api/teacher/classes {name}                       新班级
 - GET  /api/teacher/classes/{id}/students                [{id, username, display_name, created_at, mastered, last_active_at}]
 - GET  /api/teacher/classes/{id}/mastery?chapter=ch5     学生 × 知识点掌握度（service.class_mastery）
+邀请码（阶段三，契约 §3；InviteOut 见 auth.invites.invite_out）
+- POST /api/teacher/classes/{id}/invites {max_uses?=300, expires_in_days?=null, note?=""}   生成该班学生邀请码
+- GET  /api/teacher/classes/{id}/invites                 该班的码（created_at 倒序，含已禁用 / 用完的）
+- POST /api/teacher/invites/{code}/disable               禁用（只能禁用自己班级的码，否则 404）
 作业
 - GET  /api/teacher/assignments?class_id=&include_archived=   [assignment + summary]
 - POST /api/teacher/assignments {class_id?, kind, topic_ids[], title?, required_steps?, require_code_pass?, min_mastery?, note?, opens_at?, due_at?}
@@ -18,7 +22,7 @@
 学生报告
 - GET  /api/teacher/students/{uid}/report?days=7         learner.report.build_report（只允许本人班级的学生）
 
-别的老师的班级 / 作业 / 学生一律 404。
+别的老师的班级 / 作业 / 学生 / 邀请码一律 404。
 """
 
 from __future__ import annotations
@@ -27,10 +31,12 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ..assignments import service as asg
 from ..assignments.schemas import AssignmentCreate, AssignmentPatch, ClassCreate
+from ..auth import invites
 from ..auth.service import require_teacher
 from ..db.base import get_db
 from ..db.models import User
@@ -83,6 +89,47 @@ def class_mastery(
 ):
     c = _call(asg.class_for_teacher, db, teacher, class_id)
     return _call(asg.class_mastery, db, pack, c.id, chapter)
+
+
+# ---------------------------------------------------------------- 邀请码
+class InviteCreate(BaseModel):
+    max_uses: int = 300
+    expires_in_days: int | None = None
+    note: str = ""
+
+
+def _invite_call(fn, *a, **kw):
+    try:
+        return fn(*a, **kw)
+    except invites.InviteError as e:
+        raise HTTPException(e.status, e.message)
+
+
+@router.post("/classes/{class_id}/invites")
+def create_invite(
+    class_id: str, body: InviteCreate, db: Session = Depends(get_db), teacher: User = Depends(require_teacher)
+):
+    c = _call(asg.class_for_teacher, db, teacher, class_id)
+    inv = _invite_call(
+        invites.create_invite, db, "student", class_id=c.id, created_by=teacher.id,
+        max_uses=body.max_uses, expires_in_days=body.expires_in_days, note=body.note,
+    )
+    return invites.invite_out(inv)
+
+
+@router.get("/classes/{class_id}/invites")
+def list_invites(class_id: str, db: Session = Depends(get_db), teacher: User = Depends(require_teacher)):
+    c = _call(asg.class_for_teacher, db, teacher, class_id)
+    return [invites.invite_out(i) for i in invites.list_invites(db, class_id=c.id)]
+
+
+@router.post("/invites/{code}/disable")
+def disable_invite(code: str, db: Session = Depends(get_db), teacher: User = Depends(require_teacher)):
+    inv = invites.get_invite(db, code)
+    mine = {c.id for c in asg.teacher_classes(db, teacher.id)}
+    if inv is None or not inv.class_id or inv.class_id not in mine:
+        raise HTTPException(404, "邀请码不存在")
+    return invites.invite_out(invites.disable_invite(db, inv))
 
 
 @router.get("/syllabus")

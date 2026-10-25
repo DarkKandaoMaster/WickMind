@@ -109,16 +109,18 @@ def test_passed_lab_ids_only_full_passes(client):
     db = dbbase.get_session_factory()()
     try:
         for lab, passed, total, topic, user in [
-            ("inorder-complete", 3, 3, TOPIC, None),
-            ("postorder-write", 1, 2, TOPIC, None),        # 没全过
-            ("other-lab", 2, 2, "binary-search", None),    # 别的知识点
+            ("inorder-complete", 3, 3, TOPIC, "u0"),
+            ("postorder-write", 1, 2, TOPIC, "u0"),        # 没全过
+            ("other-lab", 2, 2, "binary-search", "u0"),    # 别的知识点
+            ("anon-lab", 2, 2, TOPIC, None),               # 老库的匿名数据：谁都看不到
             ("mine-only", 2, 2, TOPIC, "u1"),              # 别的账号
         ]:
             db.add(LearnerEvent(pack_id=pack.id, profile_id=PID, kind="code_result", topic_id=topic, user_id=user,
                                 payload={"lab_id": lab, "passed": passed, "total": total}))
         db.commit()
-        assert labbank.passed_lab_ids(db, None, pack, PID, TOPIC) == {"inorder-complete"}
-        assert labbank.passed_lab_ids(db, None, pack.id, PID) == {"inorder-complete", "other-lab"}
+        assert labbank.passed_lab_ids(db, "u0", pack, PID, TOPIC) == {"inorder-complete"}
+        assert labbank.passed_lab_ids(db, "u0", pack.id, PID) == {"inorder-complete", "other-lab"}
+        assert labbank.passed_lab_ids(db, None, pack.id, PID) == set()
         assert labbank.passed_lab_ids(db, "u1", pack.id, PID, TOPIC) == {"mine-only"}
     finally:
         db.close()

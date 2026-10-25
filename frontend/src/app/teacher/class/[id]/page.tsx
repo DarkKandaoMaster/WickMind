@@ -3,12 +3,14 @@
 // 班级掌握度（/teacher/class/[id]?chapter=ch5）：学生 × 知识点热力表。
 // 章筛选（默认第 5 章，"全书"= 不传 chapter）；格子按掌握度 0～1 用 --primary 透明度渐变、写百分数，没学过（null）画空格；
 // ≥60% 的格子加粗（已掌握）。最右列 = 本章已掌握节数；底部一行 = 各节平均（只平均学过的人）。点学生名进 /report?user=。
+// 热力表上方是"学生邀请码"（components/teacher/invite-panel.tsx）：生成 / 复制 / 停用本班学生码。
 
 import { Suspense, use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, errorText, type ClassMastery, type TeacherSyllabus } from "@/lib/api";
 import { TeacherEmpty, TeacherHeader, fullDateTime, gateError, studentName } from "@/components/teacher/common";
+import { InvitePanel } from "@/components/teacher/invite-panel";
 import { relativeDay } from "@/lib/lesson";
 import { cn } from "@/lib/utils";
 
@@ -73,6 +75,8 @@ function ClassMasteryView({ id }: { id: string }) {
       />
 
       <div className="flex flex-col gap-4 px-12 pb-10">
+        <InvitePanel classId={id} />
+
         {chapters && chapters.length > 0 && (
           <div role="tablist" aria-label="章" className="flex w-fit flex-wrap gap-0.5 rounded-full bg-desk p-1">
             {[...chapters.map((c) => ({ id: c.id, label: `第 ${c.number} 章`, title: c.title })), { id: ALL, label: "全书", title: "全部章节" }].map((c) => {
@@ -99,7 +103,7 @@ function ClassMasteryView({ id }: { id: string }) {
 
         {data ? (
           data.students.length === 0 ? (
-            <p className="rounded-2xl border border-dashed bg-card px-6 py-10 text-center text-[14px] text-muted-foreground">班里还没有学生。</p>
+            <p className="rounded-2xl border border-dashed bg-card px-6 py-10 text-center text-[14px] text-muted-foreground">班里还没有学生。生成邀请码发给学生，他们注册后就会出现在这里。</p>
           ) : (
             <>
               <div className="overflow-x-auto rounded-2xl border bg-card">

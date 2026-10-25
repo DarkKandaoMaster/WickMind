@@ -461,7 +461,10 @@ def pick(
 
 
 def done_item_ids(db, user_id: str | None, pack, profile, topic) -> set[str]:
-    """该用户在该知识点做过的题（quiz_result 事件 payload.items[].item_id）。pack / profile / topic 可传 id 或对象。"""
+    """该用户在该知识点做过的题（quiz_result 事件 payload.items[].item_id）。pack / profile / topic 可传 id 或对象。
+    不知道是谁（user_id 空）就当没做过。"""
+    if not user_id:
+        return set()
     from sqlalchemy import select
 
     from ..db.models import LearnerEvent

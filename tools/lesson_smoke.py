@@ -1,6 +1,10 @@
 """上课模式冒烟：直连后端（默认 :8000，一般是 `python tools/mock_server.py --fast`），走完一节课并打印每步的本节进度。
 
-    python tools/lesson_smoke.py [--base http://127.0.0.1:8000] [--topic traversal-recursive] [--keep] [--lang c|cpp|py]
+    python tools/lesson_smoke.py (--login 用户名:密码 | --register 用户名:密码:姓名:邀请码)
+                                 [--base http://127.0.0.1:8000] [--topic traversal-recursive] [--keep] [--lang c|cpp|py]
+
+阶段三起后端强制登录：必须带 --login 或 --register（注册成功即登录）；后续请求都带登录 Cookie。
+mock 后端启动时会打印可用的学生邀请码（tools/mock_server.py）。
 
 流程（数据结构版，默认 5.5 遍历二叉树，讲 → 演 → 练 → 编 → 结）：
   [1] 新建（或删掉重建）上课会话，重复创建应返回同一个
@@ -19,6 +23,7 @@
 from __future__ import annotations
 
 import argparse
+import http.cookiejar
 import json
 import re
 import sys
@@ -37,7 +42,11 @@ ap.add_argument("--base", default="http://127.0.0.1:8000")
 ap.add_argument("--topic", default="traversal-recursive")
 ap.add_argument("--keep", action="store_true", help="复用已有的上课会话，不删掉重建")
 ap.add_argument("--lang", choices=["c", "cpp", "py"], help="编程步骤用哪种语言提交参考答案（默认题目主语言）")
+ap.add_argument("--login", metavar="用户名:密码", help="先登录（后端强制登录）")
+ap.add_argument("--register", metavar="用户名:密码:姓名:邀请码", help="先用邀请码注册（注册即登录）")
 ARGS = ap.parse_args()
+# 登录 Cookie（wm_session）存在这里，所有请求共用
+OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
 _CONFIG = re.compile(r'<script type="application/json" id="widget-config">(.*?)</script>', re.S)
 
@@ -45,7 +54,7 @@ _CONFIG = re.compile(r'<script type="application/json" id="widget-config">(.*?)<
 def call(method: str, path: str, body: dict | None = None, timeout: float = 300) -> str:
     data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
     req = urllib.request.Request(ARGS.base + path, data=data, method=method, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with OPENER.open(req, timeout=timeout) as r:
         return r.read().decode("utf-8")
 
 
@@ -63,7 +72,7 @@ def chat(session_id: str, text: str | None, intent: str = "chat") -> list[dict]:
     data = json.dumps({"session_id": session_id, "text": text, "intent": intent}, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(ARGS.base + "/api/chat", data=data, method="POST", headers={"Content-Type": "application/json"})
     evs: list[dict] = []
-    with urllib.request.urlopen(req, timeout=300) as r:
+    with OPENER.open(req, timeout=300) as r:
         for raw in r:
             line = raw.decode("utf-8").rstrip("\r\n")
             if line.startswith("data: "):
@@ -125,12 +134,42 @@ def check(ok: bool, what: str) -> bool:
     return ok
 
 
+def sign_in() -> bool:
+    """--login / --register 拿登录 Cookie；失败打印原因返回 False。"""
+    if ARGS.register:
+        parts = ARGS.register.split(":", 3)
+        if len(parts) != 4:
+            print("--register 的格式是 用户名:密码:姓名:邀请码")
+            return False
+        path, body = "/api/auth/register", dict(zip(("username", "password", "display_name", "invite_code"), parts))
+    elif ARGS.login:
+        user, sep, pw = ARGS.login.partition(":")
+        if not sep:
+            print("--login 的格式是 用户名:密码")
+            return False
+        path, body = "/api/auth/login", {"username": user, "password": pw}
+    else:
+        print("后端要求登录：请加 --login 用户名:密码，或 --register 用户名:密码:姓名:邀请码"
+              "（mock 后端启动时会打印学生邀请码；真实后端用 backend 下 python -m scripts.invite create 出码）")
+        return False
+    try:
+        u = post(path, body)["user"]
+    except urllib.error.HTTPError as e:
+        print(f"{'注册' if ARGS.register else '登录'}失败：HTTP {e.code} {e.read().decode('utf-8', 'replace')}")
+        return False
+    cls = (u.get("class") or {}).get("name") or "无班级"
+    print(f"已{'注册并' if ARGS.register else ''}登录：{u['username']}（{u.get('display_name') or '-'}，{u.get('role')}，{cls}）")
+    return True
+
+
 def main() -> int:
     ok = True
     try:
         health = get("/api/health")
     except urllib.error.URLError as e:
         print(f"连不上 {ARGS.base}：{e}（先起 python tools/mock_server.py --fast）")
+        return 2
+    if not sign_in():
         return 2
     pack = get("/api/pack")
     pid = pack["default_profile"]

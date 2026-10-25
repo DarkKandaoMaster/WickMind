@@ -13,7 +13,7 @@
 那些只算掌握度、不算本节进度）。小结只能在"当前步骤 = 小结"时做一次（见 orchestrator.respond）；
 小结后又做了本节练习，LessonState.summary 置 None（旧小结卡不再代表现在的成绩）。
 
-按账号隔离：地图 / 首页三卡 / lesson_hint 由调用方传 user_id（None = 未登录）；
+按账号隔离：地图 / 首页三卡 / lesson_hint 由调用方传 user_id（必填，阶段三强制登录）；
 本节进度 / 小结按会话自己的 session.user_id 取掌握度（会话本身已按账号隔离）。
 """
 
@@ -37,12 +37,12 @@ LESSON_QUIZ_ALPHA = 0.8
 
 
 # ---------------------------------------------------------------- 查询
-def _owner(user_id: str | None):
+def _owner(user_id: str):
     return learner.owner(ChatSession.user_id, user_id)
 
 
 def find_lesson_session(
-    db: Session, pack_id: str, profile_id: str, topic_id: str, user_id: str | None = None
+    db: Session, pack_id: str, profile_id: str, topic_id: str, user_id: str
 ) -> ChatSession | None:
     """同一 (user, pack, profile, topic) 只有一个上课会话。"""
     stmt = (
@@ -59,7 +59,7 @@ def find_lesson_session(
     return db.scalar(stmt)
 
 
-def lesson_sessions(db: Session, pack_id: str, profile_id: str, user_id: str | None = None) -> list[ChatSession]:
+def lesson_sessions(db: Session, pack_id: str, profile_id: str, user_id: str) -> list[ChatSession]:
     """某 profile 的全部上课会话，最近更新的在前。"""
     stmt = (
         select(ChatSession)
@@ -356,7 +356,7 @@ def quiz_review(db: Session, session: ChatSession) -> dict:
 
 
 # ---------------------------------------------------------------- 学习地图与首页三卡
-def _plan(db: Session, pack: Pack, profile_id: str, user_id: str | None = None) -> dict:
+def _plan(db: Session, pack: Pack, profile_id: str, user_id: str) -> dict:
     """地图、首页三卡、建议共用的一次性计算。"""
     profile = pack.profile(profile_id)
     pairs = pack.topics_for(profile_id)
@@ -531,7 +531,7 @@ def event_line(ev: LearnerEvent) -> tuple[str, str]:
     return label, detail
 
 
-def recent_learning(db: Session, pack: Pack, profile_id: str, limit: int = 3, *, user_id: str | None = None) -> list[dict]:
+def recent_learning(db: Session, pack: Pack, profile_id: str, limit: int = 3, *, user_id: str) -> list[dict]:
     nums = pack.topic_numbers(profile_id)
     out = []
     for ev in learner.recent_events(db, pack.id, profile_id, limit=50, user_id=user_id):
@@ -545,7 +545,7 @@ def recent_learning(db: Session, pack: Pack, profile_id: str, limit: int = 3, *,
     return out
 
 
-def learner_map(db: Session, pack: Pack, profile_id: str, user_id: str | None = None) -> dict:
+def learner_map(db: Session, pack: Pack, profile_id: str, user_id: str) -> dict:
     """学习地图页：章 / 节 / 节号 / 掌握度 / 状态 / 前置建议 + 小灯的建议 + 最近的学习。"""
     plan = _plan(db, pack, profile_id, user_id)
     nums, mm, by_topic = plan["nums"], plan["mm"], plan["by_topic"]
@@ -581,14 +581,14 @@ def learner_map(db: Session, pack: Pack, profile_id: str, user_id: str | None = 
     }
 
 
-def overview(db: Session, pack: Pack, profile_id: str, user_id: str | None = None) -> dict:
+def overview(db: Session, pack: Pack, profile_id: str, user_id: str) -> dict:
     """首页"按路线上课"三卡 + 侧边栏"已掌握 / 总节数"。"""
     plan = _plan(db, pack, profile_id, user_id)
     mastered = sum(1 for tid in plan["nums"] if plan["scores"].get(tid, 0.0) >= MASTERED)
     return {"mastered": mastered, "total": len(plan["nums"]), "cards": _cards(db, pack, plan)}
 
 
-def lesson_hint(db: Session, pack: Pack, profile_id: str, topic_id: str, user_id: str | None = None) -> dict | None:
+def lesson_hint(db: Session, pack: Pack, profile_id: str, topic_id: str, user_id: str) -> dict | None:
     """自由提问里"去上这一节"卡片的数据（SSE 事件 lesson_hint）；不是课程包里的知识点返回 None。"""
     if not pack.has_topic(profile_id, topic_id):
         return None

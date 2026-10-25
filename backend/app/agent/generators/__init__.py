@@ -1,6 +1,6 @@
 """生成器注册表：按 profile 开放的模态 + 当前用户角色挑选可用工具。
 
-讲义 / 习题（material）只给老师账号（role == "teacher"）；学生、未登录一律拿不到。"""
+讲义 / 习题（material）只给老师账号（role == "teacher"）；学生一律拿不到。"""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ TEACHER_ONLY: frozenset[str] = frozenset({"material"})
 
 
 def generators_for(profile: Profile, role: str | None = None) -> list[Generator]:
-    """profile 开放的模态里、该角色能用的生成器。role = users.role（None = 未登录，按学生处理）。"""
+    """profile 开放的模态里、该角色能用的生成器。role = users.role（None 按学生处理）。"""
     return [
         g for g in _ALL
         if g.modality in profile.modalities and (g.modality not in TEACHER_ONLY or role == "teacher")

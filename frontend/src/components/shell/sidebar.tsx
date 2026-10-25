@@ -1,7 +1,7 @@
 "use client";
 
 // 侧边栏（272）：品牌（小灯 + 衬线 WickMind + 收起）→ 新对话（Ctrl K）→ 学习地图（已掌握 / 总节数）→（老师）教学
-// → 分割线 → 会话列表 → 底部账号区（头像 + 姓名 / 本地使用 + 角色，点开菜单：学习报告 / 登录 / 退出）。
+// → 分割线 → 会话列表 → 底部账号区（头像 + 姓名 + 角色，点开菜单：学习报告 / 退出登录）。
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";

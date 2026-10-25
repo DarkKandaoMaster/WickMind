@@ -1,6 +1,6 @@
 """一页学习报告（给学生自己 / 老师看）：最近 N 天学了什么、掌握度怎么变化、练习与编程题的成绩。
 
-纯规则生成，不调模型。数据全部来自 learner_events / mastery / 会话消息，按账号隔离（user_id None = 未登录）。
+纯规则生成，不调模型。数据全部来自 learner_events / mastery / 会话消息，按账号隔离（user_id 必填）。
 
 - 时间范围按**本机本地日期**算：今天往前数 days 天（含今天），库里的时间是 naive UTC，比较前换算。
 - 知识点的 before = 本期第一条"改过掌握度"的事件里记的 mastery_before（record_event 写进 payload）；
@@ -25,7 +25,7 @@ from . import lesson as lessons
 from . import service as learner
 from .service import MASTERED, WEAK
 
-ANONYMOUS_NAME = "本地学习者"
+FALLBACK_NAME = "同学"  # 没传 username 时报告上的称呼（接口总会传）
 
 # 估算学习时长：每条事件 / 每条学生消息大约占几分钟（quiz_result 另按题数算）
 _MINUTES = {
@@ -141,7 +141,7 @@ def _highlights(days: int, topics: list[dict], totals: dict, gained: list[dict],
     return out[:3]
 
 
-def _suggestions(db: Session, pack: Pack, profile_id: str, user_id: str | None, touched: list[dict]) -> list[dict]:
+def _suggestions(db: Session, pack: Pack, profile_id: str, user_id: str, touched: list[dict]) -> list[dict]:
     """2～3 条：先把正在上的一节上完，再是薄弱点（本期碰过的优先）、按知识点树往下学的下一节。"""
     plan = lessons._plan(db, pack, profile_id, user_id)
     scores, nums = plan["scores"], plan["nums"]
@@ -179,7 +179,7 @@ def build_report(
     profile_id: str,
     *,
     days: int = 7,
-    user_id: str | None = None,
+    user_id: str,
     username: str | None = None,
     now: datetime | None = None,
 ) -> dict:
@@ -286,7 +286,7 @@ def build_report(
         "profile": {"id": profile.id, "name": profile.name},
         "course_title": pack.name,
         "range": {"from": start.isoformat(), "to": today.isoformat(), "days": days},
-        "student": username or ANONYMOUS_NAME,
+        "student": username or FALLBACK_NAME,
         "totals": totals,
         "mastered_now": mastered_now,
         "mastered_gain": len(gained),

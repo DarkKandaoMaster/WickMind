@@ -6,7 +6,6 @@ from sqlalchemy import select
 
 from app.db import base as dbbase
 from app.db.models import LearnerEvent
-from app.learner.report import ANONYMOUS_NAME
 from app.packs.loader import get_active_pack
 
 
@@ -46,7 +45,7 @@ def test_empty_report(client):
     pack = get_active_pack()
     assert rep["profile"] == {"id": "undergrad", "name": pack.profile("undergrad").name}
     assert rep["course_title"] == pack.name
-    assert rep["student"] == ANONYMOUS_NAME
+    assert rep["student"] == "test_student"
     assert rep["range"]["days"] == 7
     assert rep["totals"] == {
         "sessions": 0, "lessons_done": 0, "quizzes": 0, "correct": 0, "total": 0,
@@ -112,18 +111,18 @@ def test_same_timestamp_events_find_chain_head(client):
 
 
 def test_report_isolated_by_user(client):
-    r = client.post("/api/auth/register", json={"username": "账号A", "password": "secret123"})
-    assert r.status_code == 200
+    from tests.authutil import register_ok
+
+    register_ok(client, "账号A")
     sid = _session(client)
     _quiz(client, sid, "tree-basics", 3, 4)
     rep = _report(client)
     assert rep["student"] == "账号A" and rep["totals"]["quizzes"] == 1 and rep["topics"]
 
     client.post("/api/auth/logout")
-    anon = _report(client)
-    assert anon["student"] == ANONYMOUS_NAME and anon["topics"] == [] and anon["totals"]["quizzes"] == 0
+    assert client.get("/api/learner/report").status_code == 401  # 强制登录
 
-    client.post("/api/auth/register", json={"username": "账号B", "password": "secret123"})
+    register_ok(client, "账号B")
     b = _report(client)
     assert b["student"] == "账号B" and b["topics"] == [] and b["mastered_now"] == 0
 

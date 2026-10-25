@@ -1,68 +1,59 @@
-// 登录态：GET /api/auth/me 决定账号区显示用户名还是"本地使用 · 未登录"。
-// 接口还没上线（404）或后端连不上时一律当作未登录，页面照常可用。
-// 登录 / 注册 / 退出后：会话列表、首页三卡与待做作业重新拉（登录后看到的是账号的数据）。
+// 登录态：GET /api/auth/me 取当前账号。阶段三起强制登录：/me 401 = 未登录（404 兼容旧后端，也当未登录）。
+// 页面上不会长时间停在"未登录"：没有 Cookie 时 middleware 直接跳 /login；Cookie 失效时任一接口 401 由 lib/api.ts 跳登录。
+// 登录 / 注册成功后由表单整页跳回 next；退出登录后整页跳 /login（不留上一个身份的缓存）。
 
 import { create } from "zustand";
-import { api, type AuthUser } from "@/lib/api";
+import { api, setUnauthorizedHook, type AuthUser, type RegisterBody } from "@/lib/api";
 import { useAssignments } from "@/store/assignments";
 import { useChat } from "@/store/chat";
-import { useOverview } from "@/store/overview";
-import { useProfile } from "@/store/profile";
-import { useSessions } from "@/store/sessions";
 
 interface AuthState {
   user: AuthUser | null;
   /** 已经问过一次 /me（无论成败） */
   loaded: boolean;
-  /** 后端有没有登录接口（/me 404 = 旧后端，登录入口照常显示但会提示） */
-  available: boolean;
   refresh: () => Promise<AuthUser | null>;
   login: (username: string, password: string) => Promise<AuthUser>;
-  register: (username: string, password: string) => Promise<AuthUser>;
+  register: (username: string, password: string, display_name: string, invite_code: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
 }
 
-/** 账号切换后刷新依赖身份的数据 */
-function afterSwitch() {
-  const pid = useProfile.getState().profileId;
-  // 身份变了：会话页缓存的会话属于上一个身份，清掉（否则直接回到那个地址会不经鉴权显示旧内容）
+/** 身份变了：清掉上一个身份的会话缓存与作业 */
+function clearIdentityData() {
   useChat.getState().reset();
-  void useSessions.getState().load();
-  if (pid) void useOverview.getState().load(pid, true);
-  // 作业只属于登录的学生：先清空，登录了再拉
   useAssignments.getState().clear();
-  if (useAuth.getState().user) void useAssignments.getState().load(true);
 }
 
 export const useAuth = create<AuthState>((set) => ({
   user: null,
   loaded: false,
-  available: true,
 
   async refresh() {
     try {
       const { user } = await api.auth.me();
-      set({ user, loaded: true, available: true });
+      set({ user, loaded: true });
       if (user) void useAssignments.getState().load(true);
       else useAssignments.getState().clear();
       return user;
-    } catch (e) {
-      set({ user: null, loaded: true, available: !(e as Error).message.startsWith("404") });
+    } catch {
+      // 401（未登录）/ 404（旧后端）/ 连不上：都当未登录；受保护页面上的其它接口 401 会跳登录
+      set({ user: null, loaded: true });
+      useAssignments.getState().clear();
       return null;
     }
   },
 
   async login(username, password) {
     const { user } = await api.auth.login(username, password);
-    set({ user, loaded: true, available: true });
-    afterSwitch();
+    clearIdentityData();
+    set({ user, loaded: true });
     return user;
   },
 
-  async register(username, password) {
-    const { user } = await api.auth.register(username, password);
-    set({ user, loaded: true, available: true });
-    afterSwitch();
+  async register(username, password, display_name, invite_code) {
+    const body: RegisterBody = { username, password, display_name, invite_code };
+    const { user } = await api.auth.register(body);
+    clearIdentityData();
+    set({ user, loaded: true });
     return user;
   },
 
@@ -70,8 +61,13 @@ export const useAuth = create<AuthState>((set) => ({
     try {
       await api.auth.logout();
     } finally {
+      clearIdentityData();
       set({ user: null });
-      afterSwitch();
     }
   },
 }));
+
+// 任一接口 401：清登录态（随后 lib/api.ts 整页跳 /login?next=…）
+setUnauthorizedHook(() => {
+  useAuth.setState({ user: null, loaded: true });
+});

@@ -1,5 +1,6 @@
 // 与 FastAPI 的契约（对应 backend/app/api/schemas.py 与 v2 实施契约）。所有请求走同源 /api，由 next.config.ts 代理到 8000。
-// 上课模式 / 地图 / 登录接口在旧后端上会 404：调用方负责降级（三卡不渲染、账号区显示未登录），这里只如实抛错。
+// 阶段三起强制登录：除 /api/auth/*、/api/pack 等少数接口外，未登录一律 401 → 统一跳登录页（见下方 http()）。
+// 其它错误（404 旧接口 / 403 非老师 …）这里只如实抛错，由调用方降级。
 
 export interface Profile {
   id: string;
@@ -305,7 +306,7 @@ export interface LearnerReport {
   course_title: string;
   /** 本机本地日期 YYYY-MM-DD，含首尾 */
   range: { from: string; to: string; days: number };
-  /** 用户名；未登录为"本地学习者" */
+  /** 学生姓名（没有姓名时为用户名） */
   student: string;
   totals: { sessions: number; lessons_done: number; quizzes: number; correct: number; total: number; minutes_estimate: number };
   mastered_now: number;
@@ -326,10 +327,40 @@ export interface AuthUser {
   display_name?: string | null;
   /** teacher / student（阶段二起后端给；缺省按学生显示） */
   role?: string | null;
-  /** 所在班级（老师用命令行把学生加进班级；没有为 null） */
+  /** 所在班级（学生由邀请码决定；老师为 null） */
   class?: { id: string; name: string } | null;
   /** 旧字段，前端不再使用 */
   profile_id?: string | null;
+}
+
+/** POST /api/auth/register：四项都必填（邀请码大小写不敏感，决定角色与班级） */
+export interface RegisterBody {
+  username: string;
+  password: string;
+  display_name: string;
+  invite_code: string;
+}
+
+/** 邀请码（后端 InviteOut）；老师端班级页生成 / 列出 / 停用 */
+export interface Invite {
+  code: string;
+  role: "teacher" | "student" | string;
+  class_id: string | null;
+  max_uses: number;
+  used_count: number;
+  /** ISO 时间；null = 不过期 */
+  expires_at: string | null;
+  disabled: boolean;
+  note: string;
+  created_at: string;
+  /** 还能用几次 */
+  remaining: number;
+}
+
+export interface InviteCreateBody {
+  max_uses?: number;
+  expires_in_days?: number | null;
+  note?: string;
 }
 
 // ---------------------------------------------------------------- 作业 / 班级（backend/app/assignments/service.py）
@@ -573,121 +604,177 @@ export interface JudgeResult {
 }
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
+
+// ---------------------------------------------------------------- 401 统一处理（阶段三强制登录）
+// 所有接口（下面 api.* 与 streamChat）都经 http() 发出：回 401 = 没登录或登录失效 →
+// 调 onUnauthorized 钩子（store/auth.ts 注册：清登录态）并整页跳到 /login?next=<当前路径>。
+// 例外：/api/auth/me（401 就是"未登录"，由 store 自己处理）与 login / register（401 / 403 是表单错误）。
+
+const AUTH_EXEMPT = new Set(["/api/auth/me", "/api/auth/login", "/api/auth/register"]);
+const AUTH_PAGES = new Set(["/login", "/register"]);
+
+let unauthorizedHook: (() => void) | null = null;
+let redirecting = false;
+
+/** store/auth.ts 在模块加载时注册：清掉登录态（避免 api.ts 反向依赖 store） */
+export function setUnauthorizedHook(fn: (() => void) | null) {
+  unauthorizedHook = fn;
+}
+
+/** 整页跳登录页并带上当前路径；已经在登录 / 注册页就不跳（防循环） */
+export function redirectToLogin() {
+  if (typeof window === "undefined") return;
+  const { pathname, search } = window.location;
+  if (AUTH_PAGES.has(pathname) || redirecting) return;
+  redirecting = true;
+  window.location.assign(`/login?next=${encodeURIComponent(pathname + search)}`);
+}
+
+/** 登录后回跳的地址：只接受站内相对路径（以单个 / 开头），登录 / 注册页本身不算；否则回首页 */
+export function safeNext(next: string | null | undefined): string {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";
+  const path = next.split(/[?#]/, 1)[0];
+  return AUTH_PAGES.has(path) ? "/" : next;
+}
+
+function onUnauthorized(url: string) {
+  const path = url.split("?", 1)[0];
+  if (AUTH_EXEMPT.has(path)) return;
+  unauthorizedHook?.();
+  redirectToLogin();
+}
+
+/** 统一 fetch：同源 /api/*（默认带 Cookie），遇 401 走上面的钩子；响应原样返回给调用方 */
+async function http(url: string, init?: RequestInit): Promise<Response> {
+  const res = await fetch(url, init);
+  if (res.status === 401) onUnauthorized(url);
+  return res;
+}
 const q = (profileId: string) => `profile_id=${encodeURIComponent(profileId)}`;
 
 export const api = {
-  pack: () => fetch("/api/pack").then(json<Pack>),
-  syllabus: (profileId: string) => fetch(`/api/pack/syllabus/${profileId}`).then(json<Chapter[]>),
+  pack: () => http("/api/pack").then(json<Pack>),
+  syllabus: (profileId: string) => http(`/api/pack/syllabus/${profileId}`).then(json<Chapter[]>),
   /** 按 updated_at 倒序分页；只含发过用户消息的会话 */
   listSessions: async (opts?: { cursor?: string | null; limit?: number }): Promise<SessionPage> => {
     const p = new URLSearchParams({ limit: String(opts?.limit ?? 30) });
     if (opts?.cursor) p.set("cursor", opts.cursor);
-    const data = await fetch(`/api/sessions?${p}`).then(json<SessionPage | SessionSummary[]>);
+    const data = await http(`/api/sessions?${p}`).then(json<SessionPage | SessionSummary[]>);
     // 过渡期兼容：旧后端 / 旧 mock 直接返回数组，后端上线后可删
     return Array.isArray(data) ? { items: data, next_cursor: null } : data;
   },
-  getSession: (id: string) => fetch(`/api/sessions/${id}`).then(json<SessionDetail>),
+  getSession: (id: string) => http(`/api/sessions/${id}`).then(json<SessionDetail>),
   renameSession: (id: string, title: string) =>
-    fetch(`/api/sessions/${id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ title }) }).then(json<SessionSummary>),
+    http(`/api/sessions/${id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ title }) }).then(json<SessionSummary>),
   /** 带 topic_id = 上课会话：同一知识点只有一个，已存在就直接返回它（幂等） */
   createSession: (body: { profile_id: string; topic_id?: string | null }) =>
-    fetch("/api/sessions", {
+    http("/api/sessions", {
       method: "POST",
       headers: JSON_HEADERS,
       body: JSON.stringify({ profile_id: body.profile_id, topic_id: body.topic_id ?? null }),
     }).then(json<SessionSummary>),
-  deleteSession: (id: string) => fetch(`/api/sessions/${id}`, { method: "DELETE" }).then(json<{ ok: boolean }>),
+  deleteSession: (id: string) => http(`/api/sessions/${id}`, { method: "DELETE" }).then(json<{ ok: boolean }>),
   /** 写一条学习事件；上课会话里回包带 lesson（本节进度可能推进了） */
   postLearnerEvent: (body: { session_id: string; kind: string; topic_id?: string | null; payload?: unknown }) =>
-    fetch("/api/learner/events", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(
+    http("/api/learner/events", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(
       json<{ ok: boolean; mastery?: { topic_id: string; before: number; after: number } | null; lesson?: LessonState | null }>,
     ),
   /** 学习地图（接口未就绪时抛 404，由页面降级） */
-  getLessonMap: (profileId: string) => fetch(`/api/learner/map?${q(profileId)}`).then(json<LearnerMap>),
+  getLessonMap: (profileId: string) => http(`/api/learner/map?${q(profileId)}`).then(json<LearnerMap>),
   /** 首页三卡 + 侧边栏"已掌握 / 总节数" */
-  getOverview: (profileId: string) => fetch(`/api/learner/overview?${q(profileId)}`).then(json<Overview>),
+  getOverview: (profileId: string) => http(`/api/learner/overview?${q(profileId)}`).then(json<Overview>),
   /** 一页学习报告：最近 days 天（7 / 30） */
-  getReport: (profileId: string, days = 7) => fetch(`/api/learner/report?${q(profileId)}&days=${days}`).then(json<LearnerReport>),
-  speechStatus: () => fetch("/api/speech/status").then(json<SpeechStatus>),
+  getReport: (profileId: string, days = 7) => http(`/api/learner/report?${q(profileId)}&days=${days}`).then(json<LearnerReport>),
+  speechStatus: () => http("/api/speech/status").then(json<SpeechStatus>),
   /** 录音 → 文字（本地 funasr） */
   asr: (file: File) => {
     const fd = new FormData();
     fd.append("file", file, file.name);
-    return fetch("/api/speech/asr", { method: "POST", body: fd }).then(json<{ text: string; duration: number; language: string | null }>);
+    return http("/api/speech/asr", { method: "POST", body: fd }).then(json<{ text: string; duration: number; language: string | null }>);
   },
   /** 开始朗读：返回 mp3 URL（缓存命中是静态文件，否则是边合成边发的流） */
   tts: (text: string, profileId?: string) =>
-    fetch("/api/speech/tts", {
+    http("/api/speech/tts", {
       method: "POST",
       headers: JSON_HEADERS,
       body: JSON.stringify({ text, profile_id: profileId ?? null }),
     }).then(json<{ url: string; cached: boolean; chars: number; segments: number }>),
   /** 不传 profileId 返回全部记录（每条带 profile_id） */
-  mastery: (profileId?: string) => fetch(`/api/learner/mastery${profileId ? `?${q(profileId)}` : ""}`).then(json<Mastery[]>),
+  mastery: (profileId?: string) => http(`/api/learner/mastery${profileId ? `?${q(profileId)}` : ""}`).then(json<Mastery[]>),
   resetMastery: (profileId?: string) =>
-    fetch(`/api/learner/mastery${profileId ? `?${q(profileId)}` : ""}`, { method: "DELETE" }).then(json<{ ok: boolean; deleted: number }>),
+    http(`/api/learner/mastery${profileId ? `?${q(profileId)}` : ""}`, { method: "DELETE" }).then(json<{ ok: boolean; deleted: number }>),
 
   // C / C++ / Python 编程沙盒：工作区 iframe 发 CODE_RUN / CODE_SUBMIT，由 workspace-panel 代发（iframe 没有同源，带不上 Cookie）
   code: {
     run: (body: { code: string; lang: "c" | "cpp" | "py"; stdin: string }) =>
-      fetch("/api/code/run", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<RunResult>),
+      http("/api/code/run", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<RunResult>),
     submit: (body: { session_id: string; artifact_id: string; code: string; lang?: "c" | "cpp" | "py" | null }) =>
-      fetch("/api/code/submit", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<JudgeResult>),
+      http("/api/code/submit", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<JudgeResult>),
   },
 
   // 学生端作业（必须登录，未登录 401）
   assignments: {
-    list: () => fetch("/api/assignments").then(json<StudentAssignment[]>),
+    list: () => http("/api/assignments").then(json<StudentAssignment[]>),
     /** 该节相关的未完成作业（上课顶栏的作业胶囊） */
-    forTopic: (topicId: string) => fetch(`/api/assignments/for-topic/${encodeURIComponent(topicId)}`).then(json<StudentAssignment[]>),
+    forTopic: (topicId: string) => http(`/api/assignments/for-topic/${encodeURIComponent(topicId)}`).then(json<StudentAssignment[]>),
   },
 
   // 老师端（未登录 401，非老师 403）
   teacher: {
-    syllabus: () => fetch("/api/teacher/syllabus").then(json<TeacherSyllabus>),
+    syllabus: () => http("/api/teacher/syllabus").then(json<TeacherSyllabus>),
     classes: {
-      list: () => fetch("/api/teacher/classes").then(json<ClassInfo[]>),
+      list: () => http("/api/teacher/classes").then(json<ClassInfo[]>),
       create: (name: string) =>
-        fetch("/api/teacher/classes", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ name }) }).then(json<ClassInfo>),
-      students: (classId: string) => fetch(`/api/teacher/classes/${classId}/students`).then(json<StudentRow[]>),
+        http("/api/teacher/classes", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ name }) }).then(json<ClassInfo>),
+      students: (classId: string) => http(`/api/teacher/classes/${classId}/students`).then(json<StudentRow[]>),
       /** chapter = 章 id（ch5）或章号；不传 = 全书 */
       mastery: (classId: string, chapter?: string | null) =>
-        fetch(`/api/teacher/classes/${classId}/mastery${chapter ? `?chapter=${encodeURIComponent(chapter)}` : ""}`).then(json<ClassMastery>),
+        http(`/api/teacher/classes/${classId}/mastery${chapter ? `?chapter=${encodeURIComponent(chapter)}` : ""}`).then(json<ClassMastery>),
     },
     assignments: {
       list: (opts?: { classId?: string | null; includeArchived?: boolean }) => {
         const p = new URLSearchParams();
         if (opts?.classId) p.set("class_id", opts.classId);
         if (opts?.includeArchived) p.set("include_archived", "true");
-        return fetch(`/api/teacher/assignments${p.size ? `?${p}` : ""}`).then(json<(Assignment & { summary: AssignmentSummary })[]>);
+        return http(`/api/teacher/assignments${p.size ? `?${p}` : ""}`).then(json<(Assignment & { summary: AssignmentSummary })[]>);
       },
       create: (body: AssignmentCreateBody) =>
-        fetch("/api/teacher/assignments", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(
+        http("/api/teacher/assignments", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(
           json<{ assignments: Assignment[] }>,
         ),
-      get: (id: string) => fetch(`/api/teacher/assignments/${id}`).then(json<Assignment>),
+      get: (id: string) => http(`/api/teacher/assignments/${id}`).then(json<Assignment>),
       patch: (id: string, body: AssignmentPatchBody) =>
-        fetch(`/api/teacher/assignments/${id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<Assignment>),
-      archive: (id: string) => fetch(`/api/teacher/assignments/${id}/archive`, { method: "POST" }).then(json<Assignment>),
-      progress: (id: string) => fetch(`/api/teacher/assignments/${id}/progress`).then(json<AssignmentProgress>),
+        http(`/api/teacher/assignments/${id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<Assignment>),
+      archive: (id: string) => http(`/api/teacher/assignments/${id}/archive`, { method: "POST" }).then(json<Assignment>),
+      progress: (id: string) => http(`/api/teacher/assignments/${id}/progress`).then(json<AssignmentProgress>),
       /** 同源下载地址（rewrites 代理，带 Cookie）：<a href download> 直接用 */
       csvUrl: (id: string) => `/api/teacher/assignments/${id}/progress.csv`,
     },
-    studentReport: (userId: string, days = 7) => fetch(`/api/teacher/students/${userId}/report?days=${days}`).then(json<LearnerReport>),
+    // 学生邀请码（班级必须是自己的，否则 404）
+    listInvites: (classId: string) => http(`/api/teacher/classes/${classId}/invites`).then(json<Invite[]>),
+    createInvite: (classId: string, body: InviteCreateBody = { max_uses: 300 }) =>
+      http(`/api/teacher/classes/${classId}/invites`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(
+        json<Invite>,
+      ),
+    disableInvite: (code: string) => http(`/api/teacher/invites/${encodeURIComponent(code)}/disable`, { method: "POST" }).then(json<Invite>),
+    studentReport: (userId: string, days = 7) => http(`/api/teacher/students/${userId}/report?days=${days}`).then(json<LearnerReport>),
   },
 
   // 登录：cookie wm_session 由后端设置（HttpOnly），同源 fetch 默认带 cookie
   auth: {
-    me: () => fetch("/api/auth/me").then(json<{ user: AuthUser | null }>),
+    /** 未登录 401（不经过 401 钩子）；回包 { user }（兼容直接返回用户对象） */
+    me: () =>
+      http("/api/auth/me")
+        .then(json<{ user: AuthUser | null } | AuthUser>)
+        .then((r) => ("user" in r ? r : { user: r && "id" in r ? r : null })),
     login: (username: string, password: string) =>
-      fetch("/api/auth/login", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ username, password }) }).then(
+      http("/api/auth/login", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ username, password }) }).then(
         json<{ user: AuthUser }>,
       ),
-    register: (username: string, password: string) =>
-      fetch("/api/auth/register", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ username, password }) }).then(
-        json<{ user: AuthUser }>,
-      ),
-    logout: () => fetch("/api/auth/logout", { method: "POST" }).then(json<{ ok: boolean }>),
+    /** 四项必填；邀请码不对 / 已失效 403，用户名重复 409，格式 422；成功即登录（种 Cookie） */
+    register: (body: RegisterBody) =>
+      http("/api/auth/register", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<{ user: AuthUser }>),
+    logout: () => http("/api/auth/logout", { method: "POST" }).then(json<{ ok: boolean }>),
   },
 };
 
@@ -701,7 +788,8 @@ export async function* streamChat(
   signal?: AbortSignal,
   opts?: { voice?: boolean; intent?: "chat" | "summary"; workspace?: WorkspaceContext | null },
 ): AsyncGenerator<ChatEvent> {
-  const res = await fetch("/api/chat", {
+  // 未登录后端直接回 401（不在流里发 error），http() 会跳登录页
+  const res = await http("/api/chat", {
     method: "POST",
     headers: JSON_HEADERS,
     body: JSON.stringify({

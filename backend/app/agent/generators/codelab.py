@@ -271,7 +271,7 @@ def _passed_ids(ctx: GenContext, topic_id: str | None) -> set[str]:
         db = db or get_session_factory()()
         try:
             user_id = getattr(ctx, "user_id", None)
-            if user_id is None and ctx.session_id:
+            if not user_id and ctx.session_id:
                 s = db.get(ChatSession, ctx.session_id)
                 user_id = s.user_id if s else None
             return labbank.passed_lab_ids(db, user_id, ctx.pack.id, ctx.profile.id, topic_id)

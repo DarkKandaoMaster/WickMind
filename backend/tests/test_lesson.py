@@ -541,6 +541,9 @@ def test_lesson_session_create_is_serialized(client, monkeypatch, tmp_path):
     from app.learner import lesson as lessons
 
     eng = _file_db(monkeypatch, tmp_path, "race.db")
+    from tests.authutil import register_ok
+
+    register_ok(client, "racer")  # 换了新库，重新注册登录
     orig = lessons.find_lesson_session
 
     def slow(*a, **k):
@@ -573,8 +576,8 @@ def test_lesson_steps_cropped_per_topic(client, fake_llm):
     from app.learner import lesson as lessons
 
     with get_session_factory()() as db:
-        assert lessons.lesson_hint(db, get_active_pack(), PID, "red-black-tree")["steps_count"] == 3
-        assert lessons.lesson_hint(db, get_active_pack(), PID, "traversal-recursive")["steps_count"] == 5
+        assert lessons.lesson_hint(db, get_active_pack(), PID, "red-black-tree", client.user_id)["steps_count"] == 3
+        assert lessons.lesson_hint(db, get_active_pack(), PID, "traversal-recursive", client.user_id)["steps_count"] == 5
 
 
 def test_optional_topic_never_recommended(client):
@@ -594,7 +597,7 @@ def test_optional_topic_never_recommended(client):
     from app.learner import service
 
     with get_session_factory()() as db:
-        assert "红黑树" not in service.summary(db, get_active_pack(), PID).split("按知识点树可以往下学的：")[-1]
+        assert "红黑树" not in service.summary(db, get_active_pack(), PID, user_id=client.user_id).split("按知识点树可以往下学的：")[-1]
 
 
 def test_quiz_review_answer_text_new_types():

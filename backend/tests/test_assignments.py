@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from app.db import base as dbbase
 from app.db.models import Assignment, LearnerEvent, Message, User
 from scripts import invite
+from tests.authutil import register_ok
 
 TOPIC = "traversal-recursive"
 BASICS = "tree-basics"
@@ -32,13 +33,9 @@ def _parse(s: str | None) -> datetime | None:
     return datetime.fromisoformat(s.rstrip("Z")) if s else None
 
 
-def _register(c, username, display_name=None):
-    body = {"username": username, "password": "secret123"}
-    if display_name:
-        body["display_name"] = display_name
-    r = c.post("/api/auth/register", json=body)
-    assert r.status_code == 200, r.text
-    return r.json()["user"]
+def _register(c, username, display_name="测试同学"):
+    """邀请码注册（不绑班级的学生码；老师由 set-role 设、入班由 join-class 做，与阶段二的用例写法一致）。"""
+    return register_ok(c, username, display_name)
 
 
 def _db():
@@ -65,10 +62,11 @@ def _event(c, sid, kind, payload=None, topic=TOPIC):
 
 
 @pytest.fixture
-def world(client):
-    """老师（client）+ 本班 4 个学生 A～D（各自的 TestClient）+ 另一个老师的班与学生 E。"""
+def world(anon_client):
+    """老师（anon_client 注册后 set-role）+ 本班 4 个学生 A～D（各自的 TestClient）+ 另一个老师的班与学生 E。"""
     from app.main import app
 
+    client = anon_client
     _register(client, "teacher_li", "李老师")
     invite.main(["set-role", "teacher_li", "teacher"])
     cid = client.post("/api/teacher/classes", json={"name": "数据结构1班"}).json()["id"]

@@ -102,7 +102,7 @@ def test_learner_summary_reaches_prompt(client, fake_llm):
 
     db = get_session_factory()()
     try:
-        scores = {m.topic_id: m.score for m in service.all_mastery(db, pack.id)}
+        scores = {m.topic_id: m.score for m in service.all_mastery(db, pack.id, user_id=client.user_id)}
         assert "traversal-recursive" in service.next_topics(pack, pid, scores)
         assert "tree-basics" not in service.next_topics(pack, pid, scores)
     finally:
@@ -182,6 +182,6 @@ def test_summary_describes_animation_events(client):
     client.post("/api/learner/events", json={"session_id": s["id"], "kind": "code_result", "topic_id": "binary-search",
                                              "payload": {"artifact_id": "x", "lab_id": "l", "passed": 2, "total": 5}})
     with get_session_factory()() as db:
-        text = service.summary(db, get_active_pack(), pid)
+        text = service.summary(db, get_active_pack(), pid, user_id=client.user_id)
     assert "开始看演示" in text and "看完了演示" in text and "看完了算法演示" in text and "animation_" not in text
     assert "提交了编程题，通过 2/5 个测试用例" in text and "学段" not in text

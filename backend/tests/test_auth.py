@@ -1,15 +1,19 @@
-"""登录：注册 / 登录 / 登出 / me、密码哈希、按账号隔离会话与学习记录、注册时并入本机未登录数据、索引迁移。"""
+"""登录：注册（邀请码）/ 登录 / 登出 / me、密码哈希、按账号隔离会话与学习记录、老库匿名数据不可见、索引迁移。
+
+阶段三强制登录：用 anon_client（未登录）测注册 / 登录；未登录访问业务接口 401。邀请码本身的用例在 test_invites.py。
+"""
 
 from __future__ import annotations
 
 from app.auth.passwords import hash_password, verify_password
 from app.auth.service import COOKIE_NAME
+from tests import authutil
 
 TOPIC = "traversal-recursive"  # 小课程包 mini-ds 里的知识点
 
 
 def _register(client, username="小明", password="secret123"):
-    return client.post("/api/auth/register", json={"username": username, "password": password})
+    return authutil.register(client, username, password)
 
 
 def _login(client, username="小明", password="secret123"):
@@ -17,7 +21,12 @@ def _login(client, username="小明", password="secret123"):
 
 
 def _me(client):
-    return client.get("/api/auth/me").json()["user"]
+    """当前用户；未登录（401）返回 None。"""
+    r = client.get("/api/auth/me")
+    if r.status_code == 401:
+        return None
+    assert r.status_code == 200, r.text
+    return r.json()["user"]
 
 
 def _session_ids(client) -> set[str]:
@@ -52,64 +61,70 @@ def test_password_hash_roundtrip():
 
 
 # ---------------------------------------------------------------- 注册 / 登录 / 登出
-def test_register_sets_cookie_and_me(client):
-    assert _me(client) is None
-    r = _register(client)
+def test_register_sets_cookie_and_me(anon_client):
+    assert _me(anon_client) is None
+    r = _register(anon_client)
     assert r.status_code == 200
     user = r.json()["user"]
     assert user["username"] == "小明" and user["profile_id"] is None and user["id"]
+    assert user["display_name"] == authutil.DEFAULT_NAME and user["role"] == "student"
     sc = r.headers["set-cookie"]
     assert sc.startswith(f"{COOKIE_NAME}=")
     low = sc.lower()
     assert "httponly" in low and "samesite=lax" in low and "path=/" in low and "max-age=2592000" in low
     assert "secure" not in low
-    assert _me(client) == user
+    assert _me(anon_client) == user
 
 
-def test_register_duplicate_409(client):
-    assert _register(client, "Alice").status_code == 200
-    client.post("/api/auth/logout")
-    assert _register(client, "Alice", "another1").status_code == 409
-    assert _register(client, "alice", "another1").status_code == 409  # 不区分大小写
+def test_register_duplicate_409(anon_client):
+    assert _register(anon_client, "Alice").status_code == 200
+    anon_client.post("/api/auth/logout")
+    assert _register(anon_client, "Alice", "another1").status_code == 409
+    assert _register(anon_client, "alice", "another1").status_code == 409  # 不区分大小写
 
 
-def test_register_validation_422(client):
+def test_register_validation_422(anon_client):
     for name in ["a", "x" * 21, "有 空格", "bad-name", "emoji😀", ""]:
-        assert _register(client, name).status_code == 422, name
-    assert _register(client, "ok_name", "12345").status_code == 422
-    assert client.post("/api/auth/register", json={"username": "ok_name"}).status_code == 422
-    assert _register(client, "张三_01", "123456").status_code == 200
+        assert _register(anon_client, name).status_code == 422, name
+    assert _register(anon_client, "ok_name", "12345").status_code == 422
+    assert anon_client.post("/api/auth/register", json={"username": "ok_name"}).status_code == 422
+    code = authutil.make_invite()
+    base = {"username": "ok_name", "password": "123456"}
+    assert anon_client.post("/api/auth/register", json={**base, "invite_code": code}).status_code == 422  # 缺姓名
+    assert anon_client.post("/api/auth/register", json={**base, "display_name": "张三"}).status_code == 422  # 缺邀请码
+    assert anon_client.post("/api/auth/register", json={**base, "display_name": " ", "invite_code": code}).status_code == 422
+    assert _register(anon_client, "张三_01", "123456").status_code == 200
 
 
-def test_login_and_wrong_password(client):
-    _register(client)
-    client.post("/api/auth/logout")
-    assert _me(client) is None
-    assert _login(client, password="wrongpass").status_code == 401
-    assert _login(client, username="没有这个人").status_code == 401
-    r = _login(client)
+def test_login_and_wrong_password(anon_client):
+    _register(anon_client)
+    anon_client.post("/api/auth/logout")
+    assert _me(anon_client) is None
+    assert _login(anon_client, password="wrongpass").status_code == 401
+    assert _login(anon_client, username="没有这个人").status_code == 401
+    r = _login(anon_client)
     assert r.status_code == 200 and r.json()["user"]["username"] == "小明"
     assert COOKIE_NAME in r.headers["set-cookie"]
-    assert _me(client)["username"] == "小明"
+    assert _me(anon_client)["username"] == "小明"
 
 
-def test_logout_revokes_token(client):
-    _register(client)
-    token = client.cookies.get(COOKIE_NAME)
+def test_logout_revokes_token(anon_client):
+    _register(anon_client)
+    token = anon_client.cookies.get(COOKIE_NAME)
     assert token
-    r = client.post("/api/auth/logout")
+    r = anon_client.post("/api/auth/logout")
     assert r.status_code == 200
     assert COOKIE_NAME in r.headers["set-cookie"]  # 删 cookie
-    assert _me(client) is None
+    assert _me(anon_client) is None
     # 旧 cookie 被人留着也不能再用
-    client.cookies.set(COOKIE_NAME, token)
-    assert _me(client) is None
-    client.cookies.clear()
-    client.cookies.set(COOKIE_NAME, "not-a-real-token")
-    assert _me(client) is None
+    anon_client.cookies.set(COOKIE_NAME, token)
+    assert _me(anon_client) is None
+    anon_client.cookies.clear()
+    anon_client.cookies.set(COOKIE_NAME, "not-a-real-token")
+    assert _me(anon_client) is None
 
 
-def test_expired_token_is_anonymous(client):
+def test_expired_token_is_anonymous(anon_client):
     from datetime import datetime, timedelta, timezone
 
     from sqlalchemy import update
@@ -117,55 +132,53 @@ def test_expired_token_is_anonymous(client):
     from app.db import base as dbbase
     from app.db.models import AuthToken
 
-    _register(client)
+    _register(anon_client)
     with dbbase.get_session_factory()() as db:
         db.execute(update(AuthToken).values(expires_at=datetime(2020, 1, 1)))
         db.commit()
-    assert _me(client) is None
+    assert _me(anon_client) is None
     # 再登录时过期令牌被清掉，只剩新的
-    _login(client)
+    _login(anon_client)
     with dbbase.get_session_factory()() as db:
         rows = db.query(AuthToken).all()
         assert len(rows) == 1 and rows[0].expires_at > datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=29)
 
 
-def test_patch_me_profile(client):
-    assert client.patch("/api/auth/me", json={"profile_id": "undergrad"}).status_code == 401
-    _register(client)
-    r = client.patch("/api/auth/me", json={"profile_id": "undergrad"})
+def test_patch_me_profile(anon_client):
+    assert anon_client.patch("/api/auth/me", json={"profile_id": "undergrad"}).status_code == 401
+    assert anon_client.get("/api/auth/me").json() == {"detail": "请先登录"}
+    _register(anon_client)
+    r = anon_client.patch("/api/auth/me", json={"profile_id": "undergrad"})
     assert r.status_code == 200 and r.json()["user"]["profile_id"] == "undergrad"
-    assert _me(client)["profile_id"] == "undergrad"
-    assert client.patch("/api/auth/me", json={"profile_id": "nope"}).status_code == 400
-    client.post("/api/auth/logout")
-    _login(client)
-    assert _me(client)["profile_id"] == "undergrad"
+    assert _me(anon_client)["profile_id"] == "undergrad"
+    assert anon_client.patch("/api/auth/me", json={"profile_id": "nope"}).status_code == 400
+    anon_client.post("/api/auth/logout")
+    _login(anon_client)
+    assert _me(anon_client)["profile_id"] == "undergrad"
 
 
-# ---------------------------------------------------------------- 隔离与并入
-def test_isolation_and_merge_on_register(client, fake_llm):
-    # 匿名：两个会话 + 学习记录
+# ---------------------------------------------------------------- 隔离
+def test_isolation_between_accounts(anon_client, fake_llm):
+    client = anon_client
+    # 未登录：业务接口一律 401
+    assert client.get("/api/sessions").status_code == 401
+    assert client.post("/api/sessions", json={}).status_code == 401
+    assert client.get("/api/learner/mastery").status_code == 401
+
+    a = _register(client, "账号A").json()["user"]
     s1 = _free_session_with_message(client, "什么是人工智能")
     s2 = _free_session_with_message(client, "机器学习是什么")
     _quiz(client, s1)
     assert _session_ids(client) == {s1, s2}
-    assert len(client.get("/api/learner/mastery").json()) == 1
-
-    # 注册 A：未登录数据并入 A
-    a = _register(client, "账号A").json()["user"]
-    assert _session_ids(client) == {s1, s2}
-    ms = client.get("/api/learner/mastery").json()
-    assert [m["topic_id"] for m in ms] == [TOPIC]
+    assert [m["topic_id"] for m in client.get("/api/learner/mastery").json()] == [TOPIC]
     assert len(client.get("/api/learner/events").json()) == 1
-    assert client.get("/api/learner/overview", params={"profile_id": "undergrad"}).status_code == 200
 
-    # 登出：本机未登录数据已经空了
+    # 登出：401，不再有"本机未登录数据"
     client.post("/api/auth/logout")
-    assert _session_ids(client) == set()
-    assert client.get("/api/learner/mastery").json() == []
-    assert client.get("/api/learner/events").json() == []
-    assert client.get(f"/api/sessions/{s1}").status_code == 404
+    assert client.get("/api/sessions").status_code == 401
+    assert client.get(f"/api/sessions/{s1}").status_code == 401
 
-    # 注册 B：什么都没有
+    # 注册 B：什么都没有（不并入任何数据）
     _register(client, "账号B")
     assert _session_ids(client) == set()
     assert client.get("/api/learner/mastery").json() == []
@@ -186,51 +199,58 @@ def test_isolation_and_merge_on_register(client, fake_llm):
     ma = client.get("/api/learner/mastery").json()
     assert len(ma) == 1 and ma[0]["score"] == 0.375  # 3/4 × 0.5
 
-    # 匿名看不到任何账号的数据
-    client.post("/api/auth/logout")
+
+def test_old_anonymous_data_invisible(client):
+    """老库里 user_id 为 NULL 的匿名会话 / 事件 / 掌握度：保留在库里，但任何账号都看不到、也不会被并入。"""
+    from app.db import base as dbbase
+    from app.db.models import ChatSession, LearnerEvent, Mastery, Message
+
+    with dbbase.get_session_factory()() as db:
+        db.add(ChatSession(id="s-anon", user_id=None, pack_id="mini-ds", profile_id="undergrad", title="老会话"))
+        db.add(Message(session_id="s-anon", seq=1, role="user", content="以前匿名问的"))
+        db.add(LearnerEvent(user_id=None, pack_id="mini-ds", profile_id="undergrad", kind="quiz_result", topic_id=TOPIC,
+                            payload={"correct": 1, "total": 1}))
+        db.add(Mastery(user_id=None, pack_id="mini-ds", profile_id="undergrad", topic_id=TOPIC, score=0.9, attempts=1))
+        db.commit()
     assert _session_ids(client) == set()
-    assert client.get(f"/api/sessions/{s1}").status_code == 404
-    m = client.get("/api/learner/map", params={"profile_id": "undergrad"}).json()
-    assert m["totals"]["mastered"] == 0 and m["totals"]["learning"] == 0 and m["recent"] == []
+    assert client.get("/api/sessions/s-anon").status_code == 404
+    assert client.get("/api/learner/mastery").json() == []
+    assert client.get("/api/learner/events").json() == []
+    m = client.get("/api/learner/map").json()
+    assert m["totals"]["mastered"] == 0 and m["recent"] == []
+    # 新注册的账号也不并入
+    authutil.register_ok(client, "新同学")
+    assert _session_ids(client) == set() and client.get("/api/learner/mastery").json() == []
+    with dbbase.get_session_factory()() as db:
+        assert db.get(ChatSession, "s-anon").user_id is None  # 不删、不改
 
 
-def test_new_anonymous_session_after_logout_is_anonymous(client, fake_llm):
-    _register(client, "账号A")
-    client.post("/api/auth/logout")
-    sid = _free_session_with_message(client)
-    assert _session_ids(client) == {sid}
-    _login(client, "账号A")
-    assert sid not in _session_ids(client)  # 登录不并入，只有注册并入
-
-
-def test_lesson_session_idempotent_per_user(client):
-    _register(client, "账号A")
-    a1 = client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
-    a2 = client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
+def test_lesson_session_idempotent_per_user(anon_client):
+    _register(anon_client, "账号A")
+    a1 = anon_client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
+    a2 = anon_client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
     assert a1["id"] == a2["id"]
-    client.post("/api/auth/logout")
+    anon_client.post("/api/auth/logout")
 
-    _register(client, "账号B")
-    b1 = client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
-    b2 = client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
+    _register(anon_client, "账号B")
+    b1 = anon_client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
+    b2 = anon_client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
     assert b1["id"] == b2["id"] != a1["id"]
-    client.post("/api/auth/logout")
-
-    anon = client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
-    assert anon["id"] not in {a1["id"], b1["id"]}
+    anon_client.post("/api/auth/logout")
+    assert anon_client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).status_code == 401
 
 
-def test_lesson_hint_and_overview_scoped_to_user(client, fake_llm):
+def test_lesson_hint_and_overview_scoped_to_user(anon_client, fake_llm):
     """上课会话里的练习只算到本账号：B 的首页三卡没有 A 在上的课。"""
-    _register(client, "账号A")
-    s = client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
-    _quiz(client, s["id"], correct=1, total=4)
-    ov = client.get("/api/learner/overview", params={"profile_id": "undergrad"}).json()
+    _register(anon_client, "账号A")
+    s = anon_client.post("/api/sessions", json={"profile_id": "undergrad", "topic_id": TOPIC}).json()
+    _quiz(anon_client, s["id"], correct=1, total=4)
+    ov = anon_client.get("/api/learner/overview", params={"profile_id": "undergrad"}).json()
     assert ov["cards"]["continue"]["session_id"] == s["id"]
-    client.post("/api/auth/logout")
+    anon_client.post("/api/auth/logout")
 
-    _register(client, "账号B")
-    ov = client.get("/api/learner/overview", params={"profile_id": "undergrad"}).json()
+    _register(anon_client, "账号B")
+    ov = anon_client.get("/api/learner/overview", params={"profile_id": "undergrad"}).json()
     assert ov["cards"]["continue"] is None
     assert all(c is None or c["session_id"] is None for c in ov["cards"].values())
 
@@ -263,34 +283,6 @@ def test_migrate_mastery_unique_index(tmp_path):
     eng.dispose()
 
 
-def test_merge_anonymous_mastery_keeps_higher_score(client):
-    """并入时同一 (pack, profile, topic) 冲突取分数高者；会话的 updated_at 不因并入改变。"""
-    from datetime import datetime
-
-    from app.auth.service import merge_anonymous_data
-    from app.db import base as dbbase
-    from app.db.models import ChatSession, Mastery
-
-    t0 = datetime(2026, 9, 1, 8, 0, 0)
-    with dbbase.get_session_factory()() as db:
-        db.add_all([
-            Mastery(user_id="u1", pack_id="mini-ds", profile_id="undergrad", topic_id="a", score=0.3, attempts=1),
-            Mastery(user_id=None, pack_id="mini-ds", profile_id="undergrad", topic_id="a", score=0.8, attempts=2),
-            Mastery(user_id="u1", pack_id="mini-ds", profile_id="undergrad", topic_id="b", score=0.9, attempts=1),
-            Mastery(user_id=None, pack_id="mini-ds", profile_id="undergrad", topic_id="b", score=0.2, attempts=5),
-            Mastery(user_id=None, pack_id="mini-ds", profile_id="undergrad", topic_id="c", score=0.5, attempts=1),
-            ChatSession(id="s-anon", pack_id="mini-ds", profile_id="undergrad", created_at=t0, updated_at=t0),
-        ])
-        db.commit()
-        merge_anonymous_data(db, "u1")
-        db.commit()
-        rows = {m.topic_id: (m.user_id, m.score) for m in db.query(Mastery).all()}
-        assert rows == {"a": ("u1", 0.8), "b": ("u1", 0.9), "c": ("u1", 0.5)}
-        s = db.get(ChatSession, "s-anon")
-        db.refresh(s)
-        assert s.user_id == "u1" and s.updated_at == t0
-
-
 # ---------------------------------------------------------------- 审查修复（2026-09-24）
 def _file_db(monkeypatch, tmp_path, name):
     """并发用例换成文件库（内存库 StaticPool 是单连接，复现不了真实并发）。"""
@@ -307,7 +299,7 @@ def _file_db(monkeypatch, tmp_path, name):
     return eng
 
 
-def test_logged_in_first_event_race_retries(client, monkeypatch, tmp_path):
+def test_logged_in_first_event_race_retries(anon_client, monkeypatch, tmp_path):
     """登录用户两个并发的首个事件：一个撞唯一索引 → 回滚重查再更新；都 200，只有一行，两次都算上。"""
     import threading
     import time
@@ -317,8 +309,8 @@ def test_logged_in_first_event_race_retries(client, monkeypatch, tmp_path):
     from app.learner import service
 
     eng = _file_db(monkeypatch, tmp_path, "race.db")
-    assert _register(client, "racer").status_code == 200
-    sid = client.post("/api/sessions", json={"profile_id": "undergrad"}).json()["id"]
+    assert _register(anon_client, "racer").status_code == 200
+    sid = anon_client.post("/api/sessions", json={"profile_id": "undergrad"}).json()["id"]
     orig = service.topic_mastery
 
     def slow(*a, **k):
@@ -332,7 +324,7 @@ def test_logged_in_first_event_race_retries(client, monkeypatch, tmp_path):
 
     def go():
         try:
-            res.append(client.post("/api/learner/events", json=body).status_code)
+            res.append(anon_client.post("/api/learner/events", json=body).status_code)
         except Exception as e:  # noqa: BLE001
             res.append(type(e).__name__)
 
@@ -345,26 +337,6 @@ def test_logged_in_first_event_race_retries(client, monkeypatch, tmp_path):
         assert len(rows) == 1 and rows[0].attempts == 2 and rows[0].user_id is not None
         assert db.query(LearnerEvent).filter_by(session_id=sid).count() == 2
     eng.dispose()
-
-
-def test_anonymous_duplicate_mastery_read_stably(client):
-    """未登录重复行（唯一索引管不到 NULL）：接口只给一行、取 id 最小的那行，后续更新也落在那一行。"""
-    from app.db import base as dbbase
-    from app.db.models import Mastery
-
-    with dbbase.get_session_factory()() as db:
-        db.add(Mastery(user_id=None, pack_id="mini-ds", profile_id="undergrad", topic_id=TOPIC, score=0.9, attempts=1))
-        db.commit()
-        db.add(Mastery(user_id=None, pack_id="mini-ds", profile_id="undergrad", topic_id=TOPIC, score=0.1, attempts=1))
-        db.commit()
-    ms = client.get("/api/learner/mastery", params={"profile_id": "undergrad"}).json()
-    assert [m["score"] for m in ms] == [0.9]
-    sid = client.post("/api/sessions", json={"profile_id": "undergrad"}).json()["id"]
-    r = _quiz(client, sid, correct=1, total=1)
-    assert r["mastery"]["before"] == 0.9 and r["mastery"]["attempts"] == 2
-    with dbbase.get_session_factory()() as db:
-        scores = sorted((m.id, m.score) for m in db.query(Mastery).filter_by(topic_id=TOPIC))
-    assert scores[0][1] == r["mastery"]["after"] and scores[1][1] == 0.1
 
 
 def test_migrate_dedupes_anonymous_mastery_and_backfills_username_lower(tmp_path):
@@ -397,20 +369,20 @@ def test_migrate_dedupes_anonymous_mastery_and_backfills_username_lower(tmp_path
     eng.dispose()
 
 
-def test_username_case_insensitive_via_username_lower(client):
+def test_username_case_insensitive_via_username_lower(anon_client):
     from app.db import base as dbbase
     from app.db.models import User
 
-    assert _register(client, "Alice").status_code == 200
-    client.post("/api/auth/logout")
-    assert _register(client, "ALICE").status_code == 409
-    r = _login(client, "alice")
+    assert _register(anon_client, "Alice").status_code == 200
+    anon_client.post("/api/auth/logout")
+    assert _register(anon_client, "ALICE").status_code == 409
+    r = _login(anon_client, "alice")
     assert r.status_code == 200 and r.json()["user"]["username"] == "Alice"
     with dbbase.get_session_factory()() as db:
         assert db.query(User).one().username_lower == "alice"
 
 
-def test_login_unknown_user_still_runs_scrypt(client, monkeypatch):
+def test_login_unknown_user_still_runs_scrypt(anon_client, monkeypatch):
     """用户不存在时也跑一次密码校验（假哈希），消除"用户存不存在"的耗时差。"""
     from app.auth import service as auth_service
 
@@ -422,6 +394,6 @@ def test_login_unknown_user_still_runs_scrypt(client, monkeypatch):
         return orig(password, stored)
 
     monkeypatch.setattr(auth_service, "verify_password", spy)
-    assert _login(client, "nobody", "whatever1").status_code == 401
+    assert _login(anon_client, "nobody", "whatever1").status_code == 401
     assert seen == [auth_service._DUMMY_HASH]
     assert verify_password("whatever1", auth_service._DUMMY_HASH) is False

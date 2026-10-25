@@ -13,10 +13,10 @@ from sqlalchemy.orm import Session
 
 from ..agent import orchestrator
 from ..agent.generators.base import public_artifact
-from ..auth.service import current_user, current_user_id
+from ..auth.service import current_user_id, require_user
 from ..config import get_settings
 from ..db.base import get_db
-from ..db.models import HIDDEN_MARKERS, ChatSession, Message
+from ..db.models import HIDDEN_MARKERS, ChatSession, Message, User
 from ..learner import lesson as lessons
 from ..learner import report as reports
 from ..learner import service as learner
@@ -26,8 +26,8 @@ from . import schemas
 
 router = APIRouter(prefix="/api")
 
-# 数据隔离：会话与学习记录一律按 current_user_id 过滤（None = 未登录，只看 user_id IS NULL 的行），
-# 访问别人的会话一律 404（不暴露"存在但无权"）。
+# 强制登录（main.py 的全局依赖 enforce_login）：除 /health、/pack 外都要登录，current_user_id 必有值。
+# 数据隔离：会话与学习记录一律按 current_user_id 过滤，访问别人的会话一律 404（不暴露"存在但无权"）。
 
 
 def _pack() -> Pack:
@@ -39,7 +39,7 @@ def _pack() -> Pack:
 _LESSON_CREATE_LOCK = threading.Lock()
 
 
-def _owned_session(db: Session, session_id: str, user_id: str | None) -> ChatSession:
+def _owned_session(db: Session, session_id: str, user_id: str) -> ChatSession:
     s = db.get(ChatSession, session_id)
     if s is None or s.user_id != user_id:
         raise HTTPException(404, "会话不存在")
@@ -99,7 +99,7 @@ def create_session(
     body: schemas.SessionCreate,
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    uid: str | None = Depends(current_user_id),
+    uid: str = Depends(current_user_id),
 ):
     """新建会话。带 topic_id = 上课会话：同一 (账号, profile, 知识点) 已有就直接返回已有的，不新建。
     profile_id 可省略（= 课程包唯一的 profile）。"""
@@ -158,7 +158,7 @@ def list_sessions(
     cursor: str | None = Query(None),
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    uid: str | None = Depends(current_user_id),
+    uid: str = Depends(current_user_id),
 ):
     """游标分页（updated_at DESC, id DESC）。
 
@@ -204,7 +204,7 @@ def _message_out(m) -> schemas.MessageOut:
 
 @router.get("/sessions/{session_id}", response_model=schemas.SessionDetail)
 def get_session(
-    session_id: str, db: Session = Depends(get_db), pack: Pack = Depends(_pack), uid: str | None = Depends(current_user_id)
+    session_id: str, db: Session = Depends(get_db), pack: Pack = Depends(_pack), uid: str = Depends(current_user_id)
 ):
     s = _owned_session(db, session_id, uid)
     data = _session_out(s, pack).model_dump()
@@ -219,7 +219,7 @@ def rename_session(
     body: schemas.SessionPatch,
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    uid: str | None = Depends(current_user_id),
+    uid: str = Depends(current_user_id),
 ):
     """改标题。刻意不动 updated_at——改名不该把会话顶到列表最前。
 
@@ -241,7 +241,7 @@ def rename_session(
 
 
 @router.delete("/sessions/{session_id}")
-def delete_session(session_id: str, db: Session = Depends(get_db), uid: str | None = Depends(current_user_id)):
+def delete_session(session_id: str, db: Session = Depends(get_db), uid: str = Depends(current_user_id)):
     """删会话 + 该会话的消息。
 
     SQLite 默认不开外键约束，MySQL 的 ON DELETE CASCADE 也只在有外键时生效，
@@ -261,7 +261,7 @@ def post_learner_event(
     body: schemas.LearnerEventIn,
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    uid: str | None = Depends(current_user_id),
+    uid: str = Depends(current_user_id),
 ):
     """记学习事件。返回 {ok, event_id, mastery: {…MasteryOut, before, after} | null, lesson: LessonState | null}。
 
@@ -310,7 +310,7 @@ def get_mastery(
     profile_id: str | None = None,
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    uid: str | None = Depends(current_user_id),
+    uid: str = Depends(current_user_id),
 ):
     """掌握度（每条带 profile_id；数据结构版只有一个 profile，不传就是全部）。"""
     return [_mastery_out(m, pack) for m in learner.all_mastery(db, pack.id, profile_id, user_id=uid)]
@@ -321,7 +321,7 @@ def reset_mastery(
     profile_id: str | None = None,
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    uid: str | None = Depends(current_user_id),
+    uid: str = Depends(current_user_id),
 ):
     """清空当前账号的学习记录（掌握度 + 事件）。"""
     n = learner.reset(db, pack.id, profile_id, user_id=uid)
@@ -341,7 +341,7 @@ def get_learner_map(
     profile_id: str | None = None,
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    uid: str | None = Depends(current_user_id),
+    uid: str = Depends(current_user_id),
 ):
     """学习地图：章（章号 / 教材页码）/ 节（节号 / 选学）/ 掌握度 / 状态（mastered > current > next > learning > ready，不锁节）
     + 建议 + 最近的学习。"""
@@ -354,7 +354,7 @@ def get_learner_overview(
     profile_id: str | None = None,
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    uid: str | None = Depends(current_user_id),
+    uid: str = Depends(current_user_id),
 ):
     """首页三卡（继续上课 / 下一节 / 该复习了）+ 已掌握 / 总节数。"""
     profile_id = _check_profile(pack, profile_id)
@@ -367,12 +367,12 @@ def get_learner_report(
     days: int = Query(7, ge=1, le=90),
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    user=Depends(current_user),
+    user: User = Depends(require_user),
 ):
     """一页学习报告：最近 days 天（按本机本地日期，含今天）的练习、编程通过率、掌握度变化、每日活动、小灯的话。纯规则生成。"""
     profile_id = _check_profile(pack, profile_id)
     return reports.build_report(
-        db, pack, profile_id, days=days, user_id=user.id if user else None, username=user.username if user else None
+        db, pack, profile_id, days=days, user_id=user.id, username=user.username
     )
 
 
@@ -381,7 +381,7 @@ def get_learner_events(
     profile_id: str | None = None,
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    uid: str | None = Depends(current_user_id),
+    uid: str = Depends(current_user_id),
 ):
     return learner.recent_events(db, pack.id, profile_id, user_id=uid)
 
@@ -450,10 +450,10 @@ async def chat(
     body: schemas.ChatIn,
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    user=Depends(current_user),
+    user: User = Depends(require_user),
 ):
-    uid = user.id if user is not None else None
-    role = (user.role or "student") if user is not None else None  # 讲义 / 习题工具与老师提示词按角色给
+    uid = user.id
+    role = user.role or "student"  # 讲义 / 习题工具与老师提示词按角色给
     session = _owned_session(db, body.session_id, uid)
     if session.pack_id != pack.id:
         raise HTTPException(400, "会话属于另一个课程包")

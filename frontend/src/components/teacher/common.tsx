@@ -1,6 +1,6 @@
 "use client";
 
-// 老师端共用件：权限空态（未登录 / 非老师）、作业状态五色（标签 / 统计条）、页头、时间格式。
+// 老师端共用件：权限空态（登录失效 / 非老师）、作业状态五色（标签 / 统计条）、页头、时间格式。
 // 状态配色：已完成 = success、迟交 = warn、已逾期 = danger、进行中 = primary、未开始 = 边线灰。
 
 import Link from "next/link";
@@ -66,7 +66,7 @@ function legendText(s: AssignmentSummary): string {
   return STATUS_ORDER.map((k) => `${STATUS_LABEL[k]} ${s[k]}`).join("，") + `，共 ${s.total} 人`;
 }
 
-/** 接口错误 → 老师端空态文案（401 未登录 / 403 非老师 / 404 不存在）；其它返回 null */
+/** 接口错误 → 老师端空态文案（401 登录失效（lib/api.ts 会随即跳登录页）/ 403 非老师 / 404 不存在）；其它返回 null */
 export function gateError(e: unknown): "anon" | "forbidden" | "missing" | null {
   const code = httpStatus(e);
   return code === 401 ? "anon" : code === 403 ? "forbidden" : code === 404 ? "missing" : null;
@@ -75,7 +75,7 @@ export function gateError(e: unknown): "anon" | "forbidden" | "missing" | null {
 export function TeacherEmpty({ kind, message }: { kind: "anon" | "forbidden" | "missing" | "error"; message?: string }) {
   const text =
     kind === "anon"
-      ? "请先登录老师账号"
+      ? "登录已失效"
       : kind === "forbidden"
         ? "仅老师可用"
         : kind === "missing"
@@ -90,12 +90,12 @@ export function TeacherEmpty({ kind, message }: { kind: "anon" | "forbidden" | "
           {kind === "forbidden"
             ? "教学页面只对老师账号开放。学生请回到首页上课、做作业。"
             : kind === "anon"
-              ? "登录后，老师账号的侧边栏会出现“教学”。"
+              ? "正在跳转到登录页…"
               : ""}
         </p>
         <div className="mt-2 flex gap-2">
           {kind === "anon" ? (
-            <Link href="/login" className="ink-button flex h-[38px] items-center rounded-lg px-4 text-[14px] font-semibold">
+            <Link href="/login" prefetch={false} className="ink-button flex h-[38px] items-center rounded-lg px-4 text-[14px] font-semibold">
               去登录
             </Link>
           ) : (

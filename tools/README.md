@@ -8,8 +8,9 @@
   - 自由提问的关键词：**"演示 / 动画"** → `create_algo_demo`（按话里的知识点挑该节 syllabus 的 demos，话里点名"层次 / 非递归 / 哈夫曼……"就挑对应追踪器；该节没配 demos 就中序遍历教材树 `ABD##E##C#F##`，话里有"先序 / 后序"换次序）；**"出…题 / 练习 / 考"** → `create_quiz`（题库优先，题库不够时假模型补 2 道合法题）；**"编程 / 代码"** → `create_codelab`（labs 题库优先，没有题的节由假模型出一道"统计结点个数"）；**"讲义 / 习题 / PPT / 课件"** → `create_material`；其它 → 一段中序遍历讲解（带 C 代码块）。知识点按节标题的二字词重合度猜，猜不出用 5.5。
   - 上课会话按系统提示里的"当前步骤：X（kind）"走：讲解 → 数据结构口径的讲解；演示 / 练习 / 编程 → 一句话 + 调对应生成器（配了 demos 的演示步骤由编排器直出，假模型只说两三句）；小结 → 小结文字（含编程成绩）。带着工作区问"这题 / 第 n 题 / 答案 / 报错 / 我的代码 / 确认"时先引导、再给答案（编程题的参考代码只有编排器放进系统提示时才给得出）。
   - `/api/health` 返回 `{"ok": true, "mock": true}`。
-- `lesson_smoke.py [--base http://127.0.0.1:8000] [--topic traversal-recursive] [--lang c|cpp|py] [--keep]`（`--lang` 提交对应语言版本的参考答案，题库没有该版本就提示并退回主语言）：直连后端走完一节课（讲 → 演 → 练 → 编 → 结）：演示直出 1 s 内到达且 `meta.auto`、`demo_done`、按 widget-config 作答并记 `quiz_result`、取 `packs/<pack>/labs/<topic>/<lab_id>.yaml` 的参考答案 `POST /api/code/submit` 全部通过、`intent=summary` 小结、`lesson_summary` 事件、自由提问的 `lesson_hint`、学习地图本节状态。按本节 steps 自动跳过没有的步骤；mock 与真实后端都能跑（真实后端会花模型费用）。
-- `chat.py <session_id|new|new:<topic_id>> <文本|->`：直连后端发消息、打印事件统计 / 引用 / 产物与全文（`-` = 让智能体开场；环境变量 `WICKMIND_BASE` 改后端地址）。
+  - 强制登录与邀请码照真实后端（阶段三）。启动时（`seed_invites`，幂等）：库里没有能用的老师码就建一个；确保有演示老师账号 `mock_teacher / mock123456` 和他名下的班级"演示班"、该班一个能用的学生码；把老师码、演示老师账号、学生码打印到 stdout（前端联调注册、`lesson_smoke --register` 用）。
+- `lesson_smoke.py (--login 用户名:密码 | --register 用户名:密码:姓名:邀请码) [--base http://127.0.0.1:8000] [--topic traversal-recursive] [--lang c|cpp|py] [--keep]`（后端强制登录，两个登录参数必须给一个，之后的请求都带 Cookie；第一次用 mock 打印的学生码 `--register`，以后 `--login`；`--lang` 提交对应语言版本的参考答案，题库没有该版本就提示并退回主语言）：直连后端走完一节课（讲 → 演 → 练 → 编 → 结）：演示直出 1 s 内到达且 `meta.auto`、`demo_done`、按 widget-config 作答并记 `quiz_result`、取 `packs/<pack>/labs/<topic>/<lab_id>.yaml` 的参考答案 `POST /api/code/submit` 全部通过、`intent=summary` 小结、`lesson_summary` 事件、自由提问的 `lesson_hint`、学习地图本节状态。按本节 steps 自动跳过没有的步骤；mock 与真实后端都能跑（真实后端会花模型费用）。
+- `chat.py --login 用户名:密码 <session_id|new|new:<topic_id>> <文本|->`：先登录，再直连后端发消息、打印事件统计 / 引用 / 产物与全文（`-` = 让智能体开场；环境变量 `WICKMIND_BASE` 改后端地址，`WICKMIND_LOGIN=用户名:密码` 可代替 `--login`；会话属于登录的账号）。
 - `coderun_probe.py`：C 运行器选型验证（编译 / 运行 / 超时 / 内存 / 输出上限 / 黑名单）。
 - `algoviz_check.mjs`：`node tools/algoviz_check.mjs`，算法演示 JS 追踪器与 Python `ds/tree.py` 对拍。
 
@@ -17,8 +18,8 @@
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\dev-up.ps1 -Mock -Fast
-& $PY tools\lesson_smoke.py
-& $PY tools\chat.py new "演示一下层次遍历"
+& $PY tools\lesson_smoke.py --register smoke_stu:secret123:冒烟同学:<mock 打印的学生码>   # 以后用 --login smoke_stu:secret123
+& $PY tools\chat.py --login smoke_stu:secret123 new "演示一下层次遍历"
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\shot.ps1 -Url http://localhost:3000/ -Out shot.png
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\dev-down.ps1
 ```
