@@ -52,7 +52,7 @@ os.environ.setdefault("OPENAI_API_KEY", "mock")
 
 from app.agent import llm  # noqa: E402
 from app.agent import orchestrator  # noqa: E402
-from app.agent.generators import animation, codelab, material, quiz  # noqa: E402
+from app.agent.generators import animation, codelab, material, quiz, stage_demo  # noqa: E402
 from app.packs.loader import get_active_pack  # noqa: E402
 from app.rag import retriever  # noqa: E402
 from app.rag.index import Hit  # noqa: E402
@@ -559,6 +559,11 @@ async def fake_stream_generate(**kw):
 llm.generate_text = fake_generate
 llm.stream_generate = fake_stream_generate
 canned(animation.AnimationGenerator, ANIMATION_HTML, 30)
+# 舞台动画的模型路径（规则没命中时）：拿提示词 stage.md 里的示例 1（后序遍历）当假模型输出，20 s
+import re as _re  # noqa: E402
+_STAGE_MD = ROOT / "backend" / "app" / "agent" / "templates" / "generators" / "stage.md"
+STAGE_SCRIPT_JSON = _re.findall(r"```json\n(.*?)\n```", _STAGE_MD.read_text(encoding="utf-8"), _re.S)[0]
+canned(stage_demo.StageDemoGenerator, STAGE_SCRIPT_JSON, 20)
 canned(quiz.QuizGenerator, QUIZ_FILL_JSON, 8)
 canned(codelab.CodelabGenerator, CODELAB_JSON, 6)
 canned(material.MaterialGenerator, lambda a: MATERIAL_EXERCISES_JSON if material.resolve_kind(a) == "exercises" else MATERIAL_JSON, 10)
