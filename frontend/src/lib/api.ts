@@ -627,11 +627,11 @@ export const api = {
   resetMastery: (profileId?: string) =>
     fetch(`/api/learner/mastery${profileId ? `?${q(profileId)}` : ""}`, { method: "DELETE" }).then(json<{ ok: boolean; deleted: number }>),
 
-  // C / C++ 编程沙盒：工作区 iframe 发 CODE_RUN / CODE_SUBMIT，由 workspace-panel 代发（iframe 没有同源，带不上 Cookie）
+  // C / C++ / Python 编程沙盒：工作区 iframe 发 CODE_RUN / CODE_SUBMIT，由 workspace-panel 代发（iframe 没有同源，带不上 Cookie）
   code: {
-    run: (body: { code: string; lang: "c" | "cpp"; stdin: string }) =>
+    run: (body: { code: string; lang: "c" | "cpp" | "py"; stdin: string }) =>
       fetch("/api/code/run", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<RunResult>),
-    submit: (body: { session_id: string; artifact_id: string; code: string; lang?: "c" | "cpp" | null }) =>
+    submit: (body: { session_id: string; artifact_id: string; code: string; lang?: "c" | "cpp" | "py" | null }) =>
       fetch("/api/code/submit", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<JudgeResult>),
   },
 

@@ -50,3 +50,6 @@ max_concurrency = 2           # 同时编译 / 运行的个数（老师机器 CP
 queue_timeout_s = 20          # 排队超过这么久返回"运行的人太多"
 link = "static"               # static：-static；path：运行时给子进程 PATH 注入 gcc_dir
 keep_workdirs = false         # true = 保留 data/coderun/<uuid>/ 排查问题
+# Python 编程题：python -I -B -u -X utf8 main.py，同样在 Job Object 里限时 / 限内存 / 限输出 / 单进程
+python_exe = ""               # 空 = 后端自己的解释器（sys.executable）；要换解释器写在 settings.local.toml
+python_time_factor = 3.0      # Python 的墙钟 / CPU 上限 = run_timeout_s / cpu_time_s（或题目 time_limit_ms）× 该系数

@@ -174,3 +174,271 @@ hints:
 - 建树和第 3 章表达式求值几乎一样，只是"弹出运算符计算"换成"弹出运算符和两棵子树，建一棵新树压回 EXPT"；注意先弹出的是右子树
 - 求值就是后序遍历：叶子返回 T->data - '0'，否则左右子树的值按根上的运算符算
 time_limit_ms: 1000
+variants:
+  c:
+    starter: |
+      #include <stdio.h>
+      #include <stdlib.h>
+      #include <string.h>
+
+      // 表达式树的结点：叶子是操作数（一个数字字符），分支结点是运算符
+      typedef struct BiTNode {
+          char data;
+          struct BiTNode *lchild, *rchild;
+      } BiTNode, *BiTree;
+
+      // TODO：
+      // 1. 写创建表达式树的函数（算法 5.16）：可以在表达式末尾补一个 '#' 作结束符，
+      //    OPTR 栈底先压 '#'；遇到数字建叶子压入 EXPT，遇到运算符按优先级比较处理。
+      //    新结点用 malloc(sizeof(BiTNode)) 分配。
+      // 2. 写求值函数 int EvaluateExpTree(BiTree T)（算法 5.17）：叶子返回 T->data - '0'，
+      //    否则先求左右子树的值，再按运算符计算。
+
+
+      int main(void) {
+          char expr[200];
+          if (scanf("%150s", expr) != 1) return 0;           // 表达式中间没有空格，%s 读一整串
+          // TODO：建树、求值并输出
+
+          return 0;
+      }
+    solution: |
+      #include <stdio.h>
+      #include <stdlib.h>
+      #include <string.h>
+      #include <stdbool.h>
+
+      // 表达式树的结点：叶子是操作数（一个数字字符），分支结点是运算符
+      typedef struct BiTNode {
+          char data;
+          struct BiTNode *lchild, *rchild;
+      } BiTNode, *BiTree;
+
+      // 顺序栈（字符栈和树指针栈各一个）
+      #define MAXSIZE 200
+      char OPTR[MAXSIZE];  int optrTop = 0;
+      BiTree EXPT[MAXSIZE]; int exptTop = 0;
+
+      bool In(char ch) {          // ch 是不是运算符（含括号与 '#'）
+          return ch == '+' || ch == '-' || ch == '*' || ch == '/' || ch == '(' || ch == ')' || ch == '#';
+      }
+
+      int Rank(char ch) {         // 优先关系表的行列下标
+          const char *ops = "+-*/()#";
+          for (int i = 0; ops[i]; i++) if (ops[i] == ch) return i;
+          return -1;
+      }
+
+      char Precede(char a, char b) {      // 第 3 章表 3.1 运算符间的优先关系
+          static const char *table[7] = {
+              ">><<<>>",  // +
+              ">><<<>>",  // -
+              ">>>><>>",  // *
+              ">>>><>>",  // /
+              "<<<<<= ",  // (
+              ">>>> >>",  // )
+              "<<<<< ="   // #
+          };
+          return table[Rank(a)][Rank(b)];
+      }
+
+      BiTree CreateExpTree(BiTree a, BiTree b, char theta) {     // 以 theta 为根，a、b 为左右子树
+          BiTree T = (BiTree)malloc(sizeof(BiTNode));
+          T->data = theta;
+          T->lchild = a;
+          T->rchild = b;
+          return T;
+      }
+
+      // 算法 5.16：表达式树的创建（s 是不带结束符的中缀表达式）
+      BiTree InitExpTree(const char *s) {
+          char expr[MAXSIZE + 2];
+          strcpy(expr, s);
+          strcat(expr, "#");                                  // 末尾补结束符 '#'
+          int pos = 0;
+          optrTop = exptTop = 0;
+          OPTR[optrTop++] = '#';
+          char ch = expr[pos++];
+          while (ch != '#' || OPTR[optrTop - 1] != '#') {
+              if (!In(ch)) {                                  // 操作数：建一棵只有根的树
+                  EXPT[exptTop++] = CreateExpTree(NULL, NULL, ch);
+                  ch = expr[pos++];
+              } else {
+                  switch (Precede(OPTR[optrTop - 1], ch)) {
+                      case '<':
+                          OPTR[optrTop++] = ch;
+                          ch = expr[pos++];
+                          break;
+                      case '>': {
+                          char theta = OPTR[--optrTop];
+                          BiTree b = EXPT[--exptTop];
+                          BiTree a = EXPT[--exptTop];
+                          EXPT[exptTop++] = CreateExpTree(a, b, theta);
+                          break;
+                      }
+                      case '=':                               // 栈顶是 '(' 且 ch 是 ')'
+                          --optrTop;
+                          ch = expr[pos++];
+                          break;
+                  }
+              }
+          }
+          return EXPT[exptTop - 1];
+      }
+
+      int GetValue(char theta, int a, int b) {
+          switch (theta) {
+              case '+': return a + b;
+              case '-': return a - b;
+              case '*': return a * b;
+              default:  return a / b;
+          }
+      }
+
+      // 算法 5.17：表达式树的求值（后序遍历）
+      int EvaluateExpTree(BiTree T) {
+          if (T->lchild == NULL && T->rchild == NULL)
+              return T->data - '0';                           // 叶子：操作数
+          int lvalue = EvaluateExpTree(T->lchild);
+          int rvalue = EvaluateExpTree(T->rchild);
+          return GetValue(T->data, lvalue, rvalue);
+      }
+
+      int main(void) {
+          char expr[MAXSIZE];
+          if (scanf("%150s", expr) != 1) return 0;           // 表达式中间没有空格，%s 读一整串
+          BiTree T = InitExpTree(expr);
+          printf("%d\n", EvaluateExpTree(T));
+          return 0;
+      }
+  py:
+    starter: |
+      import sys
+
+      sys.setrecursionlimit(10000)
+
+
+      # 表达式树的结点：叶子是操作数（一个数字字符），分支结点是运算符
+      class BiTNode:
+          def __init__(self, data, lchild=None, rchild=None):
+              self.data = data
+              self.lchild = lchild
+              self.rchild = rchild
+
+
+      # TODO：
+      # 1. 写创建表达式树的函数（算法 5.16）：可以在表达式末尾补一个 '#' 作结束符，
+      #    OPTR 栈（用列表）底先压 '#'；遇到数字建叶子压入 EXPT，遇到运算符按优先级比较处理。
+      # 2. 写求值函数 EvaluateExpTree(T)（算法 5.17）：叶子返回 int(T.data)，
+      #    否则先求左右子树的值，再按运算符计算。注意除法要像 C 语言一样向 0 取整
+      #    （Python 的 // 是向下取整，-7 // 2 == -4，而 C 里 -7 / 2 == -3）。
+
+
+      def main():
+          data = sys.stdin.read().split()
+          expr = data[0]                  # 表达式中间没有空格，第一个"词"就是整个表达式
+          # TODO：建树、求值并输出
+
+
+      main()
+    solution: |
+      import sys
+
+      sys.setrecursionlimit(10000)
+
+
+      # 表达式树的结点：叶子是操作数（一个数字字符），分支结点是运算符
+      class BiTNode:
+          def __init__(self, data, lchild=None, rchild=None):
+              self.data = data
+              self.lchild = lchild
+              self.rchild = rchild
+
+
+      OPS = "+-*/()#"
+      # 第 3 章表 3.1 运算符间的优先关系，行是栈顶运算符，列是当前读到的运算符
+      PRECEDE_TABLE = [
+          ">><<<>>",  # +
+          ">><<<>>",  # -
+          ">>>><>>",  # *
+          ">>>><>>",  # /
+          "<<<<<= ",  # (
+          ">>>> >>",  # )
+          "<<<<< =",  # #
+      ]
+
+
+      def In(ch):                         # ch 是不是运算符（含括号与 '#'）
+          return ch in OPS
+
+
+      def Precede(a, b):
+          return PRECEDE_TABLE[OPS.index(a)][OPS.index(b)]
+
+
+      def CreateExpTree(a, b, theta):     # 以 theta 为根，a、b 为左右子树
+          return BiTNode(theta, a, b)
+
+
+      # 算法 5.16：表达式树的创建
+      def InitExpTree(s):
+          expr = s + "#"                  # 末尾补结束符 '#'
+          pos = 0
+          OPTR = ['#']                    # 运算符栈，栈底先压 '#'
+          EXPT = []                       # 表达式树栈
+          ch = expr[pos]
+          pos += 1
+          while ch != '#' or OPTR[-1] != '#':
+              if not In(ch):              # 操作数：建一棵只有根的树
+                  EXPT.append(CreateExpTree(None, None, ch))
+                  ch = expr[pos]
+                  pos += 1
+              else:
+                  r = Precede(OPTR[-1], ch)
+                  if r == '<':
+                      OPTR.append(ch)
+                      ch = expr[pos]
+                      pos += 1
+                  elif r == '>':
+                      theta = OPTR.pop()
+                      b = EXPT.pop()      # 先弹出的是右子树
+                      a = EXPT.pop()
+                      EXPT.append(CreateExpTree(a, b, theta))
+                  else:                   # '='：栈顶是 '(' 且 ch 是 ')'
+                      OPTR.pop()
+                      ch = expr[pos]
+                      pos += 1
+          return EXPT[-1]
+
+
+      def GetValue(theta, a, b):
+          if theta == '+':
+              return a + b
+          if theta == '-':
+              return a - b
+          if theta == '*':
+              return a * b
+          q = abs(a) // abs(b)            # 按 C 语言整数除法向 0 取整（Python 的 // 是向下取整）
+          return q if (a >= 0) == (b > 0) else -q
+
+
+      # 算法 5.17：表达式树的求值（后序遍历）
+      def EvaluateExpTree(T):
+          if T.lchild is None and T.rchild is None:
+              return ord(T.data) - ord('0')       # 叶子：操作数
+          lvalue = EvaluateExpTree(T.lchild)
+          rvalue = EvaluateExpTree(T.rchild)
+          return GetValue(T.data, lvalue, rvalue)
+
+
+      def main():
+          data = sys.stdin.read().split()
+          expr = data[0]                  # 表达式中间没有空格，第一个"词"就是整个表达式
+          T = InitExpTree(expr)
+          print(EvaluateExpTree(T))
+
+
+      main()
+    hints:
+    - "建树和第 3 章表达式求值几乎一样，只是\"弹出运算符计算\"换成\"弹出运算符和两棵子树，建一棵新树压回 EXPT\"；注意先 pop() 出来的是右子树"
+    - "求值就是后序遍历：叶子返回 int(T.data)，否则左右子树的值按根上的运算符算；除法写成 int(a / b) 或先按绝对值整除再补符号，才和 C 一样向 0 取整"

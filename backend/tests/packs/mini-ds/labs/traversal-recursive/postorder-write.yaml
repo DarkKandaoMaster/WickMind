@@ -24,3 +24,80 @@ tests:
   - {name: 教材例子, stdin: "ABD##E##C#F##\n"}
   - {name: 右斜树, stdin: "A#B#C##\n", hidden: true}
 hints: [左子树 → 右子树 → 根]
+variants:
+  c:
+    starter: |
+      #include <stdio.h>
+      #include <stdlib.h>
+      typedef struct Node { char data; struct Node *l, *r; } Node;
+      Node *build(void) {
+          char c;
+          if (scanf(" %c", &c) != 1 || c == '#') return NULL;
+          Node *t = (Node *)malloc(sizeof(Node));
+          t->data = c; t->l = build(); t->r = build();
+          return t;
+      }
+      /* TODO：void PostOrder(Node *t) */
+      int main(void) { Node *t = build(); /* TODO */ printf("\n"); return 0; }
+    solution: |
+      #include <stdio.h>
+      #include <stdlib.h>
+      typedef struct Node { char data; struct Node *l, *r; } Node;
+      Node *build(void) {
+          char c;
+          if (scanf(" %c", &c) != 1 || c == '#') return NULL;
+          Node *t = (Node *)malloc(sizeof(Node));
+          t->data = c; t->l = build(); t->r = build();
+          return t;
+      }
+      void PostOrder(Node *t) { if (t) { PostOrder(t->l); PostOrder(t->r); putchar(t->data); } }
+      int main(void) { Node *t = build(); PostOrder(t); printf("\n"); return 0; }
+  py:
+    starter: |
+      import sys
+
+      def build(it):
+          c = next(it, '#')
+          if c == '#':
+              return None
+          left = build(it)
+          right = build(it)
+          return (c, left, right)
+
+      def post_order(t, out):
+          pass  # TODO
+
+      def main():
+          data = sys.stdin.read().split()
+          it = iter(data[0] if data else '')
+          out = []
+          post_order(build(it), out)
+          print(''.join(out))
+
+      main()
+    solution: |
+      import sys
+
+      def build(it):
+          c = next(it, '#')
+          if c == '#':
+              return None
+          left = build(it)
+          right = build(it)
+          return (c, left, right)
+
+      def post_order(t, out):
+          if t is not None:
+              post_order(t[1], out)
+              post_order(t[2], out)
+              out.append(t[0])
+
+      def main():
+          data = sys.stdin.read().split()
+          it = iter(data[0] if data else '')
+          out = []
+          post_order(build(it), out)
+          print(''.join(out))
+
+      main()
+    hints: [先递归左右子树，最后 out.append(根)]

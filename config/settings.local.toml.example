@@ -6,6 +6,11 @@
 gcc_dir = "D:/Programs/DevEnvironments/w64devkit/bin"
 # 老师服务器：
 # gcc_dir = "D:/DarkKandaoMaster/tools/w64devkit/bin"
+# Python 编程题的解释器：不写 / 空 = 后端自己的解释器（sys.executable）
+# python_exe = "D:/Programs/DevEnvironments/Anaconda/anaconda3/envs/myenv/python.exe"
+# 老师服务器：
+# python_exe = "E:/conda/envs/darkkandaomaster/python.exe"
+# python_time_factor = 3.0     # Python 的时间上限 = C 的 × 该系数
 
 # [speech]
 # asr_device = "cpu"          # 老师服务器的 GPU 与别人共用

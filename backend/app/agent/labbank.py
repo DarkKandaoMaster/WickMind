@@ -8,17 +8,24 @@
 | topic          | 是   | 与所在目录名一致 |
 | title          | 是   | 题目标题 |
 | mode           | 是   | complete 补全 / fix 改错 / write 从零写 |
-| lang           | 是   | c / cpp（教材代码用了 & 引用参数、new、cout，默认 cpp） |
+| lang           | 是   | 主语言 c / cpp / py（教材代码用了 & 引用参数、new、cout，默认 cpp）；python / c++ 等写法会归一 |
 | source         | 否   | 来源（"教材算法 5.1 改编"） |
-| goal           | 是   | 题面：做什么、输入格式、输出格式 |
-| starter        | 是   | 起始代码 |
-| solution       | 是   | 参考答案（完整可编译）；只存服务端，不下发前端 |
-| tests          | 是   | [{name, stdin, expected?, hidden?}]；expected 生成产物时以参考答案真跑的结果为准 |
+| goal           | 是   | 题面：做什么、输入格式、输出格式（各语言共用） |
+| starter        | 是   | 主语言的起始代码 |
+| solution       | 是   | 主语言的参考答案（完整可编译）；只存服务端，不下发前端 |
+| tests          | 是   | [{name, stdin, expected?, hidden?}]；expected 生成产物时以主语言参考答案真跑的结果为准 |
 | compare        | 否   | exact / trim（默认）/ tokens |
-| hints          | 否   | 最多 2 条，用完才出"看参考答案" |
-| time_limit_ms  | 否   | 每个用例的墙钟上限（不超过 settings [coderun] run_timeout_s） |
+| hints          | 否   | 主语言的提示，最多 2 条，用完才出"看参考答案" |
+| time_limit_ms  | 否   | 每个用例的墙钟上限（不超过 settings [coderun] run_timeout_s；Python 再乘 python_time_factor） |
+| variants       | 否   | 其它语言版本 {c / cpp / py: {starter, solution, hints?}}（三语言契约 §1） |
 
-模型兜底出的题走同一个 ``Lab`` 校验（id 由服务端生成 ``gen-xxxxxxxx``，topic 由调用方补）。
+``variants``：键 ∈ c / cpp / py（python / c++ 等写法归一），不能与主语言 lang 相同，每种语言最多一次；
+每个版本必须有 starter / solution，hints 可省（省略 = 用顶层 hints，最多 2 条）。
+goal / tests / compare / time_limit_ms 各语言共用：同一组 stdin、同一份 expected（以主语言 solution 真跑为准），
+每个版本的 solution 跑出来必须按 compare 与之一致（codelab 生成器出题时验证，不一致就丢掉该语言；verify_labs 报错）。
+``lab.langs()`` = [主语言, *variants]；``lab.variant(lang)`` = {starter, solution, hints}（主语言也能取）。
+
+模型兜底出的题走同一个 ``Lab`` 校验（id 由服务端生成 ``gen-xxxxxxxx``，topic 由调用方补；模型只出主语言，没有 variants）。
 """
 
 from __future__ import annotations
@@ -38,7 +45,23 @@ log = logging.getLogger("wickmind.labbank")
 
 MODES = ("complete", "fix", "write")
 COMPARES = ("exact", "trim", "tokens")
+LANGS = ("c", "cpp", "py")
 MAX_HINTS = 2
+_LANG_ALIASES = {"c++": "cpp", "cxx": "cpp", "cc": "cpp", "python": "py", "python3": "py", "py3": "py"}
+
+
+def norm_lang(v) -> str:
+    """题库里的语言写法 → c / cpp / py（不认识的原样返回，交给校验报错）。"""
+    s = str(v or "").strip().lower()
+    return _LANG_ALIASES.get(s, s)
+
+
+def _clean_hints(v):
+    if v is None:
+        return None
+    if isinstance(v, str):
+        v = [v]
+    return [str(h).strip() for h in v if str(h).strip()]
 _LAB_ID = re.compile(r"^[a-z0-9][a-z0-9\-]*$")
 _TOPIC_ID = re.compile(r"^[A-Za-z0-9_.\-]+$")
 
@@ -79,13 +102,41 @@ class LabTest(BaseModel):
         return v
 
 
+class LabVariant(BaseModel):
+    """一道题的其它语言版本（starter / solution 必填，hints 省略 = 用顶层 hints）。"""
+
+    model_config = ConfigDict(extra="forbid")
+    starter: str
+    solution: str
+    hints: list[str] | None = None
+
+    @field_validator("starter", "solution")
+    @classmethod
+    def _nonempty(cls, v: str) -> str:
+        if not str(v).strip():
+            raise ValueError("不能为空")
+        return v
+
+    @field_validator("hints", mode="before")
+    @classmethod
+    def _hints(cls, v):
+        return _clean_hints(v)
+
+    @field_validator("hints")
+    @classmethod
+    def _hints_max(cls, v: list[str] | None) -> list[str] | None:
+        if v is not None and len(v) > MAX_HINTS:
+            raise ValueError(f"hints 最多 {MAX_HINTS} 条")
+        return v
+
+
 class Lab(BaseModel):
     model_config = ConfigDict(extra="forbid")
     id: str
     topic: str
     title: str
     mode: Literal["complete", "fix", "write"] = "complete"
-    lang: Literal["c", "cpp"] = "cpp"
+    lang: Literal["c", "cpp", "py"] = "cpp"
     source: str = ""
     goal: str
     starter: str
@@ -94,6 +145,7 @@ class Lab(BaseModel):
     compare: Literal["exact", "trim", "tokens"] = "trim"
     hints: list[str] = Field(default_factory=list)
     time_limit_ms: int | None = None
+    variants: dict[Literal["c", "cpp", "py"], LabVariant] = Field(default_factory=dict)
 
     @field_validator("id")
     @classmethod
@@ -105,8 +157,24 @@ class Lab(BaseModel):
     @field_validator("lang", mode="before")
     @classmethod
     def _lang(cls, v):
-        s = str(v or "cpp").strip().lower()
-        return {"c++": "cpp", "cxx": "cpp", "cc": "cpp"}.get(s, s)
+        return norm_lang(v or "cpp")
+
+    @field_validator("variants", mode="before")
+    @classmethod
+    def _variants(cls, v):
+        if v is None:
+            return {}
+        if not isinstance(v, dict):
+            raise ValueError("variants 应是 {语言: {starter, solution, hints?}} 的表")
+        out: dict = {}
+        for k, val in v.items():
+            lang = norm_lang(k)
+            if lang not in LANGS:
+                raise ValueError(f"variants 的语言只能是 c / cpp / py，实际 {k!r}")
+            if lang in out:
+                raise ValueError(f"variants 里语言 {lang} 出现了不止一次")
+            out[lang] = val
+        return out
 
     @field_validator("title", "goal", "starter", "solution")
     @classmethod
@@ -118,11 +186,7 @@ class Lab(BaseModel):
     @field_validator("hints", mode="before")
     @classmethod
     def _hints(cls, v):
-        if v is None:
-            return []
-        if isinstance(v, str):
-            v = [v]
-        return [str(h).strip() for h in v if str(h).strip()]
+        return _clean_hints(v) or []
 
     @field_validator("hints")
     @classmethod
@@ -147,10 +211,26 @@ class Lab(BaseModel):
             raise ValueError(f"用例 name 重复：{names}")
         if all(t.hidden for t in self.tests):
             raise ValueError("至少要有一个非隐藏用例")
+        if self.lang in self.variants:
+            raise ValueError(f"variants 里不能再写主语言 {self.lang}（主语言的代码写在顶层 starter / solution）")
         return self
 
     def tests_dicts(self) -> list[dict]:
         return [t.model_dump() for t in self.tests]
+
+    def langs(self) -> list[str]:
+        """本题有的语言：主语言在前，其余按 variants 的书写顺序。"""
+        return [self.lang, *[x for x in self.variants if x != self.lang]]
+
+    def variant(self, lang: str) -> dict | None:
+        """某种语言的 {starter, solution, hints}（hints 省略时用顶层的）；没有这种语言返回 None。"""
+        lang = norm_lang(lang)
+        if lang == self.lang:
+            return {"starter": self.starter, "solution": self.solution, "hints": list(self.hints)}
+        v = self.variants.get(lang)  # type: ignore[call-overload]
+        if v is None:
+            return None
+        return {"starter": v.starter, "solution": v.solution, "hints": list(v.hints if v.hints is not None else self.hints)}
 
 
 def _fmt_errors(e: ValidationError) -> str:
@@ -176,11 +256,39 @@ def labs_dir(pack_dir: Path | str) -> Path:
     return Path(pack_dir) / "labs"
 
 
+class UniqueKeyLoader(yaml.SafeLoader):
+    """同一个表里键重复就报错（yaml.safe_load 默认静默取最后一个；variants 里同一种语言写两次要能查出来）。"""
+
+
+def _construct_mapping(loader: UniqueKeyLoader, node, deep: bool = False):
+    seen: set = set()
+    for key_node, _ in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        try:
+            dup = key in seen
+        except TypeError:
+            continue
+        if dup:
+            raise yaml.constructor.ConstructorError(
+                None, None, f"键 {key!r} 重复（第 {key_node.start_mark.line + 1} 行）", key_node.start_mark
+            )
+        seen.add(key)
+    return loader.construct_mapping(node, deep=deep)
+
+
+UniqueKeyLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _construct_mapping)
+
+
+def load_yaml(text: str):
+    """读题库 yaml（键重复报 yaml.YAMLError）。"""
+    return yaml.load(text, Loader=UniqueKeyLoader)  # noqa: S506 —— SafeLoader 子类
+
+
 def load_file(path: Path | str) -> Lab:
     path = Path(path)
     where = f"{path.parent.name}/{path.name}"
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        data = load_yaml(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as e:
         raise LabError(f"{where}：YAML 语法错误：{e}") from None
     lab = validate_lab(data, where=where)

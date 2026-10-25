@@ -180,3 +180,329 @@ hints:
 - 递归函数带上"还差多少"：进入结点时把它压进 path、从剩余和里减掉它的值
 - 到了叶子且剩余为 0 就输出 path；递归完左右子树后要 path.pop_back() 回溯
 time_limit_ms: 1000
+variants:
+  c:
+    starter: |
+      #include <stdio.h>
+      #include <stdlib.h>
+      #include <string.h>
+      #include <ctype.h>
+
+      // LeetCode 风格的二叉链表（教材 5.10 节）
+      typedef struct TreeNode {
+          int val;
+          struct TreeNode *left, *right;
+      } TreeNode, *BiTree;
+
+      // 一行切出来的 tokens：tok[0..n-1] 是空格分开的字符串
+      typedef struct {
+          char **tok;
+          int n;
+      } TokenList;
+
+      // 读一行并切成 tokens（读到换行或输入结束为止）
+      TokenList ReadLine(void) {
+          TokenList L;
+          int cap = 16, len = 0, c;
+          char buf[32];
+          L.tok = (char **)malloc(sizeof(char *) * cap);
+          L.n = 0;
+          do {
+              c = getchar();
+              if (c == EOF || isspace(c)) {
+                  if (len > 0) {                      // 一个 token 结束
+                      if (L.n == cap) {
+                          cap *= 2;
+                          L.tok = (char **)realloc(L.tok, sizeof(char *) * cap);
+                      }
+                      buf[len] = '\0';
+                      L.tok[L.n] = (char *)malloc(len + 1);
+                      strcpy(L.tok[L.n], buf);
+                      L.n++;
+                      len = 0;
+                  }
+              } else if (len < 31) {
+                  buf[len++] = (char)c;
+              }
+          } while (c != EOF && c != '\n');
+          return L;
+      }
+
+      // 新建一个结点
+      TreeNode *NewNode(int val) {
+          TreeNode *p = (TreeNode *)malloc(sizeof(TreeNode));
+          p->val = val;
+          p->left = p->right = NULL;
+          return p;
+      }
+
+      // 按层序序列建树：tokens 是空格分开的结点值，"#" 表示空；末尾的空可以省略
+      TreeNode *BuildTree(TokenList L) {
+          TreeNode **q, *root;
+          int front = 0, rear = 0, i = 1, k;
+          if (L.n == 0 || strcmp(L.tok[0], "#") == 0) return NULL;
+          root = NewNode(atoi(L.tok[0]));
+          q = (TreeNode **)malloc(sizeof(TreeNode *) * L.n);   // 结点数不超过 token 数
+          q[rear++] = root;
+          while (front < rear && i < L.n) {
+              TreeNode *p = q[front++];
+              for (k = 0; k < 2 && i < L.n; k++, i++) {
+                  TreeNode *c;
+                  if (strcmp(L.tok[i], "#") == 0) continue;
+                  c = NewNode(atoi(L.tok[i]));
+                  if (k == 0) p->left = c; else p->right = c;
+                  q[rear++] = c;
+              }
+          }
+          free(q);
+          return root;
+      }
+
+      #define MAXN 5005           // 结点数上限（题目保证不超过 5000），可用来开路径数组
+
+      // TODO：写一个先序遍历 + 回溯的函数，找出所有根到叶子、和为 targetSum 的路径并输出
+
+
+      int main(void) {
+          TokenList first = ReadLine();
+          int targetSum = first.n == 0 ? 0 : atoi(first.tok[0]);
+          TreeNode *root = BuildTree(ReadLine());
+          // TODO：调用你的函数
+
+          return 0;
+      }
+    solution: |
+      #include <stdio.h>
+      #include <stdlib.h>
+      #include <string.h>
+      #include <ctype.h>
+
+      // LeetCode 风格的二叉链表（教材 5.10 节）
+      typedef struct TreeNode {
+          int val;
+          struct TreeNode *left, *right;
+      } TreeNode, *BiTree;
+
+      // 一行切出来的 tokens：tok[0..n-1] 是空格分开的字符串
+      typedef struct {
+          char **tok;
+          int n;
+      } TokenList;
+
+      // 读一行并切成 tokens（读到换行或输入结束为止）
+      TokenList ReadLine(void) {
+          TokenList L;
+          int cap = 16, len = 0, c;
+          char buf[32];
+          L.tok = (char **)malloc(sizeof(char *) * cap);
+          L.n = 0;
+          do {
+              c = getchar();
+              if (c == EOF || isspace(c)) {
+                  if (len > 0) {                      // 一个 token 结束
+                      if (L.n == cap) {
+                          cap *= 2;
+                          L.tok = (char **)realloc(L.tok, sizeof(char *) * cap);
+                      }
+                      buf[len] = '\0';
+                      L.tok[L.n] = (char *)malloc(len + 1);
+                      strcpy(L.tok[L.n], buf);
+                      L.n++;
+                      len = 0;
+                  }
+              } else if (len < 31) {
+                  buf[len++] = (char)c;
+              }
+          } while (c != EOF && c != '\n');
+          return L;
+      }
+
+      // 新建一个结点
+      TreeNode *NewNode(int val) {
+          TreeNode *p = (TreeNode *)malloc(sizeof(TreeNode));
+          p->val = val;
+          p->left = p->right = NULL;
+          return p;
+      }
+
+      // 按层序序列建树：tokens 是空格分开的结点值，"#" 表示空；末尾的空可以省略
+      TreeNode *BuildTree(TokenList L) {
+          TreeNode **q, *root;
+          int front = 0, rear = 0, i = 1, k;
+          if (L.n == 0 || strcmp(L.tok[0], "#") == 0) return NULL;
+          root = NewNode(atoi(L.tok[0]));
+          q = (TreeNode **)malloc(sizeof(TreeNode *) * L.n);   // 结点数不超过 token 数
+          q[rear++] = root;
+          while (front < rear && i < L.n) {
+              TreeNode *p = q[front++];
+              for (k = 0; k < 2 && i < L.n; k++, i++) {
+                  TreeNode *c;
+                  if (strcmp(L.tok[i], "#") == 0) continue;
+                  c = NewNode(atoi(L.tok[i]));
+                  if (k == 0) p->left = c; else p->right = c;
+                  q[rear++] = c;
+              }
+          }
+          free(q);
+          return root;
+      }
+
+      #define MAXN 5005           // 结点数上限（题目保证不超过 5000），可用来开路径数组
+
+      int path[MAXN];     // 当前根到 root 的路径
+      int pathLen = 0;    // 路径上的结点个数
+
+      void FindPath(TreeNode *root, int remain) {
+          int i;
+          if (!root) return;
+          path[pathLen++] = root->val;
+          remain -= root->val;
+          if (!root->left && !root->right && remain == 0) {   // 叶子且和正好用完
+              for (i = 0; i < pathLen; i++) {
+                  if (i) printf(" ");
+                  printf("%d", path[i]);
+              }
+              printf("\n");
+          }
+          FindPath(root->left, remain);
+          FindPath(root->right, remain);
+          pathLen--;          // 回溯
+      }
+
+      int main(void) {
+          TokenList first = ReadLine();
+          int targetSum = first.n == 0 ? 0 : atoi(first.tok[0]);
+          TreeNode *root = BuildTree(ReadLine());
+          FindPath(root, targetSum);
+          return 0;
+      }
+    hints:
+    - "递归函数带上\"还差多少\"：进入结点时把它放进 path[pathLen++]、从剩余和里减掉它的值"
+    - "到了叶子且剩余为 0 就输出 path；递归完左右子树后要 pathLen-- 回溯"
+  py:
+    starter: |
+      import sys
+      from collections import deque
+      sys.setrecursionlimit(10000)
+
+
+      # LeetCode 风格的二叉链表（教材 5.10 节）
+      class TreeNode:
+          def __init__(self, val):
+              self.val = val
+              self.left = None
+              self.right = None
+
+
+      # 按层序序列建树：tokens 是空格分开的结点值，"#" 表示空；末尾的空可以省略
+      def BuildTree(tokens):
+          if not tokens or tokens[0] == '#':
+              return None
+          root = TreeNode(int(tokens[0]))
+          q = deque([root])
+          i = 1
+          while q and i < len(tokens):
+              p = q.popleft()
+              for k in range(2):
+                  if i >= len(tokens):
+                      break
+                  tok = tokens[i]
+                  i += 1
+                  if tok == '#':
+                      continue
+                  c = TreeNode(int(tok))
+                  if k == 0:
+                      p.left = c
+                  else:
+                      p.right = c
+                  q.append(c)
+          return root
+
+
+      # 读一行并切成 tokens
+      def ReadLine():
+          return sys.stdin.readline().split()
+
+
+      # TODO：写一个先序遍历 + 回溯的函数，找出所有根到叶子、和为 targetSum 的路径并输出
+
+
+      def main():
+          first = ReadLine()
+          targetSum = int(first[0]) if first else 0
+          root = BuildTree(ReadLine())
+          # TODO：调用你的函数
+          pass
+
+
+      main()
+    solution: |
+      import sys
+      from collections import deque
+      sys.setrecursionlimit(10000)
+
+
+      # LeetCode 风格的二叉链表（教材 5.10 节）
+      class TreeNode:
+          def __init__(self, val):
+              self.val = val
+              self.left = None
+              self.right = None
+
+
+      # 按层序序列建树：tokens 是空格分开的结点值，"#" 表示空；末尾的空可以省略
+      def BuildTree(tokens):
+          if not tokens or tokens[0] == '#':
+              return None
+          root = TreeNode(int(tokens[0]))
+          q = deque([root])
+          i = 1
+          while q and i < len(tokens):
+              p = q.popleft()
+              for k in range(2):
+                  if i >= len(tokens):
+                      break
+                  tok = tokens[i]
+                  i += 1
+                  if tok == '#':
+                      continue
+                  c = TreeNode(int(tok))
+                  if k == 0:
+                      p.left = c
+                  else:
+                      p.right = c
+                  q.append(c)
+          return root
+
+
+      # 读一行并切成 tokens
+      def ReadLine():
+          return sys.stdin.readline().split()
+
+
+      path = []           # 当前根到 root 的路径
+
+
+      def FindPath(root, remain):
+          if root is None:
+              return
+          path.append(root.val)
+          remain -= root.val
+          if root.left is None and root.right is None and remain == 0:   # 叶子且和正好用完
+              print(' '.join(map(str, path)))
+          FindPath(root.left, remain)
+          FindPath(root.right, remain)
+          path.pop()          # 回溯
+
+
+      def main():
+          first = ReadLine()
+          targetSum = int(first[0]) if first else 0
+          root = BuildTree(ReadLine())
+          FindPath(root, targetSum)
+
+
+      main()
+    hints:
+    - "递归函数带上\"还差多少\"：进入结点时 path.append(root.val)、从剩余和里减掉它的值"
+    - "到了叶子且剩余为 0 就输出 path（' '.join(map(str, path))）；递归完左右子树后要 path.pop() 回溯"

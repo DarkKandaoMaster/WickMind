@@ -1,13 +1,19 @@
-"""C / C++ 运行器：预检 → 编译 → 受限运行 → 判题（方案 §6.3）。
+"""C / C++ / Python 运行器：预检 → 编译（Python = 语法检查）→ 受限运行 → 判题（方案 §6.3、三语言契约 §2）。
 
 所有对外函数都是同步阻塞的，FastAPI 路由里用 asyncio.to_thread 调。
 
-    compile_source(code, lang) -> CompileResult       编译到 data/coderun/<uuid>/prog.exe（调用方负责 cleanup）
-    run_program(exe, stdin, limits=None) -> RunResult  在 Job Object 里跑一次
+    compile_source(code, lang) -> CompileResult       编译到 data/coderun/<uuid>/prog.exe（Python：写 main.py + 语法检查）；
+                                                      结果的 argv 是运行命令，调用方负责 cleanup(result.workdir)
+    run_program(cr | exe | argv, stdin, limits=None) -> RunResult  在 Job Object 里跑一次
     run(code, lang, stdin) -> RunResult                预检 + 编译 + 运行 + 清理（/api/code/run）
     judge(code, lang, tests, compare) -> JudgeResult   编译一次，逐个用例运行比较（/api/code/submit）
     expected_outputs(solution, lang, tests) -> list[str]  参考答案跑出期望输出（带缓存，编程生成器 / verify_labs 用）
-    available() / gcc_version()
+    available(lang=None) / gcc_version() / python_exe() / python_version() / info()
+
+语言 id：c / cpp / py（norm_lang 另接受 c++ / python / python3 等写法）。
+Python：解释器 = settings [coderun] python_exe（空 = 后端自己的解释器）；"编译"= 子进程里 compile() 做语法检查；
+运行 = python -I -B -u -X utf8 main.py（-I 隔离模式会忽略 PYTHON* 环境变量，所以 UTF-8 靠 -X utf8），
+时间上限 = C 的 × python_time_factor；traceback 里的绝对路径清洗成 main.py，error_lines 取自 traceback。
 
 status ∈ ok | compile_error | runtime_error | timeout | memory_limit | output_limit | rejected | busy | unavailable
 """
@@ -31,7 +37,7 @@ from pathlib import Path
 
 from ..config import DATA_DIR, CoderunConfig, get_settings
 from . import messages
-from .precheck import precheck
+from .precheck import precheck, precheck_python
 from .winjob import IS_WINDOWS, Limits, RawRun, run_limited
 
 WORK_ROOT = DATA_DIR / "coderun"
@@ -42,6 +48,25 @@ EXE_NAME = "prog.exe" if IS_WINDOWS else "prog"
 _NO_WINDOW = 0x08000000 if IS_WINDOWS else 0
 
 COMPARE_MODES = ("exact", "trim", "tokens")
+LANGS = ("c", "cpp", "py")
+PY_SOURCE = "main.py"
+# Python 运行参数：-I 隔离（不加脚本目录 / 用户 site-packages，忽略 PYTHON* 环境变量）、-B 不写 .pyc、
+# -u 不缓冲（崩溃 / 超时前的输出不丢）、-X utf8 标准输入输出用 UTF-8
+PY_FLAGS = ["-I", "-B", "-u", "-X", "utf8"]
+PY_ENV = {"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+# 语法检查：子进程里 compile()（比 ast.parse 多查 return / break 位置等），失败把 SyntaxError 的标准格式写到 stdout
+_PY_SYNTAX_CHECK = (
+    "import sys, traceback\n"
+    "src = open('main.py', 'rb').read()\n"
+    "try:\n"
+    "    compile(src, 'main.py', 'exec', dont_inherit=True)\n"
+    "except SyntaxError as e:\n"
+    "    sys.stdout.write(''.join(traceback.format_exception_only(type(e), e)))\n"
+    "    sys.exit(1)\n"
+    "except (ValueError, RecursionError, MemoryError, OverflowError) as e:\n"
+    "    sys.stdout.write('SyntaxError: %s: %s\\n' % (type(e).__name__, e))\n"
+    "    sys.exit(1)\n"
+)
 
 
 class CodeRunError(RuntimeError):
@@ -56,12 +81,14 @@ class BusyError(RuntimeError):
 @dataclass
 class CompileResult:
     status: str                    # ok | compile_error | rejected | unavailable | busy
-    output: str = ""               # 编译器输出（已清洗路径、最多 60 行）
+    output: str = ""               # 编译器输出 / Python 语法检查输出（已清洗路径、最多 60 行）
     message: str = ""
     time_ms: int = 0
-    exe: str | None = None
+    exe: str | None = None         # C / C++：prog.exe；Python：main.py
     workdir: str | None = None
     error_lines: list[int] = field(default_factory=list)
+    argv: list[str] = field(default_factory=list)   # 运行命令：C/C++ = [exe]；Python = [python, -I, -B, -u, -X, utf8, main.py]
+    lang: str = "cpp"
 
     @property
     def ok(self) -> bool:
@@ -69,8 +96,8 @@ class CompileResult:
 
     def to_dict(self) -> dict:
         d = asdict(self)
-        d.pop("exe", None)
-        d.pop("workdir", None)
+        for k in ("exe", "workdir", "argv"):
+            d.pop(k, None)
         return d
 
 
@@ -144,7 +171,9 @@ def norm_lang(lang: str | None) -> str:
         return "c"
     if v in ("cpp", "c++", "cxx", "cc"):
         return "cpp"
-    raise ValueError(f"不支持的语言：{lang}（只支持 c / cpp）")
+    if v in ("py", "python", "python3", "py3"):
+        return "py"
+    raise ValueError(f"不支持的语言：{lang}（只支持 c / cpp / py）")
 
 
 @lru_cache(maxsize=8)
@@ -181,7 +210,48 @@ def toolchain() -> dict | None:
     return _toolchain(_cfg().gcc_dir)
 
 
-def available() -> bool:
+def python_exe() -> str | None:
+    """学生 Python 程序用的解释器路径；配置的文件不存在返回 None。
+
+    空配置 = 后端自己的解释器。venv 里的 python.exe 是个转发器（会再起一个真解释器，过不了 Job 的"活动进程数 = 1"），
+    所以优先用 sys._base_executable（conda / 普通安装时与 sys.executable 相同）。
+    """
+    cfg = (_cfg().python_exe or "").strip()
+    if cfg:
+        return cfg if Path(cfg).is_file() else None
+    exe = getattr(sys, "_base_executable", None) or sys.executable
+    if not exe or not Path(exe).is_file():
+        exe = sys.executable
+    return exe if exe and Path(exe).is_file() else None
+
+
+@lru_cache(maxsize=8)
+def _python_version(exe: str) -> str | None:
+    try:
+        out = subprocess.run(
+            [exe, "-I", "-c", "import sys; print(sys.version.split()[0])"],
+            capture_output=True, text=True, timeout=20, creationflags=_NO_WINDOW,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return f"Python {out}" if out else None
+
+
+def python_version() -> str | None:
+    exe = python_exe()
+    return _python_version(exe) if exe else None
+
+
+def available(lang: str | None = None) -> bool:
+    """不带参数 = C/C++ 编译器可用（兼容老调用）；带语言：py 看解释器在不在，c / cpp 看编译器。"""
+    if lang is None:
+        return toolchain() is not None
+    try:
+        lang = norm_lang(lang)
+    except ValueError:
+        return False
+    if lang == "py":
+        return python_exe() is not None
     return toolchain() is not None
 
 
@@ -273,6 +343,19 @@ def clean_compile_output(text: str, workdir: str | None = None) -> str:
     return "\n".join(lines)
 
 
+def clean_python_text(text: str, workdir: str | None = None) -> str:
+    """Python 的 traceback / 语法检查输出：工作目录前缀去掉（File "…\\main.py" → File "main.py"），
+    解释器安装目录去掉（标准库路径只剩 Lib\\xxx.py），不暴露服务器目录结构。"""
+    roots = [workdir] if workdir else []
+    exe = python_exe()
+    if exe:
+        roots.append(str(Path(exe).parent))
+    for root in roots:
+        for w in {root, root.replace("\\", "/")}:
+            text = re.sub(re.escape(w) + r"[\\/]?", "", text, flags=re.IGNORECASE)
+    return text
+
+
 def _new_workdir() -> Path:
     d = WORK_ROOT / uuid.uuid4().hex
     d.mkdir(parents=True, exist_ok=False)
@@ -303,13 +386,67 @@ def _kill_tree(pid: int) -> None:
             pass
 
 
+def _py_env(workdir: Path | str | None = None) -> dict:
+    env = dict(os.environ)
+    for k in [k for k in env if k.upper().startswith("PYTHON")]:
+        env.pop(k)  # 后端自己的 PYTHONPATH 等不传给学生程序（-I 本来也忽略）
+    env.update(PY_ENV)
+    if workdir:
+        env.update({"TMP": str(workdir), "TEMP": str(workdir)})
+    return env
+
+
+def _python_check_unlocked(code: str) -> CompileResult:
+    """Python 的"编译"：预检 + 写 main.py + 子进程语法检查。"""
+    reason = precheck_python(code)
+    if reason:
+        return CompileResult(status="rejected", message=reason, lang="py")
+    exe = python_exe()
+    if exe is None:
+        return CompileResult(status="unavailable", message=messages.UNAVAILABLE_PY, lang="py")
+    cfg = _cfg()
+    wd = _new_workdir()
+    src = wd / PY_SOURCE
+    src.write_text(code, encoding="utf-8")
+    t0 = time.perf_counter()
+    proc = subprocess.Popen(
+        [exe, *PY_FLAGS, "-c", _PY_SYNTAX_CHECK], cwd=str(wd), env=_py_env(wd),
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, creationflags=_NO_WINDOW,
+    )
+    try:
+        out, _ = proc.communicate(timeout=float(cfg.compile_timeout_s))
+        timed_out = False
+    except subprocess.TimeoutExpired:
+        _kill_tree(proc.pid)
+        out, _ = proc.communicate()
+        timed_out = True
+    ms = int((time.perf_counter() - t0) * 1000)
+    text = clean_compile_output(clean_python_text(out.decode("utf-8", "replace"), str(wd)))
+    if timed_out:
+        return CompileResult(
+            status="compile_error", output=text, time_ms=ms, workdir=str(wd), lang="py",
+            message=f"语法检查超时（超过 {cfg.compile_timeout_s:g} 秒）：代码可能太复杂了。",
+        )
+    if proc.returncode != 0:
+        return CompileResult(
+            status="compile_error", output=text, time_ms=ms, workdir=str(wd), lang="py",
+            message=messages.py_syntax_summary(text), error_lines=messages.py_error_lines(text),
+        )
+    return CompileResult(
+        status="ok", output=text, time_ms=ms, exe=str(src), workdir=str(wd), lang="py",
+        argv=[exe, *PY_FLAGS, PY_SOURCE],
+    )
+
+
 def _compile_unlocked(code: str, lang: str) -> CompileResult:
+    if lang == "py":
+        return _python_check_unlocked(code)
     reason = precheck(code)
     if reason:
-        return CompileResult(status="rejected", message=reason)
+        return CompileResult(status="rejected", message=reason, lang=lang)
     tc = toolchain()
     if tc is None:
-        return CompileResult(status="unavailable", message=messages.STATUS_MESSAGES["unavailable"])
+        return CompileResult(status="unavailable", message=messages.STATUS_MESSAGES["unavailable"], lang=lang)
     cfg = _cfg()
     wd = _new_workdir()
     src = wd / ("main.c" if lang == "c" else "main.cpp")
@@ -332,15 +469,17 @@ def _compile_unlocked(code: str, lang: str) -> CompileResult:
     exe = wd / EXE_NAME
     if timed_out:
         return CompileResult(
-            status="compile_error", output=text, time_ms=ms, workdir=str(wd),
+            status="compile_error", output=text, time_ms=ms, workdir=str(wd), lang=lang,
             message=f"编译超时（超过 {cfg.compile_timeout_s:g} 秒）：代码可能太复杂了。",
         )
     if proc.returncode != 0 or not exe.exists():
         return CompileResult(
-            status="compile_error", output=text, time_ms=ms, workdir=str(wd),
+            status="compile_error", output=text, time_ms=ms, workdir=str(wd), lang=lang,
             message=messages.compile_summary(text), error_lines=messages.error_lines(text),
         )
-    return CompileResult(status="ok", output=text, time_ms=ms, exe=str(exe), workdir=str(wd))
+    return CompileResult(
+        status="ok", output=text, time_ms=ms, exe=str(exe), workdir=str(wd), lang=lang, argv=[str(exe)]
+    )
 
 
 def compile_source(code: str, lang: str = "cpp") -> CompileResult:
@@ -350,24 +489,40 @@ def compile_source(code: str, lang: str = "cpp") -> CompileResult:
         with _slot():
             return _compile_unlocked(code, lang)
     except BusyError as e:
-        return CompileResult(status="busy", message=str(e))
+        return CompileResult(status="busy", message=str(e), lang=lang)
 
 
 # ---------------------------------------------------------------- 运行
-def default_limits(wall_s: float | None = None) -> Limits:
+def _time_factor(lang: str) -> float:
+    if lang != "py":
+        return 1.0
+    return max(1.0, float(_cfg().python_time_factor or 1.0))
+
+
+def default_limits(wall_s: float | None = None, lang: str = "cpp") -> Limits:
+    """运行限制。wall_s 是 C 口径的墙钟（None = 配置值）；lang=py 时墙钟与 CPU 都乘 python_time_factor。"""
     cfg = _cfg()
+    lang = norm_lang(lang)
     env = None
-    if cfg.link != "static":
+    if lang == "py":
+        env = _py_env()
+    elif cfg.link != "static":
         tc = toolchain()
         if tc:
             env = _env_with_bin(tc["bin"])
+    f = _time_factor(lang)
     return Limits(
-        wall_s=float(wall_s if wall_s is not None else cfg.run_timeout_s),
-        cpu_s=float(cfg.cpu_time_s),
+        wall_s=float(wall_s if wall_s is not None else cfg.run_timeout_s) * f,
+        cpu_s=float(cfg.cpu_time_s) * f,
         memory_mb=int(cfg.memory_mb),
         output_kb=int(cfg.output_kb),
         env=env,
     )
+
+
+def limits_for(lang: str, time_limit_ms: int | None = None) -> Limits:
+    """判题 / 期望输出用的限制：题目 time_limit_ms（不超过配置墙钟）× 语言系数。"""
+    return default_limits(_wall_for(time_limit_ms), lang)
 
 
 def _decode(b: bytes) -> str:
@@ -412,12 +567,54 @@ def classify(raw: RawRun, limits: Limits) -> RunResult:
     return res
 
 
-def run_program(exe: str, stdin: str = "", limits: Limits | None = None) -> RunResult:
-    """在限制下跑一次已编译好的程序（不占并发名额，调用方自己控制）。"""
-    limits = limits or default_limits()
+def _python_runtime(res: RunResult, workdir: str | None) -> RunResult:
+    """Python 运行结果的后处理：stderr 里的路径清洗；运行时报错用 traceback 给行号与中文说明。"""
+    res.stderr = clean_python_text(res.stderr, workdir)
+    if res.status == "runtime_error":
+        res.error_lines = messages.py_error_lines(res.stderr, last_first=True)
+        res.message = messages.py_runtime_summary(res.stderr, res.exit_code)
+    elif res.status == "memory_limit":
+        res.error_lines = messages.py_error_lines(res.stderr, last_first=True)
+        res.message = (
+            f"内存超限：程序申请的内存超过了上限（MemoryError）"
+            + (f"，出错在第 {res.error_lines[0]} 行。" if res.error_lines else "。")
+        )
+    return res
+
+
+def run_program(
+    exe: "str | list[str] | CompileResult",
+    stdin: str = "",
+    limits: Limits | None = None,
+    *,
+    cwd: str | None = None,
+    lang: str | None = None,
+) -> RunResult:
+    """在限制下跑一次已编译好的程序（不占并发名额，调用方自己控制）。
+
+    exe 可以是 compile_source 的结果（推荐：按它的 argv / workdir / lang 跑，Python 也行）、
+    exe 路径（C / C++ 老写法），或 argv 列表（cwd 默认 argv[0] 所在目录）。
+    limits 为 None 时按语言取默认限制（Python 乘时间系数）。
+    """
+    if isinstance(exe, CompileResult):
+        argv = list(exe.argv) or ([exe.exe] if exe.exe else [])
+        cwd = cwd or exe.workdir
+        lang = lang or exe.lang
+    elif isinstance(exe, (list, tuple)):
+        argv = [str(x) for x in exe]
+    else:
+        argv = [str(exe)]
+    if not argv:
+        return RunResult(status="runtime_error", message="没有可运行的程序。")
+    lang = norm_lang(lang or "cpp")
+    cwd = cwd or str(Path(argv[0]).parent)
+    limits = limits or default_limits(lang=lang)
     data = (stdin or "").encode("utf-8")
-    raw = run_limited([exe], data, limits, cwd=str(Path(exe).parent))
-    return classify(raw, limits)
+    raw = run_limited(argv, data, limits, cwd=cwd)
+    res = classify(raw, limits)
+    if lang == "py":
+        res = _python_runtime(res, cwd)
+    return res
 
 
 def _compile_failed_run(cr: CompileResult) -> RunResult:
@@ -439,7 +636,7 @@ def run(code: str, lang: str = "cpp", stdin: str = "") -> RunResult:
             try:
                 if not cr.ok:
                     return _compile_failed_run(cr)
-                res = run_program(cr.exe, stdin)
+                res = run_program(cr, stdin)
                 res.compile_output = cr.output  # 警告也带回去
                 res.compile_ms = cr.time_ms
                 return res
@@ -500,13 +697,13 @@ def judge(
                         passed=0, total=total, compile_output=cr.output, status=cr.status,
                         message=cr.message, error_lines=cr.error_lines,
                     )
-                limits = default_limits(_wall_for(time_limit_ms))
+                limits = limits_for(lang, time_limit_ms)
                 cases: list[CaseResult] = []
                 for i, t in enumerate(tests):
                     stdin = str(t.get("stdin") or "")
                     expected = str(t.get("expected") or "")
                     hidden = bool(t.get("hidden"))
-                    r = run_program(cr.exe, stdin, limits)
+                    r = run_program(cr, stdin, limits)
                     ok = r.status == "ok" and outputs_match(r.stdout, expected, compare)
                     msg = r.message if r.status != "ok" else ("" if ok else "输出与期望不一致。")
                     cases.append(
@@ -574,11 +771,11 @@ def expected_outputs(solution: str, lang: str, tests: list[dict], time_limit_ms:
             try:
                 if not cr.ok:
                     raise CodeRunError(f"参考答案没有通过编译（{cr.status}）：{cr.message}\n{cr.output}".strip())
-                limits = default_limits(_wall_for(time_limit_ms))
+                limits = limits_for(lang, time_limit_ms)
                 for i, t in enumerate(tests):
                     if results[i] is not None:
                         continue
-                    r = run_program(cr.exe, stdins[i], limits)
+                    r = run_program(cr, stdins[i], limits)
                     if r.status != "ok":
                         name = t.get("name") or f"用例 {i + 1}"
                         raise CodeRunError(f"参考答案在用例「{name}」上运行失败（{r.status}）：{r.message}")
@@ -599,10 +796,18 @@ def info() -> dict:
     """诊断信息（/api/code/info）。"""
     tc = toolchain()
     cfg = _cfg()
+    py = python_exe()
     return {
-        "available": tc is not None,
+        "available": tc is not None,       # C / C++ 编译器（老字段，含义不变）
         "version": tc["version"] if tc else None,
         "link": cfg.link,
+        "langs": [lang for lang in LANGS if available(lang)],
+        "python": {
+            "available": py is not None,
+            "version": _python_version(py) if py else None,
+            "path": Path(py).name if py else None,   # 只给文件名，/api/code/info 不需要登录，不暴露绝对路径
+            "time_factor": _time_factor("py"),
+        },
         "limits": {
             "run_timeout_s": cfg.run_timeout_s,
             "cpu_time_s": cfg.cpu_time_s,

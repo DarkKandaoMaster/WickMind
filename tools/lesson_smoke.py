@@ -1,6 +1,6 @@
 """上课模式冒烟：直连后端（默认 :8000，一般是 `python tools/mock_server.py --fast`），走完一节课并打印每步的本节进度。
 
-    python tools/lesson_smoke.py [--base http://127.0.0.1:8000] [--topic traversal-recursive] [--keep]
+    python tools/lesson_smoke.py [--base http://127.0.0.1:8000] [--topic traversal-recursive] [--keep] [--lang c|cpp|py]
 
 流程（数据结构版，默认 5.5 遍历二叉树，讲 → 演 → 练 → 编 → 结）：
   [1] 新建（或删掉重建）上课会话，重复创建应返回同一个
@@ -9,6 +9,7 @@
   [4] POST /api/learner/events demo_done
   [5] "继续" → 练习：从 widget-config 读题，按题里的答案作答（故意错 1 题），POST quiz_result
   [6] "继续" → 编程：读产物的 lab_id，取 packs/<pack>/labs/<topic>/<lab_id>.yaml 的 solution，POST /api/code/submit，检查全部通过
+      （--lang 指定提交哪种语言：取 variants.<lang>.solution；题目没有该语言版本 / 产物 langs 里没有就提示并退回主语言）
   [7] 小结 POST /api/chat intent=summary：检查 lesson.summary 与掌握度、学习事件里有 lesson_summary
   [8] 自由提问里的 lesson_hint；学习地图里本节的状态
 步骤按课程包里本节的 steps 走（没有演示 / 编程的节自动跳过对应步骤）。对 mock 与真实后端都能跑（真实后端会花模型费用）。
@@ -35,6 +36,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--base", default="http://127.0.0.1:8000")
 ap.add_argument("--topic", default="traversal-recursive")
 ap.add_argument("--keep", action="store_true", help="复用已有的上课会话，不删掉重建")
+ap.add_argument("--lang", choices=["c", "cpp", "py"], help="编程步骤用哪种语言提交参考答案（默认题目主语言）")
 ARGS = ap.parse_args()
 
 _CONFIG = re.compile(r'<script type="application/json" id="widget-config">(.*?)</script>', re.S)
@@ -213,7 +215,18 @@ def main() -> int:
         path = ROOT / "packs" / pack["id"] / "labs" / ARGS.topic / f"{lab_id}.yaml"
         if lab and path.exists():
             spec = yaml.safe_load(path.read_text(encoding="utf-8"))
-            r = post("/api/code/submit", {"session_id": sid, "artifact_id": lab["id"], "code": spec["solution"], "lang": spec.get("lang")})
+            lang, code = spec.get("lang"), spec["solution"]
+            want = ARGS.lang
+            if want and want != lang:
+                variant = (spec.get("variants") or {}).get(want)
+                if not variant:
+                    print(f"  题目没有 {want} 版本，退回主语言 {lang}")
+                elif want not in (data.get("langs") or cfg.get("langs") or [lang]):
+                    print(f"  产物的 langs 里没有 {want}（版本没通过验证被丢掉了？），退回主语言 {lang}")
+                else:
+                    lang, code = want, variant["solution"]
+            print(f"  产物语言：{data.get('langs') or cfg.get('langs')}，用 {lang} 提交")
+            r = post("/api/code/submit", {"session_id": sid, "artifact_id": lab["id"], "code": code, "lang": lang})
             print(f"  提交参考答案：status={r.get('status')} 通过 {r.get('passed')} / {r.get('total')}  "
                   f"用例 {[(c['name'], c['ok']) for c in r.get('cases') or []]}")
             ok &= check(r.get("total") and r.get("passed") == r.get("total"), "参考答案全部通过")

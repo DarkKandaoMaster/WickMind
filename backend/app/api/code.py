@@ -1,15 +1,15 @@
-"""C / C++ 编程沙盒接口（方案 §6.4）。
+"""C / C++ / Python 编程沙盒接口（方案 §6.4、三语言契约 §3）。
 
-POST /api/code/run     {code, lang: "c"|"cpp", stdin}            → RunResult
+POST /api/code/run     {code, lang: "c"|"cpp"|"py", stdin}       → RunResult
 POST /api/code/submit  {session_id, artifact_id, code, lang?}     → {passed, total, cases, compile_output, status, message,
                                                                      error_lines, mastery, lesson}
-GET  /api/code/info                                                → 编译器与限制（诊断用）
+GET  /api/code/info                                                → 编译器 / Python 解释器与限制（诊断用）
 
 submit 的测试用例只在服务端：会话消息里 id = artifact_id 的产物，`artifact.data`：
-  private.tests   [{name, stdin, expected, hidden}]
+  private.tests   [{name, stdin, expected, hidden}]（各语言共用）
   private.compare exact | trim | tokens（缺省 trim）
-  private.time_limit_ms（可选）
-  lang            c | cpp（请求里的 lang 优先）
+  private.time_limit_ms（可选；Python 运行器内部再乘 python_time_factor）
+  lang            产物主语言 c | cpp | py（请求里的 lang 优先：学生切到哪种语言就按哪种判）
   lab_id          题目 id
 编译 / 运行是阻塞的，放线程池跑（asyncio.to_thread），不卡事件循环。
 """
@@ -37,7 +37,7 @@ router = APIRouter(prefix="/api/code")
 
 class CodeRunIn(BaseModel):
     code: str = Field(max_length=200_000)
-    lang: Literal["c", "cpp"] = "cpp"
+    lang: Literal["c", "cpp", "py"] = "cpp"
     stdin: str = Field(default="", max_length=1_000_000)
 
 
@@ -45,7 +45,7 @@ class CodeSubmitIn(BaseModel):
     session_id: str
     artifact_id: str
     code: str = Field(max_length=200_000)
-    lang: Literal["c", "cpp"] | None = None
+    lang: Literal["c", "cpp", "py"] | None = None
 
 
 def _pack() -> Pack:

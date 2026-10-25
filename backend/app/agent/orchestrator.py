@@ -329,12 +329,28 @@ def _solution_unlocked(session: ChatSession, art: dict, detail: dict[str, str], 
     return asks >= 3  # 当前这句已经写进 session.messages
 
 
+_DETAIL_LANG = {"c": "c", "c++": "cpp", "cpp": "cpp", "python": "py", "py": "py"}
+
+
+def _solution_for_lang(private: dict, lang_label: str) -> str | None:
+    """按学生工作区 detail 的「语言」（C / C++ / Python）取对应语言的参考答案（private.solutions[lang]），
+    没有这种语言 / 没说语言就用主语言的 private.solution。"""
+    lang = _DETAIL_LANG.get(str(lang_label or "").strip().lower())
+    solutions = private.get("solutions")
+    if lang and isinstance(solutions, dict):
+        sol = solutions.get(lang)
+        if isinstance(sol, str) and sol.strip():
+            return sol
+    return private.get("solution")
+
+
 def workspace_text(session: ChatSession, workspace: dict | None, user_text: str | None = None) -> str:
     """学生右侧工作区正显示的产物 + 实时状态 → 注入系统提示的一段文字；没有 / 找不到产物返回空串。
 
     workspace = {artifact_id, summary?, detail?}（前端随 /chat 带上，状态来自 iframe 的 WIDGET_STATE）。
     brief 与 detail 各自截断，总长不超过 WORKSPACE_LIMIT。
-    编程题的参考答案（artifact.data.private.solution，前端拿不到）只在 _solution_unlocked 时附在最后。
+    编程题的参考答案（artifact.data.private.solutions[学生当前语言]，没有则 private.solution；前端拿不到）
+    只在 _solution_unlocked 时附在最后。
     """
     if not workspace or not workspace.get("artifact_id"):
         return ""
@@ -352,7 +368,7 @@ def workspace_text(session: ChatSession, workspace: dict | None, user_text: str 
             lines.append(f"- {k}：\n{v}" if "\n" in v else f"- {k}：{v}")
     text = truncate("\n".join(lines), WORKSPACE_LIMIT)
     private = (art.get("data") or {}).get("private") if isinstance(art.get("data"), dict) else None
-    solution = private.get("solution") if isinstance(private, dict) else None
+    solution = _solution_for_lang(private, detail.get("语言", "")) if isinstance(private, dict) else None
     if isinstance(solution, str) and solution.strip() and _solution_unlocked(session, art, detail, user_text):
         text += (
             "\n参考答案（只有你能看到；学生已经用完提示或明确要答案，这一轮可以给出完整参考代码并讲清思路）：\n"

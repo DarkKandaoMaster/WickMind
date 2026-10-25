@@ -82,9 +82,11 @@ class SpeechConfig(BaseModel):
 
 
 class CoderunConfig(BaseModel):
-    """C / C++ 运行器（backend/app/coderun/）。机器差异（gcc_dir）写在 config/settings.local.toml。"""
+    """C / C++ / Python 运行器（backend/app/coderun/）。机器差异（gcc_dir / python_exe）写在 config/settings.local.toml。"""
 
     gcc_dir: str = ""                 # 空 = 用 PATH 上的 gcc / g++
+    python_exe: str = ""              # 学生 Python 程序用的解释器；空 = 后端自己的解释器（sys.executable）
+    python_time_factor: float = 3.0   # Python 的墙钟 / CPU 上限 = 配置值（或题目 time_limit_ms）× 该系数
     compile_timeout_s: float = 15
     run_timeout_s: float = 3          # 墙钟
     cpu_time_s: float = 2             # 用户态 CPU 时间（Job 限制，Windows 上检查粒度较粗，墙钟才是主要限制）

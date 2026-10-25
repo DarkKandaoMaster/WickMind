@@ -118,3 +118,189 @@ hints:
 - m = Depth(T->lchild); n = Depth(T->rchild);
 - 返回 m 和 n 中较大的那个再加 1（加上根这一层）
 time_limit_ms: 1000
+variants:
+  c:
+    starter: |
+      #include <stdio.h>
+      #include <stdlib.h>
+
+      // 二叉树的二叉链表存储表示
+      typedef struct BiNode {
+          char data;                          // 结点数据域
+          struct BiNode *lchild, *rchild;     // 左右孩子指针
+      } BiTNode, *BiTree;
+
+      // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+      // C 没有引用参数，用指针的指针 BiTree *T 把新建的结点带回调用处
+      void CreateBiTree(BiTree *T) {
+          char ch;
+          if (scanf(" %c", &ch) != 1) { *T = NULL; return; }   // 输入不足时当作空树（" %c" 会跳过空白）
+          if (ch == '#') *T = NULL;
+          else {
+              *T = (BiTree)malloc(sizeof(BiTNode));
+              (*T)->data = ch;
+              CreateBiTree(&(*T)->lchild);
+              CreateBiTree(&(*T)->rchild);
+          }
+      }
+
+      // 算法 5.5：计算二叉树的深度
+      int Depth(BiTree T) {
+          int m, n;
+          if (T == NULL) return 0;        // 空树深度为 0，递归结束
+          // TODO：递归计算左子树深度 m、右子树深度 n，返回较大者加 1
+
+          return 0;                       // 占位，补全后删掉这一行
+      }
+
+      int main(void) {
+          BiTree T;
+          CreateBiTree(&T);
+          printf("%d\n", Depth(T));
+          return 0;
+      }
+    solution: |
+      #include <stdio.h>
+      #include <stdlib.h>
+
+      // 二叉树的二叉链表存储表示
+      typedef struct BiNode {
+          char data;                          // 结点数据域
+          struct BiNode *lchild, *rchild;     // 左右孩子指针
+      } BiTNode, *BiTree;
+
+      // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+      // C 没有引用参数，用指针的指针 BiTree *T 把新建的结点带回调用处
+      void CreateBiTree(BiTree *T) {
+          char ch;
+          if (scanf(" %c", &ch) != 1) { *T = NULL; return; }   // 输入不足时当作空树（" %c" 会跳过空白）
+          if (ch == '#') *T = NULL;
+          else {
+              *T = (BiTree)malloc(sizeof(BiTNode));
+              (*T)->data = ch;
+              CreateBiTree(&(*T)->lchild);
+              CreateBiTree(&(*T)->rchild);
+          }
+      }
+
+      // 算法 5.5：计算二叉树的深度
+      int Depth(BiTree T) {
+          int m, n;
+          if (T == NULL) return 0;        // 空树深度为 0，递归结束
+          m = Depth(T->lchild);           // 递归计算左子树的深度记为 m
+          n = Depth(T->rchild);           // 递归计算右子树的深度记为 n
+          if (m > n) return m + 1;        // 二叉树的深度为 m 与 n 的较大者加 1
+          else return n + 1;
+      }
+
+      int main(void) {
+          BiTree T;
+          CreateBiTree(&T);
+          printf("%d\n", Depth(T));
+          return 0;
+      }
+  py:
+    starter: |
+      import sys
+      sys.setrecursionlimit(10000)
+
+
+      # 二叉树的二叉链表存储表示
+      class BiTNode:
+          def __init__(self, data):
+              self.data = data        # 结点数据域
+              self.lchild = None      # 左孩子指针
+              self.rchild = None      # 右孩子指针
+
+
+      # 输入：一行扩展先序序列，去掉空白后逐个字符读
+      seq = ''.join(sys.stdin.read().split())
+      pos = 0                         # 下一个要读的字符的位置
+
+
+      # 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+      # Python 没有引用参数，新建的结点用返回值带回调用处
+      def CreateBiTree():
+          global pos
+          if pos >= len(seq):         # 输入不足时当作空树
+              return None
+          ch = seq[pos]
+          pos += 1
+          if ch == '#':
+              return None
+          T = BiTNode(ch)
+          T.lchild = CreateBiTree()
+          T.rchild = CreateBiTree()
+          return T
+
+
+      # 算法 5.5：计算二叉树的深度
+      def Depth(T):
+          if T is None:                   # 空树深度为 0，递归结束
+              return 0
+          # TODO：递归计算左子树深度 m、右子树深度 n，返回较大者加 1
+
+          return 0                        # 占位，补全后删掉这一行
+
+
+      def main():
+          T = CreateBiTree()
+          print(Depth(T))
+
+
+      main()
+    solution: |
+      import sys
+      sys.setrecursionlimit(10000)
+
+
+      # 二叉树的二叉链表存储表示
+      class BiTNode:
+          def __init__(self, data):
+              self.data = data        # 结点数据域
+              self.lchild = None      # 左孩子指针
+              self.rchild = None      # 右孩子指针
+
+
+      # 输入：一行扩展先序序列，去掉空白后逐个字符读
+      seq = ''.join(sys.stdin.read().split())
+      pos = 0                         # 下一个要读的字符的位置
+
+
+      # 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+      # Python 没有引用参数，新建的结点用返回值带回调用处
+      def CreateBiTree():
+          global pos
+          if pos >= len(seq):         # 输入不足时当作空树
+              return None
+          ch = seq[pos]
+          pos += 1
+          if ch == '#':
+              return None
+          T = BiTNode(ch)
+          T.lchild = CreateBiTree()
+          T.rchild = CreateBiTree()
+          return T
+
+
+      # 算法 5.5：计算二叉树的深度
+      def Depth(T):
+          if T is None:                   # 空树深度为 0，递归结束
+              return 0
+          m = Depth(T.lchild)             # 递归计算左子树的深度记为 m
+          n = Depth(T.rchild)             # 递归计算右子树的深度记为 n
+          if m > n:                       # 二叉树的深度为 m 与 n 的较大者加 1
+              return m + 1
+          else:
+              return n + 1
+
+
+      def main():
+          T = CreateBiTree()
+          print(Depth(T))
+
+
+      main()
+    hints:
+    - "m = Depth(T.lchild)，n = Depth(T.rchild)"
+    - "返回 m 和 n 中较大的那个再加 1（加上根这一层）"

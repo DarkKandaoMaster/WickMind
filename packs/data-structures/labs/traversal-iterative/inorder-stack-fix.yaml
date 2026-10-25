@@ -160,3 +160,272 @@ hints:
 - 先看循环条件：一开始栈是空的，循环能进去吗？只要 p 非空或栈非空，就还有结点没访问完
 - 出栈访问完根结点后，下一步应该去遍历它的哪棵子树？
 time_limit_ms: 1000
+variants:
+  c:
+    starter: |
+      #include <stdio.h>
+      #include <stdlib.h>
+
+      // 二叉树的二叉链表存储表示
+      typedef struct BiNode {
+          char data;                          // 结点数据域
+          struct BiNode *lchild, *rchild;     // 左右孩子指针
+      } BiTNode, *BiTree;
+
+      // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+      // C 没有引用参数，用指针的指针 BiTree *T 把新建的结点带回调用处
+      void CreateBiTree(BiTree *T) {
+          char ch;
+          if (scanf(" %c", &ch) != 1) { *T = NULL; return; }   // 输入不足时当作空树（" %c" 会跳过空白）
+          if (ch == '#') *T = NULL;
+          else {
+              *T = (BiTree)malloc(sizeof(BiTNode));
+              (*T)->data = ch;
+              CreateBiTree(&(*T)->lchild);
+              CreateBiTree(&(*T)->rchild);
+          }
+      }
+
+      // 顺序栈：存放 BiTree 指针
+      #define MAXSIZE 100
+      typedef struct {
+          BiTree base[MAXSIZE];
+          int top;                // 栈顶位置（下一个空位）
+      } SqStack;
+
+      void InitStack(SqStack *S) { S->top = 0; }
+      int StackEmpty(SqStack *S) { return S->top == 0; }
+      void Push(SqStack *S, BiTree e) { S->base[S->top++] = e; }
+      void Pop(SqStack *S, BiTree *e) { *e = S->base[--S->top]; }
+
+      // 算法 5.2：中序遍历的非递归算法（有 2 处错误）
+      void InOrderTraverse(BiTree T) {
+          SqStack S;
+          BiTree p, q;
+          InitStack(&S);
+          p = T;
+          while (p && !StackEmpty(&S)) {
+              if (p) {                    // p 非空：根指针进栈，遍历左子树
+                  Push(&S, p);
+                  p = p->lchild;
+              } else {                    // p 为空：根指针退栈，访问根结点，遍历右子树
+                  Pop(&S, &q);
+                  printf("%c", q->data);
+                  p = q->lchild;
+              }
+          }
+      }
+
+      int main(void) {
+          BiTree T;
+          CreateBiTree(&T);
+          InOrderTraverse(T);
+          printf("\n");
+          return 0;
+      }
+    solution: |
+      #include <stdio.h>
+      #include <stdlib.h>
+
+      // 二叉树的二叉链表存储表示
+      typedef struct BiNode {
+          char data;                          // 结点数据域
+          struct BiNode *lchild, *rchild;     // 左右孩子指针
+      } BiTNode, *BiTree;
+
+      // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+      // C 没有引用参数，用指针的指针 BiTree *T 把新建的结点带回调用处
+      void CreateBiTree(BiTree *T) {
+          char ch;
+          if (scanf(" %c", &ch) != 1) { *T = NULL; return; }   // 输入不足时当作空树（" %c" 会跳过空白）
+          if (ch == '#') *T = NULL;
+          else {
+              *T = (BiTree)malloc(sizeof(BiTNode));
+              (*T)->data = ch;
+              CreateBiTree(&(*T)->lchild);
+              CreateBiTree(&(*T)->rchild);
+          }
+      }
+
+      // 顺序栈：存放 BiTree 指针
+      #define MAXSIZE 100
+      typedef struct {
+          BiTree base[MAXSIZE];
+          int top;                // 栈顶位置（下一个空位）
+      } SqStack;
+
+      void InitStack(SqStack *S) { S->top = 0; }
+      int StackEmpty(SqStack *S) { return S->top == 0; }
+      void Push(SqStack *S, BiTree e) { S->base[S->top++] = e; }
+      void Pop(SqStack *S, BiTree *e) { *e = S->base[--S->top]; }
+
+      // 算法 5.2：中序遍历的非递归算法
+      void InOrderTraverse(BiTree T) {
+          SqStack S;
+          BiTree p, q;
+          InitStack(&S);
+          p = T;
+          while (p || !StackEmpty(&S)) {
+              if (p) {                    // p 非空：根指针进栈，遍历左子树
+                  Push(&S, p);
+                  p = p->lchild;
+              } else {                    // p 为空：根指针退栈，访问根结点，遍历右子树
+                  Pop(&S, &q);
+                  printf("%c", q->data);
+                  p = q->rchild;
+              }
+          }
+      }
+
+      int main(void) {
+          BiTree T;
+          CreateBiTree(&T);
+          InOrderTraverse(T);
+          printf("\n");
+          return 0;
+      }
+  py:
+    starter: |
+      import sys
+      sys.setrecursionlimit(10000)
+
+
+      # 二叉树的二叉链表存储表示
+      class BiTNode:
+          def __init__(self, data):
+              self.data = data        # 结点数据域
+              self.lchild = None      # 左孩子指针
+              self.rchild = None      # 右孩子指针
+
+
+      # 输入：一行扩展先序序列，去掉空白后逐个字符读
+      seq = ''.join(sys.stdin.read().split())
+      pos = 0                         # 下一个要读的字符的位置
+
+
+      # 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+      # Python 没有引用参数，新建的结点用返回值带回调用处
+      def CreateBiTree():
+          global pos
+          if pos >= len(seq):         # 输入不足时当作空树
+              return None
+          ch = seq[pos]
+          pos += 1
+          if ch == '#':
+              return None
+          T = BiTNode(ch)
+          T.lchild = CreateBiTree()
+          T.rchild = CreateBiTree()
+          return T
+
+
+      # 顺序栈：用列表存放结点，列表尾是栈顶
+      def InitStack():
+          return []
+
+
+      def StackEmpty(S):
+          return len(S) == 0
+
+
+      def Push(S, e):
+          S.append(e)
+
+
+      def Pop(S):
+          return S.pop()              # 退栈，返回栈顶元素
+
+
+      # 算法 5.2：中序遍历的非递归算法（有 2 处错误）
+      def InOrderTraverse(T):
+          S = InitStack()
+          p = T
+          while p and not StackEmpty(S):
+              if p:                       # p 非空：根指针进栈，遍历左子树
+                  Push(S, p)
+                  p = p.lchild
+              else:                       # p 为空：根指针退栈，访问根结点，遍历右子树
+                  q = Pop(S)
+                  print(q.data, end='')
+                  p = q.lchild
+
+
+      def main():
+          T = CreateBiTree()
+          InOrderTraverse(T)
+          print()
+
+
+      main()
+    solution: |
+      import sys
+      sys.setrecursionlimit(10000)
+
+
+      # 二叉树的二叉链表存储表示
+      class BiTNode:
+          def __init__(self, data):
+              self.data = data        # 结点数据域
+              self.lchild = None      # 左孩子指针
+              self.rchild = None      # 右孩子指针
+
+
+      # 输入：一行扩展先序序列，去掉空白后逐个字符读
+      seq = ''.join(sys.stdin.read().split())
+      pos = 0                         # 下一个要读的字符的位置
+
+
+      # 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+      # Python 没有引用参数，新建的结点用返回值带回调用处
+      def CreateBiTree():
+          global pos
+          if pos >= len(seq):         # 输入不足时当作空树
+              return None
+          ch = seq[pos]
+          pos += 1
+          if ch == '#':
+              return None
+          T = BiTNode(ch)
+          T.lchild = CreateBiTree()
+          T.rchild = CreateBiTree()
+          return T
+
+
+      # 顺序栈：用列表存放结点，列表尾是栈顶
+      def InitStack():
+          return []
+
+
+      def StackEmpty(S):
+          return len(S) == 0
+
+
+      def Push(S, e):
+          S.append(e)
+
+
+      def Pop(S):
+          return S.pop()              # 退栈，返回栈顶元素
+
+
+      # 算法 5.2：中序遍历的非递归算法
+      def InOrderTraverse(T):
+          S = InitStack()
+          p = T
+          while p or not StackEmpty(S):
+              if p:                       # p 非空：根指针进栈，遍历左子树
+                  Push(S, p)
+                  p = p.lchild
+              else:                       # p 为空：根指针退栈，访问根结点，遍历右子树
+                  q = Pop(S)
+                  print(q.data, end='')
+                  p = q.rchild
+
+
+      def main():
+          T = CreateBiTree()
+          InOrderTraverse(T)
+          print()
+
+
+      main()

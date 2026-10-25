@@ -178,3 +178,328 @@ hints:
 - 写一个递归函数 GetLeaves(root, seq)：遇到左右孩子都空的结点就 seq.push_back(root->val)，否则先左后右递归
 - 两个 vector<int> 可以直接用 == 比较，也可以先比长度再逐个比
 time_limit_ms: 1000
+variants:
+  c:
+    starter: |
+      #include <stdio.h>
+      #include <stdlib.h>
+      #include <string.h>
+      #include <ctype.h>
+
+      // LeetCode 风格的二叉链表（教材 5.10 节）
+      typedef struct TreeNode {
+          int val;
+          struct TreeNode *left, *right;
+      } TreeNode, *BiTree;
+
+      // 一行切出来的 tokens：tok[0..n-1] 是空格分开的字符串
+      typedef struct {
+          char **tok;
+          int n;
+      } TokenList;
+
+      // 读一行并切成 tokens（读到换行或输入结束为止）
+      TokenList ReadLine(void) {
+          TokenList L;
+          int cap = 16, len = 0, c;
+          char buf[32];
+          L.tok = (char **)malloc(sizeof(char *) * cap);
+          L.n = 0;
+          do {
+              c = getchar();
+              if (c == EOF || isspace(c)) {
+                  if (len > 0) {                      // 一个 token 结束
+                      if (L.n == cap) {
+                          cap *= 2;
+                          L.tok = (char **)realloc(L.tok, sizeof(char *) * cap);
+                      }
+                      buf[len] = '\0';
+                      L.tok[L.n] = (char *)malloc(len + 1);
+                      strcpy(L.tok[L.n], buf);
+                      L.n++;
+                      len = 0;
+                  }
+              } else if (len < 31) {
+                  buf[len++] = (char)c;
+              }
+          } while (c != EOF && c != '\n');
+          return L;
+      }
+
+      // 新建一个结点
+      TreeNode *NewNode(int val) {
+          TreeNode *p = (TreeNode *)malloc(sizeof(TreeNode));
+          p->val = val;
+          p->left = p->right = NULL;
+          return p;
+      }
+
+      // 按层序序列建树：tokens 是空格分开的结点值，"#" 表示空；末尾的空可以省略
+      TreeNode *BuildTree(TokenList L) {
+          TreeNode **q, *root;
+          int front = 0, rear = 0, i = 1, k;
+          if (L.n == 0 || strcmp(L.tok[0], "#") == 0) return NULL;
+          root = NewNode(atoi(L.tok[0]));
+          q = (TreeNode **)malloc(sizeof(TreeNode *) * L.n);   // 结点数不超过 token 数
+          q[rear++] = root;
+          while (front < rear && i < L.n) {
+              TreeNode *p = q[front++];
+              for (k = 0; k < 2 && i < L.n; k++, i++) {
+                  TreeNode *c;
+                  if (strcmp(L.tok[i], "#") == 0) continue;
+                  c = NewNode(atoi(L.tok[i]));
+                  if (k == 0) p->left = c; else p->right = c;
+                  q[rear++] = c;
+              }
+          }
+          free(q);
+          return root;
+      }
+
+      #define MAXN 205            // 结点数上限（题目保证不超过 200），可用来开数组
+
+      // TODO：写函数 int LeafSimilar(TreeNode *root1, TreeNode *root2)，叶相似返回 1，否则返回 0
+      // 可以先写一个先序遍历函数，把叶子的值依次放进 int 数组
+
+
+      int main(void) {
+          TreeNode *root1 = BuildTree(ReadLine());
+          TreeNode *root2 = BuildTree(ReadLine());
+          // TODO：判断并输出 true 或 false
+
+          return 0;
+      }
+    solution: |
+      #include <stdio.h>
+      #include <stdlib.h>
+      #include <string.h>
+      #include <ctype.h>
+
+      // LeetCode 风格的二叉链表（教材 5.10 节）
+      typedef struct TreeNode {
+          int val;
+          struct TreeNode *left, *right;
+      } TreeNode, *BiTree;
+
+      // 一行切出来的 tokens：tok[0..n-1] 是空格分开的字符串
+      typedef struct {
+          char **tok;
+          int n;
+      } TokenList;
+
+      // 读一行并切成 tokens（读到换行或输入结束为止）
+      TokenList ReadLine(void) {
+          TokenList L;
+          int cap = 16, len = 0, c;
+          char buf[32];
+          L.tok = (char **)malloc(sizeof(char *) * cap);
+          L.n = 0;
+          do {
+              c = getchar();
+              if (c == EOF || isspace(c)) {
+                  if (len > 0) {                      // 一个 token 结束
+                      if (L.n == cap) {
+                          cap *= 2;
+                          L.tok = (char **)realloc(L.tok, sizeof(char *) * cap);
+                      }
+                      buf[len] = '\0';
+                      L.tok[L.n] = (char *)malloc(len + 1);
+                      strcpy(L.tok[L.n], buf);
+                      L.n++;
+                      len = 0;
+                  }
+              } else if (len < 31) {
+                  buf[len++] = (char)c;
+              }
+          } while (c != EOF && c != '\n');
+          return L;
+      }
+
+      // 新建一个结点
+      TreeNode *NewNode(int val) {
+          TreeNode *p = (TreeNode *)malloc(sizeof(TreeNode));
+          p->val = val;
+          p->left = p->right = NULL;
+          return p;
+      }
+
+      // 按层序序列建树：tokens 是空格分开的结点值，"#" 表示空；末尾的空可以省略
+      TreeNode *BuildTree(TokenList L) {
+          TreeNode **q, *root;
+          int front = 0, rear = 0, i = 1, k;
+          if (L.n == 0 || strcmp(L.tok[0], "#") == 0) return NULL;
+          root = NewNode(atoi(L.tok[0]));
+          q = (TreeNode **)malloc(sizeof(TreeNode *) * L.n);   // 结点数不超过 token 数
+          q[rear++] = root;
+          while (front < rear && i < L.n) {
+              TreeNode *p = q[front++];
+              for (k = 0; k < 2 && i < L.n; k++, i++) {
+                  TreeNode *c;
+                  if (strcmp(L.tok[i], "#") == 0) continue;
+                  c = NewNode(atoi(L.tok[i]));
+                  if (k == 0) p->left = c; else p->right = c;
+                  q[rear++] = c;
+              }
+          }
+          free(q);
+          return root;
+      }
+
+      #define MAXN 205            // 结点数上限（题目保证不超过 200），可用来开数组
+
+      // 先序遍历收集叶值序列：叶子的值依次放进 seq，*len 是已放入的个数
+      void GetLeaves(TreeNode *root, int seq[], int *len) {
+          if (!root) return;
+          if (!root->left && !root->right) { seq[(*len)++] = root->val; return; }
+          GetLeaves(root->left, seq, len);
+          GetLeaves(root->right, seq, len);
+      }
+
+      int LeafSimilar(TreeNode *root1, TreeNode *root2) {
+          int seq1[MAXN], seq2[MAXN], len1 = 0, len2 = 0, i;
+          GetLeaves(root1, seq1, &len1);
+          GetLeaves(root2, seq2, &len2);
+          if (len1 != len2) return 0;
+          for (i = 0; i < len1; i++)
+              if (seq1[i] != seq2[i]) return 0;
+          return 1;
+      }
+
+      int main(void) {
+          TreeNode *root1 = BuildTree(ReadLine());
+          TreeNode *root2 = BuildTree(ReadLine());
+          printf("%s\n", LeafSimilar(root1, root2) ? "true" : "false");
+          return 0;
+      }
+    hints:
+    - "写一个递归函数 GetLeaves(root, seq, &len)：遇到左右孩子都空的结点就 seq[(*len)++] = root->val，否则先左后右递归"
+    - "C 的数组不能直接比较：先比两个序列的长度，再逐个比"
+  py:
+    starter: |
+      import sys
+      from collections import deque
+      sys.setrecursionlimit(10000)
+
+
+      # LeetCode 风格的二叉链表（教材 5.10 节）
+      class TreeNode:
+          def __init__(self, val):
+              self.val = val
+              self.left = None
+              self.right = None
+
+
+      # 按层序序列建树：tokens 是空格分开的结点值，"#" 表示空；末尾的空可以省略
+      def BuildTree(tokens):
+          if not tokens or tokens[0] == '#':
+              return None
+          root = TreeNode(int(tokens[0]))
+          q = deque([root])
+          i = 1
+          while q and i < len(tokens):
+              p = q.popleft()
+              for k in range(2):
+                  if i >= len(tokens):
+                      break
+                  tok = tokens[i]
+                  i += 1
+                  if tok == '#':
+                      continue
+                  c = TreeNode(int(tok))
+                  if k == 0:
+                      p.left = c
+                  else:
+                      p.right = c
+                  q.append(c)
+          return root
+
+
+      # 读一行并切成 tokens
+      def ReadLine():
+          return sys.stdin.readline().split()
+
+
+      # TODO：写函数 def LeafSimilar(root1, root2)，叶相似返回 True，否则返回 False
+      # 可以先写一个先序遍历函数，把叶子的值依次放进列表
+
+
+      def main():
+          root1 = BuildTree(ReadLine())
+          root2 = BuildTree(ReadLine())
+          # TODO：判断并输出 true 或 false（注意是小写）
+          pass
+
+
+      main()
+    solution: |
+      import sys
+      from collections import deque
+      sys.setrecursionlimit(10000)
+
+
+      # LeetCode 风格的二叉链表（教材 5.10 节）
+      class TreeNode:
+          def __init__(self, val):
+              self.val = val
+              self.left = None
+              self.right = None
+
+
+      # 按层序序列建树：tokens 是空格分开的结点值，"#" 表示空；末尾的空可以省略
+      def BuildTree(tokens):
+          if not tokens or tokens[0] == '#':
+              return None
+          root = TreeNode(int(tokens[0]))
+          q = deque([root])
+          i = 1
+          while q and i < len(tokens):
+              p = q.popleft()
+              for k in range(2):
+                  if i >= len(tokens):
+                      break
+                  tok = tokens[i]
+                  i += 1
+                  if tok == '#':
+                      continue
+                  c = TreeNode(int(tok))
+                  if k == 0:
+                      p.left = c
+                  else:
+                      p.right = c
+                  q.append(c)
+          return root
+
+
+      # 读一行并切成 tokens
+      def ReadLine():
+          return sys.stdin.readline().split()
+
+
+      # 先序遍历收集叶值序列
+      def GetLeaves(root, seq):
+          if root is None:
+              return
+          if root.left is None and root.right is None:
+              seq.append(root.val)
+              return
+          GetLeaves(root.left, seq)
+          GetLeaves(root.right, seq)
+
+
+      def LeafSimilar(root1, root2):
+          seq1, seq2 = [], []
+          GetLeaves(root1, seq1)
+          GetLeaves(root2, seq2)
+          return seq1 == seq2
+
+
+      def main():
+          root1 = BuildTree(ReadLine())
+          root2 = BuildTree(ReadLine())
+          print('true' if LeafSimilar(root1, root2) else 'false')
+
+
+      main()
+    hints:
+    - "写一个递归函数 GetLeaves(root, seq)：遇到左右孩子都空的结点就 seq.append(root.val)，否则先左后右递归"
+    - "两个列表可以直接用 == 比较；输出的是小写的 true / false，不是 Python 的 True / False"

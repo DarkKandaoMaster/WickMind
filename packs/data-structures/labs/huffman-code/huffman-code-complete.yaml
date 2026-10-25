@@ -221,3 +221,310 @@ hints:
 - 用 while (f != 0) 循环向上走；编码是从后往前填进 cd 的，所以每走一步先 --start
 - 判断左右：if (HT[f].lchild == c) cd[start] = '0'; else cd[start] = '1'; 然后 c = f; f = HT[f].parent;
 time_limit_ms: 1000
+variants:
+  c:
+    starter: |
+      #include <stdio.h>
+      #include <stdlib.h>
+      #include <string.h>
+
+      // 哈夫曼树的存储表示
+      typedef struct {
+          int weight;                     // 结点的权值
+          int parent, lchild, rchild;     // 结点的双亲、左孩子、右孩子的下标
+      } HTNode, *HuffmanTree;
+
+      typedef char **HuffmanCode;     // 动态分配数组存储哈夫曼编码表
+
+      // 在 HT[1..len] 中选两个双亲域为 0 且权值最小的结点，*s1 是最小的，*s2 是次小的
+      // （权值相同时选下标小的；教材用引用参数 &s1、&s2，C 语言改用指针带回）
+      void Select(HuffmanTree HT, int len, int *s1, int *s2) {
+          *s1 = *s2 = 0;
+          for (int i = 1; i <= len; i++) {
+              if (HT[i].parent != 0) continue;
+              if (*s1 == 0 || HT[i].weight < HT[*s1].weight) {
+                  *s2 = *s1;
+                  *s1 = i;
+              } else if (*s2 == 0 || HT[i].weight < HT[*s2].weight) {
+                  *s2 = i;
+              }
+          }
+      }
+
+      // 算法 5.10：构造哈夫曼树 HT（权值从标准输入读；教材的 &HT 改成指针 pHT 带回）
+      void CreateHuffmanTree(HuffmanTree *pHT, int n) {
+          if (n <= 1) return;
+          int m = 2 * n - 1;
+          HuffmanTree HT = (HuffmanTree)malloc((m + 1) * sizeof(HTNode));   // 0 号单元未用，HT[m] 表示根结点
+          for (int i = 0; i <= m; ++i) {    // 0 号单元也清零，方便调试
+              HT[i].weight = 0; HT[i].parent = 0; HT[i].lchild = 0; HT[i].rchild = 0;
+          }
+          for (int i = 1; i <= n; ++i)    // 输入前 n 个单元中叶子结点的权值
+              scanf("%d", &HT[i].weight);
+          for (int i = n + 1; i <= m; ++i) {
+              int s1, s2;
+              Select(HT, i - 1, &s1, &s2);
+              HT[s1].parent = i; HT[s2].parent = i;
+              HT[i].lchild = s1; HT[i].rchild = s2;
+              HT[i].weight = HT[s1].weight + HT[s2].weight;
+          }
+          *pHT = HT;
+      }
+
+      // 算法 5.11：从叶子到根逆向求每个字符的哈夫曼编码，存储在编码表 HC 中（教材的 &HC 改成指针 pHC 带回）
+      void CreateHuffmanCode(HuffmanTree HT, HuffmanCode *pHC, int n) {
+          HuffmanCode HC = (HuffmanCode)malloc((n + 1) * sizeof(char *));   // 分配存储 n 个字符编码的编码表空间
+          char *cd = (char *)malloc(n * sizeof(char));    // 分配临时存放每个字符编码的动态数组空间
+          cd[n - 1] = '\0';               // 编码结束符
+          for (int i = 1; i <= n; ++i) {
+              int start = n - 1;          // start 开始时指向最后，即编码结束符位置
+              int c = i, f = HT[i].parent;
+              // TODO：f 不为 0 时向上回溯：--start；c 是 f 的左孩子则 cd[start] 为 '0'，否则为 '1'；再令 c = f, f = HT[f].parent
+
+              HC[i] = (char *)malloc((n - start) * sizeof(char));    // 为第 i 个字符编码分配空间
+              strcpy(HC[i], &cd[start]);          // 把求得的编码从 cd 复制到 HC[i]
+          }
+          free(cd);
+          *pHC = HC;
+      }
+
+      int main(void) {
+          int n;
+          HuffmanTree HT = NULL;
+          HuffmanCode HC = NULL;
+          scanf("%d", &n);
+          CreateHuffmanTree(&HT, n);
+          CreateHuffmanCode(HT, &HC, n);
+          for (int i = 1; i <= n; i++) printf("%s\n", HC[i]);
+          return 0;
+      }
+    solution: |
+      #include <stdio.h>
+      #include <stdlib.h>
+      #include <string.h>
+
+      // 哈夫曼树的存储表示
+      typedef struct {
+          int weight;                     // 结点的权值
+          int parent, lchild, rchild;     // 结点的双亲、左孩子、右孩子的下标
+      } HTNode, *HuffmanTree;
+
+      typedef char **HuffmanCode;     // 动态分配数组存储哈夫曼编码表
+
+      // 在 HT[1..len] 中选两个双亲域为 0 且权值最小的结点，*s1 是最小的，*s2 是次小的
+      // （权值相同时选下标小的；教材用引用参数 &s1、&s2，C 语言改用指针带回）
+      void Select(HuffmanTree HT, int len, int *s1, int *s2) {
+          *s1 = *s2 = 0;
+          for (int i = 1; i <= len; i++) {
+              if (HT[i].parent != 0) continue;
+              if (*s1 == 0 || HT[i].weight < HT[*s1].weight) {
+                  *s2 = *s1;
+                  *s1 = i;
+              } else if (*s2 == 0 || HT[i].weight < HT[*s2].weight) {
+                  *s2 = i;
+              }
+          }
+      }
+
+      // 算法 5.10：构造哈夫曼树 HT（权值从标准输入读；教材的 &HT 改成指针 pHT 带回）
+      void CreateHuffmanTree(HuffmanTree *pHT, int n) {
+          if (n <= 1) return;
+          int m = 2 * n - 1;
+          HuffmanTree HT = (HuffmanTree)malloc((m + 1) * sizeof(HTNode));   // 0 号单元未用，HT[m] 表示根结点
+          for (int i = 0; i <= m; ++i) {    // 0 号单元也清零，方便调试
+              HT[i].weight = 0; HT[i].parent = 0; HT[i].lchild = 0; HT[i].rchild = 0;
+          }
+          for (int i = 1; i <= n; ++i)    // 输入前 n 个单元中叶子结点的权值
+              scanf("%d", &HT[i].weight);
+          for (int i = n + 1; i <= m; ++i) {
+              int s1, s2;
+              Select(HT, i - 1, &s1, &s2);
+              HT[s1].parent = i; HT[s2].parent = i;
+              HT[i].lchild = s1; HT[i].rchild = s2;
+              HT[i].weight = HT[s1].weight + HT[s2].weight;
+          }
+          *pHT = HT;
+      }
+
+      // 算法 5.11：从叶子到根逆向求每个字符的哈夫曼编码，存储在编码表 HC 中（教材的 &HC 改成指针 pHC 带回）
+      void CreateHuffmanCode(HuffmanTree HT, HuffmanCode *pHC, int n) {
+          HuffmanCode HC = (HuffmanCode)malloc((n + 1) * sizeof(char *));   // 分配存储 n 个字符编码的编码表空间
+          char *cd = (char *)malloc(n * sizeof(char));    // 分配临时存放每个字符编码的动态数组空间
+          cd[n - 1] = '\0';               // 编码结束符
+          for (int i = 1; i <= n; ++i) {
+              int start = n - 1;          // start 开始时指向最后，即编码结束符位置
+              int c = i, f = HT[i].parent;
+              while (f != 0) {            // 从叶子结点开始向上回溯，直到根结点
+                  --start;
+                  if (HT[f].lchild == c) cd[start] = '0';
+                  else cd[start] = '1';
+                  c = f; f = HT[f].parent;
+              }
+              HC[i] = (char *)malloc((n - start) * sizeof(char));    // 为第 i 个字符编码分配空间
+              strcpy(HC[i], &cd[start]);          // 把求得的编码从 cd 复制到 HC[i]
+          }
+          free(cd);
+          *pHC = HC;
+      }
+
+      int main(void) {
+          int n;
+          HuffmanTree HT = NULL;
+          HuffmanCode HC = NULL;
+          scanf("%d", &n);
+          CreateHuffmanTree(&HT, n);
+          CreateHuffmanCode(HT, &HC, n);
+          for (int i = 1; i <= n; i++) printf("%s\n", HC[i]);
+          return 0;
+      }
+  py:
+    starter: |
+      import sys
+
+      sys.setrecursionlimit(10000)
+
+
+      # 哈夫曼树的存储表示
+      class HTNode:
+          def __init__(self):
+              self.weight = 0                 # 结点的权值
+              self.parent = 0                 # 结点的双亲下标
+              self.lchild = 0                 # 左孩子下标
+              self.rchild = 0                 # 右孩子下标
+
+
+      # 在 HT[1..length] 中选两个双亲域为 0 且权值最小的结点，s1 是最小的，s2 是次小的
+      # （权值相同时选下标小的；教材用引用参数 &s1、&s2，Python 改为返回 (s1, s2)）
+      def Select(HT, length):
+          s1 = s2 = 0
+          for i in range(1, length + 1):
+              if HT[i].parent != 0:
+                  continue
+              if s1 == 0 or HT[i].weight < HT[s1].weight:
+                  s2 = s1
+                  s1 = i
+              elif s2 == 0 or HT[i].weight < HT[s2].weight:
+                  s2 = i
+          return s1, s2
+
+
+      # 算法 5.10：构造哈夫曼树 HT，weights 是 n 个叶子的权值
+      def CreateHuffmanTree(weights):
+          n = len(weights)
+          m = 2 * n - 1
+          HT = [HTNode() for _ in range(m + 1)]   # 0 号单元未用，HT[m] 表示根结点
+          for i in range(1, n + 1):               # 前 n 个单元存叶子结点的权值
+              HT[i].weight = weights[i - 1]
+          for i in range(n + 1, m + 1):
+              s1, s2 = Select(HT, i - 1)
+              HT[s1].parent = i
+              HT[s2].parent = i
+              HT[i].lchild = s1
+              HT[i].rchild = s2
+              HT[i].weight = HT[s1].weight + HT[s2].weight
+          return HT
+
+
+      # 算法 5.11：从叶子到根逆向求每个字符的哈夫曼编码，返回编码表 HC（HC[1..n]，0 号单元未用）
+      def CreateHuffmanCode(HT, n):
+          HC = [''] * (n + 1)             # 存储 n 个字符编码的编码表
+          cd = [''] * n                   # 临时存放每个字符编码的数组，cd[n-1] 相当于编码结束符的位置
+          for i in range(1, n + 1):
+              start = n - 1               # start 开始时指向最后，即编码结束符位置
+              c, f = i, HT[i].parent
+              # TODO：f 不为 0 时向上回溯：start -= 1；c 是 f 的左孩子则 cd[start] 为 '0'，否则为 '1'；再令 c, f = f, HT[f].parent
+
+              HC[i] = ''.join(cd[start:n - 1])    # 把求得的编码 cd[start..n-2] 存到 HC[i]
+          return HC
+
+
+      def main():
+          data = sys.stdin.read().split()
+          n = int(data[0])
+          weights = [int(x) for x in data[1:1 + n]]
+          HT = CreateHuffmanTree(weights)
+          HC = CreateHuffmanCode(HT, n)
+          for i in range(1, n + 1):
+              print(HC[i])
+
+
+      main()
+    solution: |
+      import sys
+
+      sys.setrecursionlimit(10000)
+
+
+      # 哈夫曼树的存储表示
+      class HTNode:
+          def __init__(self):
+              self.weight = 0                 # 结点的权值
+              self.parent = 0                 # 结点的双亲下标
+              self.lchild = 0                 # 左孩子下标
+              self.rchild = 0                 # 右孩子下标
+
+
+      # 在 HT[1..length] 中选两个双亲域为 0 且权值最小的结点，s1 是最小的，s2 是次小的
+      # （权值相同时选下标小的；教材用引用参数 &s1、&s2，Python 改为返回 (s1, s2)）
+      def Select(HT, length):
+          s1 = s2 = 0
+          for i in range(1, length + 1):
+              if HT[i].parent != 0:
+                  continue
+              if s1 == 0 or HT[i].weight < HT[s1].weight:
+                  s2 = s1
+                  s1 = i
+              elif s2 == 0 or HT[i].weight < HT[s2].weight:
+                  s2 = i
+          return s1, s2
+
+
+      # 算法 5.10：构造哈夫曼树 HT，weights 是 n 个叶子的权值
+      def CreateHuffmanTree(weights):
+          n = len(weights)
+          m = 2 * n - 1
+          HT = [HTNode() for _ in range(m + 1)]   # 0 号单元未用，HT[m] 表示根结点
+          for i in range(1, n + 1):               # 前 n 个单元存叶子结点的权值
+              HT[i].weight = weights[i - 1]
+          for i in range(n + 1, m + 1):
+              s1, s2 = Select(HT, i - 1)
+              HT[s1].parent = i
+              HT[s2].parent = i
+              HT[i].lchild = s1
+              HT[i].rchild = s2
+              HT[i].weight = HT[s1].weight + HT[s2].weight
+          return HT
+
+
+      # 算法 5.11：从叶子到根逆向求每个字符的哈夫曼编码，返回编码表 HC（HC[1..n]，0 号单元未用）
+      def CreateHuffmanCode(HT, n):
+          HC = [''] * (n + 1)             # 存储 n 个字符编码的编码表
+          cd = [''] * n                   # 临时存放每个字符编码的数组，cd[n-1] 相当于编码结束符的位置
+          for i in range(1, n + 1):
+              start = n - 1               # start 开始时指向最后，即编码结束符位置
+              c, f = i, HT[i].parent
+              while f != 0:               # 从叶子结点开始向上回溯，直到根结点
+                  start -= 1
+                  if HT[f].lchild == c:
+                      cd[start] = '0'
+                  else:
+                      cd[start] = '1'
+                  c, f = f, HT[f].parent
+              HC[i] = ''.join(cd[start:n - 1])    # 把求得的编码 cd[start..n-2] 存到 HC[i]
+          return HC
+
+
+      def main():
+          data = sys.stdin.read().split()
+          n = int(data[0])
+          weights = [int(x) for x in data[1:1 + n]]
+          HT = CreateHuffmanTree(weights)
+          HC = CreateHuffmanCode(HT, n)
+          for i in range(1, n + 1):
+              print(HC[i])
+
+
+      main()
+    hints:
+    - "用 while f != 0: 循环向上走；编码是从后往前填进 cd 的，所以每走一步先 start -= 1"
+    - "判断左右：HT[f].lchild == c 时 cd[start] = '0'，否则 cd[start] = '1'；然后 c, f = f, HT[f].parent"

@@ -85,3 +85,92 @@ hints:
 - 每次取出两个最小的权值 a、b 合并成 a+b 放回去，WPL 累加 a+b，直到只剩一个
 - 取最小值可以每次扫描一遍数组（O(n^2)），也可以用 priority_queue<int, vector<int>, greater<int> > 小根堆（O(n log n)）
 time_limit_ms: 1000
+variants:
+  c:
+    starter: |
+      #include <stdio.h>
+
+      int main(void) {
+          int n;
+          scanf("%d", &n);
+          int w[1005];
+          for (int i = 0; i < n; i++) scanf("%d", &w[i]);
+          // TODO：构造哈夫曼树（或模拟构造过程），输出 WPL
+
+          return 0;
+      }
+    solution: |
+      #include <stdio.h>
+
+      int main(void) {
+          int n;
+          scanf("%d", &n);
+          long long w[1005];              // 当前森林里每棵树的根权值（前 cnt 个有效）
+          for (int i = 0; i < n; i++) scanf("%lld", &w[i]);
+          int cnt = n;
+          long long wpl = 0;
+          while (cnt > 1) {
+              // 一趟扫描选出最小的 s1 和次小的 s2（下标）
+              int s1 = -1, s2 = -1;
+              for (int i = 0; i < cnt; i++) {
+                  if (s1 == -1 || w[i] < w[s1]) {
+                      s2 = s1;
+                      s1 = i;
+                  } else if (s2 == -1 || w[i] < w[s2]) {
+                      s2 = i;
+                  }
+              }
+              long long sum = w[s1] + w[s2];
+              wpl += sum;                 // 新结点的权值；它下面的每个叶子路径长度都加 1
+              // 新结点放到 s1 的位置，再把最后一棵树挪到 s2 的位置，森林少一棵树
+              // （s1 或 s2 恰好是最后一个时，这两句的顺序也能保证结果正确）
+              w[s1] = sum;
+              w[s2] = w[cnt - 1];
+              cnt--;
+          }
+          printf("%lld\n", wpl);
+          return 0;
+      }
+    hints:
+    - "每次取出两个最小的权值 a、b 合并成 a+b 放回去，WPL 累加 a+b，直到只剩一个"
+    - "C 没有现成的堆：每次扫描一遍数组找最小和次小（O(n^2)，n ≤ 1000 足够快），合并后把新权值放回数组、数组长度减 1；累加用 long long"
+  py:
+    starter: |
+      import sys
+
+      sys.setrecursionlimit(10000)
+
+
+      def main():
+          data = sys.stdin.read().split()
+          n = int(data[0])
+          w = [int(x) for x in data[1:1 + n]]
+          # TODO：构造哈夫曼树（或模拟构造过程），输出 WPL
+
+
+      main()
+    solution: |
+      import heapq
+      import sys
+
+      sys.setrecursionlimit(10000)
+
+
+      def main():
+          data = sys.stdin.read().split()
+          n = int(data[0])
+          w = [int(x) for x in data[1:1 + n]]
+          heapq.heapify(w)                # 小根堆
+          wpl = 0
+          while len(w) > 1:
+              a = heapq.heappop(w)
+              b = heapq.heappop(w)
+              wpl += a + b                # 新结点的权值；它下面的每个叶子路径长度都加 1
+              heapq.heappush(w, a + b)
+          print(wpl)
+
+
+      main()
+    hints:
+    - "每次取出两个最小的权值 a、b 合并成 a+b 放回去，WPL 累加 a+b，直到只剩一个"
+    - "取最小值可以每次 min() 扫一遍列表（O(n^2)），也可以 import heapq，用 heapq.heapify / heappop / heappush 做小根堆（O(n log n)）"

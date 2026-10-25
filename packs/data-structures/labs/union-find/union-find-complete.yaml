@@ -172,3 +172,194 @@ hints:
 - CompressionFind 只有两行：if (UFSet[x] < 0) return x;  return UFSet[x] = CompressionFind(UFSet, UFSet[x]);
 - Union_UFSet 里先把 Root1、Root2 换成各自的根；顺序是先 UFSet[Root1] += UFSet[Root2]，再 UFSet[Root2] = Root1（反过来会把大小加错）
 time_limit_ms: 1000
+variants:
+  c:
+    starter: |
+      #include <stdio.h>
+
+      // 并查集的存储结构：双亲指针数组；根结点存 -（集合元素个数）
+      #define MAXSIZE 1000
+      int UFSet[MAXSIZE];
+
+      // 算法 5.12：并查集的初始化
+      void Init_UFSet(int UFSet[], int size) {
+          for (int i = 0; i < size; i++)
+              UFSet[i] = -1;              // 每个元素自成一个集合
+      }
+
+      // 算法 5.15：路径压缩的查找（递归），返回 x 所在树的根
+      int CompressionFind(int UFSet[], int x) {
+          // TODO：x 是根（UFSet[x] < 0）就返回 x；否则递归找到根，并把 UFSet[x] 改成根，再返回根
+
+          return x;                       // 占位，补全后删掉这一行
+      }
+
+      // 算法 5.14：合并 Root1、Root2 所在的集合，Root2 的根挂到 Root1 的根下面
+      void Union_UFSet(int UFSet[], int Root1, int Root2) {
+          // TODO：先分别求两个根；相同就返回；否则累加集合大小，再把 Root2 的根指向 Root1 的根
+
+      }
+
+      int main(void) {
+          int n, m;
+          scanf("%d %d", &n, &m);
+          Init_UFSet(UFSet, n);
+          for (int k = 0; k < m; k++) {
+              char op;
+              int a, b;
+              scanf(" %c %d %d", &op, &a, &b);   // %c 前的空格用来跳过换行
+              if (op == 'U') Union_UFSet(UFSet, a, b);
+              else printf("%s\n", CompressionFind(UFSet, a) == CompressionFind(UFSet, b) ? "YES" : "NO");
+          }
+          for (int i = 0; i < n; i++) {   // 最后输出双亲指针数组
+              if (i) printf(" ");
+              printf("%d", UFSet[i]);
+          }
+          printf("\n");
+          return 0;
+      }
+    solution: |
+      #include <stdio.h>
+
+      // 并查集的存储结构：双亲指针数组；根结点存 -（集合元素个数）
+      #define MAXSIZE 1000
+      int UFSet[MAXSIZE];
+
+      // 算法 5.12：并查集的初始化
+      void Init_UFSet(int UFSet[], int size) {
+          for (int i = 0; i < size; i++)
+              UFSet[i] = -1;              // 每个元素自成一个集合
+      }
+
+      // 算法 5.15：路径压缩的查找（递归），返回 x 所在树的根
+      int CompressionFind(int UFSet[], int x) {
+          if (UFSet[x] < 0) return x;                                 // 找到根结点
+          return UFSet[x] = CompressionFind(UFSet, UFSet[x]);        // 路径压缩
+      }
+
+      // 算法 5.14：合并 Root1、Root2 所在的集合，Root2 的根挂到 Root1 的根下面
+      void Union_UFSet(int UFSet[], int Root1, int Root2) {
+          Root1 = CompressionFind(UFSet, Root1);
+          Root2 = CompressionFind(UFSet, Root2);
+          if (Root1 == Root2) return;
+          UFSet[Root1] += UFSet[Root2];
+          UFSet[Root2] = Root1;           // 将根 Root2 链接到另一根 Root1 下面
+      }
+
+      int main(void) {
+          int n, m;
+          scanf("%d %d", &n, &m);
+          Init_UFSet(UFSet, n);
+          for (int k = 0; k < m; k++) {
+              char op;
+              int a, b;
+              scanf(" %c %d %d", &op, &a, &b);   // %c 前的空格用来跳过换行
+              if (op == 'U') Union_UFSet(UFSet, a, b);
+              else printf("%s\n", CompressionFind(UFSet, a) == CompressionFind(UFSet, b) ? "YES" : "NO");
+          }
+          for (int i = 0; i < n; i++) {   // 最后输出双亲指针数组
+              if (i) printf(" ");
+              printf("%d", UFSet[i]);
+          }
+          printf("\n");
+          return 0;
+      }
+  py:
+    starter: |
+      import sys
+
+      sys.setrecursionlimit(10000)
+
+      # 并查集的存储结构：双亲指针数组（列表）；根结点存 -（集合元素个数）
+      MAXSIZE = 1000
+      UFSet = [0] * MAXSIZE
+
+
+      # 算法 5.12：并查集的初始化
+      def Init_UFSet(UFSet, size):
+          for i in range(size):
+              UFSet[i] = -1               # 每个元素自成一个集合
+
+
+      # 算法 5.15：路径压缩的查找（递归），返回 x 所在树的根
+      def CompressionFind(UFSet, x):
+          # TODO：x 是根（UFSet[x] < 0）就返回 x；否则递归找到根，并把 UFSet[x] 改成根，再返回根
+
+          return x                        # 占位，补全后删掉这一行
+
+
+      # 算法 5.14：合并 Root1、Root2 所在的集合，Root2 的根挂到 Root1 的根下面
+      def Union_UFSet(UFSet, Root1, Root2):
+          # TODO：先分别求两个根；相同就返回；否则累加集合大小，再把 Root2 的根指向 Root1 的根
+          pass
+
+
+      def main():
+          data = sys.stdin.read().split()
+          n, m = int(data[0]), int(data[1])
+          Init_UFSet(UFSet, n)
+          pos = 2
+          for _ in range(m):
+              op, a, b = data[pos], int(data[pos + 1]), int(data[pos + 2])
+              pos += 3
+              if op == 'U':
+                  Union_UFSet(UFSet, a, b)
+              else:
+                  print("YES" if CompressionFind(UFSet, a) == CompressionFind(UFSet, b) else "NO")
+          print(' '.join(str(UFSet[i]) for i in range(n)))     # 最后输出双亲指针数组
+
+
+      main()
+    solution: |
+      import sys
+
+      sys.setrecursionlimit(10000)
+
+      # 并查集的存储结构：双亲指针数组（列表）；根结点存 -（集合元素个数）
+      MAXSIZE = 1000
+      UFSet = [0] * MAXSIZE
+
+
+      # 算法 5.12：并查集的初始化
+      def Init_UFSet(UFSet, size):
+          for i in range(size):
+              UFSet[i] = -1               # 每个元素自成一个集合
+
+
+      # 算法 5.15：路径压缩的查找（递归），返回 x 所在树的根
+      def CompressionFind(UFSet, x):
+          if UFSet[x] < 0:                # 找到根结点
+              return x
+          UFSet[x] = CompressionFind(UFSet, UFSet[x])     # 路径压缩
+          return UFSet[x]
+
+
+      # 算法 5.14：合并 Root1、Root2 所在的集合，Root2 的根挂到 Root1 的根下面
+      def Union_UFSet(UFSet, Root1, Root2):
+          Root1 = CompressionFind(UFSet, Root1)
+          Root2 = CompressionFind(UFSet, Root2)
+          if Root1 == Root2:
+              return
+          UFSet[Root1] += UFSet[Root2]
+          UFSet[Root2] = Root1            # 将根 Root2 链接到另一根 Root1 下面
+
+
+      def main():
+          data = sys.stdin.read().split()
+          n, m = int(data[0]), int(data[1])
+          Init_UFSet(UFSet, n)
+          pos = 2
+          for _ in range(m):
+              op, a, b = data[pos], int(data[pos + 1]), int(data[pos + 2])
+              pos += 3
+              if op == 'U':
+                  Union_UFSet(UFSet, a, b)
+              else:
+                  print("YES" if CompressionFind(UFSet, a) == CompressionFind(UFSet, b) else "NO")
+          print(' '.join(str(UFSet[i]) for i in range(n)))     # 最后输出双亲指针数组
+
+
+      main()
+    hints:
+    - "CompressionFind 只有三行：if UFSet[x] < 0: return x；UFSet[x] = CompressionFind(UFSet, UFSet[x])；return UFSet[x]"
+    - "Union_UFSet 里先把 Root1、Root2 换成各自的根；顺序是先 UFSet[Root1] += UFSet[Root2]，再 UFSet[Root2] = Root1（反过来会把大小加错）"

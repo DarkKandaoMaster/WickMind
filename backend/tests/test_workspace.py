@@ -138,7 +138,7 @@ def test_generators_write_meta_brief(monkeypatch):
 
     # binary-search 没有题库题 → 模型兜底；不真编译：expected 由假的 compute_tests 给
     monkeypatch.setattr("app.agent.generators.codelab.llm.generate_text", fake_code)
-    monkeypatch.setattr("app.agent.generators.codelab.runner.available", lambda: True)
+    monkeypatch.setattr("app.agent.generators.codelab.runner.available", lambda *a, **k: True)
     monkeypatch.setattr(codelab, "compute_tests", lambda lab: [{**t.model_dump(), "expected": "DBEACF\n"} for t in lab.tests])
     art = asyncio.run(codelab.CodelabGenerator().run({"topic_id": "binary-search"}, _ctx()))
     assert "期望输出 DBEACF" in art.meta["brief"] and "cout<<T->data" not in art.meta["brief"]

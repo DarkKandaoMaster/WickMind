@@ -6,8 +6,9 @@
 <title>__TITLE__</title>
 <style>
   __THEME__
-  /* C / C++ 编程题运行器（方案 §5.4）：不加载任何外部资源（sandbox 无 same-origin、不用 CDN）。
-     编译 / 运行 / 判题都在服务端：iframe 发 CODE_RUN / CODE_SUBMIT 给父页面代发，等 CODE_RESULT 回来。 */
+  /* C / C++ / Python 编程题运行器（方案 §5.4）：不加载任何外部资源（sandbox 无 same-origin、不用 CDN）。
+     编译 / 运行 / 判题都在服务端：iframe 发 CODE_RUN / CODE_SUBMIT 给父页面代发，等 CODE_RESULT 回来。
+     配置里 langs / starters / hints_by_lang 是多语言版本（契约见三语言方案 §3）；老产物只有 lang / starter / hints，按单语言退化。 */
   :root { --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; --mono: "JetBrains Mono", "Cascadia Mono", Consolas, "Microsoft YaHei", "PingFang SC", monospace;
     --code-bar: #1E1C19; --code-bg: #25221E; --code-fg: #E8E1D5; --code-dim: #6F675C; --code-line: #3A352F; }
   * { box-sizing: border-box; }
@@ -21,20 +22,25 @@
   .goal code, .hint code { font-family: var(--mono); font-size: 13px; background: var(--desk); color: var(--ink); padding: 1px 6px; border-radius: 5px; }
   /* 编辑器 */
   .editor { border-radius: 12px; overflow: hidden; background: var(--code-bg); }
-  .ebar { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; background: var(--code-bar); flex-wrap: wrap; }
-  .ebar .file { font-family: var(--mono); font-size: 12.5px; color: #B9AFA2; }
-  .seg { display: inline-flex; border: 1px solid var(--code-line); border-radius: 8px; overflow: hidden; }
-  .seg button { height: 26px; padding: 0 9px; border: 0; background: transparent; color: #9A9184; font: 12px var(--mono); cursor: pointer; }
+  /* 工具栏：文件名 / 语言 / 按钮都不收缩，只有状态文字收缩并省略号；纸面 760（iframe 内约 570）下一行放得下 */
+  .ebar { display: flex; align-items: center; gap: 6px; padding: 8px 10px 8px 12px; background: var(--code-bar); flex-wrap: wrap; row-gap: 8px; }
+  .ebar .file { font-family: var(--mono); font-size: 12px; color: #B9AFA2; flex-shrink: 0; }
+  .seg { display: inline-flex; border: 1px solid var(--code-line); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+  .seg button { height: 26px; padding: 0 7px; border: 0; background: transparent; color: #9A9184; font: 11.5px var(--mono); cursor: pointer; }
   .seg button.on { background: #3A352F; color: #F1EADF; }
-  #status { flex: 1; min-width: 80px; font-size: 11.5px; color: #7A7266; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seg button.na:not(.on) { opacity: .55; }
+  /* basis 0：状态文字再长也不参与换行计算，只在剩余空间里省略 */
+  #status { flex: 1 1 0; min-width: 0; font-size: 11.5px; color: #7A7266; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #status.err { color: #E89A8F; } #status.ok { color: #9FCC9F; }
-  .ebar .btn { height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--code-line); background: transparent; color: #D9D1C4; font: 13px var(--sans); display: flex; align-items: center; gap: 6px; cursor: pointer; flex-shrink: 0; }
+  .ebar .btn { height: 30px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--code-line); background: transparent; color: #D9D1C4; font: 13px var(--sans); display: flex; align-items: center; gap: 5px; cursor: pointer; flex-shrink: 0; }
   .ebar .btn:hover:not(:disabled) { background: #2C2925; }
   .ebar .btn:disabled { opacity: .45; cursor: not-allowed; }
-  .ebar #run-btn { border: none; background: var(--glow); color: var(--ink); font-weight: 700; padding: 0 14px; }
+  .ebar #run-btn { border: none; background: var(--glow); color: var(--ink); font-weight: 700; padding: 0 12px; }
   .ebar #run-btn:hover:not(:disabled) { background: #F7BA55; }
-  .ebar #submit-btn { border: none; background: #F1EADF; color: var(--ink); font-weight: 700; padding: 0 14px; }
+  .ebar #submit-btn { border: none; background: #F1EADF; color: var(--ink); font-weight: 700; padding: 0 12px; }
   .ebar #submit-btn:hover:not(:disabled) { background: #fff; }
+  /* 四个按钮成组：更窄时整组换到第二行靠右，不会只把「提交」挤下去 */
+  .ebar .acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-shrink: 0; margin-left: auto; }
   .ebody { display: flex; padding: 12px 0; max-height: 460px; overflow: auto; position: relative; }
   .gutter { font: 13.5px/23px var(--mono); color: var(--code-dim); text-align: right; padding: 0 10px 0 12px; white-space: pre; user-select: none; flex-shrink: 0; position: relative; z-index: 1; min-width: 44px; }
   .gutter .e { color: #fff; background: var(--danger); border-radius: 4px; padding: 0 3px; cursor: pointer; }
@@ -103,12 +109,14 @@
   <div class="editor">
     <div class="ebar">
       <span class="file" id="file">main.cpp</span>
-      <span class="seg" role="group" aria-label="语言"><button type="button" data-lang="c">C</button><button type="button" data-lang="cpp">C++</button></span>
+      <span class="seg" role="group" aria-label="语言"><button type="button" data-lang="c">C</button><button type="button" data-lang="cpp">C++</button><button type="button" data-lang="py">Python</button></span>
       <span id="status">Ctrl+Enter 运行</span>
+      <span class="acts">
       <button class="btn" id="hint-btn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span id="hint-label">提示</span></button>
       <button class="btn" id="reset-btn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>重置</button>
       <button class="btn" id="run-btn" type="button"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 20 12 6 21z"/></svg>运行</button>
       <button class="btn" id="submit-btn" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>提交</button>
+      </span>
     </div>
     <div class="ebody" id="ebody">
       <div class="gutter" id="gutter">1</div>
@@ -145,9 +153,33 @@
   var tests = (cfg.tests || []).filter(function (t) { return t && typeof t === 'object'; });
   var total = Math.max(cfg.total || 0, tests.length);
   var hiddenCount = total - tests.length;
-  var lang = cfg.lang === 'c' ? 'c' : 'cpp';
   var MODE_CN = { complete: '补全代码', fix: '改错', write: '从零写' };
-  var LANG_CN = { c: 'C', cpp: 'C++' };
+  var LANG_CN = { c: 'C', cpp: 'C++', py: 'Python' };
+  var FILE_OF = { c: 'main.c', cpp: 'main.cpp', py: 'main.py' };
+  function normLang(v) { v = String(v || '').toLowerCase(); return v === 'c' ? 'c' : (v === 'py' || v === 'python' || v === 'python3') ? 'py' : 'cpp'; }
+  // 主语言 = 题目原本的语言；langs = 本题有起始代码的语言（主语言在前）。老产物没有 langs / starters，只有主语言
+  var mainLang = normLang(cfg.lang);
+  var langs = [mainLang];
+  (Array.isArray(cfg.langs) ? cfg.langs : []).forEach(function (l) { l = normLang(l); if (langs.indexOf(l) < 0) langs.push(l); });
+  var starters = {};
+  langs.forEach(function (l) {
+    var s = cfg.starters && typeof cfg.starters[l] === 'string' ? cfg.starters[l] : null;
+    if (s == null && l === mainLang) s = cfg.starter || '';
+    if (s != null) starters[l] = s;
+  });
+  langs = langs.filter(function (l) { return starters.hasOwnProperty(l); });
+  function hasLang(l) { return langs.indexOf(l) >= 0; }
+  var lang = mainLang;     // 当前选中的语言（发给后端编译 / 判题用）
+  var base = mainLang;     // 编辑器里这份代码出自哪种语言的起始代码（切到没有版本的语言时不变）
+  var drafts = {};         // 各语言学生写到一半的代码，切回来不丢
+  function starterOf() { return starters[base] || ''; }
+  function hintsOf() {
+    var by = cfg.hints_by_lang && typeof cfg.hints_by_lang === 'object' ? cfg.hints_by_lang : {};
+    var l = hasLang(lang) ? lang : base;
+    return Array.isArray(by[l]) && by[l].length ? by[l] : (cfg.hints || []);
+  }
+  function isPy() { return lang === 'py'; }
+  function compileWord() { return isPy() ? '语法错误' : '编译出错'; }
   var hintIdx = 0, runs = 0, submits = 0, busy = false, reqSeq = 0, pending = {};
   var lastRun = null, lastSubmit = null, lastCompile = '', errorLines = [], passedOnce = false, asked = false;
   var ICON_OK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -157,6 +189,8 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function clip(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
   function headLines(s, n) { var ls = String(s || '').split('\n'); return ls.length > n ? ls.slice(0, n).join('\n') + '\n……（共 ' + ls.length + ' 行）' : ls.join('\n'); }
+  // 保留末尾（Python traceback 关键的是最后几行）
+  function tailClip(s, n) { s = String(s == null ? '' : s); return s.length > n ? '…' + s.slice(s.length - n + 1) : s; }
   function shown(s) { s = String(s == null ? '' : s); return s.replace(/\n$/, '') === '' ? '（空）' : s.replace(/\n$/, ''); }
   function post(msg) { try { window.parent.postMessage(msg, '*'); } catch (e) {} }
   function notify(event, extra) { post(Object.assign({ type: 'WIDGET_EVENT', widget: 'codelab', event: event, topicId: cfg.topicId || null }, extra || {})); }
@@ -164,11 +198,12 @@
 
   // ---------- 题面 ----------
   var meta = $('meta');
-  [LANG_CN[lang], MODE_CN[cfg.mode] || '', total + ' 个测试用例' + (hiddenCount > 0 ? '（' + hiddenCount + ' 个隐藏）' : ''), cfg.source || '']
+  var otherLangs = langs.slice(1).map(function (l) { return LANG_CN[l]; });
+  [LANG_CN[mainLang], otherLangs.length ? '可切 ' + otherLangs.join(' / ') : '', MODE_CN[cfg.mode] || '', total + ' 个测试用例' + (hiddenCount > 0 ? '（' + hiddenCount + ' 个隐藏）' : ''), cfg.source || '']
     .filter(Boolean).forEach(function (t) { meta.appendChild(el('span', 'chip', t)); });
   // 题面是纯文本：模型偶尔写 $O(1)$ 这类 LaTeX，去掉两边的 $（不渲染公式）
   $('goal').innerHTML = esc(cfg.goal || '').replace(/\$([^$\n]{1,60})\$/g, '$1').replace(/`([^`\n]+)`/g, '<code>$1</code>');
-  ta.value = cfg.starter || '';
+  ta.value = starterOf();
   $('stdin').value = tests.length ? String(tests[0].stdin || '') : '';
   tests.forEach(function (t, k) {
     var b = el('button', 'pill', '填入「' + clip(t.name || ('用例 ' + (k + 1)), 8) + '」');
@@ -178,18 +213,46 @@
   });
 
   // ---------- 语言切换 ----------
+  // 有这种语言的起始代码 → 换成它（各语言写到一半的代码分别记住）；没有 → 代码不动，只提示可能编译不过
   function syncLang() {
-    $('file').textContent = lang === 'c' ? 'main.c' : 'main.cpp';
-    Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) { b.classList.toggle('on', b.getAttribute('data-lang') === lang); });
+    $('file').textContent = FILE_OF[lang];
+    Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
+      var v = b.getAttribute('data-lang');
+      b.classList.toggle('on', v === lang);
+      b.classList.toggle('na', !hasLang(v));
+      b.title = hasLang(v) ? '' : '这道题没有 ' + LANG_CN[v] + ' 版本';
+    });
+    $('compile-label').textContent = (isPy() ? '语法检查' : '编译输出') + '（点红色的行号跳到那一行）';
+  }
+  function switchLang(v) {
+    v = normLang(v);
+    if (v === lang || busy) return;
+    if (hasLang(v) && v !== base) {
+      var name = LANG_CN[v], had = drafts[v] != null;
+      if (ta.value !== starterOf() && !window.confirm('切到 ' + name + ' 会换成' + (had ? '你之前写的 ' + name + ' 代码' : ' ' + name + ' 版的起始代码') +
+          '。现在的 ' + LANG_CN[base] + ' 代码会留着，切回 ' + LANG_CN[base] + ' 时还在。确定切换吗？')) return;
+      drafts[base] = ta.value;
+      ta.value = had ? drafts[v] : starters[v];
+      base = v; lang = v;
+      errorLines = [];
+      syncLang(); renderHints(); refresh();
+      setStatus('已切到 ' + name + (had ? '（恢复你之前写的代码）' : '（载入 ' + name + ' 版起始代码）'), '');
+    } else {
+      lang = v;
+      errorLines = [];
+      syncLang(); renderHints(); refresh();
+      if (hasLang(v)) setStatus('已切回 ' + LANG_CN[v], '');
+      else {
+        var warn = '这道题没有 ' + LANG_CN[v] + ' 版本，题目按 ' + LANG_CN[base] + ' 写，可能' + (isPy() ? '跑不起来' : '编译不过');
+        setStatus(warn, 'err');
+        setMsg(warn + '。想换语言就自己改写，或切回 ' + LANG_CN[base] + '。', 'err');
+      }
+    }
+    progress(idleProgress());
+    emitState();
   }
   Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
-    b.addEventListener('click', function () {
-      var v = b.getAttribute('data-lang');
-      if (v === lang) return;
-      lang = v; syncLang();
-      setStatus(v !== cfg.lang ? '已切到 ' + LANG_CN[v] + '（题目按 ' + LANG_CN[cfg.lang === 'c' ? 'c' : 'cpp'] + ' 写，可能编译不过）' : '已切回 ' + LANG_CN[v], '');
-      emitState();
-    });
+    b.addEventListener('click', function () { switchLang(b.getAttribute('data-lang')); });
   });
   syncLang();
 
@@ -206,14 +269,26 @@
     '|\\b([A-Za-z_]\\w*)(?=\\s*\\()',                                         // 7 函数名
     'gm');
   var CLS = [null, 'c', 's', 'p', 'n', 'k', 't', 'f'];
+  // Python：内置名借用"类型"的颜色
+  var PY_KW = 'def|return|if|elif|else|for|while|in|not|and|or|import|from|as|class|try|except|finally|with|lambda|pass|break|continue|True|False|None|is|yield|global|nonlocal|raise|assert|del';
+  var PY_BI = 'print|range|len|input|int|float|str|list|dict|set|tuple|enumerate|sorted|reversed|map|filter|any|all|min|max|sum|abs|zip|isinstance|self';
+  var TOKEN_PY = new RegExp(
+    '(#[^\\n]*)' +                                                                            // 1 注释
+    '|(\'\'\'[\\s\\S]*?(?:\'\'\'|$)|"""[\\s\\S]*?(?:"""|$)|\'(?:\\\\.|[^\'\\\\\\n])*\'|"(?:\\\\.|[^"\\\\\\n])*")' +  // 2 字符串（三引号可跨行）
+    '|\\b(0[xX][0-9a-fA-F]+|\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?j?)\\b' +                       // 3 数字
+    '|\\b(' + PY_KW + ')\\b' +                                                                // 4 关键字
+    '|\\b(' + PY_BI + ')\\b' +                                                                // 5 内置名
+    '|\\b([A-Za-z_]\\w*)(?=\\s*\\()',                                                          // 6 函数名（定义与调用）
+    'g');
+  var CLS_PY = [null, 'c', 's', 'n', 'k', 't', 'f'];
   function highlight(src) {
-    var out = '', last = 0, m;
-    TOKEN.lastIndex = 0;
-    while ((m = TOKEN.exec(src))) {
-      if (m[0] === '') { TOKEN.lastIndex++; continue; }
-      var g = 1; while (g < 8 && m[g] === undefined) g++;
+    var out = '', last = 0, m, tk = isPy() ? TOKEN_PY : TOKEN, cls = isPy() ? CLS_PY : CLS;
+    tk.lastIndex = 0;
+    while ((m = tk.exec(src))) {
+      if (m[0] === '') { tk.lastIndex++; continue; }
+      var g = 1; while (g < cls.length && m[g] === undefined) g++;
       out += esc(src.slice(last, m.index));
-      out += '<span class="' + CLS[g] + '">' + esc(m[0]) + '</span>';
+      out += '<span class="' + cls[g] + '">' + esc(m[0]) + '</span>';
       last = m.index + m[0].length;
     }
     return out + esc(src.slice(last)) + '\n';
@@ -290,12 +365,13 @@
       var start = v.lastIndexOf('\n', s - 1) + 1;
       var indent = (/^[ \t]*/.exec(v.slice(start, s)) || [''])[0];
       var before = v.slice(start, s).replace(/\s+$/, '');
-      var extra = /[{(]$/.test(before) ? '    ' : '';
+      // Python：冒号结尾（去掉行尾注释后）缩进一级；C/C++：{ ( 结尾
+      var extra = (isPy() ? /[:([{]$/.test(before.replace(/\s*#[^'"]*$/, '')) : /[{(]$/.test(before)) ? '    ' : '';
       if (extra && v[t] === '}') { replaceRange(s, t, '\n' + indent + extra + '\n' + indent, s + 1 + indent.length + extra.length, s + 1 + indent.length + extra.length); return; }
       replaceRange(s, t, '\n' + indent + extra);
       return;
     }
-    if (e.key === '}' && s === t) {
+    if (e.key === '}' && s === t && !isPy()) {
       var ls2 = v.lastIndexOf('\n', s - 1) + 1;
       var pre = v.slice(ls2, s);
       if (/^ {4,}$/.test(pre)) { e.preventDefault(); replaceRange(s - 4, s, '}'); return; }
@@ -305,25 +381,30 @@
   window.addEventListener('resize', refresh);
 
   // ---------- 状态与上报 ----------
-  function setStatus(text, cls) { var s = $('status'); s.textContent = text; s.className = cls || ''; }
+  function setStatus(text, cls) { var s = $('status'); s.textContent = text; s.title = text; s.className = cls || ''; }
   function setBusy(v) { busy = v; $('run-btn').disabled = v; $('submit-btn').disabled = v; }
   var lastState = '', stateTimer = 0;
   function emitState() {
     clearTimeout(stateTimer);
-    var code = ta.value, edited = code !== (cfg.starter || ''), summary;
+    var code = ta.value, edited = code !== starterOf(), summary;
+    var where = errorLines.length ? '第 ' + errorLines.join('、') + ' 行' : (isPy() ? '见语法检查' : '见编译输出');
     if (lastSubmit && lastSubmit.status === 'ok' && lastSubmit.passed === lastSubmit.total) summary = '已提交，全部通过（' + lastSubmit.passed + ' / ' + lastSubmit.total + '）';
     else if (lastSubmit && lastSubmit.status === 'ok') summary = '已提交 ' + submits + ' 次，最近一次通过 ' + lastSubmit.passed + ' / ' + lastSubmit.total;
-    else if (lastSubmit && lastSubmit.status === 'compile_error') summary = '提交时编译出错（' + (errorLines.length ? '第 ' + errorLines.join('、') + ' 行' : '见编译输出') + '）';
-    else if (lastRun && lastRun.status === 'compile_error') summary = '运行时编译出错（' + (errorLines.length ? '第 ' + errorLines.join('、') + ' 行' : '见编译输出') + '）';
+    else if (lastSubmit && lastSubmit.status === 'compile_error') summary = '提交时' + compileWord() + '（' + where + '）';
+    else if (lastRun && lastRun.status === 'compile_error') summary = (isPy() ? '语法检查没过' : '运行时编译出错') + '（' + where + '）';
+    else if (lastRun && lastRun.status === 'runtime_error' && errorLines.length) summary = '运行了 ' + runs + ' 次，最近一次在第 ' + errorLines.join('、') + ' 行出错';
     else if (lastRun && lastRun.status !== 'ok') summary = '运行了 ' + runs + ' 次，最近一次' + clip(lastRun.message || lastRun.status, 30);
     else if (lastRun) summary = '运行了 ' + runs + ' 次，还没提交';
     else summary = edited ? '正在写代码，还没运行过' : '还没动手写，也还没运行';
     if ((lastRun || lastSubmit) && code !== (lastSubmit || lastRun).code) summary += '（之后又改过代码）';
+    summary = LANG_CN[lang] + ' · ' + summary;
     var detail = { '语言': LANG_CN[lang], '当前代码（前 60 行）': headLines(code, 60) };
-    if (lastCompile) detail['最近一次编译输出（前 30 行）'] = headLines(lastCompile, 30);
+    if (langs.length > 1) detail['本题可用语言'] = langs.map(function (l) { return LANG_CN[l]; }).join(' / ');
+    if (!hasLang(lang)) detail['注意'] = '这道题没有 ' + LANG_CN[lang] + ' 版本，学生在用 ' + LANG_CN[lang] + ' 写按 ' + LANG_CN[base] + ' 出的起始代码';
+    if (lastCompile) detail[(isPy() ? '最近一次语法检查' : '最近一次编译输出') + '（前 30 行）'] = headLines(lastCompile, 30);
     if (lastRun) {
       detail['最近一次运行'] = '结果：' + (lastRun.message || lastRun.status) + '\n输入：' + clip(shown(lastRun.stdin), 300) +
-        (lastRun.status === 'compile_error' ? '' : '\n输出：' + clip(shown(lastRun.stdout), 600) + (lastRun.stderr ? '\n标准错误：' + clip(lastRun.stderr, 300) : ''));
+        (lastRun.status === 'compile_error' ? '' : '\n输出：' + clip(shown(lastRun.stdout), 600) + (lastRun.stderr ? '\n标准错误：' + tailClip(lastRun.stderr, 1200) : ''));
     }
     if (lastSubmit) {
       var failed = (lastSubmit.cases || []).filter(function (c) { return !c.ok; });
@@ -334,17 +415,17 @@
       });
       detail['最近一次提交'] = lines.join('\n');
     }
-    var hints = cfg.hints || [];
-    if (hints.length) detail['已看提示'] = hintIdx + ' / ' + hints.length;
+    var hints = hintsOf();
+    if (hints.length) detail['已看提示'] = Math.min(hintIdx, hints.length) + ' / ' + hints.length;
     if (asked) detail['已请小灯讲参考答案'] = '是';
-    var msg = { type: 'WIDGET_STATE', widget: 'codelab', summary: clip(summary, 60), detail: detail };
+    var msg = { type: 'WIDGET_STATE', widget: 'codelab', summary: clip(summary, 70), detail: detail };
     var key = JSON.stringify(msg);
     if (key === lastState) return;
     lastState = key;
     post(msg);
   }
   function emitStateSoon() { clearTimeout(stateTimer); stateTimer = setTimeout(emitState, 400); }
-  function idleProgress() { return lastSubmit && lastSubmit.status === 'ok' ? (lastSubmit.passed === lastSubmit.total ? '已通过 ' : '通过 ') + lastSubmit.passed + ' / ' + lastSubmit.total : LANG_CN[cfg.lang === 'c' ? 'c' : 'cpp'] + ' · ' + total + ' 个用例'; }
+  function idleProgress() { return lastSubmit && lastSubmit.status === 'ok' ? (lastSubmit.passed === lastSubmit.total ? '已通过 ' : '通过 ') + lastSubmit.passed + ' / ' + lastSubmit.total : LANG_CN[lang] + ' · ' + total + ' 个用例'; }
 
   // ---------- 与父页面通信：CODE_RUN / CODE_SUBMIT → CODE_RESULT ----------
   function request(type, body) {
@@ -376,12 +457,14 @@
     if (text == null || text === '') { b.style.display = 'none'; lbl.style.display = 'none'; return; }
     b.className = 'block' + (err ? ' err' : '');
     b.style.display = 'block'; lbl.style.display = 'block';
-    if (id === 'compile') {
-      // main.cpp:12:5: error: … → 行号可点
-      b.innerHTML = esc(text).replace(/(main\.(?:c|cpp)):(\d+)(:\d+)?/g, '<span class="el" data-line="$2">$1:$2$3</span>');
-    } else b.textContent = text;
+    // main.cpp:12:5: error: … / Python traceback 的 File "main.py", line 3 → 行号可点
+    b.innerHTML = esc(text)
+      .replace(/(main\.(?:c|cpp)):(\d+)(:\d+)?/g, '<span class="el" data-line="$2">$1:$2$3</span>')
+      .replace(/(File "main\.py", line )(\d+)/g, '<span class="el" data-line="$2">$1$2</span>');
   }
-  $('compile').addEventListener('click', function (e) { var l = e.target && e.target.getAttribute && e.target.getAttribute('data-line'); if (l) gotoLine(+l); });
+  function onLineClick(e) { var l = e.target && e.target.getAttribute && e.target.getAttribute('data-line'); if (l) gotoLine(+l); }
+  $('compile').addEventListener('click', onLineClick);
+  $('out').addEventListener('click', onLineClick);
   function setMsg(text, cls) { var m = $('res-msg'); m.textContent = text; m.className = cls || ''; }
   function setErrorLines(lines) { errorLines = (lines || []).filter(function (x) { return typeof x === 'number' && x > 0; }); renderGutter(); }
   function caseRow(c, k, pendingRow) {
@@ -419,7 +502,7 @@
   // ---------- 运行 ----------
   async function runCode() {
     if (busy) return;
-    setBusy(true); setStatus('编译运行中……', '');
+    setBusy(true); setStatus(isPy() ? '运行中……' : '编译运行中……', '');
     $('result').className = 'result';
     var code = ta.value, stdin = $('stdin').value;
     var d = await request('CODE_RUN', { code: code, lang: lang, stdin: stdin });
@@ -433,14 +516,15 @@
     lastCompile = r.compile_output || '';
     if (r.status === 'compile_error' || r.status === 'rejected') {
       setErrorLines(r.error_lines);
-      setStatus(r.status === 'rejected' ? '没有运行' : '编译出错' + (errorLines.length ? '：第 ' + errorLines.join('、') + ' 行' : ''), 'err');
-      setMsg(r.message || '编译出错', 'err');
+      setStatus(r.status === 'rejected' ? '没有运行' : compileWord() + (errorLines.length ? '：第 ' + errorLines.join('、') + ' 行' : ''), 'err');
+      setMsg(r.message || compileWord(), 'err');
       showBlock('compile', lastCompile || r.message, true);
       showBlock('out', '');
     } else {
-      setErrorLines([]);
+      // 运行时报错（Python traceback）也带行号：与编译错误同一套标红
+      setErrorLines(r.status === 'runtime_error' ? r.error_lines : []);
       var ok = r.status === 'ok';
-      setStatus(ok ? '运行完成 · ' + r.time_ms + ' ms' : clip(r.message || r.status, 40), ok ? 'ok' : 'err');
+      setStatus(ok ? '运行完成 · ' + r.time_ms + ' ms' : (errorLines.length ? '第 ' + errorLines.join('、') + ' 行出错：' : '') + clip(r.message || r.status, 40), ok ? 'ok' : 'err');
       setMsg(ok ? '运行完成（' + r.time_ms + ' ms）。看看输出对不对，再点「提交」跑全部用例。' : (r.message || r.status), ok ? '' : 'err');
       showBlock('compile', lastCompile ? lastCompile : '', false);
       var out = r.stdout || '';
@@ -457,7 +541,7 @@
   // ---------- 提交 ----------
   async function submitCode() {
     if (busy) return;
-    setBusy(true); setStatus('提交中：编译并跑全部 ' + total + ' 个用例……', '');
+    setBusy(true); setStatus('提交中：' + (isPy() ? '' : '编译并') + '跑全部 ' + total + ' 个用例……', '');
     var code = ta.value;
     var d = await request('CODE_SUBMIT', { code: code, lang: lang });
     setBusy(false);
@@ -471,7 +555,7 @@
     var pc = $('pass-count');
     if (r.status !== 'ok') {
       setErrorLines(r.error_lines);
-      setStatus(r.status === 'compile_error' ? '编译出错' + (errorLines.length ? '：第 ' + errorLines.join('、') + ' 行' : '') : clip(r.message || r.status, 40), 'err');
+      setStatus(r.status === 'compile_error' ? compileWord() + (errorLines.length ? '：第 ' + errorLines.join('、') + ' 行' : '') : clip(r.message || r.status, 40), 'err');
       setMsg(r.message || r.status, 'err');
       showBlock('compile', lastCompile || r.message, true);
       pc.textContent = '0 / ' + lastSubmit.total; pc.className = 'no';
@@ -480,9 +564,10 @@
       emitState();
       return;
     }
-    setErrorLines([]);
-    showBlock('compile', lastCompile, false);
     var all = r.passed === r.total;
+    // 编译通过但有用例运行时报错：后端若给了 error_lines（Python traceback 行号）也标红
+    setErrorLines(all ? [] : r.error_lines);
+    showBlock('compile', lastCompile, false);
     pc.textContent = '通过 ' + r.passed + ' / ' + r.total; pc.className = all ? 'ok' : 'no';
     setStatus(all ? '全部通过' : '通过 ' + r.passed + ' / ' + r.total, all ? 'ok' : 'err');
     setMsg(all ? '全部用例通过，已记入学习记录。' : '还有 ' + (r.total - r.passed) + ' 个用例没通过，看看下面的期望和实际输出。', all ? 'ok' : 'err');
@@ -502,27 +587,37 @@
   $('submit-btn').addEventListener('click', submitCode);
 
   $('reset-btn').addEventListener('click', function () {
-    if (ta.value !== (cfg.starter || '') && !window.confirm('把代码恢复成起始代码？你写的内容会丢掉。')) return;
-    ta.value = cfg.starter || ''; errorLines = []; refresh();
+    if (ta.value !== starterOf() && !window.confirm('把代码恢复成 ' + LANG_CN[base] + ' 版起始代码？你写的内容会丢掉。')) return;
+    ta.value = starterOf(); errorLines = []; refresh();
     showBlock('compile', ''); showBlock('out', '');
     setMsg('「运行」用上面的输入试跑；「提交」跑全部测试用例');
-    setStatus('已恢复起始代码', '');
+    setStatus('已恢复 ' + LANG_CN[base] + ' 版起始代码', '');
     emitState();
   });
 
   // ---------- 提示：逐条给；都看完才出现"请小灯讲讲参考答案" ----------
+  // 提示按当前语言取（hints_by_lang[lang] || hints）；切语言时重画，已看过的条数保留
   function syncHintBtn() {
-    var hints = cfg.hints || [];
+    var hints = hintsOf();
     $('hint-label').textContent = hintIdx < hints.length ? '提示' + (hintIdx ? ' ' + (hintIdx + 1) : '') : '提示已看完';
     $('hint-btn').disabled = hintIdx >= hints.length;
     $('ask').style.display = hintIdx >= hints.length && !passedOnce ? 'inline-block' : 'none';
   }
+  function hintEl(hints, i) {
+    var d = el('div', 'hint'); d.id = 'hint-' + (i + 1);
+    d.innerHTML = '<b>提示 ' + (i + 1) + '</b>' + esc(hints[i]).replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    return d;
+  }
+  function renderHints() {
+    var hints = hintsOf(), box = $('hints');
+    box.innerHTML = '';
+    for (var i = 0; i < hintIdx && i < hints.length; i++) box.appendChild(hintEl(hints, i));
+    syncHintBtn();
+  }
   $('hint-btn').addEventListener('click', function () {
-    var hints = cfg.hints || [];
+    var hints = hintsOf();
     if (hintIdx >= hints.length) return;
-    var d = el('div', 'hint'); d.id = 'hint-' + (hintIdx + 1);
-    d.innerHTML = '<b>提示 ' + (hintIdx + 1) + '</b>' + esc(hints[hintIdx]).replace(/`([^`\n]+)`/g, '<code>$1</code>');
-    $('hints').appendChild(d); hintIdx++;
+    $('hints').appendChild(hintEl(hints, hintIdx)); hintIdx++;
     notify('hint_used', { n: hintIdx });
     syncHintBtn();
     emitState();

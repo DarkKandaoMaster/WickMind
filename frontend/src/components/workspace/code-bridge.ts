@@ -2,7 +2,7 @@
 // 工作区 iframe 是 sandbox 无 same-origin（origin = "null"），直接 fetch 后端带不上登录 Cookie，
 // 所以运行器 postMessage 请求，由父页面（workspace-panel）调 /api/code/run|submit，再把结果 postMessage 回去：
 //
-//   iframe → 父页面  {type: "CODE_RUN",    id, code, lang: "c"|"cpp", stdin}
+//   iframe → 父页面  {type: "CODE_RUN",    id, code, lang: "c"|"cpp"|"py", stdin}
 //   iframe → 父页面  {type: "CODE_SUBMIT", id, code, lang}
 //   父页面 → iframe  {type: "CODE_RESULT", id, kind: "run"|"submit", result}     成功（result = RunResult / JudgeResult，去掉 lesson / mastery）
 //   父页面 → iframe  {type: "CODE_RESULT", id, kind, error: "中文原因"}           请求失败（网络 / 4xx / 5xx）
@@ -11,11 +11,14 @@
 
 import { api, type JudgeResult } from "@/lib/api";
 
+/** 编程题语言：c / cpp / py（Python）；iframe 发来别的值一律按 cpp */
+export type CodeLang = "c" | "cpp" | "py";
+
 export interface CodeRequest {
   type: "CODE_RUN" | "CODE_SUBMIT";
   id: string;
   code: string;
-  lang: "c" | "cpp";
+  lang: CodeLang;
   stdin: string;
 }
 
@@ -29,7 +32,7 @@ export function parseCodeRequest(data: unknown): CodeRequest | null {
   if (d.type !== "CODE_RUN" && d.type !== "CODE_SUBMIT") return null;
   if (typeof d.id !== "string" || !d.id || d.id.length > 80) return null;
   if (typeof d.code !== "string" || d.code.length > MAX_CODE) return null;
-  const lang = d.lang === "c" ? "c" : "cpp";
+  const lang: CodeLang = d.lang === "c" || d.lang === "py" ? d.lang : "cpp";
   const stdin = typeof d.stdin === "string" ? d.stdin.slice(0, MAX_STDIN) : "";
   return { type: d.type, id: d.id, code: d.code, lang, stdin };
 }

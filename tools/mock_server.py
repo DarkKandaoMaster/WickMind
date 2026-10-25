@@ -17,7 +17,7 @@
   → 引用"学生此刻的状态"先引导，同一题第二次问或说"确认"就从内容说明里取答案（workspace_reply）。
 - 检索：用 data/index/<pack>/ 里的真实分块做词面匹配（不调 embedding），教材块优先，出处是真的教材小节 + 页码。
 - 生成器：不调模型；算法演示 / 题库 / labs 本来就不调模型；兜底动画、补题、出编程题、讲义返回内置内容，
-  sleep 模拟真实耗时（--fast 缩短）。/api/code/run|submit 走真编译器（config/settings.local.toml 的 gcc_dir）。
+  sleep 模拟真实耗时（--fast 缩短）。/api/code/run|submit 走真编译器（config/settings.local.toml 的 gcc_dir）/ Python 解释器（[coderun] python_exe，空 = 本解释器）。
 
     python tools/mock_server.py [--port 8000] [--fast] [--db data/xxx.db]
 """

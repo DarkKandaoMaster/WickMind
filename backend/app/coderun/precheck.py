@@ -1,11 +1,14 @@
-"""编译前预检：代码大小 + 头文件 / 函数黑名单。
+"""编译前预检：代码大小 + 头文件 / 函数黑名单（C / C++），模块 / 内置函数黑名单（Python）。
 
 不是安全沙盒（用户定了不做额外加固），只挡最常见的误用；兜底的是 Job Object（进程数 = 1 等）。
-做法：先去掉注释（字符串保留，用来查 #include "x.h"），查头文件；再把字符串 / 字符字面量清空，查函数调用。
+C / C++ 做法：先去掉注释（字符串保留，用来查 #include "x.h"），查头文件；再把字符串 / 字符字面量清空，查函数调用。
+Python 做法（precheck_python）：ast 解析后遍历语法树查 import 与名字引用（字符串、注释里的不算）；
+语法错误不在这里报，交给运行器的语法检查阶段（给行号）。
 """
 
 from __future__ import annotations
 
+import ast
 import re
 
 MAX_CODE_BYTES = 64 * 1024
@@ -121,3 +124,79 @@ def _defines(code: str, name: str) -> bool:
     # 行首"返回类型 名字(参数) {"才算定义；if (remove(x)) { 这类调用不算
     pat = rf"(?m)^[ \t]*(?:[\w:*&<>]+[ \t*&]+)+{re.escape(name)}\s*\([^;{{}}()]*\)\s*(?:const\s*)?\{{"
     return re.search(pat, code) is not None
+
+
+# ---------------------------------------------------------------- Python
+# 禁止导入的模块（按顶层包名；import a.b / from a.b import c 都按 a 算）
+BANNED_PY_MODULES = {
+    "os", "subprocess", "socket", "ctypes", "shutil", "pathlib", "multiprocessing", "threading", "importlib",
+    "signal", "winreg", "urllib", "http", "ssl", "ftplib", "smtplib", "tempfile", "glob", "webbrowser", "pty",
+    "resource", "site", "code", "pdb", "asyncio",
+    # 下面几个是上面模块的别名 / 底层实现，一并挡掉
+    "nt", "posix", "_winapi", "_thread", "_socket", "_ctypes", "msvcrt", "_posixsubprocess",
+}
+# 禁止使用的内置函数（引用就拦，不只是调用：f = eval 也不行；学生自己定义了同名函数 / 变量的放行）
+BANNED_PY_NAMES = {
+    "open": "读写文件", "exec": "执行动态代码", "eval": "执行动态代码", "compile": "执行动态代码",
+    "__import__": "动态导入模块", "breakpoint": "进入调试器", "globals": "访问解释器内部", "vars": "访问解释器内部",
+}
+# 禁止访问的属性（常见的"从对象爬到内置函数 / 模块"的路子）
+BANNED_PY_ATTRS = {"__subclasses__", "__globals__", "__builtins__", "__code__", "__import__", "__loader__", "__spec__"}
+_ATTR_FUNCS = {"getattr", "setattr", "delattr", "hasattr"}
+
+
+def _py_user_names(tree: ast.AST) -> set[str]:
+    """学生自己定义 / 赋值过的名字（函数、类、变量、参数）。"""
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(node.name)
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            names.add(node.id)
+        elif isinstance(node, ast.arg):
+            names.add(node.arg)
+    return names
+
+
+def precheck_python(code: str) -> str | None:
+    """Python 代码预检。通过返回 None；不通过返回中文原因（给学生看）。语法错误返回 None（交给语法检查阶段）。"""
+    size = len(code.encode("utf-8"))
+    if size > MAX_CODE_BYTES:
+        return f"代码太长了（{size // 1024} KB），最多 {MAX_CODE_BYTES // 1024} KB。"
+    if not code.strip():
+        return "代码是空的。"
+    try:
+        tree = ast.parse(code, filename="main.py")
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return None
+    tail = "：练习程序只能读标准输入、写标准输出（可以用 sys、math、collections、heapq 等标准库）。"
+    user_names = _py_user_names(tree)
+    for node in ast.walk(tree):
+        mods: list[str] = []
+        if isinstance(node, ast.Import):
+            mods = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                return f"第 {node.lineno} 行：不允许相对导入（from . import …）{tail}"
+            mods = [node.module or ""]
+        for m in mods:
+            root = m.split(".", 1)[0]
+            if root in BANNED_PY_MODULES:
+                return f"第 {node.lineno} 行：不允许导入模块 {m}{tail}"
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            if node.id in BANNED_PY_NAMES and node.id not in user_names:
+                return f"第 {node.lineno} 行：不允许使用 {node.id}()（{BANNED_PY_NAMES[node.id]}）{tail}"
+        elif isinstance(node, ast.Attribute):
+            if node.attr in BANNED_PY_ATTRS:
+                return f"第 {node.lineno} 行：不允许访问 .{node.attr}（访问解释器内部）{tail}"
+            if node.attr == "modules" and isinstance(node.value, ast.Name) and node.value.id == "sys":
+                return f"第 {node.lineno} 行：不允许使用 sys.modules（访问解释器内部）{tail}"
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _ATTR_FUNCS:
+            if len(node.args) >= 2:
+                a = node.args[1]
+                if not (isinstance(a, ast.Constant) and isinstance(a.value, str)):
+                    if node.func.id != "hasattr" and node.func.id not in user_names:
+                        return f"第 {node.lineno} 行：{node.func.id}() 的属性名只能写成字符串常量{tail}"
+                elif a.value.startswith("__"):
+                    return f"第 {node.lineno} 行：不允许用 {node.func.id}() 访问 {a.value}（访问解释器内部）{tail}"
+    return None

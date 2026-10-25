@@ -157,7 +157,10 @@ def test_generator_uses_bank_and_recomputes_expected(monkeypatch):
     assert art.meta["topic_id"] == TOPIC and art.meta["lab_id"] == "inorder-complete" and art.meta["origin"] == "bank"
 
     cfg = widget_config(art.html)
-    assert set(cfg) == {"title", "goal", "mode", "lang", "source", "starter", "tests", "total", "hints", "artifact_id", "topicId"}
+    assert set(cfg) == {"title", "goal", "mode", "lang", "langs", "source", "starter", "starters", "tests", "total",
+                        "hints", "hints_by_lang", "artifact_id", "topicId"}
+    assert cfg["langs"] == ["c"] and cfg["starters"] == {"c": cfg["starter"]} and cfg["hints_by_lang"] == {}
+    assert d["langs"] == ["c"] and priv["solutions"] == {"c": priv["solution"]}
     assert cfg["artifact_id"] == art.id and cfg["total"] == 3 and cfg["topicId"] == TOPIC
     assert cfg["tests"] == [{"name": "教材例子", "stdin": "ABD##E##C#F##\n", "expected": "DBEACF\n"},
                             {"name": "只有根", "stdin": "A##\n", "expected": "A\n"}]
@@ -175,7 +178,7 @@ def test_generator_uses_bank_and_recomputes_expected(monkeypatch):
 
 def test_generator_without_compiler_uses_written_expected_or_fails(monkeypatch):
     monkeypatch.setattr(codelab, "_passed_ids", lambda ctx, tid: set())
-    monkeypatch.setattr(codelab.runner, "available", lambda: False)
+    monkeypatch.setattr(codelab.runner, "available", lambda *a, **k: False)
     # inorder-complete 有两个用例没写 expected → 出不了；没有编译器也不让模型出
     with pytest.raises(codelab.LabUnavailable):
         asyncio.run(codelab.CodelabGenerator().run({"topic_id": TOPIC}, _ctx()))
@@ -258,7 +261,8 @@ def test_private_fields_not_in_sse_or_detail_and_submit_completes_step(client, c
     resp = client.post("/api/chat", json={"session_id": s["id"], "text": "给我一道编程题"})
     assert INORDER_SOLUTION_MARK not in resp.text and HIDDEN_STDIN not in resp.text
     art = next(e for e in _events(resp) if e["type"] == "artifact")["artifact"]
-    assert art["meta"]["modality"] == "codelab" and art["data"] == {"lab_id": "inorder-complete", "lang": "c", "mode": "complete"}
+    assert art["meta"]["modality"] == "codelab" and art["data"] == {
+        "lab_id": "inorder-complete", "lang": "c", "langs": ["c"], "mode": "complete"}
 
     detail = client.get(f"/api/sessions/{s['id']}")
     assert INORDER_SOLUTION_MARK not in detail.text and HIDDEN_STDIN not in detail.text and art["id"] in detail.text

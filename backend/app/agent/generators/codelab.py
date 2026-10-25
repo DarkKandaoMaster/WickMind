@@ -1,13 +1,19 @@
-"""编程生成器（C / C++，方案 §5.4）：题库优先（packs/<pack>/labs/<topic>/），没有再让模型按 §4.6 schema 出题。
+"""编程生成器（C / C++ / Python，方案 §5.4、三语言契约 §3）：题库优先（packs/<pack>/labs/<topic>/），没有再让模型按 §4.6 schema 出题。
 
-- 每个用例的 expected 一律用 C 运行器跑参考答案得到（runner.expected_outputs，带缓存）；题库里写的 expected
+- 每个用例的 expected 一律用运行器跑主语言参考答案得到（runner.expected_outputs，带缓存）；题库里写的 expected
   与重算不一致时记日志、以重算为准。模型出的题跑不通就重试一次，再失败抛错——不给学生一道坏题。
+- 其它语言版本（题库 variants）：每个版本的 solution 也真跑（有缓存），输出按 compare 与主语言 expected 一致才保留；
+  跑不通 / 不一致 / 该语言的编译器或解释器不可用 → 记 warning 并丢掉这个语言（不给学生一个过不了的版本）。
+  编译器不可用但 Python 可用时，纯 Python 版本仍可对照题库写的 expected 验证。
+- 模型兜底（prompts generators/codelab.md）只出主语言的题，不带 variants（模型输出里的 variants 会被丢掉）。
 - 产物 ``Artifact(kind="html")``：
-    data = {lab_id, lang, mode, private: {tests: [{name, stdin, expected, hidden}], compare, time_limit_ms, solution}}
+    data = {lab_id, lang(主), langs: [主语言, ...], mode,
+            private: {tests: [{name, stdin, expected, hidden}], compare, time_limit_ms, solution(主), solutions: {lang: solution}}}
     隐藏用例与参考答案只在 data.private（服务端判题 /api/code/submit 读库里完整的 data；
     SSE / 会话详情输出时由 Artifact.to_dict(public=True) / public_artifact() 剥掉）。
 - HTML 运行器是固定模板 codelab.html（无 Pyodide、无 CDN）；widget-config 只放公开字段：
-    {title, goal, mode, lang, source, starter, tests: [可见用例 {name, stdin, expected}], total, hints, artifact_id, topicId}
+    {title, goal, mode, lang, langs, source, starter, starters: {lang: starter}, tests: [可见用例 {name, stdin, expected}],
+     total, hints, hints_by_lang: {lang: hints}（只放与顶层 hints 不同的）, artifact_id, topicId}
   iframe 不能请求后端：运行 / 提交经 postMessage 交给 workspace-panel 代发（CODE_RUN / CODE_SUBMIT → CODE_RESULT）。
 - 顺带给练习生成器装上代码追踪题（fill + verify: run）的运行校验钩子 quiz.set_verify_hook。
 """
@@ -33,7 +39,7 @@ _FENCE = re.compile(r"^\s*```(?:json)?\s*\n(.*?)\n```\s*$", re.S)
 MAX_HINTS = labbank.MAX_HINTS
 _HAS_MAIN = re.compile(r"\bmain\s*\(")
 MODE_CN = {"complete": "补全代码", "fix": "改错", "write": "从零写"}
-LANG_CN = {"c": "C", "cpp": "C++"}
+LANG_CN = {"c": "C", "cpp": "C++", "py": "Python"}
 
 
 class LabUnavailable(RuntimeError):
@@ -53,7 +59,7 @@ def parse_model_lab(raw: str, topic_id: str | None) -> labbank.Lab:
     data = json.loads(text[start : end + 1])
     if not isinstance(data, dict):
         raise ValueError("生成器返回的不是 JSON 对象")
-    allowed = set(labbank.Lab.model_fields)
+    allowed = set(labbank.Lab.model_fields) - {"variants"}  # 模型只出主语言
     data = {k: v for k, v in data.items() if k in allowed}
     data["id"] = labbank.new_id()
     data["topic"] = topic_id or "free"
@@ -76,11 +82,11 @@ def compute_tests(lab: labbank.Lab) -> list[dict]:
     编译器不可用时：题库题全部写了 expected 就照用（verified=False 由调用方看 runner.available()），否则抛 LabUnavailable。
     """
     tests = lab.tests_dicts()
-    if not runner.available():
+    if not runner.available(lab.lang):
         if all(t.get("expected") is not None for t in tests):
-            log.warning("编译器不可用，编程题 %s 直接用题库里写的 expected", lab.id)
+            log.warning("%s不可用，编程题 %s 直接用题库里写的 expected", _tool_name(lab.lang), lab.id)
             return [{**t, "expected": t["expected"] or ""} for t in tests]
-        raise LabUnavailable("C 编译器不可用，暂时出不了编程题")
+        raise LabUnavailable(f"{_tool_name(lab.lang)}不可用，暂时出不了编程题")
     try:
         outs = runner.expected_outputs(lab.solution, lab.lang, tests, lab.time_limit_ms)
     except runner.CodeRunError as e:
@@ -95,20 +101,67 @@ def compute_tests(lab: labbank.Lab) -> list[dict]:
     return out
 
 
+def _tool_name(lang: str) -> str:
+    return "Python 解释器" if lang == "py" else "C 编译器"
+
+
+def verified_variants(lab: labbank.Lab, tests: list[dict]) -> dict[str, dict]:
+    """题库 variants 里能用的语言版本 {lang: {starter, solution, hints}}（同步，放线程池调）。
+
+    每个版本的 solution 用 runner.expected_outputs 真跑（有缓存），输出按 lab.compare 与 tests 的 expected
+    （主语言跑出来的）逐个比较；跑不通 / 不一致 / 该语言工具不可用 → 记 warning、丢掉这个语言。
+    """
+    out: dict[str, dict] = {}
+    for lang in lab.langs()[1:]:
+        v = lab.variant(lang)
+        if v is None:
+            continue
+        name = LANG_CN.get(lang, lang)
+        if not runner.available(lang):
+            log.warning("编程题 %s 的 %s 版本没法验证（%s不可用），不提供", lab.id, name, _tool_name(lang))
+            continue
+        try:
+            outs = runner.expected_outputs(v["solution"], lang, tests, lab.time_limit_ms)
+        except runner.CodeRunError as e:
+            log.warning("编程题 %s 的 %s 版本参考答案跑不通，不提供：%s", lab.id, name, e)
+            continue
+        bad = [t["name"] for t, got in zip(tests, outs) if not runner.outputs_match(got, t.get("expected") or "", lab.compare)]
+        if bad:
+            log.warning("编程题 %s 的 %s 版本参考答案在用例 %s 上与主语言输出不一致，不提供", lab.id, name, "、".join(bad))
+            continue
+        out[lang] = v
+    return out
+
+
+def prepare_lab(lab: labbank.Lab) -> tuple[list[dict], dict[str, dict]]:
+    """compute_tests + verified_variants（同步，放线程池调）。"""
+    tests = compute_tests(lab)
+    return tests, verified_variants(lab, tests)
+
+
 # ---------------------------------------------------------------- 配置 / brief / HTML
-def widget_cfg(lab: labbank.Lab, tests: list[dict], artifact_id: str, topic_id: str | None) -> dict:
-    """发给前端的配置：只有公开字段（无参考答案、无隐藏用例）。"""
+def widget_cfg(
+    lab: labbank.Lab, tests: list[dict], artifact_id: str, topic_id: str | None, variants: dict[str, dict] | None = None
+) -> dict:
+    """发给前端的配置：只有公开字段（无参考答案、无隐藏用例）。variants = verified_variants 的结果。"""
     visible = [{"name": t["name"], "stdin": t["stdin"], "expected": t["expected"]} for t in tests if not t.get("hidden")]
+    variants = variants or {}
+    langs = [lab.lang, *[x for x in variants if x != lab.lang]]
+    starters = {lab.lang: lab.starter, **{x: v["starter"] for x, v in variants.items()}}
+    hints_by_lang = {x: list(v["hints"]) for x, v in variants.items() if list(v["hints"]) != list(lab.hints)}
     return {
         "title": lab.title,
         "goal": lab.goal.strip(),
         "mode": lab.mode,
         "lang": lab.lang,
+        "langs": langs,
         "source": lab.source,
         "starter": lab.starter,
+        "starters": starters,
         "tests": visible,
         "total": len(tests),
         "hints": list(lab.hints),
+        "hints_by_lang": hints_by_lang,
         "artifact_id": artifact_id,
         "topicId": topic_id,
     }
@@ -128,7 +181,11 @@ def build_brief(cfg: dict) -> str:
     mode = MODE_CN.get(str(cfg.get("mode") or ""), "")
     lang = LANG_CN.get(str(cfg.get("lang") or ""), str(cfg.get("lang") or ""))
     head = f"编程题《{cfg.get('title', '')}》" + (f"（{lang} · {mode}）" if lang or mode else "")
-    parts = [head, f"题目：{truncate(str(cfg.get('goal', '')), 500)}"]
+    parts = [head]
+    langs = [str(x) for x in cfg.get("langs") or [] if x]
+    if langs:
+        parts.append("可用语言：" + " / ".join(LANG_CN.get(x, x) for x in langs) + "（学生可以在编辑器上方切换）")
+    parts.append(f"题目：{truncate(str(cfg.get('goal', '')), 500)}")
     tests = [t for t in cfg.get("tests") or [] if isinstance(t, dict)]
     total = int(cfg.get("total") or len(tests))
     if tests:
@@ -157,9 +214,19 @@ def render_html(cfg: dict, theme: str = "") -> str:
     )
 
 
-def build_artifact(lab: labbank.Lab, tests: list[dict], *, topic_id: str | None, theme: str, origin: str) -> Artifact:
+def build_artifact(
+    lab: labbank.Lab,
+    tests: list[dict],
+    *,
+    topic_id: str | None,
+    theme: str,
+    origin: str,
+    variants: dict[str, dict] | None = None,
+) -> Artifact:
     aid = uuid.uuid4().hex[:12]
-    cfg = widget_cfg(lab, tests, aid, topic_id)
+    variants = variants or {}
+    cfg = widget_cfg(lab, tests, aid, topic_id, variants)
+    solutions = {lab.lang: lab.solution, **{x: v["solution"] for x, v in variants.items()}}
     return Artifact(
         id=aid,
         kind="html",
@@ -168,12 +235,14 @@ def build_artifact(lab: labbank.Lab, tests: list[dict], *, topic_id: str | None,
         data={
             "lab_id": lab.id,
             "lang": lab.lang,
+            "langs": cfg["langs"],
             "mode": lab.mode,
             "private": {
                 "tests": tests,
                 "compare": lab.compare,
                 "time_limit_ms": lab.time_limit_ms,
                 "solution": lab.solution,
+                "solutions": solutions,
             },
         },
         meta={
@@ -182,8 +251,9 @@ def build_artifact(lab: labbank.Lab, tests: list[dict], *, topic_id: str | None,
             "lab_id": lab.id,
             "mode": lab.mode,
             "lang": lab.lang,
+            "langs": cfg["langs"],
             "origin": origin,              # bank 题库 / model 模型兜底
-            "verified": runner.available(),
+            "verified": runner.available(lab.lang),
             "brief": build_brief(cfg),
         },
     )
@@ -218,7 +288,8 @@ class CodelabGenerator(Generator):
     modality = "codelab"
     status_text = "正在准备编程题……"
     description = (
-        "出一道 C / C++ 编程题（补全代码 / 改错 / 从零写），显示在学生右侧的工作区：学生在编辑器里写代码，"
+        "出一道编程题（补全代码 / 改错 / 从零写；题库题一般有 C / C++ / Python 三种语言版本，学生可以自己切换），"
+        "显示在学生右侧的工作区：学生在编辑器里写代码，"
         "可以自己给输入运行，提交后服务端编译并跑全部测试用例（含隐藏用例），通过情况记入学习记录。"
         "优先用课程题库里本知识点的题（避开学生已经通过的），没有才现出一道。"
         "适用于：讲完 / 演示完一个算法后动手实现；学生说'写写代码 / 编程练习'。"
@@ -257,13 +328,13 @@ class CodelabGenerator(Generator):
                     break
                 tried.add(lab.id)
                 try:
-                    tests = await asyncio.to_thread(compute_tests, lab)
+                    tests, variants = await asyncio.to_thread(prepare_lab, lab)
                 except LabUnavailable as e:
                     log.error("%s", e)
-                    if not runner.available():
+                    if not runner.available(lab.lang):
                         raise
                     continue  # 这道题坏了，换下一道
-                return build_artifact(lab, tests, topic_id=topic_id, theme=theme, origin="bank")
+                return build_artifact(lab, tests, topic_id=topic_id, theme=theme, origin="bank", variants=variants)
 
         # 2. 模型兜底：跑不通重试一次
         if not runner.available():
@@ -317,13 +388,13 @@ def verify_trace_item(item: dict) -> list[str] | None:
     answers = [str(a) for a in item.get("answers") or []]
     if not text:
         return answers or None
-    if not runner.available() or not _HAS_MAIN.search(text):
-        # 没有编译器 / 只是代码片段（没有 main，跑不起来）：没法校验，原样保留，不丢题
-        return answers or None
     try:
         lang = runner.norm_lang(code.get("lang") or "c")
     except ValueError:
         return None
+    if not runner.available(lang) or (lang != "py" and not _HAS_MAIN.search(text)):
+        # 没有编译器 / 只是代码片段（没有 main，跑不起来）：没法校验，原样保留，不丢题
+        return answers or None
     try:
         out = runner.expected_outputs(text, lang, [{"name": "trace", "stdin": str(item.get("stdin") or "")}])[0]
     except runner.CodeRunError as e:

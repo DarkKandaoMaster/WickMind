@@ -157,3 +157,271 @@ hints:
 - '输出只有一个 #？想想函数里给 NewT 赋值，能不能传回到 main 里的 NewT——教材里这个参数是怎么写的？'
 - 新树和原树左右颠倒了？检查递归复制左、右子树时，原树的哪个孩子对应新树的哪个孩子
 time_limit_ms: 1000
+variants:
+  c:
+    starter: |
+      #include <stdio.h>
+      #include <stdlib.h>
+
+      // 二叉树的二叉链表存储表示
+      typedef struct BiNode {
+          char data;                          // 结点数据域
+          struct BiNode *lchild, *rchild;     // 左右孩子指针
+      } BiTNode, *BiTree;
+
+      // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+      // C 没有引用参数，用指针的指针 BiTree *T 把新建的结点带回调用处
+      void CreateBiTree(BiTree *T) {
+          char ch;
+          if (scanf(" %c", &ch) != 1) { *T = NULL; return; }   // 输入不足时当作空树（" %c" 会跳过空白）
+          if (ch == '#') *T = NULL;
+          else {
+              *T = (BiTree)malloc(sizeof(BiTNode));
+              (*T)->data = ch;
+              CreateBiTree(&(*T)->lchild);
+              CreateBiTree(&(*T)->rchild);
+          }
+      }
+
+      // 算法 5.4：复制二叉树（有 2 处错误）
+      void Copy(BiTree T, BiTree NewT) {
+          if (T == NULL) {            // 如果是空树，递归结束
+              NewT = NULL;
+              return;
+          } else {
+              NewT = (BiTree)malloc(sizeof(BiTNode));
+              NewT->data = T->data;               // 复制根结点
+              Copy(T->lchild, NewT->rchild);      // 递归复制左子树
+              Copy(T->rchild, NewT->lchild);      // 递归复制右子树
+          }
+      }
+
+      // 把原树的结点都改成 '?'（检验新树是不是真正的副本）
+      void Spoil(BiTree T) {
+          if (T) { T->data = '?'; Spoil(T->lchild); Spoil(T->rchild); }
+      }
+
+      // 输出扩展先序序列
+      void PrintPre(BiTree T) {
+          if (T == NULL) { printf("#"); return; }
+          printf("%c", T->data);
+          PrintPre(T->lchild);
+          PrintPre(T->rchild);
+      }
+
+      int main(void) {
+          BiTree T, NewT = NULL;
+          CreateBiTree(&T);
+          Copy(T, NewT);
+          Spoil(T);
+          PrintPre(NewT);
+          printf("\n");
+          return 0;
+      }
+    solution: |
+      #include <stdio.h>
+      #include <stdlib.h>
+
+      // 二叉树的二叉链表存储表示
+      typedef struct BiNode {
+          char data;                          // 结点数据域
+          struct BiNode *lchild, *rchild;     // 左右孩子指针
+      } BiTNode, *BiTree;
+
+      // 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+      // C 没有引用参数，用指针的指针 BiTree *T 把新建的结点带回调用处
+      void CreateBiTree(BiTree *T) {
+          char ch;
+          if (scanf(" %c", &ch) != 1) { *T = NULL; return; }   // 输入不足时当作空树（" %c" 会跳过空白）
+          if (ch == '#') *T = NULL;
+          else {
+              *T = (BiTree)malloc(sizeof(BiTNode));
+              (*T)->data = ch;
+              CreateBiTree(&(*T)->lchild);
+              CreateBiTree(&(*T)->rchild);
+          }
+      }
+
+      // 算法 5.4：复制二叉树（NewT 用指针的指针，才能把新结点带回调用处）
+      void Copy(BiTree T, BiTree *NewT) {
+          if (T == NULL) {            // 如果是空树，递归结束
+              *NewT = NULL;
+              return;
+          } else {
+              *NewT = (BiTree)malloc(sizeof(BiTNode));
+              (*NewT)->data = T->data;                // 复制根结点
+              Copy(T->lchild, &(*NewT)->lchild);      // 递归复制左子树
+              Copy(T->rchild, &(*NewT)->rchild);      // 递归复制右子树
+          }
+      }
+
+      // 把原树的结点都改成 '?'（检验新树是不是真正的副本）
+      void Spoil(BiTree T) {
+          if (T) { T->data = '?'; Spoil(T->lchild); Spoil(T->rchild); }
+      }
+
+      // 输出扩展先序序列
+      void PrintPre(BiTree T) {
+          if (T == NULL) { printf("#"); return; }
+          printf("%c", T->data);
+          PrintPre(T->lchild);
+          PrintPre(T->rchild);
+      }
+
+      int main(void) {
+          BiTree T, NewT = NULL;
+          CreateBiTree(&T);
+          Copy(T, &NewT);
+          Spoil(T);
+          PrintPre(NewT);
+          printf("\n");
+          return 0;
+      }
+    hints:
+    - "输出只有一个 #？函数里给形参 NewT 赋值，传不回 main 里的 NewT——C 没有引用参数，看看 CreateBiTree 是怎么把新结点带回去的（形参、函数里的写法和 main 里的调用都要跟着改）"
+    - "新树和原树左右颠倒了？检查递归复制左、右子树时，原树的哪个孩子对应新树的哪个孩子"
+  py:
+    starter: |
+      import sys
+      sys.setrecursionlimit(10000)
+
+
+      # 二叉树的二叉链表存储表示
+      class BiTNode:
+          def __init__(self, data):
+              self.data = data        # 结点数据域
+              self.lchild = None      # 左孩子指针
+              self.rchild = None      # 右孩子指针
+
+
+      # 输入：一行扩展先序序列，去掉空白后逐个字符读
+      seq = ''.join(sys.stdin.read().split())
+      pos = 0                         # 下一个要读的字符的位置
+
+
+      # 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+      # Python 没有引用参数，新建的结点用返回值带回调用处
+      def CreateBiTree():
+          global pos
+          if pos >= len(seq):         # 输入不足时当作空树
+              return None
+          ch = seq[pos]
+          pos += 1
+          if ch == '#':
+              return None
+          T = BiTNode(ch)
+          T.lchild = CreateBiTree()
+          T.rchild = CreateBiTree()
+          return T
+
+
+      # 算法 5.4：复制二叉树 T，返回新树的根（有 2 处错误）
+      def Copy(T):
+          if T is None:                       # 如果是空树，递归结束
+              return None
+          NewT = BiTNode(T.data)              # 复制根结点
+          NewT.lchild = Copy(T.rchild)        # 递归复制左子树
+          NewT.rchild = Copy(T.lchild)        # 递归复制右子树
+
+
+      # 把原树的结点都改成 '?'（检验新树是不是真正的副本）
+      def Spoil(T):
+          if T:
+              T.data = '?'
+              Spoil(T.lchild)
+              Spoil(T.rchild)
+
+
+      # 输出扩展先序序列
+      def PrintPre(T):
+          if T is None:
+              print('#', end='')
+              return
+          print(T.data, end='')
+          PrintPre(T.lchild)
+          PrintPre(T.rchild)
+
+
+      def main():
+          T = CreateBiTree()
+          NewT = Copy(T)
+          Spoil(T)
+          PrintPre(NewT)
+          print()
+
+
+      main()
+    solution: |
+      import sys
+      sys.setrecursionlimit(10000)
+
+
+      # 二叉树的二叉链表存储表示
+      class BiTNode:
+          def __init__(self, data):
+              self.data = data        # 结点数据域
+              self.lchild = None      # 左孩子指针
+              self.rchild = None      # 右孩子指针
+
+
+      # 输入：一行扩展先序序列，去掉空白后逐个字符读
+      seq = ''.join(sys.stdin.read().split())
+      pos = 0                         # 下一个要读的字符的位置
+
+
+      # 算法 5.3：按先序次序读入结点值（一个字符，'#' 表示空树），建立二叉链表
+      # Python 没有引用参数，新建的结点用返回值带回调用处
+      def CreateBiTree():
+          global pos
+          if pos >= len(seq):         # 输入不足时当作空树
+              return None
+          ch = seq[pos]
+          pos += 1
+          if ch == '#':
+              return None
+          T = BiTNode(ch)
+          T.lchild = CreateBiTree()
+          T.rchild = CreateBiTree()
+          return T
+
+
+      # 算法 5.4：复制二叉树 T，返回新树的根
+      def Copy(T):
+          if T is None:                       # 如果是空树，递归结束
+              return None
+          NewT = BiTNode(T.data)              # 复制根结点
+          NewT.lchild = Copy(T.lchild)        # 递归复制左子树
+          NewT.rchild = Copy(T.rchild)        # 递归复制右子树
+          return NewT
+
+
+      # 把原树的结点都改成 '?'（检验新树是不是真正的副本）
+      def Spoil(T):
+          if T:
+              T.data = '?'
+              Spoil(T.lchild)
+              Spoil(T.rchild)
+
+
+      # 输出扩展先序序列
+      def PrintPre(T):
+          if T is None:
+              print('#', end='')
+              return
+          print(T.data, end='')
+          PrintPre(T.lchild)
+          PrintPre(T.rchild)
+
+
+      def main():
+          T = CreateBiTree()
+          NewT = Copy(T)
+          Spoil(T)
+          PrintPre(NewT)
+          print()
+
+
+      main()
+    hints:
+    - "输出只有一个 #？Python 没有引用参数，新树要靠返回值带回 main——看看 Copy 最后有没有把复制好的 NewT 交出去"
+    - "新树和原树左右颠倒了？检查递归复制左、右子树时，原树的哪个孩子对应新树的哪个孩子"

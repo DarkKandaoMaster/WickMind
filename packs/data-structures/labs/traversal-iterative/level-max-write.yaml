@@ -176,3 +176,336 @@ hints:
 - 用 queue<TreeNode*>：根先入队；每轮先记下 q.size()，这就是当前层的结点数
 - 这一层的结点逐个出队时更新最大值，同时把它们的左右孩子入队；注意初始最大值不能设成 0（可能全是负数）
 time_limit_ms: 1000
+variants:
+  c:
+    starter: |
+      #include <stdio.h>
+      #include <stdlib.h>
+      #include <string.h>
+      #include <ctype.h>
+
+      // LeetCode 风格的二叉链表（教材 5.10 节）
+      typedef struct TreeNode {
+          int val;
+          struct TreeNode *left, *right;
+      } TreeNode, *BiTree;
+
+      // 一行切出来的 tokens：tok[0..n-1] 是空格分开的字符串
+      typedef struct {
+          char **tok;
+          int n;
+      } TokenList;
+
+      // 读一行并切成 tokens（读到换行或输入结束为止）
+      TokenList ReadLine(void) {
+          TokenList L;
+          int cap = 16, len = 0, c;
+          char buf[32];
+          L.tok = (char **)malloc(sizeof(char *) * cap);
+          L.n = 0;
+          do {
+              c = getchar();
+              if (c == EOF || isspace(c)) {
+                  if (len > 0) {                      // 一个 token 结束
+                      if (L.n == cap) {
+                          cap *= 2;
+                          L.tok = (char **)realloc(L.tok, sizeof(char *) * cap);
+                      }
+                      buf[len] = '\0';
+                      L.tok[L.n] = (char *)malloc(len + 1);
+                      strcpy(L.tok[L.n], buf);
+                      L.n++;
+                      len = 0;
+                  }
+              } else if (len < 31) {
+                  buf[len++] = (char)c;
+              }
+          } while (c != EOF && c != '\n');
+          return L;
+      }
+
+      // 新建一个结点
+      TreeNode *NewNode(int val) {
+          TreeNode *p = (TreeNode *)malloc(sizeof(TreeNode));
+          p->val = val;
+          p->left = p->right = NULL;
+          return p;
+      }
+
+      // 按层序序列建树：tokens 是空格分开的结点值，"#" 表示空；末尾的空可以省略
+      TreeNode *BuildTree(TokenList L) {
+          TreeNode **q, *root;
+          int front = 0, rear = 0, i = 1, k;
+          if (L.n == 0 || strcmp(L.tok[0], "#") == 0) return NULL;
+          root = NewNode(atoi(L.tok[0]));
+          q = (TreeNode **)malloc(sizeof(TreeNode *) * L.n);   // 结点数不超过 token 数
+          q[rear++] = root;
+          while (front < rear && i < L.n) {
+              TreeNode *p = q[front++];
+              for (k = 0; k < 2 && i < L.n; k++, i++) {
+                  TreeNode *c;
+                  if (strcmp(L.tok[i], "#") == 0) continue;
+                  c = NewNode(atoi(L.tok[i]));
+                  if (k == 0) p->left = c; else p->right = c;
+                  q[rear++] = c;
+              }
+          }
+          free(q);
+          return root;
+      }
+
+      #define MAXN 10005          // 结点数上限（题目保证不超过 10000），可用来开队列数组
+
+      // TODO：写一个函数，层次遍历二叉树，输出每一层的最大值（用一个空格分开）
+
+
+      int main(void) {
+          TokenList L = ReadLine();
+          TreeNode *root = BuildTree(L);
+          // TODO：调用你的函数
+
+          printf("\n");
+          return 0;
+      }
+    solution: |
+      #include <stdio.h>
+      #include <stdlib.h>
+      #include <string.h>
+      #include <ctype.h>
+
+      // LeetCode 风格的二叉链表（教材 5.10 节）
+      typedef struct TreeNode {
+          int val;
+          struct TreeNode *left, *right;
+      } TreeNode, *BiTree;
+
+      // 一行切出来的 tokens：tok[0..n-1] 是空格分开的字符串
+      typedef struct {
+          char **tok;
+          int n;
+      } TokenList;
+
+      // 读一行并切成 tokens（读到换行或输入结束为止）
+      TokenList ReadLine(void) {
+          TokenList L;
+          int cap = 16, len = 0, c;
+          char buf[32];
+          L.tok = (char **)malloc(sizeof(char *) * cap);
+          L.n = 0;
+          do {
+              c = getchar();
+              if (c == EOF || isspace(c)) {
+                  if (len > 0) {                      // 一个 token 结束
+                      if (L.n == cap) {
+                          cap *= 2;
+                          L.tok = (char **)realloc(L.tok, sizeof(char *) * cap);
+                      }
+                      buf[len] = '\0';
+                      L.tok[L.n] = (char *)malloc(len + 1);
+                      strcpy(L.tok[L.n], buf);
+                      L.n++;
+                      len = 0;
+                  }
+              } else if (len < 31) {
+                  buf[len++] = (char)c;
+              }
+          } while (c != EOF && c != '\n');
+          return L;
+      }
+
+      // 新建一个结点
+      TreeNode *NewNode(int val) {
+          TreeNode *p = (TreeNode *)malloc(sizeof(TreeNode));
+          p->val = val;
+          p->left = p->right = NULL;
+          return p;
+      }
+
+      // 按层序序列建树：tokens 是空格分开的结点值，"#" 表示空；末尾的空可以省略
+      TreeNode *BuildTree(TokenList L) {
+          TreeNode **q, *root;
+          int front = 0, rear = 0, i = 1, k;
+          if (L.n == 0 || strcmp(L.tok[0], "#") == 0) return NULL;
+          root = NewNode(atoi(L.tok[0]));
+          q = (TreeNode **)malloc(sizeof(TreeNode *) * L.n);   // 结点数不超过 token 数
+          q[rear++] = root;
+          while (front < rear && i < L.n) {
+              TreeNode *p = q[front++];
+              for (k = 0; k < 2 && i < L.n; k++, i++) {
+                  TreeNode *c;
+                  if (strcmp(L.tok[i], "#") == 0) continue;
+                  c = NewNode(atoi(L.tok[i]));
+                  if (k == 0) p->left = c; else p->right = c;
+                  q[rear++] = c;
+              }
+          }
+          free(q);
+          return root;
+      }
+
+      #define MAXN 10005          // 结点数上限（题目保证不超过 10000），可用来开队列数组
+
+      // 层次遍历，每次处理一整层，输出该层的最大值
+      void LargestValues(TreeNode *root) {
+          static TreeNode *q[MAXN];       // 顺序队列，每个结点只入队一次
+          int front = 0, rear = 0, first = 1;
+          if (!root) return;
+          q[rear++] = root;
+          while (front < rear) {
+              int cnt = rear - front;     // 当前这一层的结点个数
+              int mx = q[front]->val, k;
+              for (k = 0; k < cnt; k++) {
+                  TreeNode *p = q[front++];
+                  if (p->val > mx) mx = p->val;
+                  if (p->left) q[rear++] = p->left;
+                  if (p->right) q[rear++] = p->right;
+              }
+              if (!first) printf(" ");
+              printf("%d", mx);
+              first = 0;
+          }
+      }
+
+      int main(void) {
+          TokenList L = ReadLine();
+          TreeNode *root = BuildTree(L);
+          LargestValues(root);
+          printf("\n");
+          return 0;
+      }
+    hints:
+    - "用数组当队列（TreeNode *q[MAXN] 配 front / rear）：根先入队；每轮先记下 rear - front，这就是当前层的结点数"
+    - "这一层的结点逐个出队时更新最大值，同时把它们的左右孩子入队；注意初始最大值不能设成 0（可能全是负数）"
+  py:
+    starter: |
+      import sys
+      from collections import deque
+      sys.setrecursionlimit(10000)
+
+
+      # LeetCode 风格的二叉链表（教材 5.10 节）
+      class TreeNode:
+          def __init__(self, val):
+              self.val = val
+              self.left = None
+              self.right = None
+
+
+      # 按层序序列建树：tokens 是空格分开的结点值，"#" 表示空；末尾的空可以省略
+      def BuildTree(tokens):
+          if not tokens or tokens[0] == '#':
+              return None
+          root = TreeNode(int(tokens[0]))
+          q = deque([root])
+          i = 1
+          while q and i < len(tokens):
+              p = q.popleft()
+              for k in range(2):
+                  if i >= len(tokens):
+                      break
+                  tok = tokens[i]
+                  i += 1
+                  if tok == '#':
+                      continue
+                  c = TreeNode(int(tok))
+                  if k == 0:
+                      p.left = c
+                  else:
+                      p.right = c
+                  q.append(c)
+          return root
+
+
+      # 读一行并切成 tokens
+      def ReadLine():
+          return sys.stdin.readline().split()
+
+
+      # TODO：写一个函数，层次遍历二叉树，输出每一层的最大值（用一个空格分开）
+
+
+      def main():
+          tokens = ReadLine()
+          root = BuildTree(tokens)
+          # TODO：调用你的函数
+
+          print()
+
+
+      main()
+    solution: |
+      import sys
+      from collections import deque
+      sys.setrecursionlimit(10000)
+
+
+      # LeetCode 风格的二叉链表（教材 5.10 节）
+      class TreeNode:
+          def __init__(self, val):
+              self.val = val
+              self.left = None
+              self.right = None
+
+
+      # 按层序序列建树：tokens 是空格分开的结点值，"#" 表示空；末尾的空可以省略
+      def BuildTree(tokens):
+          if not tokens or tokens[0] == '#':
+              return None
+          root = TreeNode(int(tokens[0]))
+          q = deque([root])
+          i = 1
+          while q and i < len(tokens):
+              p = q.popleft()
+              for k in range(2):
+                  if i >= len(tokens):
+                      break
+                  tok = tokens[i]
+                  i += 1
+                  if tok == '#':
+                      continue
+                  c = TreeNode(int(tok))
+                  if k == 0:
+                      p.left = c
+                  else:
+                      p.right = c
+                  q.append(c)
+          return root
+
+
+      # 读一行并切成 tokens
+      def ReadLine():
+          return sys.stdin.readline().split()
+
+
+      # 层次遍历，每次处理一整层，输出该层的最大值
+      def LargestValues(root):
+          if root is None:
+              return
+          q = deque([root])
+          res = []
+          while q:
+              cnt = len(q)                # 当前这一层的结点个数
+              mx = q[0].val
+              for _ in range(cnt):
+                  p = q.popleft()
+                  if p.val > mx:
+                      mx = p.val
+                  if p.left:
+                      q.append(p.left)
+                  if p.right:
+                      q.append(p.right)
+              res.append(mx)
+          print(' '.join(map(str, res)), end='')
+
+
+      def main():
+          tokens = ReadLine()
+          root = BuildTree(tokens)
+          LargestValues(root)
+          print()
+
+
+      main()
+    hints:
+    - "用 collections.deque 当队列（已 import）：根先入队；每轮先记下 len(q)，这就是当前层的结点数"
+    - "这一层的结点逐个出队（popleft）时更新最大值，同时把它们的左右孩子入队；注意初始最大值不能设成 0（可能全是负数）"

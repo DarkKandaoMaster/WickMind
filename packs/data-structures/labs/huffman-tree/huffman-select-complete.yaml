@@ -191,3 +191,223 @@ hints:
 - 一趟扫描的写法：维护当前最小 s1 和次小 s2；遇到比 HT[s1] 还小的，原来的 s1 降为 s2
 - 比较时用严格小于 <，这样权值相同时先遇到的（下标小的）会被保留；别忘了跳过 parent 不为 0 的结点
 time_limit_ms: 1000
+variants:
+  c:
+    starter: |
+      #include <stdio.h>
+      #include <stdlib.h>
+
+      // 哈夫曼树的存储表示
+      typedef struct {
+          int weight;                     // 结点的权值
+          int parent, lchild, rchild;     // 结点的双亲、左孩子、右孩子的下标
+      } HTNode, *HuffmanTree;
+
+      // 在 HT[1..len] 中选两个双亲域为 0 且权值最小的结点，*s1 是最小的，*s2 是次小的
+      // （权值相同时选下标小的；教材用引用参数 &s1、&s2，C 语言改用指针带回）
+      void Select(HuffmanTree HT, int len, int *s1, int *s2) {
+          *s1 = *s2 = 0;
+          // TODO：补全。只考虑 parent == 0 的结点；一趟扫描或两趟扫描都可以
+
+      }
+
+      // 算法 5.10：构造哈夫曼树 HT（权值从标准输入读；教材的 &HT 改成指针 pHT 带回）
+      void CreateHuffmanTree(HuffmanTree *pHT, int n) {
+          if (n <= 1) return;
+          int m = 2 * n - 1;
+          HuffmanTree HT = (HuffmanTree)malloc((m + 1) * sizeof(HTNode));   // 0 号单元未用，HT[m] 表示根结点
+          for (int i = 0; i <= m; ++i) {    // 0 号单元也清零，方便调试
+              HT[i].weight = 0; HT[i].parent = 0; HT[i].lchild = 0; HT[i].rchild = 0;
+          }
+          for (int i = 1; i <= n; ++i)    // 输入前 n 个单元中叶子结点的权值
+              scanf("%d", &HT[i].weight);
+          for (int i = n + 1; i <= m; ++i) {
+              int s1, s2;
+              Select(HT, i - 1, &s1, &s2);
+              HT[s1].parent = i; HT[s2].parent = i;
+              HT[i].lchild = s1; HT[i].rchild = s2;
+              HT[i].weight = HT[s1].weight + HT[s2].weight;
+          }
+          *pHT = HT;
+      }
+
+      int main(void) {
+          int n;
+          HuffmanTree HT = NULL;
+          scanf("%d", &n);
+          CreateHuffmanTree(&HT, n);
+          for (int i = 1; i <= 2 * n - 1; i++)
+              printf("%d %d %d %d %d\n", i, HT[i].weight, HT[i].parent, HT[i].lchild, HT[i].rchild);
+          free(HT);
+          return 0;
+      }
+    solution: |
+      #include <stdio.h>
+      #include <stdlib.h>
+
+      // 哈夫曼树的存储表示
+      typedef struct {
+          int weight;                     // 结点的权值
+          int parent, lchild, rchild;     // 结点的双亲、左孩子、右孩子的下标
+      } HTNode, *HuffmanTree;
+
+      // 在 HT[1..len] 中选两个双亲域为 0 且权值最小的结点，*s1 是最小的，*s2 是次小的
+      // （权值相同时选下标小的；教材用引用参数 &s1、&s2，C 语言改用指针带回）
+      void Select(HuffmanTree HT, int len, int *s1, int *s2) {
+          *s1 = *s2 = 0;
+          for (int i = 1; i <= len; i++) {
+              if (HT[i].parent != 0) continue;
+              if (*s1 == 0 || HT[i].weight < HT[*s1].weight) {
+                  *s2 = *s1;
+                  *s1 = i;
+              } else if (*s2 == 0 || HT[i].weight < HT[*s2].weight) {
+                  *s2 = i;
+              }
+          }
+      }
+
+      // 算法 5.10：构造哈夫曼树 HT（权值从标准输入读；教材的 &HT 改成指针 pHT 带回）
+      void CreateHuffmanTree(HuffmanTree *pHT, int n) {
+          if (n <= 1) return;
+          int m = 2 * n - 1;
+          HuffmanTree HT = (HuffmanTree)malloc((m + 1) * sizeof(HTNode));   // 0 号单元未用，HT[m] 表示根结点
+          for (int i = 0; i <= m; ++i) {    // 0 号单元也清零，方便调试
+              HT[i].weight = 0; HT[i].parent = 0; HT[i].lchild = 0; HT[i].rchild = 0;
+          }
+          for (int i = 1; i <= n; ++i)    // 输入前 n 个单元中叶子结点的权值
+              scanf("%d", &HT[i].weight);
+          for (int i = n + 1; i <= m; ++i) {
+              int s1, s2;
+              Select(HT, i - 1, &s1, &s2);
+              HT[s1].parent = i; HT[s2].parent = i;
+              HT[i].lchild = s1; HT[i].rchild = s2;
+              HT[i].weight = HT[s1].weight + HT[s2].weight;
+          }
+          *pHT = HT;
+      }
+
+      int main(void) {
+          int n;
+          HuffmanTree HT = NULL;
+          scanf("%d", &n);
+          CreateHuffmanTree(&HT, n);
+          for (int i = 1; i <= 2 * n - 1; i++)
+              printf("%d %d %d %d %d\n", i, HT[i].weight, HT[i].parent, HT[i].lchild, HT[i].rchild);
+          free(HT);
+          return 0;
+      }
+    hints:
+    - "一趟扫描的写法：维护当前最小 *s1 和次小 *s2（s1、s2 是指针，取值要写 *s1）；遇到比 HT[*s1].weight 还小的，原来的 *s1 降为 *s2"
+    - "比较时用严格小于 <，这样权值相同时先遇到的（下标小的）会被保留；别忘了跳过 parent 不为 0 的结点"
+  py:
+    starter: |
+      import sys
+
+      sys.setrecursionlimit(10000)
+
+
+      # 哈夫曼树的存储表示
+      class HTNode:
+          def __init__(self):
+              self.weight = 0                 # 结点的权值
+              self.parent = 0                 # 结点的双亲下标
+              self.lchild = 0                 # 左孩子下标
+              self.rchild = 0                 # 右孩子下标
+
+
+      # 在 HT[1..length] 中选两个双亲域为 0 且权值最小的结点，s1 是最小的，s2 是次小的
+      # （权值相同时选下标小的；教材用引用参数 &s1、&s2，Python 改为返回 (s1, s2)）
+      def Select(HT, length):
+          s1 = s2 = 0
+          # TODO：补全。只考虑 parent == 0 的结点；一趟扫描或两趟扫描都可以
+
+          return s1, s2
+
+
+      # 算法 5.10：构造哈夫曼树 HT，weights 是 n 个叶子的权值
+      def CreateHuffmanTree(weights):
+          n = len(weights)
+          m = 2 * n - 1
+          HT = [HTNode() for _ in range(m + 1)]   # 0 号单元未用，HT[m] 表示根结点
+          for i in range(1, n + 1):               # 前 n 个单元存叶子结点的权值
+              HT[i].weight = weights[i - 1]
+          for i in range(n + 1, m + 1):
+              s1, s2 = Select(HT, i - 1)
+              HT[s1].parent = i
+              HT[s2].parent = i
+              HT[i].lchild = s1
+              HT[i].rchild = s2
+              HT[i].weight = HT[s1].weight + HT[s2].weight
+          return HT
+
+
+      def main():
+          data = sys.stdin.read().split()
+          n = int(data[0])
+          weights = [int(x) for x in data[1:1 + n]]
+          HT = CreateHuffmanTree(weights)
+          for i in range(1, 2 * n):
+              print(i, HT[i].weight, HT[i].parent, HT[i].lchild, HT[i].rchild)
+
+
+      main()
+    solution: |
+      import sys
+
+      sys.setrecursionlimit(10000)
+
+
+      # 哈夫曼树的存储表示
+      class HTNode:
+          def __init__(self):
+              self.weight = 0                 # 结点的权值
+              self.parent = 0                 # 结点的双亲下标
+              self.lchild = 0                 # 左孩子下标
+              self.rchild = 0                 # 右孩子下标
+
+
+      # 在 HT[1..length] 中选两个双亲域为 0 且权值最小的结点，s1 是最小的，s2 是次小的
+      # （权值相同时选下标小的；教材用引用参数 &s1、&s2，Python 改为返回 (s1, s2)）
+      def Select(HT, length):
+          s1 = s2 = 0
+          for i in range(1, length + 1):
+              if HT[i].parent != 0:
+                  continue
+              if s1 == 0 or HT[i].weight < HT[s1].weight:
+                  s2 = s1
+                  s1 = i
+              elif s2 == 0 or HT[i].weight < HT[s2].weight:
+                  s2 = i
+          return s1, s2
+
+
+      # 算法 5.10：构造哈夫曼树 HT，weights 是 n 个叶子的权值
+      def CreateHuffmanTree(weights):
+          n = len(weights)
+          m = 2 * n - 1
+          HT = [HTNode() for _ in range(m + 1)]   # 0 号单元未用，HT[m] 表示根结点
+          for i in range(1, n + 1):               # 前 n 个单元存叶子结点的权值
+              HT[i].weight = weights[i - 1]
+          for i in range(n + 1, m + 1):
+              s1, s2 = Select(HT, i - 1)
+              HT[s1].parent = i
+              HT[s2].parent = i
+              HT[i].lchild = s1
+              HT[i].rchild = s2
+              HT[i].weight = HT[s1].weight + HT[s2].weight
+          return HT
+
+
+      def main():
+          data = sys.stdin.read().split()
+          n = int(data[0])
+          weights = [int(x) for x in data[1:1 + n]]
+          HT = CreateHuffmanTree(weights)
+          for i in range(1, 2 * n):
+              print(i, HT[i].weight, HT[i].parent, HT[i].lchild, HT[i].rchild)
+
+
+      main()
+    hints:
+    - "一趟扫描的写法：for i in range(1, length + 1) 维护当前最小 s1 和次小 s2；遇到比 HT[s1].weight 还小的，原来的 s1 降为 s2；最后 return s1, s2"
+    - "比较时用严格小于 <，这样权值相同时先遇到的（下标小的）会被保留；别忘了用 continue 跳过 parent 不为 0 的结点"
