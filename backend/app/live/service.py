@@ -502,7 +502,8 @@ def submit_answer(db: Session, user: User, q: LiveQuestion, live: LiveSession, r
     return {"ok": True, "answer": answer}
 
 
-def current_for_student(db: Session, user: User) -> dict:
+def current_for_student(db: Session, user: User, heartbeat: bool = True) -> dict:
+    """学生端轮询：本班正在上的课 + 当前题 / 上一题结果。heartbeat=False 不记在线（首页横幅只是看看有没有课）。"""
     now = utcnow()
     out = {"live": None, "question": None, "results": None, "server_time": iso(now)}
     if not user.class_id:
@@ -510,7 +511,8 @@ def current_for_student(db: Session, user: User) -> dict:
     live = _open_live_of_class(db, user.class_id)
     if live is None:
         return out
-    touch(live.id, user.id)
+    if heartbeat:
+        touch(live.id, user.id)
     out["live"] = {"id": live.id, "title": live.title}
     last = db.scalar(
         select(LiveQuestion)
@@ -666,11 +668,15 @@ def _generate_context(pack: Pack, context: str | None, topic_id: str | None) -> 
     return "\n\n".join(parts)
 
 
-async def generate_question(db: Session, pack: Pack, live: LiveSession, prompt: str | None, context: str | None,
-                            topic_id: str | None = None) -> LiveQuestion:
-    """让小灯按老师的一句话 + 上下文出一道题，存为 draft（source ai），不自动发送。模型输出不合法重试一次，再失败 502。"""
-    _ensure_live_open(live)
-    ask = (prompt or "").strip()[:500] or "就当前讲的内容出一道单选题。"
+DEFAULT_QUESTION_PROMPT = "就当前讲的内容出一道单选题。"
+
+
+async def draft_question(pack: Pack, prompt: str | None, context: str | None, topic_id: str | None = None) -> dict:
+    """按一句出题要求 + 上下文让模型出一道题，返回 normalize_question 规范化后的题目字段，不落库。
+    generate_question（课堂里 AI 出题）与 scripts.live_drafts（课件批量出草稿）共用这一份出题循环：
+    同一套提示词（live_question）/ 模型出口（_model）/ 校验；输出不合法重试一次，再失败抛 LiveError(502)，
+    异常的 reason 属性是最后一次失败原因（脚本打印用）。"""
+    ask = (prompt or "").strip() or DEFAULT_QUESTION_PROMPT
     book = pack.book.title if getattr(pack, "book", None) else ""
     instructions = prompts.build("live_question", {"prompt": ask, "context": _generate_context(pack, context, topic_id), "book": book})
     err = ""
@@ -684,12 +690,20 @@ async def generate_question(db: Session, pack: Pack, live: LiveSession, prompt: 
             continue
         try:
             obj = _parse_json(raw)
-            fields = normalize_question(obj.get("kind"), obj.get("stem"), obj.get("options"), obj.get("answer"),
-                                        obj.get("explanation"), obj.get("book_page"))
+            return normalize_question(obj.get("kind"), obj.get("stem"), obj.get("options"), obj.get("answer"),
+                                      obj.get("explanation"), obj.get("book_page"))
         except (ValueError, LiveError) as e:
             err = e.message if isinstance(e, LiveError) else str(e)
             log.warning("课堂出题输出不合格（第 %d 次）：%s", attempt + 1, err)
-            continue
-        db.refresh(live)
-        return add_question(db, live, fields, source="ai")
-    raise LiveError(502, "小灯这次没出好题，再试一次或者手写一道")
+    exc = LiveError(502, "小灯这次没出好题，再试一次或者手写一道")
+    exc.reason = err
+    raise exc
+
+
+async def generate_question(db: Session, pack: Pack, live: LiveSession, prompt: str | None, context: str | None,
+                            topic_id: str | None = None) -> LiveQuestion:
+    """让小灯按老师的一句话 + 上下文出一道题，存为 draft（source ai），不自动发送。模型输出不合法重试一次，再失败 502。"""
+    _ensure_live_open(live)
+    fields = await draft_question(pack, (prompt or "").strip()[:500], context, topic_id)
+    db.refresh(live)
+    return add_question(db, live, fields, source="ai")

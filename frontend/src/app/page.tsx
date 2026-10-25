@@ -57,13 +57,13 @@ export default function Home() {
     void loadMap(true);
   }, [user, loadAssignments, loadCourse, loadMap]);
 
-  // 课堂横幅：进页面问一次，之后每 30 s 问一次（接口没有 / 出错 = 没在上课）
+  // 课堂横幅：进页面问一次，之后每 30 s 问一次（接口没有 / 出错 = 没在上课；不记在线心跳）
   useEffect(() => {
     if (!user || user.role === "teacher") return;
     let alive = true;
     const ask = () =>
       api
-        .liveCurrent()
+        .liveCurrent({ heartbeat: false }) // 只看有没有课，停在首页不算"在线"
         .then((r) => alive && setLive(r.live ?? null))
         .catch(() => alive && setLive(null));
     void ask();

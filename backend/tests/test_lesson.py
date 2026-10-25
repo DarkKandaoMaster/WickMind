@@ -623,3 +623,68 @@ def test_profile_id_optional(client):
     syl = client.get(f"/api/pack/syllabus/{PID}").json()
     assert [(c["number"], c["book_pages"]) for c in syl] == [(5, [137, 183]), (7, [230, 288])]
     assert [t["optional"] for c in syl for t in c["topics"]] == [False, False, False, True]
+
+
+# ---------------------------------------------------------------- 点名模态覆盖步骤门控
+def _state(kind, step_id):
+    return {"current": {"id": step_id, "kind": kind, "label": step_id}}
+
+
+def test_requested_modalities():
+    from app.agent.orchestrator import requested_modalities
+
+    assert requested_modalities("出几道练习") == {"game"}
+    assert requested_modalities("考考我") == {"game"}
+    assert requested_modalities("演示一下") == {"animation"}
+    assert requested_modalities("放个动画看看") == {"animation"}
+    assert requested_modalities("写一道编程练习") == {"codelab"}
+    assert requested_modalities("给我一道代码题") == {"codelab"}
+    # "参考代码 / 思考 / 参考答案"不是点名
+    assert requested_modalities("请讲参考代码") == set()
+    assert requested_modalities("我再思考一下") == set()
+    assert requested_modalities("") == set() and requested_modalities(None) == set()
+
+
+def test_named_quiz_overrides_code_step():
+    """当前步骤是编程、学生说"出几道练习" → 工具集含 create_quiz（编程工具仍在）。"""
+    from app.agent.orchestrator import lesson_generators
+
+    p = get_active_pack().profile(PID)
+    names = {g.name for g in lesson_generators(p, _state("codelab", "code"), user_text="出几道练习")}
+    assert "create_quiz" in names and "create_codelab" in names
+    # 没点名时照旧只给本步骤的模态
+    assert {g.name for g in lesson_generators(p, _state("codelab", "code"), user_text="好的")} == {"create_codelab"}
+
+
+def test_named_demo_overrides_preview_and_summary_steps():
+    """讲一讲步骤说"演示一下" → 含 create_stage_demo / create_algo_demo；小结步骤点名编程也给。"""
+    from app.agent.orchestrator import lesson_generators
+
+    p = get_active_pack().profile(PID)
+    assert lesson_generators(p, _state("explain", "preview"), user_text="继续") == []
+    names = {g.name for g in lesson_generators(p, _state("explain", "preview"), user_text="演示一下")}
+    assert {"create_stage_demo", "create_algo_demo"} <= names and "create_quiz" not in names
+    names = {g.name for g in lesson_generators(p, _state("summary", "summary"), user_text="再来一道编程题")}
+    assert names == {"create_quiz", "create_codelab"}
+    # 老师不受步骤门控
+    teacher = {g.name for g in lesson_generators(p, _state("explain", "preview"), role="teacher")}
+    assert {"create_quiz", "create_codelab", "create_algo_demo", "create_material"} <= teacher
+
+
+def test_named_quiz_in_lesson_chat(client, lesson_llm, rag_calls):
+    """端到端：上课会话里点名练习，模型这一轮拿到的工具含 create_quiz。"""
+    sid = client.post("/api/sessions", json={"profile_id": PID, "topic_id": LESSON_TOPIC}).json()["id"]
+    lesson_llm.clear()
+    client.post("/api/chat", json={"session_id": sid, "text": "出几道练习"})
+    first = [c for c in lesson_llm if not c.get("previous_response_id")][0]
+    assert "create_quiz" in {t["name"] for t in first.get("tools") or []}
+
+
+def test_topic_notes_endpoint(anon_client):
+    """GET /api/pack/topics/{id}/notes：免登录，读 docs/<id>.md 原文；不存在的节 / 没讲义 → 404。"""
+    r = anon_client.get("/api/pack/topics/tree-basics/notes")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["topic_id"] == "tree-basics" and body["title"] and body["markdown"].strip()
+    assert anon_client.get("/api/pack/topics/nope/notes").status_code == 404
+    assert anon_client.get("/api/pack/topics/binary-search/notes").status_code == 404

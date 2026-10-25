@@ -11,14 +11,15 @@
 - POST  /api/live/{id}/questions/{qid}/close                           → QuestionOut（closed）
 - GET   /api/live/{id}/questions/{qid}/results                         → ResultsOut（open 时也能取；closed 后第一次取时生成 analysis）
 学生（登录即可）
-- GET   /api/live/current                                              → CurrentOut（顺便记在线心跳；每 2 s 轮询）
+- GET   /api/live/current?heartbeat=1                                  → CurrentOut（默认顺便记在线心跳；每 2 s 轮询；
+                                                                         heartbeat=0 不记，学生首页横幅 30 s 轮询用）
 - POST  /api/live/questions/{qid}/answer {answer}                      → {ok, answer}（closed 后 409；重复提交覆盖）
 - GET   /api/live/questions/{qid}/results                              → ResultsOut（closed 后才有，否则 409）
 """
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from ..auth.service import require_teacher, require_user
@@ -44,8 +45,12 @@ def _call(fn, *a, **kw):
 
 # ---------------------------------------------------------------- 学生（放在 /{live_id} 之前）
 @router.get("/current", response_model=ls.CurrentOut)
-def current(db: Session = Depends(get_db), user: User = Depends(require_user)):
-    return live.current_for_student(db, user)
+def current(
+    heartbeat: bool = Query(True, description="false / 0 = 只看有没有课，不算在线"),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_user),
+):
+    return live.current_for_student(db, user, heartbeat=heartbeat)
 
 
 @router.post("/questions/{qid}/answer")

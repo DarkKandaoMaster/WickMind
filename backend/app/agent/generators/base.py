@@ -118,13 +118,14 @@ def palette_brief(profile: Profile) -> str:
     c = theme_colors(profile)
     p = PAPER
     return (
-        f"主色（墨色）{c['primary']}（当前元素、选中、描边），深色 {c['deep']}（强调文字），浅底 {c['soft']}（说明区、选中底）；"
+        f"主色（墨色）{c['primary']}（已访问 / 已完成元素的描边、选中、主按钮），深色 {c['deep']}（强调文字），浅底 {c['soft']}（说明区、已访问元素的底）；"
         f"琥珀 {c['glow']}（浅 {c['glow_soft']}，琥珀底上只放墨色或深字 {c['glow_deep']}）是唯一的彩色，"
-        "只用于正在比较 / 正在变化 / 当前访问的元素做高亮。"
-        f"动画嵌在一张白色面板上：页面与画布底一律用 {p['paper']}（或透明），不要深色底；"
-        f"卡片/分区用 {p['line']} 细描边（分隔线 {p['line-soft']}）区分，不要阴影；正文墨色 {p['ink']}，次要文字 {p['ink-2']}；"
-        f"对/错用 {p['success']} / {p['danger']}（浅底 {p['success-soft']} / {p['danger-soft']}）；"
-        f"行动按钮（开始、下一步）用墨色 {p['ink']} 底白字，圆角 6。"
+        "只用于当前元素 / 正在比较 / 正在变化的高亮（当前 = 琥珀实心，正在比较 = 琥珀浅底 + 琥珀描边）。"
+        f"动画嵌在一张白色面板上：页面与画布底一律用 {p['paper']}（或浅灰 {p['page']}），不要深色底、不要暖黄纸色底；"
+        f"卡片/分区用 {p['line']} 1px 细描边、圆角 8（分隔线 {p['line-soft']}）区分，不要阴影；正文墨色 {p['ink']}，次要文字 {p['ink-2']}；"
+        "字体只用无衬线系统字体栈 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif，数字 / 代码用等宽字体，不要衬线字体；"
+        f"红绿只在表示对 / 错时用：{p['success']} / {p['danger']}（浅底 {p['success-soft']} / {p['danger-soft']}）；"
+        f"行动按钮（开始、下一步）高 40、圆角 6：主按钮墨色 {p['ink']} 底白字，次按钮白底 + #C7CED9 描边。"
         "不要用紫色、靛蓝色、蓝色或渐变背景。"
     )
 

@@ -157,22 +157,52 @@ def build_lesson_prompt(
     return f"{text}\n\n{teacher_rules.strip()}" if teacher_rules.strip() else text
 
 
+# 学生这句话里明确点名的模态（不管当前步骤，这些模态的工具一定给）。
+# 先去掉容易误伤的词："参考代码 / 标准代码"是要答案、"参考 / 思考"里的"考"不是考试、"编程练习"算编程不算练习。
+_NAMING_NOISE = re.compile(r"参考代码|标准代码|参考答案|参考|思考|考虑")
+_NAMED_CODE = re.compile(r"编程|代码|写一道|写个程序|写程序|写一个程序")
+_NAMED_CODE_EXERCISE = re.compile(r"(编程|代码)(练习|题)")
+_NAMED_QUIZ = re.compile(r"练习|出.{0,6}题|做.{0,4}题|刷题|测验|考")
+_NAMED_DEMO = re.compile(r"演示|动画")
+
+
+def requested_modalities(text: str | None) -> set[str]:
+    """学生这句话明确点名了哪些工作区模态（animation / game / codelab），没有就空集。
+    例："出几道练习" → {game}；"演示一下" → {animation}；"写一道编程练习" → {codelab}（不算练习）。"""
+    if not text:
+        return set()
+    s = _NAMING_NOISE.sub("", text)
+    out: set[str] = set()
+    if _NAMED_CODE.search(s):
+        out.add("codelab")
+    if _NAMED_QUIZ.search(_NAMED_CODE_EXERCISE.sub("", s)):
+        out.add("game")
+    if _NAMED_DEMO.search(s):
+        out.add("animation")
+    return out
+
+
 def lesson_generators(
-    profile: Profile, state: dict, summary_mode: bool = False, role: str | None = None
+    profile: Profile, state: dict, summary_mode: bool = False, role: str | None = None,
+    user_text: str | None = None,
 ) -> list[generators.Generator]:
     """上课会话这一轮给哪些工具：生成器步骤只给该模态；讲解 / 小结不给；等小结时只给练习（再练一次）；全部完成后全给
-    （"全给"也按角色：讲义 / 习题只有老师有）。"""
+    （"全给"也按角色：讲义 / 习题只有老师有）。
+    学生这句话明确点名的模态（requested_modalities）不管当前步骤一定加上；老师不受步骤门控，任何时候全给。"""
     if summary_mode:
         return []
     gens = generators.generators_for(profile, role)
     cur = state["current"]
-    if cur is None:
+    if cur is None or role == "teacher":
         return gens
     if cur["kind"] in GENERATOR_KINDS:
-        return [g for g in gens if g.modality == cur["kind"]]
-    if cur["kind"] == "summary":
-        return [g for g in gens if g.modality == "game"]
-    return []
+        want = {cur["kind"]}
+    elif cur["kind"] == "summary":
+        want = {"game"}
+    else:
+        want = set()
+    want |= requested_modalities(user_text)
+    return [g for g in gens if g.modality in want]
 
 
 def _lesson_kickoff(pack: Pack, profile: Profile, state: dict, tool_names: list[str]) -> str:
@@ -262,6 +292,8 @@ def _direct_demo(pack: Pack, profile: Profile, state: dict | None, summary_mode:
         return None
     if user_text and _ASKING.search(user_text):
         return None
+    if requested_modalities(user_text) - {"animation"}:
+        return None  # 演示步骤上学生点名要练习 / 编程：走正常工具路径（点名的模态会进工具集）
     gen = generators.get(DEMO_GENERATOR)
     spec = default_demo(pack, state["topic"]["id"])
     if gen is None or spec is None or gen.modality not in profile.modalities:
@@ -594,7 +626,7 @@ async def respond(
     summary_data: dict | None = None
     if state is not None:
         # 直出演示的这一轮不给模型工具（演示已经由系统放好）
-        gens = [] if direct else lesson_generators(profile, state, summary_mode, role)
+        gens = [] if direct else lesson_generators(profile, state, summary_mode, role, user_text)
         names = [g.name for g in gens]
         instructions = build_lesson_prompt(
             pack, profile, state, learner_summary=learner_summary, references=references,

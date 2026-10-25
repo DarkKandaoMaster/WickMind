@@ -149,6 +149,7 @@ AV.L.MOD = function (a, b) { return ((a % b) + b) % b; };
   }
   function clear(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
 
+  // 失配 / 删除 / 断开的链用 --av-rej（灰色虚线，定义在 algoviz.html）：红绿只留给练习结算
   var css = [
     '.ln .bx,.ln .nx{fill:var(--paper);stroke:var(--ink-2);stroke-width:1.4;transition:fill .2s,stroke .2s}',
     '.ln .t{font-family:var(--mono);font-size:15px;font-weight:600;fill:var(--ink);text-anchor:middle;dominant-baseline:central}',
@@ -158,12 +159,12 @@ AV.L.MOD = function (a, b) { return ((a % b) + b) % b; };
     '.ln.cur .bx,.ln.cur .nx{fill:var(--glow-soft);stroke:var(--glow-deep);stroke-width:2.2}',
     '.ln.new .bx,.ln.new .nx{fill:var(--primary-soft);stroke:var(--primary);stroke-width:2.2}',
     '.ln.vis .bx{fill:var(--primary-soft);stroke:var(--primary)}',
-    '.ln.del{opacity:.55}.ln.del .bx,.ln.del .nx{stroke-dasharray:5 3;stroke:var(--danger)}',
+    '.ln.del{opacity:.55}.ln.del .bx,.ln.del .nx{stroke-dasharray:5 3;stroke:var(--av-rej)}',
     '.lk{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-opacity:.75}',
     '.lk.hl{stroke:var(--glow-deep);stroke-width:2.6;stroke-opacity:1}',
     '.lk.new{stroke:var(--primary);stroke-width:2.6;stroke-opacity:1}',
-    '.lk.cut{stroke:var(--danger);stroke-dasharray:5 4;stroke-width:1.8}',
-    '.lkm{fill:var(--ink-2)}.lkm.hl{fill:var(--glow-deep)}.lkm.new{fill:var(--primary)}.lkm.cut{fill:var(--danger)}',
+    '.lk.cut{stroke:var(--av-rej);stroke-dasharray:5 4;stroke-width:1.8}',
+    '.lkm{fill:var(--ink-2)}.lkm.hl{fill:var(--glow-deep)}.lkm.new{fill:var(--primary)}.lkm.cut{fill:var(--av-rej)}',
     '.lp{font-family:var(--mono);font-size:12.5px;font-weight:700;fill:var(--glow-deep);text-anchor:middle}',
     '.lp.L{fill:var(--muted)}',
     '.lcap{font-size:11px;fill:var(--muted);text-anchor:middle}',
@@ -171,16 +172,16 @@ AV.L.MOD = function (a, b) { return ((a % b) + b) % b; };
     '.sc .v{font-family:var(--mono);font-size:15px;font-weight:600;fill:var(--ink);text-anchor:middle;dominant-baseline:central}',
     '.sc.ok .box{fill:var(--primary-soft);stroke:var(--primary)}.sc.ok .v{fill:var(--primary-deep)}',
     '.sc.cmp .box{fill:var(--glow-soft);stroke:var(--glow);stroke-width:2.2}',
-    '.sc.bad .box{fill:var(--danger-soft,#fde8e6);stroke:var(--danger);stroke-width:2.2}.sc.bad .v{fill:var(--danger)}',
+    '.sc.bad .box{fill:var(--av-bg);stroke:var(--av-ink);stroke-width:2.2;stroke-dasharray:4 3}.sc.bad .v{fill:var(--av-ink-2);text-decoration:line-through}',
     '.sc.key .box{fill:var(--glow);stroke:var(--glow-deep);stroke-width:2.2}',
     '.sc.dim{opacity:.35}',
     '.sidx{font-family:var(--mono);font-size:10.5px;fill:var(--muted);text-anchor:middle}',
     '.sptr{font-family:var(--mono);font-size:12px;font-weight:700;fill:var(--glow-deep);text-anchor:middle}',
     '.slab{font-family:var(--mono);font-size:12.5px;fill:var(--muted);text-anchor:end;dominant-baseline:central}',
     '.legend i.sw-ok{background:var(--primary-soft);border-color:var(--primary)}',
-    '.legend i.sw-bad{background:var(--danger-soft,#fde8e6);border-color:var(--danger)}',
+    '.legend i.sw-bad{background:var(--av-bg);border-color:var(--av-ink);border-style:dashed}',
     '.legend i.sw-new{background:var(--primary-soft);border-color:var(--primary);border-width:2.2px}',
-    '.legend i.sw-del{background:transparent;border-color:var(--danger);border-style:dashed}',
+    '.legend i.sw-del{background:transparent;border-color:var(--av-rej);border-style:dashed}',
     '.legend i.sw-empty{background:transparent;border-color:var(--muted);border-style:dashed}'
   ].join('\n');
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);

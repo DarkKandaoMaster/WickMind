@@ -680,8 +680,9 @@ export const api = {
   syllabus: (profileId: string) => http(`/api/pack/syllabus/${profileId}`).then(json<Chapter[]>),
   /** 本节讲义要点（markdown）；接口没有时抛 404，由页面退回 summary */
   notes: (topicId: string) => http(`/api/pack/topics/${encodeURIComponent(topicId)}/notes`).then(json<TopicNotes>),
-  /** 我班当前有没有正在上的课（学生首页的琥珀横幅）；接口没有 / 出错时由调用方当"没有" */
-  liveCurrent: () => http("/api/live/current").then(json<LiveCurrentBrief>),
+  /** 我班当前有没有正在上的课（学生首页的琥珀横幅）；接口没有 / 出错时由调用方当"没有"。heartbeat:false = 不算在线 */
+  liveCurrent: (opts?: { heartbeat?: boolean }) =>
+    http(opts?.heartbeat === false ? "/api/live/current?heartbeat=0" : "/api/live/current").then(json<LiveCurrentBrief>),
   /** 按 updated_at 倒序分页；只含发过用户消息的会话 */
   listSessions: async (opts?: { cursor?: string | null; limit?: number }): Promise<SessionPage> => {
     const p = new URLSearchParams({ limit: String(opts?.limit ?? 30) });

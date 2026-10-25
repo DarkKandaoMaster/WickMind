@@ -112,9 +112,12 @@ def test_lesson_generators_role():
     assert "create_material" not in {g.name for g in orchestrator.lesson_generators(p, done)}
     assert "create_material" not in {g.name for g in orchestrator.lesson_generators(p, done, role="student")}
     assert "create_material" in {g.name for g in orchestrator.lesson_generators(p, done, role="teacher")}
-    # 推进步骤时只给该模态，老师也一样
+    # 推进步骤时学生只给该模态；老师不受步骤门控（全部演示 + 练习 + 编程 + 讲义）
     game = {"current": {"id": "quiz", "kind": "game", "label": "练习"}}
-    assert [g.name for g in orchestrator.lesson_generators(p, game, role="teacher")] == ["create_quiz"]
+    assert [g.name for g in orchestrator.lesson_generators(p, game, role="student")] == ["create_quiz"]
+    assert {g.name for g in orchestrator.lesson_generators(p, game, role="teacher")} == {
+        g.name for g in generators.generators_for(p, "teacher")
+    }
     assert orchestrator.lesson_generators(p, done, summary_mode=True, role="teacher") == []
 
 

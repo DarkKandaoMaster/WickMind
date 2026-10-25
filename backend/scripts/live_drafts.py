@@ -29,7 +29,6 @@ from pathlib import Path
 
 import yaml
 
-from app.agent import prompts
 from app.config import DATA_DIR
 from app.live import service as live_service
 from app.packs.loader import Pack, get_active_pack, load_pack
@@ -103,33 +102,6 @@ def _assign_topics(pack: Pack, pages: list[SlidePage], groups: list[Group], chap
             g.topic = cnt.most_common(1)[0][0]
 
 
-async def draft_question(pack: Pack, prompt: str, context: str, topic_id: str | None = None) -> dict:
-    """与 live.service.generate_question 同一套提示词 / 模型出口 / 校验，只是不落库：返回规范化后的题目字段。"""
-    book = pack.book.title if getattr(pack, "book", None) else ""
-    ctx = live_service._generate_context(pack, context, topic_id if topic_id and pack.topic(topic_id) else None)
-    instructions = prompts.build("live_question", {"prompt": prompt, "context": ctx, "book": book})
-    err = ""
-    for attempt in range(2):
-        user_msg = prompt if not err else f"{prompt}\n\n上一次的输出不合格（{err}），请严格按要求只输出一个 JSON 对象。"
-        try:
-            raw = await asyncio.wait_for(
-                live_service._model("question", instructions=instructions, input=user_msg),
-                timeout=live_service.GENERATE_TIMEOUT,
-            )
-        except Exception as e:  # noqa: BLE001
-            err = type(e).__name__
-            log.warning("出题调用失败（第 %d 次）：%s: %s", attempt + 1, err, e)
-            continue
-        try:
-            obj = live_service._parse_json(raw)
-            return live_service.normalize_question(obj.get("kind"), obj.get("stem"), obj.get("options"),
-                                                   obj.get("answer"), obj.get("explanation"), obj.get("book_page"))
-        except (ValueError, live_service.LiveError) as e:
-            err = e.message if isinstance(e, live_service.LiveError) else str(e)
-            log.warning("出题输出不合格（第 %d 次）：%s", attempt + 1, err)
-    raise live_service.LiveError(502, f"这一组没出好题（{err}）")
-
-
 async def _fake_model(kind, *, instructions, input):
     """--fake：不联网的占位题（判断题），题干带上这组的页码与首行，便于核对分组。"""
     m = re.search(r"第 (\d+)(?:～(\d+))? 页：", instructions)
@@ -157,9 +129,9 @@ async def _draft_all(pack: Pack, todo: list[Group], base_prompt: str, title: str
         if asked:  # 让后面的题别和前面的重复
             prompt += "\n已经出过的题（不要重复考同一点）：\n" + "\n".join(f"- {s[:60]}" for s in asked[-6:])
         try:
-            fields = await draft_question(pack, prompt, group_context(g, title), g.topic or None)
+            fields = await live_service.draft_question(pack, prompt, group_context(g, title), g.topic or None)
         except live_service.LiveError as e:
-            print(f"  ✗ {g.label}：{e.message}")
+            print(f"  ✗ {g.label}：这一组没出好题（{getattr(e, 'reason', '') or e.message}）")
             continue
         asked.append(fields["stem"])
         drafts.append(to_draft(fields, g))

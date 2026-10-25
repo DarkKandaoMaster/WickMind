@@ -229,6 +229,25 @@ def test_current_and_answers(teacher_client, client):
     assert s.get("/api/live/current").json()["live"] is None
 
 
+def test_current_heartbeat_opt_out(app_db, teacher_client, client):
+    """?heartbeat=0（学生首页横幅轮询）只看有没有课，不算在线；默认 / heartbeat=1 照旧记心跳。"""
+    t, s = teacher_client, client
+    lv = _open_live(t, "树")
+    cur = s.get("/api/live/current", params={"heartbeat": 0}).json()
+    assert cur["live"] == {"id": lv["id"], "title": "树"}
+    assert t.get(f"/api/live/{lv['id']}").json()["online"] == 0
+    s2 = _student(app_db, t.class_id, "心跳二号")
+    try:
+        assert s2.get("/api/live/current", params={"heartbeat": "false"}).json()["live"]["id"] == lv["id"]
+        assert t.get(f"/api/live/{lv['id']}").json()["online"] == 0
+        s2.get("/api/live/current", params={"heartbeat": 1})
+        assert t.get(f"/api/live/{lv['id']}").json()["online"] == 1
+        s.get("/api/live/current")
+        assert t.get(f"/api/live/{lv['id']}").json()["online"] == 2
+    finally:
+        s2.__exit__(None, None, None)
+
+
 def test_other_class_student_404(app_db, teacher_client, client):
     t = teacher_client
     lv = _open_live(t)

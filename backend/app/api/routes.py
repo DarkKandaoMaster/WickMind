@@ -88,6 +88,19 @@ def get_syllabus(profile_id: str, pack: Pack = Depends(_pack), db: Session = Dep
     return out
 
 
+@router.get("/pack/topics/{topic_id}/notes")
+def get_topic_notes(topic_id: str, pack: Pack = Depends(_pack)):
+    """本节讲义要点：课程包 docs/<topic_id>.md 原文（免登录，GET /api/pack* 已放行）。
+    只认 syllabus 里有的知识点（顺带挡住路径穿越）；没有这一节或没有讲义文件 → 404。"""
+    topic = pack.topic(topic_id)
+    if topic is None:
+        raise HTTPException(404, "没有这个知识点")
+    path = pack.dir / "docs" / f"{topic.id}.md"
+    if not path.is_file():
+        raise HTTPException(404, "这一节还没有讲义要点")
+    return {"topic_id": topic.id, "title": topic.title, "markdown": path.read_text(encoding="utf-8")}
+
+
 def _session_out(s: ChatSession, pack: Pack) -> schemas.SessionOut:
     """会话摘要（列表 / 详情 / 改名共用）：上课会话带知识点引用（节号取 syllabus 的 number）。"""
     out = schemas.SessionOut.model_validate(s, from_attributes=True)
