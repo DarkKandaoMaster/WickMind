@@ -87,15 +87,32 @@ def make_artifact(cfg: dict, profile=None, generator_name: str = "create_stage_d
     )
 
 
+def clean_args(args: dict) -> tuple[dict, list[str]]:
+    """模型给的 tree / order 先检查一遍：不合法的丢掉（不抛），原因记成 warning，后面写进给 gpt-6-sol 的提示。"""
+    out, warns = dict(args or {}), []
+    tree = out.get("tree")
+    if tree is not None and not (isinstance(tree, str) and tree.strip()):
+        out.pop("tree", None)
+    elif isinstance(tree, str):
+        try:
+            out["tree"] = ss.parse_tree(tree).norm
+        except ss.ScriptError as e:
+            out.pop("tree", None)
+            warns.append(f"你之前给的树串「{tree.strip()[:60]}」不合法：{e}")
+    order = out.get("order")
+    if order not in (None, "", "pre", "in", "post", "level"):
+        out.pop("order", None)
+        warns.append(f"order 只能是 pre / in / post / level，不能是「{str(order)[:20]}」")
+    return out, warns
+
+
 def deterministic(args: dict) -> tuple[str, dict] | None:
-    """工具参数 → 规则匹配结果；没有 request 但给了 order 时按遍历处理。"""
-    req = str(args.get("request") or "")
-    tree = args.get("tree") if isinstance(args.get("tree"), str) else None
-    order = args.get("order") if isinstance(args.get("order"), str) else None
-    return ss.match_request(req, tree=tree, order=order)
+    """工具参数 → 规则匹配结果（kind 只由原话决定；参数先经 clean_args 丢掉非法的，所以这里不抛）。"""
+    a, _ = clean_args(args)
+    return ss.match_request(str(a.get("request") or ""), tree=a.get("tree"), order=a.get("order"))
 
 
-def _model_input(args: dict, ctx: GenContext, errors: list[str]) -> str:
+def _model_input(args: dict, ctx: GenContext, errors: list[str], warns: list[str] | None = None) -> str:
     parts = [f"## 要演示的内容\n{str(args.get('request') or '').strip()}"]
     if args.get("tree"):
         parts.append(f"## 指定的树\n{args['tree']}")
@@ -108,13 +125,16 @@ def _model_input(args: dict, ctx: GenContext, errors: list[str]) -> str:
         parts.append(f"## 当前知识点\n{tb}")
     if ctx.references:
         parts.append(f"## 教材资料（术语与讲法以此为准）\n{ctx.references[:4000]}")
+    if warns:
+        parts.append("## 注意（调用参数有问题，已忽略）\n" + "\n".join(f"- {w}" for w in warns)
+                     + "\n- 扩展先序串：每个字符一个结点，空子树写 #，n 个结点恰好 n+1 个 #，例如 AB#D##C##")
     if errors:
         parts.append("## 上一次的剧本没通过校验，请改正后重新输出完整 JSON\n" + "\n".join(f"- {e}" for e in errors))
     return "\n\n".join(parts)
 
 
-async def write_script(args: dict, ctx: GenContext) -> dict:
-    """让模型写剧本：校验失败重试一次，再失败抛 ScriptError。"""
+async def write_script(args: dict, ctx: GenContext, warns: list[str] | None = None) -> dict:
+    """让模型写剧本：校验失败重试一次，再失败抛 ScriptError。warns = 调用参数的问题（写进提示）。"""
     s = get_settings()
     instructions = prompts.build("generators/stage", {"pack": ctx.pack, "profile": ctx.profile})
     errors: list[str] = []
@@ -123,7 +143,7 @@ async def write_script(args: dict, ctx: GenContext) -> dict:
         text = await llm.generate_text(
             model=s.models.generator,
             instructions=instructions,
-            input=_model_input(args, ctx, errors),
+            input=_model_input(args, ctx, errors, warns),
             reasoning_effort=s.models.generator_reasoning_effort,
             max_output_tokens=8000,
         )
@@ -154,7 +174,9 @@ class StageDemoGenerator(Generator):
         "type": "object",
         "properties": {
             "request": {"type": "string", "description": "要演示什么，一句话（照抄老师 / 学生的原话最好），例如“后序遍历 AB#D##C##”“画一棵 8 个结点的树，把根、叶子、度和层次标出来”"},
-            "tree": {"type": "string", "description": "可选：指定的树。二叉树用扩展先序串（空子树写 #，如 ABD##E##C#F##）；一般树用括号表示（如 A(B(E,F),C,D(G))）"},
+            "tree": {"type": "string", "description": "可选：指定的树。二叉树用扩展先序串：按先序每个字符一个结点，空子树写 #，"
+                                                     "n 个结点恰好 n+1 个 #（例如 \"AB#D##C##\" = 根 A、左孩子 B、B 的右孩子 D、右孩子 C）；"
+                                                     "一般树用括号表示（如 A(B(E,F),C,D(G))）。拿不准就不填，在 request 里用文字描述"},
             "order": {"type": "string", "enum": ["pre", "in", "post", "level"], "description": "可选：遍历次序"},
             "context": {"type": "string", "description": "可选：上下文，例如老师刚说的话、当前课件页的文字"},
             "topic_id": {"type": "string", "description": "可选：知识点 id（用于记录学习）"},
@@ -166,18 +188,26 @@ class StageDemoGenerator(Generator):
         """规则能命中 → 1 s；否则 None（= settings [expected_seconds] 的 animation）。"""
         try:
             return 1 if deterministic(args or {}) else None
-        except ss.ScriptError:
-            return 1
+        except Exception:  # noqa: BLE001 —— 估时不能让流程出错
+            return None
 
     async def run(self, args: dict, ctx: GenContext) -> Artifact:
         topic_id = args.get("topic_id") or (ctx.topic.id if ctx.topic else None)
-        hit = deterministic(args)   # 显式给的 tree 不合法会抛 ScriptError（中文原因）
+        clean, warns = clean_args(args)   # 非法的 tree / order 丢掉、不抛，原因带给模型
+        for w in warns:
+            log.warning("create_stage_demo 参数不合法，已忽略：%s", w)
+        hit = ss.match_request(str(clean.get("request") or ""), tree=clean.get("tree"), order=clean.get("order"))
+        script = None
         if hit is not None:
             kind, params = hit
-            script, source = ss.build(kind, params), "rule"
-        else:
-            if not str(args.get("request") or "").strip():
-                raise ss.ScriptError("没说要演示什么（request 为空）")
-            script, source, kind = await write_script(args, ctx), "model", None
+            try:
+                script, source = ss.build(kind, params), "rule"
+            except ss.ScriptError as e:   # 例如树太深、不适合这个演示：交给模型写
+                log.warning("确定性剧本 %s 建不出来，改由模型写：%s", kind, e)
+                warns.append(f"按「{ss.KIND_NAMES.get(kind, kind)}」直接生成失败：{e}")
+        if script is None:
+            if not str(clean.get("request") or "").strip():
+                raise ss.ScriptError("没说要演示什么（request 为空）" + ("；" + "；".join(warns) if warns else ""))
+            script, source, kind = await write_script(clean, ctx, warns), "model", None
         cfg = build_config(script, kind=kind, source=source, topic_id=topic_id)
         return make_artifact(cfg, ctx.profile, self.name)

@@ -159,11 +159,43 @@ def test_match_request_params():
     assert kind == "tree_terms" and len(sh.nodes) == 8 and not sh.binary
     kind, p = ss.match_request("画一棵八个结点的二叉树，标出每个结点的度")
     assert kind == "tree_terms" and ss.parse_tree(p["tree"]).binary and len(ss.parse_tree(p["tree"]).nodes) == 8
-    # 显式参数优先；order=level 走层次遍历；显式的树不合法直接报错
-    assert ss.match_request("演示一下", tree="AB##C##", order="level") == ("level_order", {"tree": "AB##C##"})
-    assert ss.match_request("演示一下", order="in")[0] == "traverse"
-    with pytest.raises(ss.ScriptError):
+    # 显式的树优先于话里找到的；order 只在原话是遍历请求时才用（order=level 走层次遍历）
+    assert ss.match_request("遍历一下", tree="AB##C##", order="level") == ("level_order", {"tree": "AB##C##"})
+    assert ss.match_request("遍历这棵树", order="post") == ("traverse", {"tree": None, "order": "post"})
+    assert ss.match_request("中序遍历", order="post")[1]["order"] == "in"        # 原话说了次序，以原话为准
+    assert ss.match_request("演示一下", order="in") is None                      # 原话不是遍历请求：order 不起作用
+    with pytest.raises(ss.ScriptError):                                         # 直接调 match_request 才会抛；生成器会先清洗
         ss.match_request("先序遍历", tree="AB#")
+
+
+TERMS_TEXT = "画一棵 8 个结点的树，把根、叶子、每个结点的度和层次标出来"
+
+
+@pytest.mark.parametrize("order", ["pre", "in", "post", "level"])
+def test_terms_intent_beats_model_order(order):
+    """真实模型试跑的问题 1：模型给术语请求附带了 order / tree，不能把它变成遍历。"""
+    kind, p = ss.match_request(TERMS_TEXT, order=order)
+    assert kind == "tree_terms" and len(ss.parse_tree(p["tree"]).nodes) == 8
+    kind, p = ss.match_request(TERMS_TEXT, tree="ABD##E##C#F##", order=order)
+    assert (kind, p) == ("tree_terms", {"tree": "ABD##E##C#F##"})
+    art = asyncio.run(generators.get("create_stage_demo").run({"request": TERMS_TEXT, "order": order}, _ctx()))
+    assert art.meta["stage_kind"] == "tree_terms" and "术语" in art.title and "遍历" not in art.title
+
+
+@pytest.mark.parametrize("text", [
+    "演示一下：一棵二叉树只有左孩子链，退化成单链表时中序遍历是什么样的，顺便比较它和满二叉树的深度",
+    "比较先序和后序遍历的区别",
+    "先序遍历这棵树，再把每个结点的度标出来",
+])
+def test_compound_requests_go_to_model(text):
+    assert ss.match_request(text) is None and ss.match_request(text, order="in") is None
+
+
+def test_request_kinds_absorb():
+    assert ss.request_kinds("按先序次序建立二叉链表") == ["build_preorder"]
+    assert ss.request_kinds("层次遍历") == ["level_order"]
+    assert ss.request_kinds("一棵深度为 4 的满二叉树有几个结点") == ["props_count"]
+    assert ss.request_kinds(TERMS_TEXT) == ["tree_terms"]
 
 
 def test_generated_trees_are_deterministic_and_bounded():
@@ -255,10 +287,69 @@ def test_rule_path_artifact_contract(monkeypatch):
     assert gbase.public_artifact(art.to_dict()) == art.to_dict() and art.data is None
 
 
-def test_bad_explicit_tree_raises():
+def test_bad_explicit_tree_is_dropped_on_rule_path(monkeypatch):
+    """模型给的树串不合法：丢掉它照常走规则（用默认树），不调模型、不抛。"""
+    async def boom(**kw):
+        raise AssertionError("不该调模型")
+
+    monkeypatch.setattr("app.agent.generators.stage_demo.llm.generate_text", boom)
     gen = generators.get("create_stage_demo")
-    with pytest.raises(ss.ScriptError):
-        asyncio.run(gen.run({"request": "先序遍历", "tree": "AB#"}, _ctx()))
+    args = {"request": "先序遍历", "tree": "AB#", "order": "zigzag"}
+    clean, warns = sd.clean_args(args)
+    assert "tree" not in clean and "order" not in clean and len(warns) == 2 and "不合法" in warns[0]
+    assert gen.estimate_seconds(args) == 1
+    art = asyncio.run(gen.run(args, _ctx()))
+    assert art.meta["source"] == "rule" and art.meta["stage_kind"] == "traverse"
+    assert gbase.widget_config(art.html)["script"]["scene"][0]["tree"] == ss.BOOK_TREE
+
+
+LEFT_CHAIN = "演示一下：一棵二叉树只有左孩子链，退化成单链表时中序遍历是什么样的，顺便比较它和满二叉树的深度"
+
+
+def test_bad_tree_on_unmatched_request_goes_to_model_with_warning(monkeypatch):
+    """真实模型试跑的问题 2：tree 的 # 多了 + 规则匹配不到 → 不抛，走模型写剧本，提示里带上"树串不合法"的原因。"""
+    calls = []
+
+    async def fake_generate(**kw):
+        calls.append(kw)
+        return _examples()[0]
+
+    monkeypatch.setattr("app.agent.generators.stage_demo.llm.generate_text", fake_generate)
+    gen = generators.get("create_stage_demo")
+    args = {"request": LEFT_CHAIN, "tree": "ABCDEFG############", "order": "in"}
+    assert gen.estimate_seconds(args) is None
+    art = asyncio.run(gen.run(args, _ctx()))
+    assert art.meta["source"] == "model" and len(calls) == 1
+    inp = calls[0]["input"]
+    assert "ABCDEFG############" in inp and "不合法" in inp and "多余字符" in inp and "n+1 个 #" in inp
+    assert "## 指定的树" not in inp   # 非法的树不当成"指定的树"给模型
+
+
+def test_rule_build_failure_falls_back_to_model(monkeypatch):
+    """规则命中但这个演示做不了（顺序存储要深度 ≤ 5）：改由模型写，原因带进提示。"""
+    calls = []
+
+    async def fake_generate(**kw):
+        calls.append(kw)
+        return _examples()[1]
+
+    monkeypatch.setattr("app.agent.generators.stage_demo.llm.generate_text", fake_generate)
+    art = asyncio.run(generators.get("create_stage_demo").run({"request": "顺序存储", "tree": "A#B#C#D#E#F##"}, _ctx()))
+    assert art.meta["source"] == "model" and "太深" in calls[0]["input"]
+
+
+def test_model_path_failure_still_raises(monkeypatch):
+    async def junk(**kw):
+        return "不是 JSON"
+
+    monkeypatch.setattr("app.agent.generators.stage_demo.llm.generate_text", junk)
+    with pytest.raises(ss.ScriptError, match="两次"):
+        asyncio.run(generators.get("create_stage_demo").run({"request": LEFT_CHAIN, "tree": "AB#"}, _ctx()))
+
+
+def test_tree_param_description_explains_format():
+    desc = generators.get("create_stage_demo").tool_spec()["parameters"]["properties"]["tree"]["description"]
+    assert "扩展先序串" in desc and "n+1 个 #" in desc and "AB#D##C##" in desc
 
 
 # ---------------------------------------------------------------- 模型路径（假模型）

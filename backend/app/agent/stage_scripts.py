@@ -1224,10 +1224,45 @@ def gen_general(n: int) -> str:
 _TERMS = (r"(?<![深高])度", r"叶子", r"根", r"层次", r"深度", r"双亲", r"孩子", r"兄弟", r"分支")
 
 
+_KIND_PATTERNS: dict[str, str] = {
+    "binary_shapes": r"五种|基本形态",
+    "seq_storage": r"顺序存储|顺序结构|编号.{0,8}数组|数组.{0,6}存",
+    "props_count": r"性质|至多|最多.{0,4}多少.{0,2}结点|2\s*\^|2 的.{0,3}次|满二叉树",
+    "build_preorder": r"建立|建树|创建|CreateBiTree|构造二叉链表|输入.{0,6}先序",
+    "level_order": r"层次遍历|层序|按层|广度优先|层次.{0,4}遍历",
+    "traverse": r"先序|前序|先根|中序|中根|后序|后根|遍历",
+}
+# 后者被前者"吸收"：同一句里两种都命中时只算前者（"先序建立"不是遍历请求，"满二叉树的深度"不是术语请求……）
+_ABSORBS: dict[str, tuple[str, ...]] = {
+    "build_preorder": ("traverse",),
+    "level_order": ("traverse",),
+    "binary_shapes": ("tree_terms",),
+    "seq_storage": ("tree_terms",),
+    "props_count": ("tree_terms",),
+}
+# 比较 / 退化 / 区别之类的复合请求：确定性剧本只演一件事，交给模型写
+_COMPOUND = r"比较|对比|区别|不同|退化|变成|顺便|同时|分别|以及|vs|VS"
+
+
+def request_kinds(text: str) -> list[str]:
+    """话里命中的剧本种类（已按 _ABSORBS 去掉被吸收的），按 KINDS 顺序。"""
+    text = text or ""
+    got = {k for k, pat in _KIND_PATTERNS.items() if re.search(pat, text)}
+    hits = sum(bool(re.search(p, text)) for p in _TERMS)
+    if re.search(r"术语", text) or hits >= 2 or (hits >= 1 and re.search(r"标出|标上|标注|标一下", text)):
+        got.add("tree_terms")
+    for k, gone in _ABSORBS.items():
+        if k in got:
+            got -= set(gone)
+    return [k for k in KINDS if k in got]
+
+
 def match_request(text: str, tree: str | None = None, order: str | None = None) -> tuple[str, dict] | None:
     """一句话 → (kind, params)；匹配不到返回 None（交给模型写剧本）。
 
-    tree / order 是工具参数里显式给的（优先于话里找到的）；显式给的 tree 不合法会抛 ScriptError。"""
+    **种类只由原话决定**：话里命中两种以上（如"中序遍历……再比较满二叉树的深度"）或是比较 / 退化类的复合请求 → None。
+    tree / order 是工具参数里显式给的：tree 优先于话里找到的树；order 只在原话是遍历请求时才用（不会把"标出度和层次"变成遍历）。
+    显式给的 tree 不合法会抛 ScriptError（stage_demo.deterministic 会先把非法参数丢掉再调这里）。"""
     text = (text or "").strip()
     if tree is not None and str(tree).strip():
         tree = parse_tree(str(tree)).norm
@@ -1235,6 +1270,10 @@ def match_request(text: str, tree: str | None = None, order: str | None = None) 
         tree = find_tree(text)
     if order not in (None, "", "pre", "in", "post", "level"):
         order = None
+    kinds = request_kinds(text)
+    if len(kinds) != 1 or (kinds[0] != "binary_shapes" and re.search(_COMPOUND, text)):
+        return None
+    kind = kinds[0]
     m = re.search(_NUM + r"\s*个\s*结点", text)
     count = _num(m.group(1)) if m else None
     if count is not None and not 1 <= count <= MAX_NODES:
@@ -1246,29 +1285,29 @@ def match_request(text: str, tree: str | None = None, order: str | None = None) 
             return bintree
         return gen_binary(count, max_depth=max_depth) if count else None
 
-    if re.search(r"五种|基本形态", text):
+    if kind == "binary_shapes":
         return "binary_shapes", {}
-    if re.search(r"顺序存储|顺序结构|编号.{0,8}数组|数组.{0,6}存", text):
+    if kind == "seq_storage":
         return "seq_storage", {"tree": bt(5)}
-    if re.search(r"性质|至多|最多.{0,4}多少.{0,2}结点|2\s*\^|2 的.{0,3}次|满二叉树", text):
+    if kind == "props_count":
         km = re.search(r"深度\s*(?:为|是|=|k\s*=)?\s*" + _NUM, text) or re.search(r"k\s*=\s*(\d)", text)
         k = _num(km.group(1)) if km else None
         return "props_count", {"k": k if k and 1 <= k <= 6 else None}
-    if re.search(r"建立|建树|创建|CreateBiTree|构造二叉链表|输入.{0,6}先序", text):
+    if kind == "build_preorder":
         return "build_preorder", {"input": bt()}
-    o = _order_of(text) or (order or None)
-    if o == "level":
+    if kind == "level_order":
         return "level_order", {"tree": bt()}
-    if o or re.search(r"遍历", text):
-        return "traverse", {"tree": bt(), "order": o or "pre"}
-    hits = sum(bool(re.search(p, text)) for p in _TERMS)
-    if re.search(r"术语", text) or hits >= 2 or (hits >= 1 and re.search(r"标出|标上|标注|标一下", text)):
-        if tree:
-            return "tree_terms", {"tree": tree}
-        if count:
-            return "tree_terms", {"tree": gen_binary(count) if "二叉树" in text else gen_general(count)}
-        return "tree_terms", {"tree": BOOK_TREE if "二叉树" in text else None}
-    return None
+    if kind == "traverse":
+        o = _order_of(text) or order or "pre"
+        if o == "level":
+            return "level_order", {"tree": bt()}
+        return "traverse", {"tree": bt(), "order": o}
+    # tree_terms
+    if tree:
+        return "tree_terms", {"tree": tree}
+    if count:
+        return "tree_terms", {"tree": gen_binary(count) if "二叉树" in text else gen_general(count)}
+    return "tree_terms", {"tree": BOOK_TREE if "二叉树" in text else None}
 
 
 # ================================================================ brief 用的小结
