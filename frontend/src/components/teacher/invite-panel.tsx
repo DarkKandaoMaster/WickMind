@@ -1,7 +1,8 @@
 "use client";
 
 // 班级页的"学生邀请码"（TeacherClass.dc.html）：当前可用的学生码等宽大字（整段可选中，点一下就全选）
-// + "剩余 x 次 · YYYY-MM-DD 失效" + "选中后 Ctrl C 复制"（不做复制按钮：公网是 HTTP，剪贴板接口不可靠）
+// + "剩余 x 次 · YYYY-MM-DD 失效" + 「复制」按钮（只在 HTTPS / localhost 等安全上下文、有剪贴板接口时出现；
+// 旧地址 http://…:3000 没有剪贴板接口，退回"选中后 Ctrl C 复制"提示）
 // + 「再生成一个」「停用」；下面折叠列出本班其它码（已停用 / 过期 / 用完）。学生注册时填这个码，注册后自动进本班。
 
 import { useCallback, useEffect, useState } from "react";
@@ -9,6 +10,7 @@ import { api, errorText, httpStatus, type Invite } from "@/lib/api";
 import { fullDateTime } from "@/components/teacher/common";
 import { Skeleton } from "@/components/ui-kit";
 import { cn } from "@/lib/utils";
+import { copyText, useCanCopy } from "@/lib/clipboard";
 
 /** 后端给的是不带时区的 UTC 时间（naive），补上 Z 再解析 */
 function parseUtc(iso: string | null | undefined): Date | null {
@@ -44,6 +46,8 @@ export function InvitePanel({ classId }: { classId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [unsupported, setUnsupported] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const canCopy = useCanCopy();
+  const [copied, setCopied] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -71,6 +75,13 @@ export function InvitePanel({ classId }: { classId: string }) {
       setError(errorText(e));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const copy = async (code: string) => {
+    if (await copyText(code)) {
+      setCopied(code);
+      setTimeout(() => setCopied((c) => (c === code ? null : c)), 1500);
     }
   };
 
@@ -103,7 +114,7 @@ export function InvitePanel({ classId }: { classId: string }) {
           ) : cur ? (
             <span
               className="cursor-text select-all font-mono text-[28px] font-medium leading-tight tracking-[0.12em]"
-              title="点一下全选，再按 Ctrl C 复制"
+              title={canCopy ? "点一下全选" : "点一下全选，再按 Ctrl C 复制"}
               onClick={(e) => selectAll(e.currentTarget)}
             >
               {cur.code}
@@ -117,11 +128,18 @@ export function InvitePanel({ classId }: { classId: string }) {
             <span className="font-mono text-ink-2">
               剩余 {cur.remaining} 次 · {exp ? `${fullDateTime(exp.toISOString()).slice(0, 10)} 失效` : "不过期"}
             </span>
-            <span className="text-[12px] text-ink-2">选中后 Ctrl C 复制，发到班级群；学生注册时填这个码，注册后自动进本班。</span>
+            <span className="text-[12px] text-ink-2">
+              {canCopy ? "复制后发到班级群" : "选中后 Ctrl C 复制，发到班级群"}；学生注册时填这个码，注册后自动进本班。
+            </span>
           </div>
         )}
         {!unsupported && list !== null && (
           <div className="ml-auto flex gap-2">
+            {cur && canCopy && (
+              <button type="button" className={cn("btn btn-sm", copied === cur.code && "text-ok")} onClick={() => void copy(cur.code)}>
+                {copied === cur.code ? "已复制" : "复制"}
+              </button>
+            )}
             <button type="button" className={cn("btn btn-sm", !cur && "btn-ink")} disabled={busy} onClick={() => void create()}>
               {busy ? "生成中…" : cur ? "再生成一个" : "生成学生邀请码"}
             </button>

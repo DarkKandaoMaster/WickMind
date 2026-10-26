@@ -1,18 +1,19 @@
 @echo off
-rem ä¸Šè¯¾ç”¨ï¼šç”¨å•ç‹¬çš„ Chrome é…ç½®å¯åŠ¨ï¼Œå¹¶æŠŠå…¬ç½‘ HTTP åœ°å€å½“ä½œå®‰å…¨ç«™ç‚¹ï¼Œ
-rem è¿™æ ·ç”»ä¸­ç”»æµ®çª—ï¼ˆDocument Picture-in-Pictureï¼‰å’Œéº¦å…‹é£éƒ½èƒ½ç”¨ï¼Œä¸éœ€è¦ HTTPSã€‚
-rem åªå½±å“è¿™ä¸ªå¿«æ·æ–¹å¼å¯åŠ¨çš„ Chromeï¼Œä¸å½±å“å¹³æ—¶ç”¨çš„ Chromeã€‚
-rem ç”¨æ³•ï¼šåŒå‡»ï¼›æˆ– è¯¾å ‚-å¯åŠ¨Chrome.bat http://ä½ çš„åœ°å€:3000
+rem ÉÏ¿ÎÓÃ£ºÓÃµ¥¶ÀµÄ Chrome / Edge ÅäÖÃ´ò¿ª WickMind ¿ÎÌÃÒ³ https://47.97.245.232/teacher/live ¡£
+rem ¹«Íø 2026-10-26 ÆğÓĞ HTTPS£¨Let's Encrypt Ö¤Êé£¬ä¯ÀÀÆ÷²»±¨¾¯¸æ£©£¬¸¡´°£¨Document Picture-in-Picture£©¡¢¸´ÖÆ°´Å¥¶¼ÄÜÓÃ£¬
+rem ²»ÔÙĞèÒª --unsafely-treat-insecure-origin-as-secure ²ÎÊı£¨Edge 129 Êµ²âÄÇ¸ö²ÎÊıÏÂ¸¡´°»á±»ä¯ÀÀÆ÷Á¢¿Ì¹Øµô£©¡£
+rem µ¥¶ÀµÄÓÃ»§Êı¾İÄ¿Â¼Ö»ÊÇÎªÁË²»ºÍÆ½Ê±µÄä¯ÀÀÆ÷»ìÔÚÒ»Æğ£¨µÚÒ»´ÎÒªµÇÂ¼Ò»´Î£©£¬²»Ó°ÏìÆ½Ê±ÓÃµÄ Chrome¡£
+rem ÓÃ·¨£ºË«»÷£»»ò ¿ÎÌÃ-Æô¶¯Chrome.bat https://±ğµÄµØÖ·
 set "ORIGIN=%~1"
-if "%ORIGIN%"=="" set "ORIGIN=http://47.97.245.232:3000"
+if "%ORIGIN%"=="" set "ORIGIN=https://47.97.245.232"
 set "PROFILE=%LOCALAPPDATA%\WickMindChrome"
 set "CHROME="
 for %%P in ("%ProgramFiles%\Google\Chrome\Application\chrome.exe" "%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe" "%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe" "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" "%ProgramFiles%\Microsoft\Edge\Application\msedge.exe") do (
   if not defined CHROME if exist %%P set "CHROME=%%~P"
 )
 if not defined CHROME (
-  echo æ²¡æ‰¾åˆ° Chrome æˆ– Edgeï¼Œè¯·å…ˆå®‰è£… Chromeã€‚
+  echo Ã»ÕÒµ½ Chrome »ò Edge£¬ÇëÏÈ°²×° Chrome¡£
   pause
   exit /b 1
 )
-start "" "%CHROME%" --user-data-dir="%PROFILE%" --unsafely-treat-insecure-origin-as-secure=%ORIGIN% --no-first-run --no-default-browser-check "%ORIGIN%/teacher/live"
+start "" "%CHROME%" --user-data-dir="%PROFILE%" --no-first-run --no-default-browser-check "%ORIGIN%/teacher/live"

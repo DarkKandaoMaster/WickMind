@@ -306,7 +306,7 @@ export function TeacherLive() {
   }, [refresh, fetchResults]);
 
   // ---------------------------------------------------------------- 浮窗
-  const pip = usePip(live ? `/teacher/live/pip?id=${encodeURIComponent(live.id)}` : null);
+  const pip = usePip(live ? `/teacher/live/pip?id=${encodeURIComponent(live.id)}` : null, setNotice);
   const qLine = useQuestionLine(live, qOpen ? (results?.question_id === question?.id ? results.answered : (question?.answered ?? null)) : null);
 
   useEffect(() => {
