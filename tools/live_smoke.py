@@ -3,12 +3,15 @@
     python tools/live_smoke.py (--login 用户名:密码 | --register 用户名:密码:姓名:老师邀请码)
                                [--base http://127.0.0.1:8000] [--students 30] [--class 班级id或名字]
                                [--student-code 学生邀请码] [--prefix live_s] [--seconds 30] [--polls 5] [--no-generate]
+                               [--quiz N]
 
 - 老师账号：mock 后端启动时打印的 mock_teacher / mock123456（tools/mock_server.py），或用老师邀请码 --register。
 - 学生账号 <prefix>001…：先按 <prefix>NNN / --student-password 登录，登录不上就用学生码注册到该班
   （没给 --student-code 时用老师接口找该班一个剩余次数够的码，没有就新建一个）。
 - 老师没有班级时自动建一个"课堂冒烟班"。
 - 打印每一步耗时；学生并发请求（轮询 current、作答）打印 p50 / p95 / 最大值。
+- --quiz N（2～8）：单题流程之后再走一遍课前小测：手写 N 道题 → 一次发出 → 学生并发逐题作答 → 收卷
+  → 组结果（规则句 / 模型句）+ 学生看对错 + 本课总览（规则句 / 模型句），打印耗时。
 对真实后端也能跑：小灯出题（generate）与 closed 后的分析会调模型（各一次，花费很少；--no-generate 跳过出题）。
 依赖 httpx（myenv 里有）。
 """
@@ -37,7 +40,10 @@ ap.add_argument("--student-password", default="live123456")
 ap.add_argument("--seconds", type=int, default=30, help="发题倒计时（默认 30 s；冒烟里老师会提前结束）")
 ap.add_argument("--polls", type=int, default=5, help="作答后再并发轮询 current 几轮（模拟 2 s 轮询）")
 ap.add_argument("--no-generate", action="store_true", help="跳过小灯出题（真实后端会调模型）")
+ap.add_argument("--quiz", type=int, default=0, metavar="N", help="再测一组 N 道（2～8）的课前小测；0 = 不测")
 ARGS = ap.parse_args()
+if ARGS.quiz and not 2 <= ARGS.quiz <= 8:
+    ap.error("--quiz 要 2～8")
 
 TIMEOUT = httpx.Timeout(60.0, connect=10.0)
 STEPS: list[tuple[str, float]] = []
@@ -165,12 +171,115 @@ async def student_ready(i: int, class_id: str, code_box: dict, t: httpx.AsyncCli
     return c, how
 
 
+QUIZ_BANK = [  # 课前小测用的题（5.1～5.3，答案已核对）；N 超过条数就循环
+    {"kind": "choice", "stem": "树中一个结点拥有的子树个数称为该结点的什么？", "options": ["度", "深度", "层次", "叶子"], "answer": "A"},
+    {"kind": "truefalse", "stem": "二叉树就是度为 2 的有序树。", "answer": "错"},
+    {"kind": "choice", "stem": "二叉树的第 4 层上最多有几个结点？", "options": ["16", "15", "8", "4"], "answer": "C"},
+    {"kind": "fill", "stem": "一棵二叉树有 10 个度为 2 的结点、5 个度为 1 的结点，叶子结点有几个？（填数字）", "answer": "11"},
+    {"kind": "choice", "stem": "深度为 5 的二叉树最多有几个结点？", "options": ["16", "31", "32", "63"], "answer": "B"},
+]
+
+
+def quiz_pick(i: int, k: int, q: dict) -> str:
+    """第 i 个学生对组内第 k 题的答案：大约六到七成答对，错的轮流选（每题错法不同，分布有差别）。"""
+    right = (i + k) % 10 < 7 - k % 3
+    if q["kind"] == "truefalse":
+        return q["answer"] if right else ("对" if q["answer"] == "错" else "错")
+    if q["kind"] == "fill":
+        return q["answer"] if right else str(int(q["answer"]) - 1)
+    if right:
+        return q["answer"]
+    wrong = [chr(65 + j) for j in range(len(q["options"])) if chr(65 + j) != q["answer"]]
+    return wrong[(i + k) % len(wrong)]
+
+
 def pick_answer(i: int, correct: str, letters: list[str]) -> str:
     """七成答对，其余轮流选错误项（结果可预期，便于核对分布）。"""
     if i % 10 < 7:
         return correct
     wrong = [x for x in letters if x != correct]
     return wrong[i % len(wrong)]
+
+
+async def run_quiz(t: httpx.AsyncClient, students: list[httpx.AsyncClient], lid: str) -> None:
+    n = ARGS.quiz
+    bank = [dict(QUIZ_BANK[k % len(QUIZ_BANK)], explanation="冒烟") for k in range(n)]
+    with Step(f"课前小测：手写 {n} 道 draft"):
+        qs = [await must(t, "POST", f"/api/live/{lid}/questions", b) for b in bank]
+        check(all(q["status"] == "draft" for q in qs), f"{n} 道草稿")
+    ids = [q["id"] for q in qs]
+    with Step(f"发小测 POST /api/live/{{id}}/quiz（{n} 道一起，300 s）"):
+        lv = await must(t, "POST", f"/api/live/{lid}/quiz", {"question_ids": ids, "seconds": 300})
+        batch = lv["batch"]
+        opened = [q for q in lv["questions"] if q["id"] in ids]
+        check(bool(batch) and all(q["status"] == "open" and q["batch"] == batch for q in opened), f"同组 open，batch={batch}")
+        r, _ = await req(t, "POST", f"/api/live/{lid}/quiz", {"question_ids": ids, "seconds": 60})
+        check(r.status_code == 409, f"重复发 → {r.status_code}")
+    with Step("学生并发拉 current（看到整组题，不带答案）"):
+        res = await asyncio.gather(*(req(c, "GET", "/api/live/current") for c in students))
+        stats("current（小测）", [dt for _, dt in res])
+        got = [rr.json().get("quiz") or {} for rr, _ in res]
+        check(all(g.get("batch") == batch and len(g.get("questions") or []) == n for g in got),
+              f"{len(students)} 个学生都看到 {n} 道题")
+        check(all(q.get("answer") is None for g in got for q in g.get("questions") or []), "作答中不带答案")
+    picks = [[quiz_pick(i, k, bank[k]) for k in range(n)] for i in range(len(students))]
+
+    async def answer_all(c: httpx.AsyncClient, mine: list[str]) -> list[tuple[int, float]]:
+        out = []
+        for qid, a in zip(ids, mine):
+            rr, dt = await req(c, "POST", f"/api/live/questions/{qid}/answer", {"answer": a})
+            out.append((rr.status_code, dt))
+        return out
+
+    with Step(f"学生并发逐题作答（每人 {n} 题，人与人并发）"):
+        t0 = time.perf_counter()
+        res = await asyncio.gather(*(answer_all(c, m) for c, m in zip(students, picks)))
+        wall = time.perf_counter() - t0
+        flat = [x for one in res for x in one]
+        stats("answer（小测）", [dt for _, dt in flat])
+        print(f"  并发墙钟 {wall * 1000:.0f} ms")
+        check(all(code == 200 for code, _ in flat), f"{len(flat)} 次作答全部成功")
+    with Step("老师 GET 组结果（open 中，实时）"):
+        r = await must(t, "GET", f"/api/live/{lid}/quiz/{batch}/results")
+        print(f"  已答 {r['students_answered']}，答完 {r['students_finished']}，在线 {r['online']}")
+        for x in r["questions"]:
+            print(f"   第 {x['index']} 题 正确率 {x['correct_rate']}  分布 {x['counts']}")
+        check(r["status"] == "open" and r["summary"] is None, "作答中没有 summary")
+        check(r["students_finished"] == len(students), "所有学生都答完了")
+        exp = [sum(1 for m in picks if m[k] == bank[k]["answer"]) for k in range(n)]
+        check([x["correct"] for x in r["questions"]] == exp, f"各题答对人数与预期一致 {exp}")
+    with Step("整组收卷 POST …/quiz/{batch}/close"):
+        lv = await must(t, "POST", f"/api/live/{lid}/quiz/{batch}/close")
+        check(all(q["status"] == "closed" for q in lv["questions"] if q["batch"] == batch), "整组 closed")
+    with Step("组结果 ?summary=rule（规则句，不调模型）"):
+        r = await must(t, "GET", f"/api/live/{lid}/quiz/{batch}/results?summary=rule")
+        print(f"  规则句：{r['summary']}")
+        check(r["summary_source"] == "rule" and bool(r["summary"]), "有规则句")
+    with Step("组结果（closed 后第一次：生成小灯一句）"):
+        r = await must(t, "GET", f"/api/live/{lid}/quiz/{batch}/results")
+        print(f"  [{r['summary_source']}] {r['summary']}")
+        check(bool(r["summary"]), "有 summary")
+    with Step("组结果再取一次（读缓存）"):
+        r2 = await must(t, "GET", f"/api/live/{lid}/quiz/{batch}/results")
+        check(r2["summary"] == r["summary"], "summary 不变")
+    with Step("学生并发拉 current（收卷后看自己对错）"):
+        res = await asyncio.gather(*(req(c, "GET", "/api/live/current") for c in students))
+        stats("current（小测结果）", [dt for _, dt in res])
+        ok = 0
+        for (rr, _), mine in zip(res, picks):
+            qz = rr.json().get("quiz") or {}
+            if qz.get("status") == "closed" and [q.get("my_correct") for q in qz.get("questions") or []] == \
+                    [m == b["answer"] for m, b in zip(mine, bank)]:
+                ok += 1
+        check(ok == len(students), f"每个学生的逐题对错正确 {ok} / {len(students)}")
+    with Step("本课总览 overview?summary=rule"):
+        ov = await must(t, "GET", f"/api/live/{lid}/overview?summary=rule")
+        print(f"  {len(ov['items'])} 道已收卷，出现过 {ov['students_seen']} 人；{ov['summary']}")
+        check(len(ov["items"]) >= n and ov["students_seen"] == len(students), "总览题数 / 人数")
+    with Step("本课总览 overview?summary=1（小灯一句，指纹缓存）"):
+        ov = await must(t, "GET", f"/api/live/{lid}/overview?summary=1")
+        print(f"  [{ov['summary_source']}] {ov['summary']}")
+        check(bool(ov["summary"]), "有本课一句")
 
 
 async def main() -> int:
@@ -303,6 +412,9 @@ async def main() -> int:
             check(late.status_code == 409, f"closed 后作答 → {late.status_code}")
             sr, _ = await req(students[0], "GET", f"/api/live/questions/{q['id']}/results")
             check(sr.status_code == 200 and sr.json()["counts"] == expect, "学生 results 可取、分布一致")
+
+        if ARGS.quiz:
+            await run_quiz(t, students, lid)
 
         with Step("下课 POST /api/live/{id}/close"):
             done = await must(t, "POST", f"/api/live/{lid}/close")

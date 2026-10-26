@@ -146,9 +146,9 @@ export function useLiveChat(liveId: string | null, onArtifact: (a: LiveArtifact,
     [sessionId, busy],
   );
 
-  /** 快速演示：POST /api/live/{id}/demo，同步等产物；成功后主区立刻显示、右栏一条"已放到大屏：标题" */
+  /** 快速演示：POST /api/live/{id}/demo，同步等产物；成功后主区（或小窗）立刻显示、对话里一条"<placed>：标题"（只是本地显示，后端写进会话的话不变） */
   const sendDemo = useCallback(
-    async (text: string) => {
+    async (text: string, placed = "已放到大屏") => {
       const t = text.trim();
       if (!t || !liveId || !sessionId || busy) return;
       setBusy(true);
@@ -172,7 +172,7 @@ export function useLiveChat(liveId: string | null, onArtifact: (a: LiveArtifact,
           setSessionId(res.session_id);
         }
         const art = res.artifact;
-        patch((m) => ({ ...m, id: res.message_id || m.id, content: `已放到大屏：${art.title}`, artifacts: [art] }));
+        patch((m) => ({ ...m, id: res.message_id || m.id, content: `${placed}：${art.title}`, artifacts: [art] }));
         onArtifactRef.current(art, false);
       } catch (e) {
         if (!ctl.signal.aborted) patch((m) => ({ ...m, error: liveErrorText(e) }));

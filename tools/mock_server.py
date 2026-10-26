@@ -21,6 +21,12 @@
 
 - 课堂（/api/live）：老师"小灯出题"固定返回一道"结点的度"选择题，closed 后的分析固定返回一句话（替换 live.service._model，不联网）；
   冒烟 python tools/live_smoke.py --login mock_teacher:mock123456 --students 30。
+- 课前小测 / 本课总览（/api/live/{id}/quiz…、/overview）：小测一句总结、本课一句总结固定返回（同一个 live.service._model，按 kind 分）；
+  --seed-live-drafts：启动时给演示班开一个课堂（已有 open 的就用它）并录入 5 道 5.1～5.3 的 draft 题（已有 ≥2 道 draft 就不再加），
+  老师打开 /teacher/live 就是这堂课，可以直接勾选发小测；冒烟 python tools/live_smoke.py --login mock_teacher:mock123456 --quiz 4。
+- 课前作业按题统计（GET /api/teacher/assignments/{id}/questions?comment=1）：小灯点评固定返回一句话（替换 assignments.stats._model）；
+  启动时（seed_assignment_demo，--no-demo-assignment 关掉）给演示班种一份 5.5 课前作业 + 6 个演示学生 demo_s1～s6 的
+  quiz_result / code_result，前端"作业"标签能看到非空统计。
 - 强制登录与邀请码照真实后端：启动时（seed_invites）若库里没有能用的老师码就建一个；再确保有演示老师账号
   mock_teacher / mock123456 和他名下的班级"演示班"、该班一个能用的学生码；把这些都打印出来（前端联调、lesson_smoke --register 用）。
 
@@ -44,6 +50,9 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--port", type=int, default=8000)
 parser.add_argument("--fast", action="store_true", help="生成器等待缩短到 1/10")
 parser.add_argument("--db", default=str(ROOT / "data" / "wickmind-mock-ds.db"), help="SQLite 文件（默认 data/wickmind-mock-ds.db）")
+parser.add_argument("--no-demo-assignment", action="store_true", help="不往库里种演示作业与 6 个演示学生的答题记录")
+parser.add_argument("--seed-live-drafts", action="store_true",
+                    help="给演示班开一个课堂并录入 5 道 5.1～5.3 的 draft 题（前端在 /teacher/live 里直接发课前小测）")
 ARGS = parser.parse_args()
 SLOW = 0.1 if ARGS.fast else 1.0
 
@@ -578,14 +587,31 @@ LIVE_QUESTION_JSON = json.dumps({
     "book_page": 111,
 }, ensure_ascii=False)
 LIVE_ANALYSIS = "选 D 的同学把结点本身也算进了度，建议对照定义再强调：度只数子树（孩子）个数。"
+LIVE_QUIZ_SUMMARY = "第 3 题错得最多，不少人以为二叉树就是度为 2 的树，建议对照五种基本形态再强调一遍。"
+LIVE_OVERVIEW = "本课树的术语基本掌握，二叉树与度为 2 的树的区别、叶子数的推算课后再巩固一下。"
 
 
 async def fake_live_model(kind, *, instructions, input):
     await asyncio.sleep((1.5 if kind == "question" else 0.8) * SLOW)
-    return LIVE_QUESTION_JSON if kind == "question" else LIVE_ANALYSIS
+    if kind == "question":
+        return LIVE_QUESTION_JSON
+    return {"quiz_summary": LIVE_QUIZ_SUMMARY, "overview": LIVE_OVERVIEW}.get(kind, LIVE_ANALYSIS)
 
 
 live_service._model = fake_live_model
+
+# ---------------------------------------------------------------- 课前作业按题统计：小灯一句点评的假模型
+from app.assignments import stats as assignment_stats  # noqa: E402
+
+ASSIGNMENT_COMMENT = "后序遍历那道手工模拟错得最多，不少人把根放到了最前面，建议课上对着树再走一遍后序。"
+
+
+async def fake_assignment_model(kind, *, instructions, input):
+    await asyncio.sleep(0.8 * SLOW)
+    return ASSIGNMENT_COMMENT
+
+
+assignment_stats._model = fake_assignment_model
 
 # ---------------------------------------------------------------- 语音：不加载 funasr、不调 OpenAI TTS（数据结构版默认不开语音）
 from app.speech import asr, tts  # noqa: E402
@@ -670,12 +696,125 @@ def seed_invites() -> None:
         print("=" * 60, flush=True)
 
 
+DEMO_ASSIGNMENT_TITLE = "【演示】课前作业：5.5 遍历二叉树"
+DEMO_TOPIC = "traversal-recursive"
+# 6 个演示学生对各题第一次作答的对错（1 对 0 错），按题看正确率有高有低；tr-post-01 最差
+DEMO_QUIZ = {
+    "tr-in-01":    [1, 1, 1, 1, 0, 1],
+    "tr-pre-01":   [1, 1, 0, 1, 1, 1],
+    "tr-post-01":  [0, 1, 0, 0, 1, 0],
+    "tr-fill-01":  [1, 0, 1, 1, 0, 1],
+    "tr-trace-01": [0, 1, 1, 0, 0, 1],
+    "tr-cplx-01":  [1, 1, 1, 1, 1, 0],
+    "tr-tf-01":    [1, 1, 1, 1, 1, 1],
+    "tr-match-01": [1, 0, 1, 1, 1, 1],
+}
+DEMO_CODE = {"inorder-complete": [(5, 5), (5, 5), (3, 5), (5, 5), (4, 5), None],   # (通过, 用例) / None = 没交
+             "postorder-write": [(5, 5), (2, 5), None, (0, 5), None, None]}
+
+
+def seed_assignment_demo() -> None:
+    """演示作业（幂等）：演示老师给演示班布置 5.5 课前作业；6 个演示学生（demo_s1～s6 / mock123456）各有一次 quiz_result
+    与若干 code_result，前端"作业"标签（GET /api/teacher/assignments/{id}/questions）能看到非空的按题统计。"""
+    from datetime import datetime, timedelta, timezone
+
+    from sqlalchemy import select
+
+    from app.agent import quizbank
+    from app.assignments import service as asg
+    from app.auth.passwords import hash_password
+    from app.auth.service import find_user
+    from app.db import base as dbbase
+    from app.db.models import Assignment, ChatSession, Class, User
+    from app.learner import service as learner
+
+    if not PACK.topic(DEMO_TOPIC):
+        return
+    bank = {it["id"]: it for it in quizbank.load_bank(PACK.dir, DEMO_TOPIC)}
+    pid = PACK.profile().id
+    with dbbase.get_session_factory()() as db:
+        t = find_user(db, MOCK_TEACHER)
+        klass = db.scalar(select(Class).where(Class.teacher_id == t.id, Class.name == MOCK_CLASS))
+        a = db.scalar(select(Assignment).where(Assignment.teacher_id == t.id, Assignment.title == DEMO_ASSIGNMENT_TITLE))
+        if a is None:
+            due = datetime.now(timezone.utc) + timedelta(days=2)
+            a = asg.create_assignments(db, PACK, t, kind="homework", topic_ids=[DEMO_TOPIC], class_id=klass.id,
+                                       title=DEMO_ASSIGNMENT_TITLE, note="课前把练习和编程做完，上课我们看答题情况。",
+                                       due_at=due)[0]
+        for k in range(6):
+            name = f"demo_s{k + 1}"
+            u = find_user(db, name)
+            if u is None:
+                u = User(username=name, username_lower=name, password_hash=hash_password(MOCK_PASSWORD),
+                         display_name=f"演示学生{k + 1}", role="student", class_id=klass.id)
+                db.add(u)
+                db.commit()
+            if db.scalar(select(ChatSession).where(ChatSession.user_id == u.id, ChatSession.topic_id == DEMO_TOPIC)):
+                continue  # 已经种过
+            s = ChatSession(user_id=u.id, pack_id=PACK.id, profile_id=pid, topic_id=DEMO_TOPIC, title="5.5 遍历二叉树")
+            db.add(s)
+            db.commit()
+            items = [{"i": i, "item_id": iid, "type": bank.get(iid, {}).get("type"), "tags": bank.get(iid, {}).get("tags") or [],
+                      "correct": bool(v[k]), "mistakes": 0 if v[k] else 2}
+                     for i, (iid, v) in enumerate(DEMO_QUIZ.items()) if iid in bank]
+            right = sum(1 for it in items if it["correct"])
+            learner.record_event(db, pack_id=PACK.id, profile_id=pid, kind="quiz_result", topic_id=DEMO_TOPIC, session_id=s.id,
+                                 payload={"correct": right, "total": len(items), "items": items}, user_id=u.id)
+            for lab_id, res in DEMO_CODE.items():
+                if res[k] is None:
+                    continue
+                passed, total = res[k]
+                learner.record_event(db, pack_id=PACK.id, profile_id=pid, kind="code_result", topic_id=DEMO_TOPIC,
+                                     session_id=s.id, payload={"lab_id": lab_id, "passed": passed, "total": total}, user_id=u.id)
+        print(f"  演示作业：{DEMO_ASSIGNMENT_TITLE}（id={a.id}，6 个演示学生 demo_s1～s6 / {MOCK_PASSWORD} 已有答题记录）")
+        print(f"  按题统计：GET /api/teacher/assignments/{a.id}/questions?comment=1", flush=True)
+
+
+LIVE_DRAFTS = [  # 5.1～5.3：树的术语 / 度 / 叶子 / 二叉树性质（答案已手算核对）
+    {"kind": "choice", "stem": "树中一个结点拥有的子树个数称为该结点的什么？", "options": ["度", "深度", "层次", "叶子"],
+     "answer": "A", "explanation": "结点拥有的子树数称为结点的度；深度是树中结点的最大层次。"},
+    {"kind": "choice", "stem": "一棵树中，度为 3 的结点 1 个、度为 2 的结点 2 个、度为 1 的结点 1 个，其余都是叶子。叶子结点有几个？",
+     "options": ["4", "5", "6", "7"], "answer": "B",
+     "explanation": "分支数 = 3×1 + 2×2 + 1×1 = 8，结点总数 = 分支数 + 1 = 9，非叶子 4 个，叶子 9 − 4 = 5。"},
+    {"kind": "truefalse", "stem": "二叉树就是度为 2 的有序树。", "answer": "错",
+     "explanation": "二叉树的子树分左右，即使只有一棵子树也要区分；而且二叉树可以没有度为 2 的结点，度为 2 的树至少有一个度为 2 的结点。"},
+    {"kind": "choice", "stem": "二叉树的第 4 层上最多有几个结点？", "options": ["16", "15", "8", "4"], "answer": "C",
+     "explanation": "性质 1：二叉树第 i 层上至多有 2^(i−1) 个结点，第 4 层至多 2^3 = 8 个。"},
+    {"kind": "fill", "stem": "一棵二叉树有 10 个度为 2 的结点、5 个度为 1 的结点，叶子结点有几个？（填数字）", "answer": "11",
+     "explanation": "性质 3：n0 = n2 + 1 = 10 + 1 = 11（与度为 1 的结点个数无关）。"},
+]
+
+
+def seed_live_drafts() -> None:
+    """给演示班开一个课堂（已有 open 的就用它）并录入 LIVE_DRAFTS（已有 ≥2 道 draft 就跳过，幂等）。"""
+    from sqlalchemy import select
+
+    from app.auth.service import find_user
+    from app.db import base as dbbase
+    from app.db.models import Class, LiveQuestion
+
+    with dbbase.get_session_factory()() as db:
+        t = find_user(db, MOCK_TEACHER)
+        klass = db.scalar(select(Class).where(Class.teacher_id == t.id, Class.name == MOCK_CLASS))
+        lv = live_service.open_live(db, t, klass.id, f"{MOCK_CLASS} · 课前小测演示")
+        drafts = db.scalars(select(LiveQuestion).where(LiveQuestion.live_id == lv.id, LiveQuestion.status == "draft")).all()
+        if len(drafts) < 2:
+            for q in LIVE_DRAFTS:
+                live_service.add_question(db, lv, q)
+            drafts = db.scalars(select(LiveQuestion).where(LiveQuestion.live_id == lv.id, LiveQuestion.status == "draft")).all()
+        print(f"  演示课堂：{lv.title}（id={lv.id}，{len(drafts)} 道 draft 可发课前小测：POST /api/live/{lv.id}/quiz）", flush=True)
+
+
 if __name__ == "__main__":
     import uvicorn
 
     from app.main import app
 
     seed_invites()
+    if not ARGS.no_demo_assignment:
+        seed_assignment_demo()
+    if ARGS.seed_live_drafts:
+        seed_live_drafts()
 
     # health 带 mock 标记（lesson_smoke 等工具据此区分 mock / 真实后端）；插到最前面才能盖过原路由
     @app.get("/api/health")

@@ -17,6 +17,8 @@
 - POST /api/teacher/assignments/{id}/archive             归档（学生不再看到）
 - GET  /api/teacher/assignments/{id}/progress            {assignment, summary, rows}
 - GET  /api/teacher/assignments/{id}/progress.csv        UTF-8 BOM CSV
+- GET  /api/teacher/assignments/{id}/questions?comment=0|1   按题的全班答题情况（assignments.stats；schemas.QuestionStatsOut）；
+       comment=1 时附小灯一句点评（模型，按统计指纹缓存；失败退规则句），默认 0 不调模型
 章节树
 - GET  /api/teacher/syllabus                             各节可选步骤 + 默认步骤（布置作业页用，service.syllabus_with_steps）
 学生报告
@@ -35,7 +37,8 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ..assignments import service as asg
-from ..assignments.schemas import AssignmentCreate, AssignmentPatch, ClassCreate
+from ..assignments import stats as asg_stats
+from ..assignments.schemas import AssignmentCreate, AssignmentPatch, ClassCreate, QuestionStatsOut
 from ..auth import invites
 from ..auth.service import require_teacher
 from ..db.base import get_db
@@ -232,6 +235,22 @@ def assignment_progress_csv(
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f"attachment; filename=\"progress.csv\"; filename*=UTF-8''{quote(name)}"},
     )
+
+
+@router.get("/assignments/{assignment_id}/questions", response_model=QuestionStatsOut)
+async def assignment_questions(
+    assignment_id: str,
+    comment: bool = False,
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    teacher: User = Depends(require_teacher),
+):
+    """按题统计（口径见 assignments/stats.py 顶部）；comment=1 时附小灯一句点评。"""
+    a = _call(asg.assignment_for_teacher, db, teacher, assignment_id)
+    out = asg_stats.question_stats(db, pack, a)
+    if comment:
+        out = await asg_stats.ensure_comment(out)
+    return out
 
 
 # ---------------------------------------------------------------- 学生报告

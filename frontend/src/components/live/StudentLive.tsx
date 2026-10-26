@@ -3,6 +3,7 @@
 // 学生课堂答题页 /live（手机优先，桌面也能用）。每 2 s 拉 GET /api/live/current（顺便算"在线"），页面在后台时不拉。
 // 四个状态：没有课堂 → "老师还没开始上课"；有课堂没题 → "正在上课 · 等老师发题"；
 // 题目 open → 大号题干 + ≥56 高的选项按钮 + 倒计时，截止前可改；收卷 → 分布条 + 我的对错 + 正确答案 + 解析。
+// 课前小测（current.quiz）：作答中一道道做（StudentQuiz），收卷后逐题看对错与解析；收卷后的单题结果和小测结果按谁最近出现决定显示哪个。
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -22,6 +23,7 @@ import {
 import { Countdown } from "./Countdown";
 import { Histogram } from "./Histogram";
 import { QuestionCard, histItems, type CardQuestion } from "./QuestionCard";
+import { StudentQuizAnswer, StudentQuizReview } from "./StudentQuiz";
 import { LiveMascot, MONO, PAGE_ROOT } from "./tokens";
 
 const POLL_MS = 2000;
@@ -45,10 +47,14 @@ export function StudentLive() {
   const [, force] = useState(0);
   const cache = useRef<Record<string, StudentQuestion>>({});
   const lastQ = useRef<StudentQuestion | null>(null);
+  /** 最近出现的是单题还是小测（两边都收卷后显示最近的那个） */
+  const lastSeen = useRef<{ kind: "single" | "quiz" | null; q: string | null; batch: string | null }>({ kind: null, q: null, batch: null });
 
   const poll = useCallback(async () => {
     try {
       const d = await liveApi.current();
+      if (d.quiz && d.quiz.batch !== lastSeen.current.batch) lastSeen.current = { ...lastSeen.current, kind: "quiz", batch: d.quiz.batch };
+      if (d.question && d.question.id !== lastSeen.current.q) lastSeen.current = { ...lastSeen.current, kind: "single", q: d.question.id };
       if (d.question) {
         cache.current[d.question.id] = d.question;
         lastQ.current = d.question;
@@ -117,12 +123,20 @@ export function StudentLive() {
 
   const live = data?.live ?? null;
   const results = data?.results ?? null;
+  const quiz = data?.quiz ?? null;
+  const quizLeft = quiz?.status === "open" ? secondsLeft(quiz.closes_at) : null;
+  const quizAnswering = !!quiz && quiz.status === "open" && (quizLeft === null || quizLeft > 0);
+  const preferQuiz = lastSeen.current.kind === "quiz";
 
   let body: React.ReactNode;
   if (!data) {
     body = <Center title={netErr ? "连不上服务器" : "正在进入课堂…"} sub={netErr ? "正在重试，不用刷新。" : ""} />;
   } else if (!live) {
     body = <Center title="老师还没开始上课" sub="开始上课后这里会自动出现题目，不用刷新。" link={{ href: "/", text: "回首页" }} />;
+  } else if (quiz && quiz.status === "open") {
+    body = quizAnswering ? <StudentQuizAnswer quiz={quiz} answering /> : <Center title="时间到" sub="小测的答案已经交上了，等老师收卷公布结果。" />;
+  } else if (quiz && preferQuiz && !(q && answering)) {
+    body = <StudentQuizReview quiz={quiz} />;
   } else if (q && answering) {
     const myKey = mine[q.id] ?? null;
     body = (

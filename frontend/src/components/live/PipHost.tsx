@@ -1,11 +1,13 @@
 "use client";
 
-// 课堂浮窗：浮在 PPT 上的一条 360×120 迷你条（课堂名 · 在线 n · 当前题状态 / 小灯最新一句 + "发题""放大"）。
-// 首选 Document Picture-in-Picture：documentPictureInPicture.requestWindow({width: 360, height: 120})，
-// 把主文档的样式表复制过去，再用 portal 把 React 树渲染进 pip 窗口的 body（事件、状态都还在主页面这棵树里）。
+// 课堂浮窗（浮在 PPT 上）。首选 Document Picture-in-Picture：documentPictureInPicture.requestWindow({width, height})，
+// 把主文档的样式表复制过去，再用 portal 把 React 树渲染进 pip 窗口的 body（事件、状态都还在主页面这棵树里），
+// 里面放的是课堂控制台 LiveConsole（问小灯 / 发题 / 作业三个标签 + 迷你条）。
+// 档位：迷你条 360×120 / 中 420×560 / 大 560×760（resize() 用 pip 窗口的 resizeTo，要在按钮点击里调；没变过去就返回提示，不静默）；
+// 窗口本身也能拖边自由缩放，usePip 跟踪 pip 窗口的内尺寸交给控制台排版。
 // 不支持（Firefox / 非安全上下文 / 只是被启动参数标成安全的 HTTP 地址）就退化成
-// window.open("/teacher/live/pip?id=…", "popup,width=360,height=120")，
-// 那个页面自己轮询课堂状态，"放大""发题"经 BroadcastChannel 通知主窗口。两条路都失败时经 onError 给出可见提示，不静默。
+// window.open("/teacher/live/pip?id=…", "popup,width=360,height=120")，那个页面（PipPopup）只有迷你条，自己轮询课堂状态，
+// "放大"经 BroadcastChannel 让主窗口回到前台。两条路都失败时经 onError 给出可见提示，不静默。
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -16,11 +18,36 @@ import { LIVE_TOKENS, LiveMascot, MONO, SANS } from "./tokens";
 export const LIVE_CHANNEL = "wickmind-live";
 
 /** 主窗口 ↔ 浮窗（window.open 退化时）的消息 */
-export type LiveChannelMsg =
-  | { type: "snapshot"; liveId: string; lastLine: string }
-  | { type: "focus" }
-  | { type: "drawer" }
-  | { type: "hello"; liveId: string };
+export type LiveChannelMsg = { type: "snapshot"; liveId: string; lastLine: string } | { type: "focus" } | { type: "hello"; liveId: string };
+
+export type PipPreset = "mini" | "mid" | "large";
+export const PIP_PRESETS: Record<PipPreset, { w: number; h: number; label: string }> = {
+  mini: { w: 360, h: 120, label: "迷你" },
+  mid: { w: 420, h: 560, label: "中" },
+  large: { w: 560, h: 760, label: "大" },
+};
+/** 内高低于这个值就只画迷你条 */
+export const MINI_MAX_H = 220;
+
+const PRESET_KEY = "wm-live-pip-preset";
+
+function savedPreset(): PipPreset {
+  try {
+    const v = localStorage.getItem(PRESET_KEY);
+    if (v === "mini" || v === "mid" || v === "large") return v;
+  } catch {
+    /* 无痕模式 */
+  }
+  return "mini";
+}
+
+function savePreset(p: PipPreset) {
+  try {
+    localStorage.setItem(PRESET_KEY, p);
+  } catch {
+    /* 无痕模式 */
+  }
+}
 
 interface DocPip {
   requestWindow(opts: { width: number; height: number; disallowReturnToOpener?: boolean }): Promise<Window>;
@@ -67,9 +94,13 @@ function copyStyles(target: Document) {
   }
 }
 
-/** 浮窗的开关：open() 先试 Document PiP，不行退化成小弹窗；返回 pip 窗口里的挂载点。onError 收给老师看的提示 */
+const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+
+/** 浮窗的开关：open() 先试 Document PiP，不行退化成小弹窗；返回 pip 窗口里的挂载点、窗口内尺寸与改档位的函数。onError 收给老师看的提示 */
 export function usePip(fallbackUrl: string | null, onError?: (msg: string) => void) {
   const [container, setContainer] = useState<HTMLElement | null>(null);
+  const [pipWin, setPipWin] = useState<Window | null>(null);
+  const [size, setSize] = useState<{ w: number; h: number }>({ w: PIP_PRESETS.mini.w, h: PIP_PRESETS.mini.h });
   const [popup, setPopup] = useState<Window | null>(null);
   // Document PiP 在这台浏览器上失败过一次（被拒 / 刚开就被关），之后都直接走小弹窗
   const pipFailed = useRef(false);
@@ -77,6 +108,7 @@ export function usePip(fallbackUrl: string | null, onError?: (msg: string) => vo
   const close = useCallback(() => {
     docPip()?.window?.close();
     setContainer(null);
+    setPipWin(null);
     setPopup((p) => {
       try {
         p?.close();
@@ -104,21 +136,32 @@ export function usePip(fallbackUrl: string | null, onError?: (msg: string) => vo
       let reason = "";
       try {
         dp.window?.close();
-        const w = await dp.requestWindow({ width: 360, height: 120 });
+        const want = PIP_PRESETS[savedPreset()];
+        const w = await dp.requestWindow({ width: want.w, height: want.h });
         let gone = w.closed;
-        w.addEventListener("pagehide", () => {
-          gone = true;
-          setContainer(null);
-        }, { once: true });
+        w.addEventListener(
+          "pagehide",
+          () => {
+            gone = true;
+            setContainer(null);
+            setPipWin(null);
+          },
+          { once: true },
+        );
         // 浏览器不认这个地址时窗口会在几毫秒内被关掉，等一下再确认
-        await new Promise((r) => window.setTimeout(r, 150));
+        await sleep(150);
         if (!gone && !w.closed) {
           copyStyles(w.document);
           w.document.title = "WickMind 课堂";
           w.document.body.style.margin = "0";
+          w.document.body.style.overflow = "hidden";
           const div = w.document.createElement("div");
           div.style.height = "100vh";
           w.document.body.appendChild(div);
+          const track = () => setSize({ w: w.innerWidth || want.w, h: w.innerHeight || want.h });
+          track();
+          w.addEventListener("resize", track);
+          setPipWin(w);
           setContainer(div);
           return "pip" as const;
         }
@@ -138,6 +181,31 @@ export function usePip(fallbackUrl: string | null, onError?: (msg: string) => vo
     return null;
   }, [fallbackUrl, onError, openPopup]);
 
+  /** 改档位：必须在小窗里的按钮点击里调（resizeTo 要用户激活）。成功返回 null，没变过去返回给老师看的一句话 */
+  const resize = useCallback(
+    async (preset: PipPreset): Promise<string | null> => {
+      const w = pipWin;
+      if (!w || w.closed) return "小窗已经关了。";
+      const want = PIP_PRESETS[preset];
+      savePreset(preset);
+      // resizeTo 设的是外框尺寸：加上标题栏 / 边框的差值，让内容区正好是档位尺寸
+      const dw = Math.max(0, w.outerWidth - w.innerWidth);
+      const dh = Math.max(0, w.outerHeight - w.innerHeight);
+      try {
+        w.resizeTo(want.w + dw, want.h + dh);
+      } catch (e) {
+        return `浏览器没让改大小（${errName(e)}），可以直接拖小窗的边。`;
+      }
+      await sleep(350);
+      if (w.closed) return null;
+      const okW = Math.abs(w.innerWidth - want.w) <= 40;
+      const okH = Math.abs(w.innerHeight - want.h) <= 60;
+      if (okW && okH) return null;
+      return `小窗没变到 ${want.w}×${want.h}（浏览器限制了大小，现在 ${w.innerWidth}×${w.innerHeight}），可以直接拖小窗的边。`;
+    },
+    [pipWin],
+  );
+
   // 弹窗被用户关掉
   useEffect(() => {
     if (!popup) return;
@@ -150,7 +218,7 @@ export function usePip(fallbackUrl: string | null, onError?: (msg: string) => vo
   // 主页面卸载时关掉浮窗
   useEffect(() => () => docPip()?.window?.close(), []);
 
-  return { container, active: !!container || !!popup, open, close };
+  return { container, size, active: !!container || !!popup, open, close, resize };
 }
 
 /** 把 children 渲染进 pip 窗口 */
@@ -179,27 +247,35 @@ export function useQuestionLine(live: LiveOut | null, answered: number | null): 
   return { text: q.ord ? `第 ${q.ord} 题已收卷` : "上一题已收卷", urgent: false };
 }
 
+export interface PipBarAction {
+  label: string;
+  onClick: () => void;
+  primary?: boolean;
+  disabled?: boolean;
+  /** 靠右放（如"放大"） */
+  end?: boolean;
+  title?: string;
+}
+
 export interface PipBarProps {
   title: string;
   online: number | null;
   questionLine: { text: string; urgent: boolean };
   lastLine: string;
-  issueLabel: string;
-  issueDisabled?: boolean;
-  onIssue: () => void;
-  onFocus: () => void;
+  actions: PipBarAction[];
 }
 
-/** 迷你条本体（inline style + token 兜底，pip 窗口里没有外壳样式也能正常显示） */
-export function PipBar({ title, online, questionLine, lastLine, issueLabel, issueDisabled, onIssue, onFocus }: PipBarProps) {
+/** 迷你条本体（inline style + token 兜底，pip 窗口 / 小弹窗里没有外壳样式也能正常显示） */
+export function PipBar({ title, online, questionLine, lastLine, actions }: PipBarProps) {
   const btn = {
     height: 32,
-    padding: "0 12px",
+    padding: "0 10px",
     borderRadius: 6,
     fontFamily: "inherit",
     fontSize: 13,
     cursor: "pointer",
     flex: "none",
+    whiteSpace: "nowrap",
   } as const;
   return (
     <div
@@ -208,7 +284,7 @@ export function PipBar({ title, online, questionLine, lastLine, issueLabel, issu
         fontFamily: SANS,
         color: "var(--ink)",
         background: "var(--panel)",
-        height: "100vh",
+        height: "100%",
         minHeight: 100,
         boxSizing: "border-box",
         padding: "10px 12px",
@@ -244,15 +320,28 @@ export function PipBar({ title, online, questionLine, lastLine, issueLabel, issu
         title={lastLine}
         style={{ fontSize: 12.5, lineHeight: 1.45, color: lastLine ? "var(--ink)" : "var(--ink-2)", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 1, WebkitBoxOrient: "vertical" }}
       >
-        {lastLine || "小灯在这儿。点“放大”回到课堂页跟小灯说话。"}
+        {lastLine || "小灯在这儿，有事点“问小灯”。"}
       </div>
-      <div style={{ display: "flex", gap: 8, marginTop: "auto" }}>
-        <button type="button" onClick={onIssue} disabled={issueDisabled} style={{ ...btn, border: 0, background: "var(--ink)", color: "#FFFFFF", opacity: issueDisabled ? 0.5 : 1 }}>
-          {issueLabel}
-        </button>
-        <button type="button" onClick={onFocus} style={{ ...btn, border: "1px solid var(--btn-line)", background: "var(--panel)", color: "var(--ink)" }}>
-          放大
-        </button>
+      <div style={{ display: "flex", gap: 6, marginTop: "auto", minWidth: 0, overflow: "hidden" }}>
+        {actions.map((a) => (
+          <button
+            key={a.label}
+            type="button"
+            title={a.title}
+            onClick={a.onClick}
+            disabled={a.disabled}
+            style={{
+              ...btn,
+              ...(a.end ? { marginLeft: "auto" } : null),
+              border: a.primary ? 0 : "1px solid var(--btn-line)",
+              background: a.primary ? "var(--ink)" : "var(--panel)",
+              color: a.primary ? "#FFFFFF" : "var(--ink)",
+              opacity: a.disabled ? 0.5 : 1,
+            }}
+          >
+            {a.label}
+          </button>
+        ))}
       </div>
     </div>
   );

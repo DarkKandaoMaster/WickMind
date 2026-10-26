@@ -4,8 +4,9 @@
 // 标签 14/500 + 44 高输入框、墨色 44 高主按钮）→ 面板下一行小字。
 // 登录 = 用户名 + 密码；注册 = 邀请码（老师给，决定老师 / 学生与班级）+ 姓名 + 用户名 + 密码 ×2，成功即登录。
 // 成功后整页跳回 ?next=（只接受站内相对路径，默认 /）：整页跳转能丢掉未登录时的路由缓存与上一个身份的数据。
+// 课堂扫码：/register?code=<学生邀请码>&next=/live 预填邀请码；带 next 打开时已经登录的人直接送去 next（不用再注册）。
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Mascot } from "@/components/mascot";
@@ -34,7 +35,9 @@ function AuthFormView({ mode }: { mode: "login" | "register" }) {
   const login = useAuth((s) => s.login);
   const register = useAuth((s) => s.register);
   const course = useProfile((s) => s.pack?.name ?? "");
-  const [invite, setInvite] = useState("");
+  const codeParam = cleanInvite(params.get("code") ?? "");
+  const [invite, setInvite] = useState(codeParam);
+  const refresh = useAuth((s) => s.refresh);
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -44,6 +47,18 @@ function AuthFormView({ mode }: { mode: "login" | "register" }) {
   const isRegister = mode === "register";
   // 登录 / 注册互相切换时把 next 带过去
   const nextQuery = rawNext && next !== "/" ? `?next=${encodeURIComponent(next)}` : "";
+
+  // 带着 next 来的（扫码 / 被跳过来）：已经登录就直接去 next
+  useEffect(() => {
+    if (!rawNext) return;
+    let alive = true;
+    void refresh().then((u) => {
+      if (alive && u) window.location.replace(next);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [rawNext, next, refresh]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,11 +117,11 @@ function AuthFormView({ mode }: { mode: "login" | "register" }) {
                 value={invite}
                 onChange={(v) => setInvite(cleanInvite(v))}
                 autoComplete="off"
-                autoFocus
-                hint="8 位，找老师要"
+                autoFocus={!codeParam}
+                hint={codeParam ? "扫码已填好" : "8 位，找老师要"}
                 mono
               />
-              <Field id="reg-name" label="姓名" value={displayName} onChange={setDisplayName} autoComplete="name" hint="老师看到的名字" />
+              <Field id="reg-name" label="姓名" value={displayName} onChange={setDisplayName} autoComplete="name" autoFocus={!!codeParam} hint="老师看到的名字" />
             </>
           )}
           <Field

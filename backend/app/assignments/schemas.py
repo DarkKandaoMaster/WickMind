@@ -43,3 +43,33 @@ class AssignmentPatch(BaseModel):
     opens_at: datetime | None = None
     due_at: datetime | None = None
     archived: bool | None = None
+
+
+# ---------------------------------------------------------------- 按题统计（stats.question_stats；时间 ISO UTC 带 Z）
+class QuestionStatItem(BaseModel):
+    key: str                                  # "quiz:<item_id>" | "lab:<lab_id>"
+    kind: Literal["quiz", "code"]
+    type: str | None = None                   # quiz：choice / truefalse / match / order / fill / tree_order / steps；code：complete / fix / write
+    stem: str                                 # ≤120 字纯文本；查不到 = "（小灯补充的题）"
+    tags: list[str] = []                      # concept / trace / simulate / complexity（编程题为空）
+    book_page: int | str | None = None
+    answered: int                             # 答过这题的学生数（quiz 每人只算第一次作答；code 每人一次）
+    correct: int
+    correct_rate: float | None = None         # 0～1；answered = 0 时 null
+    avg_mistakes: float | None = None         # 只有 match / tree_order 有（第一次作答的平均连错 / 撤销次数）
+
+
+class QuestionStatsOut(BaseModel):
+    assignment_id: str
+    topic_id: str
+    topic_number: str | None = None
+    topic_title: str
+    title: str
+    kind: str                                 # preview / homework
+    students_total: int
+    students_answered: int                    # 至少做过一题的人数
+    items: list[QuestionStatItem]             # correct_rate 升序（最差在前），null 放最后
+    comment: str | None = None                # comment=1 时小灯一句点评（≤80 字）
+    comment_source: Literal["model", "rule"] | None = None
+    generated_at: str
+    server_time: str

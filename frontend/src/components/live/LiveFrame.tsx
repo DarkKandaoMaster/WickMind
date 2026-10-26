@@ -3,7 +3,7 @@
 // 课堂主区的产物渲染器（最小版，不依赖外壳的工作区组件）：
 // html 产物 = srcDoc + sandbox iframe（没有 allow-same-origin，origin 是 "null"）；只认当前 iframe 发来的
 // WIDGET_PROGRESS {text}（计数）、WIDGET_STATE {summary, detail}（随下一句话发给小灯）、CODE_RUN / CODE_SUBMIT（代发后回 CODE_RESULT）。
-// material（讲义 / 习题文件）画一张下载卡。
+// material（讲义 / 习题文件）画一张下载卡。主窗口主区与课堂小窗（LiveConsole 的"问小灯"标签）共用。
 
 import { useEffect, useRef } from "react";
 import { liveApi, liveErrorText, type LiveArtifact } from "@/lib/api-live";
@@ -18,6 +18,9 @@ interface Props {
   sessionId: string | null;
   onProgress?: (text: string) => void;
   onState?: (state: FrameState) => void;
+  /** 缩略播放：可用的框尺寸（px）+ 按多宽排版后缩放进去；不给 = 铺满（主区） */
+  box?: { w: number; h: number };
+  virtualWidth?: number;
 }
 
 function parseState(data: { summary?: unknown; detail?: unknown }): FrameState | null {
@@ -35,7 +38,7 @@ function parseState(data: { summary?: unknown; detail?: unknown }): FrameState |
   return st.summary || st.detail ? st : null;
 }
 
-export function LiveFrame({ artifact, sessionId, onProgress, onState }: Props) {
+export function LiveFrame({ artifact, sessionId, onProgress, onState, box, virtualWidth }: Props) {
   const ref = useRef<HTMLIFrameElement>(null);
   const cb = useRef({ onProgress, onState, sessionId });
   useEffect(() => {
@@ -79,8 +82,10 @@ export function LiveFrame({ artifact, sessionId, onProgress, onState }: Props) {
         p.then((result) => reply({ result })).catch((err) => reply({ error: liveErrorText(err) }));
       }
     };
-    window.addEventListener("message", handler);
-    return () => window.removeEventListener("message", handler);
+    // iframe 的 postMessage 发到它所在的窗口：在课堂小窗（Document PiP，经 portal 渲染）里是小窗的 window，不是主窗口
+    const win = ref.current?.ownerDocument.defaultView ?? window;
+    win.addEventListener("message", handler);
+    return () => win.removeEventListener("message", handler);
   }, [artifact.id]);
 
   if (artifact.kind === "material") {
@@ -102,6 +107,23 @@ export function LiveFrame({ artifact, sessionId, onProgress, onState }: Props) {
 
   if (!artifact.html) {
     return <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink-2)" }}>这个产物没有可显示的内容。</div>;
+  }
+
+  // 小窗里的缩略播放：iframe 按 virtualWidth 宽排版，再整体缩放到 box 里（产物是按大屏排的，直接塞进 400 宽会挤成一列、看不到图）
+  if (box && virtualWidth && box.w > 0 && box.h > 0 && box.w < virtualWidth) {
+    const s = box.w / virtualWidth;
+    return (
+      <div style={{ flex: 1, minHeight: 0, position: "relative", overflow: "hidden", background: "#FFFFFF" }}>
+        <iframe
+          key={artifact.id}
+          ref={ref}
+          title={artifact.title}
+          srcDoc={artifact.html}
+          sandbox="allow-scripts allow-forms allow-modals allow-popups"
+          style={{ position: "absolute", top: 0, left: 0, width: virtualWidth, height: Math.round(box.h / s), border: 0, background: "#FFFFFF", display: "block", transform: `scale(${s})`, transformOrigin: "0 0" }}
+        />
+      </div>
+    );
   }
 
   return (

@@ -12,7 +12,12 @@
 
 节开放 topic_visibility：没有记录 = 开放；学生访问未开放的节（上课会话创建）403，老师不受限。
 
-模型调用只有两处（generate_question 出题、ensure_analysis 分析），都经 _model() → agent/llm.generate_text；
+课前小测（2026-10-26）：一组 2～8 道 draft 一次发出（open_quiz），同组共用 batch id 与 opened_at / closes_at，
+一起收卷（close_quiz；到点同样按 settle）。"同一时刻只有一组"：有任何题 open 时不能发小测，小测进行中也不能发单题。
+学生作答沿用 submit_answer（组里 open 的题都能答，截止前可改）。组结果 quiz_results，本课总览 overview。
+
+模型调用（generate_question 出题、ensure_analysis 单题分析、ensure_quiz_summary 小测一句、ensure_overview_summary 本课一句）
+都经 _model() → agent/llm.generate_text；
 测试与 tools/mock_server.py 替换 _model 即可不联网。
 另有课堂快速演示 make_demo：不经编排器，直接调生成器 create_stage_demo（规则命中 1 s 内、不调模型；
 否则生成器自己调 gpt-6-sol 写剧本，测试替换 stage_demo.llm.generate_text）。
@@ -27,6 +32,7 @@ import re
 import threading
 import time
 import unicodedata
+import uuid
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
@@ -246,6 +252,7 @@ def live_out(db: Session, live: LiveSession) -> dict:
         "title": live.title, "status": live.status, "online": online_count(live.id),
         "question": outs[current.id] if current is not None else None,
         "questions": [outs[q.id] for q in qs],
+        "batch": current.batch if current is not None else None,
         "created_at": iso(live.created_at), "closed_at": iso(live.closed_at), "server_time": iso(now),
     }
 
@@ -419,7 +426,7 @@ def open_question(db: Session, live: LiveSession, q: LiveQuestion, seconds: int)
         raise LiveError(409, "这道题已经发过了；要再考一次请新建一道")
     for other in db.scalars(select(LiveQuestion).where(LiveQuestion.live_id == live.id, LiveQuestion.status == "open")):
         if other.id != q.id and not settle(db, other, now):
-            raise LiveError(409, "还有一道题在作答中，先结束它")
+            raise LiveError(409, "小测还在进行中，先收卷" if other.batch else "还有一道题在作答中，先结束它")
     q.status, q.opened_at, q.closes_at = "open", now, now + timedelta(seconds=int(seconds))
     db.commit()
     return q
@@ -444,7 +451,7 @@ def question_out(q: LiveQuestion, answered: int = 0) -> dict:
         "id": q.id, "live_id": q.live_id, "ord": q.ord, "kind": q.kind, "stem": q.stem, "options": q.options,
         "answer": q.answer, "explanation": q.explanation or "", "source": q.source or "teacher", "status": q.status,
         "opened_at": iso(q.opened_at), "closes_at": iso(q.closes_at), "created_at": iso(q.created_at),
-        "book_page": q.book_page, "answered": answered, "analysis": q.analysis,
+        "book_page": q.book_page, "answered": answered, "analysis": q.analysis, "batch": q.batch,
     }
 
 
@@ -507,7 +514,7 @@ def submit_answer(db: Session, user: User, q: LiveQuestion, live: LiveSession, r
 def current_for_student(db: Session, user: User, heartbeat: bool = True) -> dict:
     """学生端轮询：本班正在上的课 + 当前题 / 上一题结果。heartbeat=False 不记在线（首页横幅只是看看有没有课）。"""
     now = utcnow()
-    out = {"live": None, "question": None, "results": None, "server_time": iso(now)}
+    out = {"live": None, "question": None, "results": None, "quiz": None, "server_time": iso(now)}
     if not user.class_id:
         return out
     live = _open_live_of_class(db, user.class_id)
@@ -523,6 +530,9 @@ def current_for_student(db: Session, user: User, heartbeat: bool = True) -> dict
         .limit(1)
     )
     if last is None:
+        return out
+    if last.batch:  # 最近发出的是课前小测：只给 quiz，question / results 留空
+        out["quiz"] = quiz_for_student(db, live, last.batch, user, now)
         return out
     settle(db, last, now)
     if last.status == "open":
@@ -782,3 +792,296 @@ async def make_demo(db: Session, pack: Pack, teacher: User, live: LiveSession, r
         raise LiveError(409, "这个对话已经被删除，演示没有保存") from e
     log.info("课堂快速演示 %s：%s 《%s》 %.2f s", path, text[:40], art.title, seconds)
     return {"artifact": public_artifact(full), "session_id": sid, "message_id": bot_msg.id, "path": path, "seconds": seconds}
+
+
+# ---------------------------------------------------------------- 课前小测（一组 draft 一次发出）
+QUIZ_STEM_CLIP = 20
+
+
+def _clip(text: str, n: int = QUIZ_STEM_CLIP) -> str:
+    t = re.sub(r"\s+", " ", text or "").strip().rstrip("？?。.：:；;，,")   # 题干末尾的问号等去掉，免得"？，正确率"
+    return t if len(t) <= n else t[:n] + "…"
+
+
+def open_quiz(db: Session, live: LiveSession, question_ids: list[str], seconds: int) -> str:
+    """把本课堂的几道 draft 一起发出：同一个 batch、同一 opened_at / closes_at；组内题号按 question_ids 的顺序
+    （把这几道题原有的 ord 按给定顺序重新分配，overview 的"发出顺序"也就一致）。返回 batch id。
+    题目不存在 404；不是本课堂的 / 不是 draft / 有题在作答中 409；重复的 id 422。"""
+    _ensure_live_open(live)
+    if len(set(question_ids)) != len(question_ids):
+        raise LiveError(422, "题目重复了")
+    now = utcnow()
+    qs: list[LiveQuestion] = []
+    for i, qid in enumerate(question_ids, 1):
+        q = db.get(LiveQuestion, qid)
+        if q is None:
+            raise LiveError(404, "题目不存在")
+        if q.live_id != live.id:
+            raise LiveError(409, f"第 {i} 道不是这堂课的题")
+        settle(db, q, now)
+        if q.status != "draft":
+            raise LiveError(409, f"第 {i} 道已经发过了；要再考一次请新建一道")
+        qs.append(q)
+    for other in db.scalars(select(LiveQuestion).where(LiveQuestion.live_id == live.id, LiveQuestion.status == "open")):
+        if not settle(db, other, now):
+            raise LiveError(409, "小测还在进行中，先收卷" if other.batch else "还有一道题在作答中，先结束它")
+    batch = uuid.uuid4().hex
+    closes = now + timedelta(seconds=int(seconds))
+    for q, o in zip(qs, sorted(q.ord for q in qs)):
+        q.ord, q.batch, q.status, q.opened_at, q.closes_at = o, batch, "open", now, closes
+    db.commit()
+    return batch
+
+
+def batch_questions(db: Session, live: LiveSession, batch: str) -> list[LiveQuestion]:
+    """本课堂这一组的题（按 ord = 组内顺序）；没有 → 404。"""
+    qs = list(db.scalars(
+        select(LiveQuestion).where(LiveQuestion.live_id == live.id, LiveQuestion.batch == batch).order_by(LiveQuestion.ord)
+    )) if batch else []
+    if not qs:
+        raise LiveError(404, "小测不存在")
+    return qs
+
+
+def close_quiz(db: Session, live: LiveSession, batch: str) -> list[LiveQuestion]:
+    """整组收卷（幂等）。"""
+    qs = batch_questions(db, live, batch)
+    now = utcnow()
+    for q in qs:
+        settle(db, q, now)
+        if q.status == "open":
+            q.status = "closed"
+            if q.closes_at is None or _naive(q.closes_at) > now:
+                q.closes_at = now
+    db.commit()
+    return qs
+
+
+def _answer_rows(db: Session, qids: list[str]) -> list[tuple]:
+    if not qids:
+        return []
+    return [tuple(r) for r in db.execute(
+        select(LiveAnswer.question_id, LiveAnswer.user_id, LiveAnswer.correct).where(LiveAnswer.question_id.in_(qids))
+    ).all()]
+
+
+def quiz_for_student(db: Session, live: LiveSession, batch: str, user: User, now: datetime | None = None) -> dict:
+    """学生 current 里的 quiz：进行中只给题目 + 自己的答案；收卷后每题再带 answer / explanation / my_correct。"""
+    now = now or utcnow()
+    qs = batch_questions(db, live, batch)
+    for q in qs:
+        settle(db, q, now)
+    closed = all(q.status == "closed" for q in qs)
+    mine = {a.question_id: a for a in db.scalars(
+        select(LiveAnswer).where(LiveAnswer.question_id.in_([q.id for q in qs]), LiveAnswer.user_id == user.id)
+    )}
+    items = []
+    for i, q in enumerate(qs, 1):
+        a = mine.get(q.id)
+        it = {"id": q.id, "index": i, "kind": q.kind, "stem": q.stem, "options": q.options,
+              "my_answer": a.answer if a else None}
+        if closed:
+            it.update(answer=q.answer, explanation=q.explanation or "",
+                      my_correct=(bool(a.correct) if a.correct is not None else None) if a else None)
+        items.append(it)
+    return {"batch": batch, "status": "closed" if closed else "open", "closes_at": iso(qs[0].closes_at), "questions": items}
+
+
+def quiz_results(db: Session, live: LiveSession, batch: str) -> dict:
+    """组结果（open 时也能取，实时）；summary 只在 closed 后给，这里先填规则句（模型句见 ensure_quiz_summary）。"""
+    qs = batch_questions(db, live, batch)
+    now = utcnow()
+    per = [results(db, q, live) for q in qs]          # results() 里 settle
+    rows = _answer_rows(db, [q.id for q in qs])
+    n_correct = Counter(qid for qid, _u, c in rows if c)
+    per_user = Counter(u for _q, u, _c in rows)
+    closed = all(q.status == "closed" for q in qs)
+    questions = [{
+        "id": q.id, "index": i, "kind": q.kind, "stem": q.stem, "options": q.options, "answer": q.answer,
+        "explanation": q.explanation or "", "answered": r["answered"], "correct": n_correct.get(q.id, 0),
+        "correct_rate": r["correct_rate"], "counts": r["counts"],
+    } for i, (q, r) in enumerate(zip(qs, per), 1)]
+    out = {
+        "batch": batch, "status": "closed" if closed else "open",
+        "opened_at": iso(qs[0].opened_at), "closes_at": iso(qs[0].closes_at),
+        "online": max(online_count(live.id), len(per_user)),
+        "students_answered": len(per_user),
+        "students_finished": sum(1 for n in per_user.values() if n >= len(qs)),
+        "questions": questions, "summary": None, "summary_source": None, "server_time": iso(now),
+    }
+    if closed:
+        out["summary"], out["summary_source"] = quiz_rule_summary(out), "rule"
+    return out
+
+
+def quiz_rule_summary(res: dict) -> str:
+    """规则句（立即可用，不调模型）。"""
+    qs = res["questions"]
+    answered = [x for x in qs if x["answered"]]
+    if not answered:
+        return "这组题没有人作答。"
+    worst = min(answered, key=lambda x: (x["correct_rate"], x["index"]))
+    if worst["correct_rate"] >= 1:
+        return f"{len(qs)} 道题全班都答对了，可以直接往下讲。"
+    return f"错得最多的是第 {worst['index']} 题：{_clip(worst['stem'])}，正确率 {round(worst['correct_rate'] * 100)}%。"
+
+
+def _quiz_summary_prompt(res: dict) -> str:
+    lines = []
+    for x in res["questions"]:
+        kind = {"choice": "单选", "truefalse": "判断", "fill": "填空"}[x["kind"]]
+        opts = "；".join(f"{LETTERS[i]}. {o}" for i, o in enumerate(x["options"] or [])) if x["kind"] == "choice" else ""
+        rate = f"{round(x['correct_rate'] * 100)}%" if x["correct_rate"] is not None else "—"
+        dist = "、".join(f"{k} {n} 人" for k, n in x["counts"].items()) or "（无）"
+        lines.append(f"第 {x['index']} 题（{kind}）：{x['stem']}" + (f"\n  选项：{opts}" if opts else "")
+                     + f"\n  正确答案：{x['answer']}｜作答 {x['answered']} 人｜正确率 {rate}｜分布：{dist}")
+    return prompts.build("live_quiz_summary", {
+        "count": len(res["questions"]), "answered": res["students_answered"], "finished": res["students_finished"],
+        "questions": "\n".join(lines),
+    })
+
+
+_QUIZ_SUMMARY: dict[str, tuple[str, str]] = {}      # batch → (summary, source)；收卷后作答不会再变，按 batch 缓存
+_SUMMARIZING: set[str] = set()
+
+
+async def ensure_quiz_summary(res: dict) -> dict:
+    """closed 后：模型一句（第一次取时生成并缓存；失败退规则句，同样缓存）。生成中的并发请求直接拿规则句。
+    没有人作答时只给规则句，不调模型。"""
+    if res["status"] != "closed":
+        return res
+    batch = res["batch"]
+    if batch in _QUIZ_SUMMARY:
+        text, src = _QUIZ_SUMMARY[batch]
+        return {**res, "summary": text, "summary_source": src}
+    if not any(x["answered"] for x in res["questions"]):
+        return res
+    key = f"quiz:{batch}"
+    with _ANALYZING_LOCK:
+        if key in _SUMMARIZING:
+            return res
+        _SUMMARIZING.add(key)
+    try:
+        try:
+            raw = await asyncio.wait_for(
+                _model("quiz_summary", instructions=_quiz_summary_prompt(res), input="请给老师一句话总结这组题。"),
+                timeout=ANALYSIS_TIMEOUT,
+            )
+            text, src = _clean_sentence(raw), "model"
+            if not text:
+                text, src = res["summary"], "rule"
+        except Exception as e:  # noqa: BLE001 —— 模型失败退回规则句子
+            log.warning("小测总结生成失败，用规则句子：%s: %s", type(e).__name__, e)
+            text, src = res["summary"], "rule"
+        _QUIZ_SUMMARY[batch] = (text, src)
+        return {**res, "summary": text, "summary_source": src}
+    finally:
+        with _ANALYZING_LOCK:
+            _SUMMARIZING.discard(key)
+
+
+# ---------------------------------------------------------------- 本课总览
+def overview(db: Session, live: LiveSession) -> dict:
+    """本课所有已 closed 的题（按发出顺序 opened_at, ord）+ 每题正确率；summary 由 ensure_overview_summary 按参数填。
+    students_seen = 本课作答过任意一题的学生数（各题作答人的并集）。"""
+    now = utcnow()
+    qs = _questions(db, live.id)
+    for q in qs:
+        settle(db, q, now)
+    index_in_batch: dict[str, int] = {}
+    seen_batch: Counter[str] = Counter()
+    for q in qs:  # _questions 已按 ord 排，同组的 ord 就是组内顺序
+        if q.batch:
+            seen_batch[q.batch] += 1
+            index_in_batch[q.id] = seen_batch[q.batch]
+    closed = sorted((q for q in qs if q.status == "closed"), key=lambda q: (_naive(q.opened_at) or datetime.min, q.ord))
+    rows = _answer_rows(db, [q.id for q in qs])
+    answered = Counter(qid for qid, _u, _c in rows)
+    n_correct = Counter(qid for qid, _u, c in rows if c)
+    items = [{
+        "id": q.id, "ord": q.ord, "batch": q.batch, "index_in_batch": index_in_batch.get(q.id), "kind": q.kind,
+        "stem": q.stem, "answered": answered.get(q.id, 0), "correct": n_correct.get(q.id, 0),
+        "correct_rate": round(n_correct.get(q.id, 0) / answered[q.id], 4) if answered.get(q.id) else None,
+    } for q in closed]
+    return {
+        "live_id": live.id, "title": live.title, "items": items,
+        "students_seen": len({u for _q, u, _c in rows}),
+        "summary": None, "summary_source": None, "server_time": iso(now),
+    }
+
+
+def overview_rule_summary(ov: dict) -> str:
+    """"第 k 题" = items 里的位置（1 起，按发出顺序）。平均正确率 = 有人作答的题的正确率平均。"""
+    items = ov["items"]
+    if not items:
+        return "本课还没有收卷的题。"
+    rated = [(k, x) for k, x in enumerate(items, 1) if x["correct_rate"] is not None]
+    if not rated:
+        return f"本课 {len(items)} 道题都没有人作答。"
+    avg = sum(x["correct_rate"] for _k, x in rated) / len(rated)
+    k, worst = min(rated, key=lambda kx: (kx[1]["correct_rate"], kx[0]))
+    if worst["correct_rate"] >= 1:
+        return f"本课 {len(items)} 道题全班都答对了。"
+    return (f"本课 {len(items)} 道题平均正确率 {round(avg * 100)}%，最难的是第 {k} 题「{_clip(worst['stem'])}」"
+            f"（{round(worst['correct_rate'] * 100)}%）。")
+
+
+def _overview_fingerprint(ov: dict) -> str:
+    return json.dumps([(x["id"], x["answered"], x["correct"]) for x in ov["items"]])
+
+
+def _overview_prompt(ov: dict) -> str:
+    lines = []
+    for k, x in enumerate(ov["items"], 1):
+        where = f"课前小测第 {x['index_in_batch']} 题" if x["batch"] else "随堂题"
+        rate = f"{round(x['correct_rate'] * 100)}%" if x["correct_rate"] is not None else "—"
+        lines.append(f"第 {k} 题（{where}）：{x['stem']}｜作答 {x['answered']} 人｜正确率 {rate}")
+    return prompts.build("live_overview", {
+        "title": ov["title"], "count": len(ov["items"]), "students": ov["students_seen"], "questions": "\n".join(lines),
+    })
+
+
+_OVERVIEW_SUMMARY: dict[str, tuple[str, str, str]] = {}   # live_id → (指纹, summary, source)
+
+
+async def ensure_overview_summary(ov: dict, mode: str) -> dict:
+    """mode: "0" 不给；"rule" 规则句；"1" 模型句，按 题目集合 + 各题作答 / 答对人数 指纹缓存，没变不重算；
+    失败退规则句（同样按指纹缓存）；生成中的并发请求拿规则句。没有收卷的题 / 没人作答时只给规则句。"""
+    if mode == "0":
+        return ov
+    rule = overview_rule_summary(ov)
+    if mode == "rule" or not any(x["answered"] for x in ov["items"]):
+        return {**ov, "summary": rule, "summary_source": "rule"}
+    fp = _overview_fingerprint(ov)
+    hit = _OVERVIEW_SUMMARY.get(ov["live_id"])
+    if hit and hit[0] == fp:
+        return {**ov, "summary": hit[1], "summary_source": hit[2]}
+    key = f"overview:{ov['live_id']}"
+    with _ANALYZING_LOCK:
+        if key in _SUMMARIZING:
+            return {**ov, "summary": rule, "summary_source": "rule"}
+        _SUMMARIZING.add(key)
+    try:
+        try:
+            raw = await asyncio.wait_for(
+                _model("overview", instructions=_overview_prompt(ov), input="请给老师一句话总结这节课。"),
+                timeout=ANALYSIS_TIMEOUT,
+            )
+            text, src = _clean_sentence(raw), "model"
+            if not text:
+                text, src = rule, "rule"
+        except Exception as e:  # noqa: BLE001 —— 模型失败退回规则句子
+            log.warning("本课总结生成失败，用规则句子：%s: %s", type(e).__name__, e)
+            text, src = rule, "rule"
+        _OVERVIEW_SUMMARY[ov["live_id"]] = (fp, text, src)
+        return {**ov, "summary": text, "summary_source": src}
+    finally:
+        with _ANALYZING_LOCK:
+            _SUMMARIZING.discard(key)
+
+
+def reset_summary_cache() -> None:
+    """测试用：清空小测 / 本课总结的进程内缓存。"""
+    _QUIZ_SUMMARY.clear()
+    _OVERVIEW_SUMMARY.clear()
+    _SUMMARIZING.clear()

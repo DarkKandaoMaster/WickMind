@@ -109,6 +109,7 @@ def _migrate(engine: Engine) -> None:
 
     _migrate_invite_codes(engine)
     _migrate_live_tables(engine)
+    _migrate_live_batch(engine)
 
 
 def _migrate_live_tables(engine: Engine) -> None:
@@ -121,6 +122,19 @@ def _migrate_live_tables(engine: Engine) -> None:
             model.__table__.create(engine, checkfirst=True)
         except Exception as e:  # noqa: BLE001 —— 迁移失败不阻塞启动
             log.warning("%s 建表失败（跳过）：%s: %s", model.__tablename__, type(e).__name__, e)
+
+
+def _migrate_live_batch(engine: Engine) -> None:
+    """live_questions.batch（2026-10-26 课前小测：一组 draft 一次发出）：缺列就补（幂等）。失败只记 warning。"""
+    from sqlalchemy import inspect
+
+    try:
+        insp = inspect(engine)
+        if "live_questions" in set(insp.get_table_names()) and "batch" not in {c["name"] for c in insp.get_columns("live_questions")}:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE live_questions ADD COLUMN batch VARCHAR(32) NULL"))
+    except Exception as e:  # noqa: BLE001 —— 迁移失败不阻塞启动
+        log.warning("live_questions.batch 补列失败（跳过）：%s: %s", type(e).__name__, e)
 
 
 def _migrate_invite_codes(engine: Engine) -> None:

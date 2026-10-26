@@ -2,8 +2,10 @@
 
 // 课堂页右栏 360：小灯（老师会话）。回答用现有 Markdown 渲染（shiki 代码块，不走 HTML 注入），
 // 出处一行；回复里带的产物显示成一行"算法演示 · 标题 在左边"，点了把它放回主区。
+// variant："aside" = 主窗口右栏 360；"console" = 课堂小窗"问小灯"标签（铺满容器、没有标题行、输入区多一个"生成动画"），
+// 两处用同一个 useLiveChat 会话，看到的是同一份对话。
 
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import { Markdown } from "@/components/chat/markdown";
 import type { LiveArtifact, LiveCitation } from "@/lib/api-live";
 import type { ChatLine } from "./useLiveChat";
@@ -25,6 +27,7 @@ interface Props {
   onSend: (text: string, opts?: { demo?: boolean }) => void;
   onStop: () => void;
   onShowArtifact: (a: LiveArtifact) => void;
+  variant?: "aside" | "console";
 }
 
 const MODALITY: Record<string, string> = { animation: "演示", game: "练习", codelab: "编程", material: "讲义" };
@@ -39,26 +42,27 @@ function citeText(c: LiveCitation): string {
 }
 
 export const TeacherChat = forwardRef<TeacherChatHandle, Props>(function TeacherChat(
-  { messages, busy, status, error, ready, activeArtifactId, onSend, onStop, onShowArtifact },
+  { messages, busy, status, error, ready, activeArtifactId, onSend, onStop, onShowArtifact, variant = "aside" },
   ref,
 ) {
+  const inConsole = variant === "console";
+  const inputId = useId();
   const [text, setText] = useState("");
   const [demoMode, setDemoMode] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  useImperativeHandle(ref, () => ({
-    focus: (prefix?: string, opts?: { demo?: boolean }) => {
-      if (prefix) setText((t) => (t.trim() ? t : prefix));
-      if (opts?.demo) setDemoMode(true);
-      window.setTimeout(() => {
-        const el = inputRef.current;
-        if (!el) return;
-        el.focus();
-        el.setSelectionRange(el.value.length, el.value.length);
-      }, 0);
-    },
-  }));
+  const focusInput = (prefix?: string, opts?: { demo?: boolean }) => {
+    if (prefix) setText((t) => (t.trim() ? t : prefix));
+    if (opts?.demo) setDemoMode(true);
+    window.setTimeout(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }, 0);
+  };
+  useImperativeHandle(ref, () => ({ focus: focusInput }));
 
   // 新内容滚到底
   const last = messages[messages.length - 1];
@@ -77,17 +81,30 @@ export const TeacherChat = forwardRef<TeacherChatHandle, Props>(function Teacher
   };
 
   return (
-    <aside aria-label="小灯" style={{ flex: "0 0 360px", width: 360, minHeight: 0, display: "flex", flexDirection: "column", background: "var(--panel)", borderLeft: "1px solid var(--line)" }}>
-      <div style={{ flex: "none", height: 52, display: "flex", alignItems: "center", gap: 10, padding: "0 16px", borderBottom: "1px solid var(--line-soft)" }}>
-        <LiveMascot size={22} />
-        <span style={{ fontSize: 15, fontWeight: 700 }}>小灯</span>
-        <span style={{ fontSize: 12, color: "var(--ink-2)" }}>说一句，演示出现在左边</span>
-      </div>
+    <aside
+      aria-label="小灯"
+      style={
+        inConsole
+          ? { flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", background: "var(--panel)" }
+          : { flex: "0 0 360px", width: 360, minHeight: 0, display: "flex", flexDirection: "column", background: "var(--panel)", borderLeft: "1px solid var(--line)" }
+      }
+    >
+      {!inConsole && (
+        <div style={{ flex: "none", height: 52, display: "flex", alignItems: "center", gap: 10, padding: "0 16px", borderBottom: "1px solid var(--line-soft)" }}>
+          <LiveMascot size={22} />
+          <span style={{ fontSize: 15, fontWeight: 700 }}>小灯</span>
+          <span style={{ fontSize: 12, color: "var(--ink-2)" }}>说一句，演示出现在左边</span>
+        </div>
+      )}
 
-      <div ref={listRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "14px 16px", display: "flex", flexDirection: "column", gap: 14, fontSize: 14.5, lineHeight: 1.7 }}>
+      <div ref={listRef} style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: inConsole ? "10px 12px" : "14px 16px", display: "flex", flexDirection: "column", gap: inConsole ? 10 : 14, fontSize: inConsole ? 13.5 : 14.5, lineHeight: 1.7 }}>
         {messages.length === 0 && (
           <div style={{ color: "var(--ink-2)", fontSize: 13.5, lineHeight: 1.8 }}>
-            {ready ? "让小灯画一段演示、解释一个概念，或者帮你出一道随堂题的思路。演示会放在左边的大屏区域。" : "正在连接小灯…"}
+            {!ready
+              ? "正在连接小灯…"
+              : inConsole
+                ? "随时问小灯，或者让它画一段演示：演示先在小窗里播，点“投到主屏”放大给全班看。"
+                : "让小灯画一段演示、解释一个概念，或者帮你出一道随堂题的思路。演示会放在左边的大屏区域。"}
           </div>
         )}
         {messages.map((m) =>
@@ -121,7 +138,7 @@ export const TeacherChat = forwardRef<TeacherChatHandle, Props>(function Teacher
                 >
                   <span style={{ flex: "none", color: "var(--ink-2)" }}>{artifactLabel(a)}</span>
                   <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: 500 }}>{a.title}</span>
-                  <span style={{ flex: "none", color: "var(--ink-2)", fontSize: 12 }}>{activeArtifactId === a.id ? "正在放" : "放到大屏"}</span>
+                  <span style={{ flex: "none", color: "var(--ink-2)", fontSize: 12 }}>{activeArtifactId === a.id ? "正在放" : inConsole ? "在小窗播" : "放到大屏"}</span>
                 </button>
               ))}
               {!!m.citations?.length && (
@@ -141,12 +158,26 @@ export const TeacherChat = forwardRef<TeacherChatHandle, Props>(function Teacher
         )}
       </div>
 
-      {error && <div style={{ flex: "none", padding: "6px 16px", fontSize: 12.5, color: "var(--bad)" }}>{error}</div>}
+      {error && <div style={{ flex: "none", padding: inConsole ? "4px 12px" : "6px 16px", fontSize: 12.5, color: "var(--bad)" }}>{error}</div>}
+
+      {inConsole && !demoMode && (
+        <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 8, padding: "6px 12px 0", borderTop: "1px solid var(--line-soft)" }}>
+          <button
+            type="button"
+            disabled={!ready}
+            onClick={() => focusInput("演示：", { demo: true })}
+            style={{ flex: "none", height: 26, padding: "0 10px", borderRadius: 13, border: "1px solid var(--btn-line)", background: "var(--panel)", color: "var(--ink)", fontFamily: "inherit", fontSize: 12, cursor: "pointer" }}
+          >
+            生成动画
+          </button>
+          <span style={{ fontSize: 12, color: "var(--ink-2)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>说“演示 / 画一棵…”也会直接出动画</span>
+        </div>
+      )}
 
       {demoMode && (
-        <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 8, padding: "8px 16px 0", fontSize: 12.5, color: "var(--amber-deep)" }}>
-          <span style={{ padding: "2px 8px", borderRadius: 4, background: "var(--amber-soft)" }}>生成动画</span>
-          <span style={{ color: "var(--ink-2)" }}>说要演示什么，直接放到大屏</span>
+        <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 8, padding: inConsole ? "6px 12px 0" : "8px 16px 0", fontSize: 12.5, color: "var(--amber-deep)", borderTop: inConsole ? "1px solid var(--line-soft)" : 0 }}>
+          <span style={{ flex: "none", padding: "2px 8px", borderRadius: 4, background: "var(--amber-soft)" }}>生成动画</span>
+          <span style={{ color: "var(--ink-2)", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{inConsole ? "说要演示什么，先在小窗里播" : "说要演示什么，直接放到大屏"}</span>
           <button
             type="button"
             aria-label="取消生成动画"
@@ -166,13 +197,13 @@ export const TeacherChat = forwardRef<TeacherChatHandle, Props>(function Teacher
           e.preventDefault();
           submit();
         }}
-        style={{ flex: "none", padding: "10px 16px 14px", borderTop: "1px solid var(--line-soft)", display: "flex", gap: 8, alignItems: "flex-end" }}
+        style={{ flex: "none", padding: inConsole ? "6px 12px 10px" : "10px 16px 14px", borderTop: inConsole ? 0 : "1px solid var(--line-soft)", display: "flex", gap: 8, alignItems: "flex-end" }}
       >
-        <label htmlFor="live-ask" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
+        <label htmlFor={inputId} style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
           跟小灯说
         </label>
         <textarea
-          id="live-ask"
+          id={inputId}
           ref={inputRef}
           rows={2}
           value={text}
@@ -184,8 +215,8 @@ export const TeacherChat = forwardRef<TeacherChatHandle, Props>(function Teacher
               submit();
             }
           }}
-          placeholder="想演示什么、讲什么，直接说（Enter 发送）"
-          style={{ flex: 1, minWidth: 0, minHeight: 44, maxHeight: 160, boxSizing: "border-box", resize: "vertical", padding: "10px 12px", borderRadius: 8, border: "1px solid var(--btn-line)", background: "var(--panel)", fontFamily: "inherit", fontSize: 14, lineHeight: 1.5, color: "var(--ink)" }}
+          placeholder={inConsole ? "问小灯，或说要演示什么（Enter 发送）" : "想演示什么、讲什么，直接说（Enter 发送）"}
+          style={{ flex: 1, minWidth: 0, minHeight: inConsole ? 40 : 44, maxHeight: 160, boxSizing: "border-box", resize: "vertical", padding: "10px 12px", borderRadius: 8, border: "1px solid var(--btn-line)", background: "var(--panel)", fontFamily: "inherit", fontSize: 14, lineHeight: 1.5, color: "var(--ink)" }}
         />
         {busy ? (
           <button type="button" onClick={onStop} aria-label="停止" style={{ flex: "none", width: 44, height: 44, borderRadius: 22, border: "1px solid var(--btn-line)", background: "var(--panel)", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>

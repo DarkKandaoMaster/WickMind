@@ -34,6 +34,8 @@ export interface LiveQuestion {
   answered?: number;
   /** closed 后小灯的一句分析 */
   analysis?: string | null;
+  /** 课前小测：同一组题共用一个 batch（单题为空） */
+  batch?: string | null;
 }
 
 /** GET /api/live/{id}（POST /api/live 回包同形；questions 可能是摘要） */
@@ -51,6 +53,8 @@ export interface LiveOut {
   closed_at?: string | null;
   /** 服务端此刻（校正倒计时的时钟差） */
   server_time?: string;
+  /** 当前 / 最近发出的课前小测组（最近发的是单题时为 null） */
+  batch?: string | null;
 }
 
 /** GET /api/live/{id}/questions/{qid}/results 与学生端 results */
@@ -84,12 +88,99 @@ export interface StudentQuestion {
   my_answer?: string | null;
 }
 
+/** 学生端小测里的一道题（closed 后才带答案 / 解析 / 对错） */
+export interface StudentQuizQuestion {
+  id: string;
+  index: number;
+  kind: LiveKind | string;
+  stem: string;
+  options?: string[] | null;
+  my_answer?: string | null;
+  answer?: string | null;
+  explanation?: string | null;
+  my_correct?: boolean | null;
+}
+
+export interface StudentQuiz {
+  batch: string;
+  status: "open" | "closed" | string;
+  closes_at?: string | null;
+  questions: StudentQuizQuestion[];
+}
+
 /** GET /api/live/current */
 export interface LiveCurrent {
   live: { id: string; title: string } | null;
   question: StudentQuestion | null;
   results: LiveResults | null;
+  /** 课前小测（一组题同时作答）；没有 = null */
+  quiz?: StudentQuiz | null;
   server_time?: string;
+}
+
+// ---------------------------------------------------------------- 课前小测 / 本课总览（老师）
+
+export interface LiveQuizQuestionResult {
+  id: string;
+  index: number;
+  kind: LiveKind | string;
+  stem: string;
+  options?: string[] | null;
+  answer?: string | null;
+  answered: number;
+  correct: number;
+  correct_rate: number | null;
+  counts?: Record<string, number>;
+}
+
+/** GET /api/live/{id}/quiz/{batch}/results[?summary=rule] */
+export interface LiveQuizResults {
+  batch: string;
+  status: "open" | "closed" | string;
+  opened_at?: string | null;
+  closes_at?: string | null;
+  online?: number;
+  students_answered: number;
+  students_finished: number;
+  questions: LiveQuizQuestionResult[];
+  summary?: string | null;
+  summary_source?: "model" | "rule" | null;
+  server_time?: string;
+}
+
+export interface LiveOverviewItem {
+  id: string;
+  ord?: number | null;
+  batch?: string | null;
+  index_in_batch?: number | null;
+  kind: LiveKind | string;
+  stem: string;
+  answered: number;
+  correct: number;
+  correct_rate: number | null;
+}
+
+/** GET /api/live/{id}/overview?summary=0|1|rule */
+export interface LiveOverview {
+  live_id: string;
+  title: string;
+  items: LiveOverviewItem[];
+  students_seen: number;
+  summary?: string | null;
+  summary_source?: "model" | "rule" | null;
+  server_time?: string;
+}
+
+/** 老师的班级邀请码（InviteOut） */
+export interface LiveInvite {
+  code: string;
+  role: string;
+  class_id: string | null;
+  max_uses: number;
+  used_count: number;
+  expires_at: string | null;
+  disabled: boolean;
+  remaining?: number;
 }
 
 export interface QuestionDraftBody {
@@ -159,6 +250,77 @@ export interface LiveDemoOut {
   path: "rule" | "model";
   /** 服务端生成耗时（秒） */
   seconds: number;
+}
+
+// ---------------------------------------------------------------- 课堂里的作业（小窗"作业"标签 / 主屏 assignment 视图）
+// 字段名照抄 backend/app/assignments/schemas.py 与 assignments/service.assignment_out（只列课堂用到的）。
+
+export type HwKind = "preview" | "homework";
+
+/** GET /api/teacher/assignments 的一行（assignment_out + summary） */
+export interface HwAssignment {
+  id: string;
+  kind: HwKind | string;
+  title: string;
+  topic: { id: string; title: string; number?: string; chapter_number?: number | null } | null;
+  class: { id: string; name: string } | null;
+  due_at: string | null;
+  archived: boolean;
+  created_at: string | null;
+  summary?: { total: number; done: number; late: number; in_progress: number; not_started: number; overdue: number };
+}
+
+/** QuestionStatItem：编程题算一题（全部用例通过才算对） */
+export interface HwQuestionItem {
+  key: string;
+  kind: "quiz" | "code" | string;
+  type?: string | null;
+  stem: string;
+  tags?: string[];
+  book_page?: number | string | null;
+  answered: number;
+  correct: number;
+  /** 0～1；没人答 = null */
+  correct_rate: number | null;
+  avg_mistakes?: number | null;
+}
+
+/** GET /api/teacher/assignments/{id}/questions?comment=0|1（QuestionStatsOut；items 最差在前） */
+export interface HwQuestionStats {
+  assignment_id: string;
+  topic_id: string;
+  topic_number?: string | null;
+  topic_title: string;
+  title: string;
+  kind: HwKind | string;
+  students_total: number;
+  students_answered: number;
+  items: HwQuestionItem[];
+  comment: string | null;
+  comment_source: "model" | "rule" | null;
+  generated_at?: string;
+  server_time?: string;
+}
+
+/** GET /api/teacher/syllabus（布置作业用：每节可选步骤 + 默认步骤） */
+export interface HwSyllabus {
+  steps: { id: string; label: string; kind: string }[];
+  default_steps: Record<string, string[]>;
+  chapters: {
+    id: string;
+    number: number;
+    title: string;
+    topics: { id: string; number: string; title: string; optional: boolean; steps: { id: string; label: string; kind: string }[] }[];
+  }[];
+}
+
+export interface HwCreateBody {
+  class_id: string | null;
+  kind: HwKind;
+  topic_ids: string[];
+  title?: string | null;
+  required_steps?: string[] | null;
+  due_at?: string | null;
 }
 
 export type LiveChatEvent =
@@ -307,6 +469,32 @@ export const liveApi = {
   demo: (id: string, body: LiveDemoBody, signal?: AbortSignal) =>
     req<LiveDemoOut>(`/api/live/${enc(id)}/demo`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body), signal }),
   results: (id: string, qid: string) => req<LiveResults>(`/api/live/${enc(id)}/questions/${enc(qid)}/results`),
+
+  // 课前小测：一组 draft 题同时发出（同一个 batch），整组收卷
+  openQuiz: (id: string, questionIds: string[], seconds: number) =>
+    post<{ batch?: string; closes_at?: string | null; questions?: LiveQuestion[] } & Partial<LiveQuizResults>>(`/api/live/${enc(id)}/quiz`, {
+      question_ids: questionIds,
+      seconds,
+    }),
+  closeQuiz: (id: string, batch: string) => post<unknown>(`/api/live/${enc(id)}/quiz/${enc(batch)}/close`),
+  /** summary："0" 不要总结（作答中轮询用）/ "rule" 只要规则句（立即）/ 不给 = 收卷后小灯的一句（模型，缓存；生成中并发请求拿规则句） */
+  quizResults: (id: string, batch: string, summary?: "rule" | "0") =>
+    timed(() => req<LiveQuizResults>(`/api/live/${enc(id)}/quiz/${enc(batch)}/results${summary ? `?summary=${summary}` : ""}`)),
+  /** 本课所有题的正确率；summary: "0" 不要总结 / "rule" 规则句 / "1" 小灯一句 */
+  overview: (id: string, summary: "0" | "1" | "rule" = "0") => req<LiveOverview>(`/api/live/${enc(id)}/overview?summary=${summary}`),
+  /** 班级学生邀请码（扫码进课堂用） */
+  classInvites: (classId: string) => req<LiveInvite[]>(`/api/teacher/classes/${enc(classId)}/invites`),
+  createClassInvite: (classId: string) => post<LiveInvite>(`/api/teacher/classes/${enc(classId)}/invites`, { max_uses: 300, note: "课堂扫码" }),
+
+  // 课堂里的作业（老师）
+  assignments: (classId: string) => req<HwAssignment[]>(`/api/teacher/assignments?class_id=${enc(classId)}`),
+  /** 按题统计；comment = 顺带要小灯一句点评（会调模型，按统计缓存） */
+  assignmentQuestions: (assignmentId: string, comment = false) =>
+    req<HwQuestionStats>(`/api/teacher/assignments/${enc(assignmentId)}/questions?comment=${comment ? 1 : 0}`),
+  syllabus: () => req<HwSyllabus>("/api/teacher/syllabus"),
+  /** 每节开放状态（没有记录的节 = 开放；接口 404 时调用方当全部开放） */
+  topicVisibility: () => req<{ topic_id: string; open: boolean }[]>("/api/teacher/topics"),
+  createAssignment: (body: HwCreateBody) => post<{ assignments: HwAssignment[] }>("/api/teacher/assignments", body),
 
   // 学生
   current: () => timed(() => req<LiveCurrent>("/api/live/current")),

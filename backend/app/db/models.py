@@ -252,6 +252,7 @@ class LiveQuestion(Base):
 
     状态 draft → open（opened_at / closes_at）→ closed；closes_at 过了即使没人 close 也按 closed 算（service.settle 落库）。
     analysis 是 closed 后小灯的一句分析，只生成一次缓存在这里。
+    batch 非空 = 课前小测里的一道（同组题 opened_at / closes_at 相同，一起收卷）。
     """
 
     __tablename__ = "live_questions"
@@ -272,6 +273,8 @@ class LiveQuestion(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
     book_page: Mapped[int | None] = mapped_column(Integer, nullable=True)
     analysis: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # 课前小测：一组 draft 一次发出（live.service.open_quiz）时同组题共用一个 batch id；单题发出的为 NULL（2026-10-26）
+    batch: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
 
 class LiveAnswer(Base):

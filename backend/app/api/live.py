@@ -10,17 +10,26 @@
 - POST  /api/live/{id}/questions/{qid}/open {seconds}                  → QuestionOut（open；同一时刻只能一题 open，否则 409）
 - POST  /api/live/{id}/questions/{qid}/close                           → QuestionOut（closed）
 - GET   /api/live/{id}/questions/{qid}/results                         → ResultsOut（open 时也能取；closed 后第一次取时生成 analysis）
+- POST  /api/live/{id}/quiz {question_ids[2～8], seconds 30～900}     → LiveOut（课前小测：这些 draft 同时 open，共用 batch；
+                                                                         题目不存在 404，不是本课堂的 / 不是 draft / 已有题 open 409）
+- POST  /api/live/{id}/quiz/{batch}/close                              → LiveOut（整组收卷，幂等）
+- GET   /api/live/{id}/quiz/{batch}/results?summary=model|rule|0       → QuizResultsOut（open 时也能取；closed 后 summary：
+                                                                         默认第一次取时生成模型句并缓存（失败退规则句），rule = 只要规则句、不调模型，0 = 不给）
+- GET   /api/live/{id}/overview?summary=0|1|rule                       → OverviewOut（本课所有已 closed 的题 + 正确率；1 = 模型句（指纹缓存））
 - POST  /api/live/{id}/demo {request, tree?, order?, session_id?}      → DemoOut {artifact, session_id, message_id, path: rule|model, seconds}
                                                                          （不经编排器直接调 create_stage_demo；规则命中 1 s 内，模型路径同步等 20～40 s；
                                                                          会话不是本人的 404、课堂已结束 409、生成失败 502）
 学生（登录即可）
 - GET   /api/live/current?heartbeat=1                                  → CurrentOut（默认顺便记在线心跳；每 2 s 轮询；
-                                                                         heartbeat=0 不记，学生首页横幅 30 s 轮询用）
+                                                                         heartbeat=0 不记，学生首页横幅 30 s 轮询用；
+                                                                         最近发出的是小测时给 quiz，question / results 为 null）
 - POST  /api/live/questions/{qid}/answer {answer}                      → {ok, answer}（closed 后 409；重复提交覆盖）
 - GET   /api/live/questions/{qid}/results                              → ResultsOut（closed 后才有，否则 409）
 """
 
 from __future__ import annotations
+
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
@@ -167,3 +176,46 @@ async def teacher_results(live_id: str, qid: str, db: Session = Depends(get_db),
         raise HTTPException(409, "这道题还没发出去")
     res = live.results(db, q, lv)
     return await live.ensure_analysis(db, q, res)
+
+
+# ---------------------------------------------------------------- 课前小测 / 本课总览
+@router.post("/{live_id}/quiz", response_model=ls.LiveOut)
+def open_quiz(live_id: str, body: ls.QuizOpen, db: Session = Depends(get_db), teacher: User = Depends(require_teacher)):
+    lv = _call(live.live_for_teacher, db, teacher, live_id)
+    _call(live.open_quiz, db, lv, body.question_ids, body.seconds)
+    return live.live_out(db, lv)
+
+
+@router.post("/{live_id}/quiz/{batch}/close", response_model=ls.LiveOut)
+def close_quiz(live_id: str, batch: str, db: Session = Depends(get_db), teacher: User = Depends(require_teacher)):
+    lv = _call(live.live_for_teacher, db, teacher, live_id)
+    _call(live.close_quiz, db, lv, batch)
+    return live.live_out(db, lv)
+
+
+@router.get("/{live_id}/quiz/{batch}/results", response_model=ls.QuizResultsOut)
+async def quiz_results(
+    live_id: str,
+    batch: str,
+    summary: Literal["model", "1", "rule", "0"] = "model",
+    db: Session = Depends(get_db),
+    teacher: User = Depends(require_teacher),
+):
+    lv = _call(live.live_for_teacher, db, teacher, live_id)
+    res = _call(live.quiz_results, db, lv, batch)
+    if summary == "0":
+        return {**res, "summary": None, "summary_source": None}
+    if summary == "rule":
+        return res
+    return await live.ensure_quiz_summary(res)
+
+
+@router.get("/{live_id}/overview", response_model=ls.OverviewOut)
+async def live_overview(
+    live_id: str,
+    summary: Literal["0", "1", "rule"] = "0",
+    db: Session = Depends(get_db),
+    teacher: User = Depends(require_teacher),
+):
+    lv = _call(live.live_for_teacher, db, teacher, live_id)
+    return await live.ensure_overview_summary(live.overview(db, lv), summary)

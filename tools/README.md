@@ -45,6 +45,10 @@ $env:BACKEND_URL="http://127.0.0.1:8010"; pnpm dev --port 3010                  
 
 老师开课（再调一次应返回同一个）→ 手写一题（+ 小灯出一题，`--no-generate` 跳过）→ 发题 → N 个学生并发轮询 `current` / 作答 → 统计 → 结束，打印每一步耗时与学生请求的 p50 / p95 / 最大值。参数：`--login 用户名:密码` 或 `--register 用户名:密码:姓名:老师邀请码`（二选一）、`--students 30`、`--class <班级 id 或名字>`（默认老师的第一个班，没有就建"课堂冒烟班"）、`--student-code`（默认用老师接口找 / 建一个）、`--prefix live_s`（学生账号 `live_s001…`，先登录、登不上再注册）、`--student-password`、`--seconds 30`、`--polls 5`。对真实后端也能跑（出题与分析各调一次模型）。
 
+### 课堂控制台（浮窗）的无头截图入口
+
+浮窗（Document PiP）要真实用户点击才能打开，无头浏览器里尺寸也不对，所以控制台另有一个调试入口：`/teacher/live?console=inline[&size=mini|mid|large][&tab=ask|issue|overview][&w=320&h=520]` 把控制台按指定尺寸画在课堂页左下角一个固定框里（`w/h` 模拟老师把小窗拖成任意大小；框里的"迷你 / 中 / 大"切的是框的大小）。配合 `shot_cdp.py --profile <目录>`，第一步用 `eval:fetch('/api/auth/login',…)` 登录 `mock_teacher`，再 `goto:` 这个地址；框的选择器 `[aria-label="课堂控制台（调试框）"]`，标签栏 `nav[aria-label="课堂控制台"]`。验收截图在 `docs/归档/截图-v2/live-console-*.png`、`live-quiz-*.png`、`live-overview.png`、`live-join.png`、`live-student-quiz-*.png`。课前小测要有 draft：mock 加 `--seed-live-drafts`（演示班开一堂课并录 5 道 draft；`live_smoke` 会把它下课重开，跑完冒烟要重启 mock）。
+
 ### 老师课件快速入库 + 随堂题草稿（方案 §G，在 `backend/` 下执行）
 
 老师录课前才给课件时的分钟级管线：入库（检索出处"本次课课件 · 第 12 页"）→ 每 N 页出一道随堂题草稿 → 老师改 yaml → 录进课堂的"固定题"。
