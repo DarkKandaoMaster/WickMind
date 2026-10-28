@@ -7,7 +7,7 @@
 // 窗口本身也能拖边自由缩放，usePip 跟踪 pip 窗口的内尺寸交给控制台排版。
 // 不支持（Firefox / 非安全上下文 / 只是被启动参数标成安全的 HTTP 地址）就退化成
 // window.open("/teacher/live/pip?id=…", "popup,width=360,height=120")，那个页面（PipPopup）只有迷你条，自己轮询课堂状态，
-// "放大"经 BroadcastChannel 让主窗口回到前台。两条路都失败时经 onError 给出可见提示，不静默。
+// "主窗口"经 BroadcastChannel 让主窗口回到前台。两条路都失败时经 onError 给出可见提示，不静默。
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";

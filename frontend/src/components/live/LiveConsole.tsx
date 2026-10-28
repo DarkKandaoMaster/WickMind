@@ -1,7 +1,8 @@
 "use client";
 
 // 课堂控制台：浮在 PPT 上的小窗（Document PiP，经 portal 渲染，状态都在 TeacherLive 这棵树里），老师上课不用切出 PPT。
-// - 内高 < MINI_MAX_H：只画迷你条（课堂名 · 在线 · 当前题 / 小灯最新一句 + 问小灯 / 发题 / 总览 / 放大），点标签入口先把小窗调到"中"再切过去。
+// - 内高 < MINI_MAX_H：只画迷你条（课堂名 · 在线 · 当前题 / 小灯最新一句 + 问小灯 / 发题 / 总览 / 放大 / 主窗口），
+//   "放大"= 小窗切到"中"档变成控制台（不是回主窗口，回主窗口是"主窗口"），点标签入口也先把小窗调到"中"再切过去。
 // - 否则：头部（课堂名 · 在线 · 档位 迷你 / 中 / 大 · 主窗口）+ 三个标签：
 //   问小灯 = 老师的普通会话（与主窗口右栏同一个 useLiveChat），小灯出的演示先在小窗里小号播放，「投到主屏」= 主窗口主区大号显示；
 //   发题 = QuestionComposer（与主窗口抽屉共用，含课前小测）+ 作答中的倒计时 / 已答 / 实时分布 + 收卷后的分布 / 正确答案 / 小灯一句分析，
@@ -158,7 +159,8 @@ export function LiveConsole(props: LiveConsoleProps) {
             { label: "问小灯", onClick: () => goTab("ask") },
             { label: busyIssue ? "看统计" : "发题", primary: true, onClick: () => goTab("issue") },
             { label: "总览", onClick: () => goTab("overview") },
-            { label: "放大", onClick: props.onFocusMain, end: true, title: "回到课堂主窗口" },
+            { label: "放大", onClick: () => void pick("mid"), end: true, title: "把小窗放大成控制台" },
+            { label: "主窗口", onClick: props.onFocusMain, title: "回到课堂主窗口" },
           ]}
         />
       </div>

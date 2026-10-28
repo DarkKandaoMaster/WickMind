@@ -2,15 +2,15 @@
 
 // /teacher/live/pip：浏览器不支持 Document PiP 时 window.open 出来的小弹窗（360×120）。只有迷你条，没有课堂控制台
 // （控制台要和主窗口共用一棵 React 树，普通弹窗做不到）。
-// 自己每 2 s 拉课堂状态；小灯最新一句从主窗口经 BroadcastChannel 拿；"放大"让主窗口回到前台。
+// 自己每 2 s 拉课堂状态；小灯最新一句从主窗口经 BroadcastChannel 拿；"主窗口"让主窗口回到前台。
 // "发题"：有备好的题就直接 open 下一道（60 s），不切窗口；没有备好的题时不再假装能出题（以前等于"放大"），
-// 只在弹窗里提示"这个浏览器开不了浮窗控制台，请回主窗口发题"——要不要切回主窗口由老师自己点"放大"。
+// 只在弹窗里提示"这个浏览器开不了浮窗控制台，请回主窗口发题"——要不要切回主窗口由老师自己点"主窗口"。
 
 import { useCallback, useEffect, useState } from "react";
 import { liveApi, liveErrorText, type LiveOut, type LiveResults } from "@/lib/api-live";
 import { LIVE_CHANNEL, nextDraft, PipBar, useQuestionLine, type LiveChannelMsg } from "./PipHost";
 
-const NO_CONSOLE_HINT = "备好的题发完了。这个浏览器开不了浮窗控制台，请回主窗口发题（点“放大”）。";
+const NO_CONSOLE_HINT = "备好的题发完了。这个浏览器开不了浮窗控制台，请回主窗口发题（点“主窗口”）。";
 
 export function PipPopup({ liveId }: { liveId: string | null }) {
   const [live, setLive] = useState<LiveOut | null>(null);
@@ -105,7 +105,7 @@ export function PipPopup({ liveId }: { liveId: string | null }) {
             title: qOpen ? "这道题还没收卷" : draft ? `60 秒：${draft.stem}` : undefined,
             onClick: () => void issue(),
           },
-          { label: "放大", onClick: focusMain, end: true },
+          { label: "主窗口", onClick: focusMain, end: true, title: "回到课堂主窗口" },
         ]}
       />
     </div>
