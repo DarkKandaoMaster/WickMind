@@ -36,8 +36,3 @@ export function Mascot({ size = 22, onDark = false, decorative = true, className
     </svg>
   );
 }
-
-/** 兼容旧调用：助手头像 = 小灯本身（方格纸里不再画光环） */
-export function AssistantAvatar({ size = 22, className }: { size?: number; pulsing?: boolean; className?: string }) {
-  return <Mascot size={size} className={className} />;
-}

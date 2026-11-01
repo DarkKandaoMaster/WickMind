@@ -22,16 +22,6 @@ export function ProgressBar({ value, className, label }: { value: number; classN
   );
 }
 
-/** 进度条 + 右侧等宽计数（"22/32"、"46%"） */
-export function ProgressRow({ value, text, className, textClass }: { value: number; text: string; className?: string; textClass?: string }) {
-  return (
-    <div className={cn("flex items-center gap-2.5", className)}>
-      <ProgressBar value={value} />
-      <span className={cn("shrink-0 font-mono text-[12px] text-ink-2", textClass)}>{text}</span>
-    </div>
-  );
-}
-
 /** 开关 38×22：开 = 琥珀底白钮在右；关 = btn-line 底白钮在左 */
 export function Toggle({
   on,

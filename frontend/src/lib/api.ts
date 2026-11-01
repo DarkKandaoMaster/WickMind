@@ -128,12 +128,6 @@ export interface SessionDetail extends SessionSummary {
   lesson?: LessonState | null;
 }
 
-/** GET /api/sessions 的游标分页结果；next_cursor 为 null 表示没有更多 */
-export interface SessionPage {
-  items: SessionSummary[];
-  next_cursor: string | null;
-}
-
 /** 后端 SSE 事件 */
 export type ChatEvent =
   | { type: "delta"; text: string }
@@ -277,19 +271,6 @@ export interface LearnerMap {
   chapters: MapChapter[];
   suggestions: MapSuggestion[];
   recent: MapRecent[];
-}
-
-export interface OverviewCard {
-  topic: TopicRef;
-  mastery: number;
-  session_id: string | null;
-  detail: string;
-}
-
-export interface Overview {
-  mastered: number;
-  total: number;
-  cards: { continue: OverviewCard | null; next: OverviewCard | null; review: OverviewCard | null };
 }
 
 // ---------------------------------------------------------------- 学习报告（GET /api/learner/report，纯规则生成）
@@ -539,15 +520,6 @@ export function errorText(e: unknown): string {
   return ((e as Error)?.message ?? String(e)).replace(/^\d{3} /, "");
 }
 
-export interface Mastery {
-  title?: string;
-  topic_id: string;
-  profile_id: string;
-  score: number;
-  attempts: number;
-  updated_at: string;
-}
-
 /** 工作区 iframe 里的产物通过 postMessage 上报的事件（codelab / quiz 运行器与演示 HTML 约定；topicId 缺失时用 artifact.meta.topic_id） */
 export interface WidgetEvent {
   type: "WIDGET_EVENT";
@@ -683,17 +655,7 @@ export const api = {
   /** 我班当前有没有正在上的课（学生首页的琥珀横幅）；接口没有 / 出错时由调用方当"没有"。heartbeat:false = 不算在线 */
   liveCurrent: (opts?: { heartbeat?: boolean }) =>
     http(opts?.heartbeat === false ? "/api/live/current?heartbeat=0" : "/api/live/current").then(json<LiveCurrentBrief>),
-  /** 按 updated_at 倒序分页；只含发过用户消息的会话 */
-  listSessions: async (opts?: { cursor?: string | null; limit?: number }): Promise<SessionPage> => {
-    const p = new URLSearchParams({ limit: String(opts?.limit ?? 30) });
-    if (opts?.cursor) p.set("cursor", opts.cursor);
-    const data = await http(`/api/sessions?${p}`).then(json<SessionPage | SessionSummary[]>);
-    // 过渡期兼容：旧后端 / 旧 mock 直接返回数组，后端上线后可删
-    return Array.isArray(data) ? { items: data, next_cursor: null } : data;
-  },
   getSession: (id: string) => http(`/api/sessions/${id}`).then(json<SessionDetail>),
-  renameSession: (id: string, title: string) =>
-    http(`/api/sessions/${id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ title }) }).then(json<SessionSummary>),
   /** 带 topic_id = 上课会话：同一知识点只有一个，已存在就直接返回它（幂等） */
   createSession: (body: { profile_id: string; topic_id?: string | null }) =>
     http("/api/sessions", {
@@ -701,7 +663,6 @@ export const api = {
       headers: JSON_HEADERS,
       body: JSON.stringify({ profile_id: body.profile_id, topic_id: body.topic_id ?? null }),
     }).then(json<SessionSummary>),
-  deleteSession: (id: string) => http(`/api/sessions/${id}`, { method: "DELETE" }).then(json<{ ok: boolean }>),
   /** 写一条学习事件；上课会话里回包带 lesson（本节进度可能推进了） */
   postLearnerEvent: (body: { session_id: string; kind: string; topic_id?: string | null; payload?: unknown }) =>
     http("/api/learner/events", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(
@@ -709,8 +670,6 @@ export const api = {
     ),
   /** 学习地图（接口未就绪时抛 404，由页面降级） */
   getLessonMap: (profileId: string) => http(`/api/learner/map?${q(profileId)}`).then(json<LearnerMap>),
-  /** 首页三卡 + 侧边栏"已掌握 / 总节数" */
-  getOverview: (profileId: string) => http(`/api/learner/overview?${q(profileId)}`).then(json<Overview>),
   /** 一页学习报告：最近 days 天（7 / 30） */
   getReport: (profileId: string, days = 7) => http(`/api/learner/report?${q(profileId)}&days=${days}`).then(json<LearnerReport>),
   speechStatus: () => http("/api/speech/status").then(json<SpeechStatus>),
@@ -727,12 +686,8 @@ export const api = {
       headers: JSON_HEADERS,
       body: JSON.stringify({ text, profile_id: profileId ?? null }),
     }).then(json<{ url: string; cached: boolean; chars: number; segments: number }>),
-  /** 不传 profileId 返回全部记录（每条带 profile_id） */
-  mastery: (profileId?: string) => http(`/api/learner/mastery${profileId ? `?${q(profileId)}` : ""}`).then(json<Mastery[]>),
-  resetMastery: (profileId?: string) =>
-    http(`/api/learner/mastery${profileId ? `?${q(profileId)}` : ""}`, { method: "DELETE" }).then(json<{ ok: boolean; deleted: number }>),
 
-  // C / C++ / Python 编程沙盒：工作区 iframe 发 CODE_RUN / CODE_SUBMIT，由 workspace-panel 代发（iframe 没有同源，带不上 Cookie）
+  // C / C++ / Python 编程沙盒：工作区 iframe 发 CODE_RUN / CODE_SUBMIT，由 artifact-frame 经 code-bridge 代发（iframe 没有同源，带不上 Cookie）
   code: {
     run: (body: { code: string; lang: "c" | "cpp" | "py"; stdin: string }) =>
       http("/api/code/run", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<RunResult>),

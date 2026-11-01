@@ -18,7 +18,6 @@ import {
 import { expectedSeconds, recordDuration } from "@/lib/waiting";
 import { useSpeech } from "@/lib/speech";
 import { useAssignments } from "@/store/assignments";
-import { useOverview } from "@/store/overview";
 import { useProfile } from "@/store/profile";
 import { toSummary, useSessions } from "@/store/sessions";
 
@@ -334,7 +333,6 @@ export const useChat = create<ChatState>((set, get) => ({
                   if (s) set((st) => (st.session?.id === s.id ? { session: { ...st.session, ...s } } : {}));
                 });
             }
-            if (opts?.intent === "summary") void useOverview.getState().load(session.profile_id, true);
             break;
           }
           case "error":
@@ -425,14 +423,13 @@ export const useChat = create<ChatState>((set, get) => ({
           void useAssignments.getState().load(true);
         }
         if (kind !== "quiz_result") return;
-        // 练习完成：居中系统行 + 刷新首页三卡 / 侧边栏计数
+        // 练习完成：居中系统行
         const correct = Number(ev.correct ?? 0);
         const total = Number(ev.total ?? 0);
         if (total > 0) {
           const note: Message = { id: `note-${++tmpCounter}`, role: "note", content: noteText(correct, total), created_at: new Date().toISOString() };
           set((s) => ({ messages: [...s.messages, note] }));
         }
-        void useOverview.getState().load(session.profile_id, true);
         if (needsSummary(res.lesson)) void sendWhenIdle(session.id, () => get().send(null, { intent: "summary" }));
       })
       .catch(() => {
@@ -447,7 +444,6 @@ export const useChat = create<ChatState>((set, get) => ({
     if (res.lesson) set({ lesson: res.lesson });
     // 编译不过不记学习事件（event_id 为空），也就不插系统行
     if (res.status !== "ok" || res.event_id == null) return;
-    void useOverview.getState().load(session.profile_id, true);
     if (res.total > 0 && res.passed === res.total) {
       const note: Message = {
         id: `note-${++tmpCounter}`,

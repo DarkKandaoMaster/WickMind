@@ -15,15 +15,6 @@ export const MODALITY_META: Record<WorkspaceModality, { label: string; icon: Luc
   material: { label: "讲义与习题", icon: FileText, verb: "出讲义" },
 };
 
-/** 模态的短标签：包括 voice 等非工作区模态 */
-export const MODALITY_LABEL: Record<string, string> = {
-  animation: "算法演示",
-  game: "练习",
-  codelab: "编程",
-  material: "讲义与习题",
-  voice: "语音",
-};
-
 /** 后端生成器名 → 模态（对应 backend/app/agent/generators/*.py 的 name / modality） */
 const GENERATOR_MODALITY: Record<string, WorkspaceModality> = {
   create_animation: "animation",
@@ -41,9 +32,4 @@ export function modalityOf(a: Artifact): WorkspaceModality {
   if (g && GENERATOR_MODALITY[g]) return GENERATOR_MODALITY[g];
   if (a.kind === "material") return "material";
   return "animation";
-}
-
-/** 课程包开放的工作区模态，按固定顺序 */
-export function workspaceModalities(modalities: string[] | undefined): WorkspaceModality[] {
-  return WORKSPACE_MODALITIES.filter((m) => modalities?.includes(m));
 }

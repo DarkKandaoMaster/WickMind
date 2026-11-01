@@ -459,9 +459,6 @@ export const liveApi = {
   createQuestion: (id: string, body: QuestionDraftBody) => post<LiveQuestion>(`/api/live/${enc(id)}/questions`, body),
   generate: (id: string, body: { prompt?: string; context?: string }) =>
     post<LiveQuestion>(`/api/live/${enc(id)}/questions/generate`, body),
-  /** 只能改 draft 的题；只改出现的字段 */
-  patchQuestion: (id: string, qid: string, body: Partial<QuestionDraftBody> & { book_page?: number | null }) =>
-    req<LiveQuestion>(`/api/live/${enc(id)}/questions/${enc(qid)}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(body) }),
   openQuestion: (id: string, qid: string, seconds: number) =>
     post<LiveQuestion>(`/api/live/${enc(id)}/questions/${enc(qid)}/open`, { seconds }),
   closeQuestion: (id: string, qid: string) => post<LiveQuestion>(`/api/live/${enc(id)}/questions/${enc(qid)}/close`),
@@ -499,7 +496,6 @@ export const liveApi = {
   // 学生
   current: () => timed(() => req<LiveCurrent>("/api/live/current")),
   answer: (qid: string, answer: string) => post<{ ok: boolean; answer?: string }>(`/api/live/questions/${enc(qid)}/answer`, { answer }),
-  studentResults: (qid: string) => req<LiveResults>(`/api/live/questions/${enc(qid)}/results`),
 
   // 小灯会话（老师课堂里一个普通会话，topic_id 为空）
   createSession: () => post<{ id: string; title?: string }>("/api/sessions", { topic_id: null }),
