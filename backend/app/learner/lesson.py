@@ -3,11 +3,14 @@
 一节课 = 一个绑定知识点的会话（chat_sessions.topic_id）。进度不单独存表，全部由
 会话里的消息 / 产物 / 学习事件推算（lesson_state 是唯一事实来源）：
   explain                         会话里已有非空的 assistant 消息
-  animation                       会话里出现过演示 / 动画产物，或有本节知识点的 demo_done 事件（算法演示播到最后一步）
+  animation                       会话里出现过演示 / 动画产物，或有本节知识点的 demo_done（算法演示播到最后一步）/
+                                  animation_finished（预制动画、模型写的动画播完）事件，两者等同
   codelab                         该会话有本节知识点的 code_result 事件（编译通过的提交）
   game                            该会话有本节知识点的 quiz_result 事件
+  storybook                       会话里出现过绘本产物，或有本节知识点的 story_done 事件（绘本翻到最后一页）
   summary                         该会话有本节知识点的 lesson_summary 事件
 每节实际走哪些步骤按 syllabus 的 topic.steps 裁剪（pack.steps_for），概念节没有演示 / 编程。
+错题重做（quiz_result.payload.retry）只算"练过"，不进小结 / 成绩统计（不改掌握度，见 learner.service）。
 不锁节：前置没掌握只在地图上给"建议先学 x.y"（prereq_hint），状态照样是 ready；选学节不进"下一节"推荐。
 上课会话里的学习事件只统计 topic_id == 会话知识点的（全部完成后模型可能出别的知识点的练习，
 那些只算掌握度、不算本节进度）。小结只能在"当前步骤 = 小结"时做一次（见 orchestrator.respond）；
@@ -143,6 +146,15 @@ def artifact_modality(a: dict) -> str | None:
     return g.modality if g else None
 
 
+def _is_retry(ev: LearnerEvent) -> bool:
+    """错题重做（quiz.html 的"再练错题"）：只含重做的题、不改掌握度，不进小结 / 成绩统计。"""
+    return ev.kind == "quiz_result" and bool((ev.payload or {}).get("retry"))
+
+
+def _first_tries(events: list[LearnerEvent]) -> list[LearnerEvent]:
+    return [e for e in events if not _is_retry(e)]
+
+
 def _visible(session: ChatSession):
     return [m for m in session.messages if m.content not in HIDDEN_MARKERS]
 
@@ -154,9 +166,11 @@ def step_done(session: ChatSession, events: list[LearnerEvent]) -> dict[str, boo
     modalities = {artifact_modality(a) for m in msgs for a in (m.artifacts or [])}
     return {
         "explain": any(m.role == "assistant" and m.content.strip() for m in msgs),
-        "animation": "animation" in modalities or "demo_done" in kinds,
+        # 算法演示播完发 demo_done；预制动画 / 模型写的动画播完发 animation_finished，两者等同
+        "animation": "animation" in modalities or "demo_done" in kinds or "animation_finished" in kinds,
         "codelab": "code_result" in kinds,  # 编程：提交过（编译通过才记 code_result），出了题没提交不算
         "game": "quiz_result" in kinds,
+        "storybook": "storybook" in modalities or "story_done" in kinds,
         "summary": "lesson_summary" in kinds,
     }
 
@@ -201,7 +215,7 @@ def lesson_state(db: Session, pack: Pack, session: ChatSession) -> dict | None:
     if ref is None:
         return None
     events = learner.session_events(
-        db, session.id, ("quiz_result", "lesson_summary", "demo_done", "code_result"), topic_id=session.topic_id
+        db, session.id, ("quiz_result", "lesson_summary", "demo_done", "animation_finished", "code_result", "story_done"), topic_id=session.topic_id
     )
     steps = steps_with_state(pack, session.topic_id, step_done(session, events), profile.id)
     mm = learner.mastery_map(db, pack.id, profile.id, user_id=session.user_id)
@@ -223,7 +237,7 @@ def lesson_state(db: Session, pack: Pack, session: ChatSession) -> dict | None:
     summaries = [e for e in events if e.kind == "lesson_summary"]
     if summaries:
         last = summaries[-1]
-        quizzes = [e for e in events if e.kind == "quiz_result"]
+        quizzes = [e for e in events if e.kind == "quiz_result" and not _is_retry(e)]
         covered = (last.payload or {}).get("quizzes")
         if isinstance(covered, int):  # 小结时记下了当时有几次本节练习：多出来的就是小结后又练的
             redone = len(quizzes) > covered
@@ -252,7 +266,7 @@ def summary_payload(db: Session, pack: Pack, session: ChatSession) -> dict:
     """小结卡数据：before = 本节第一次练习前的掌握度，after = 现在的掌握度，correct/total = 最近一次练习，
     quizzes = 小结时本节已有几次练习（lesson_state 据此判断小结后是否又练过；不进 LessonState.summary）；
     code_passed / code_total = 本节编程题提交里通过率最高的一次（没提交过为 None；不进 LessonState.summary）。"""
-    quizzes = learner.session_events(db, session.id, ("quiz_result",), topic_id=session.topic_id)
+    quizzes = _first_tries(learner.session_events(db, session.id, ("quiz_result",), topic_id=session.topic_id))
     m = learner.topic_mastery(db, pack.id, session.profile_id, session.topic_id or "", user_id=session.user_id)
     after = m.score if m else 0.0
     first = (quizzes[0].payload or {}) if quizzes else {}
@@ -327,7 +341,7 @@ def quiz_review(db: Session, session: ChatSession) -> dict:
     right = 答对的题（题型 + 题干）：小结开头的表扬要落在真答对的题上——真实模型实测只给错题时，
     它会凭印象夸到学生恰好答错的那个点。
     """
-    quizzes = learner.session_events(db, session.id, ("quiz_result",), topic_id=session.topic_id)
+    quizzes = _first_tries(learner.session_events(db, session.id, ("quiz_result",), topic_id=session.topic_id))
     if not quizzes:
         return {"correct": None, "total": None, "wrong": "", "right": ""}
     p = quizzes[-1].payload or {}
@@ -488,6 +502,7 @@ _EVENT_LABEL = {
     "hint_used": "提示",
     "solution_viewed": "编程",
     "lesson_summary": "小结",
+    "story_done": "绘本",
 }
 
 
@@ -502,7 +517,9 @@ def event_line(ev: LearnerEvent) -> tuple[str, str]:
     """学习事件 → ("练习", "答对 3 / 4 · 掌握度 +12%")。"""
     p = ev.payload or {}
     label = _EVENT_LABEL.get(ev.kind, "学习")
-    if ev.kind == "quiz_result":
+    if ev.kind == "quiz_result" and p.get("retry"):
+        detail = f"错题重做 · 答对 {p.get('correct', '?')} / {p.get('total', '?')}"
+    elif ev.kind == "quiz_result":
         detail = f"答对 {p.get('correct', '?')} / {p.get('total', '?')}" + _delta(p)
     elif ev.kind == "animation_finished":
         detail = "看完了" + _delta(p)
@@ -522,6 +539,8 @@ def event_line(ev: LearnerEvent) -> tuple[str, str]:
         detail = "看了提示"
     elif ev.kind == "solution_viewed":
         detail = "看了参考答案" + _delta(p)
+    elif ev.kind == "story_done":
+        detail = "看完了绘本"
     elif ev.kind == "lesson_summary":
         detail = f"本节 {_pct(float(p.get('before') or 0))}% → {_pct(float(p.get('after') or 0))}%"
         if p.get("mastered"):
@@ -601,44 +620,3 @@ def lesson_hint(db: Session, pack: Pack, profile_id: str, topic_id: str, user_id
         "steps_count": len(pack.steps_for(topic_id, profile_id)),
         "session_id": s.id if s else None,
     }
-
-
-# ---------------------------------------------------------------- 作业判定（assignments/service 用）
-def step_done_at(
-    db: Session, pack: Pack, session: ChatSession, *, require_code_pass: bool = False
-) -> dict[str, datetime | None]:
-    """上课会话里每类步骤最早完成的时刻（naive UTC），没完成为 None。键是步骤 kind：
-
-      explain    第一条非空 assistant 消息
-      animation  第一个本节 demo_done 事件（作业判定只认事件，不认演示产物——兜底动画没有"播完"信号）
-      game       第一个本节 quiz_result 事件
-      codelab    第一个本节 code_result 事件；require_code_pass 时要 passed == total > 0 的那次
-      summary    第一个本节 lesson_summary 事件
-
-    与 step_done 的区别：step_done 是上课步骤条用的"做没做过"（演示产物也算），这里给作业算完成时刻。
-    自由提问会话（没有 topic_id）一律全 None。
-    """
-    out: dict[str, datetime | None] = {k: None for k in ("explain", "animation", "game", "codelab", "summary")}
-    if not session.topic_id:
-        return out
-    for m in _visible(session):
-        if m.role == "assistant" and (m.content or "").strip():
-            t = _naive(m.created_at)
-            if out["explain"] is None or (t is not None and t < out["explain"]):
-                out["explain"] = t
-    kind_of = {"demo_done": "animation", "quiz_result": "game", "code_result": "codelab", "lesson_summary": "summary"}
-    events = learner.session_events(db, session.id, tuple(kind_of), topic_id=session.topic_id)
-    for e in events:  # 已按时间正序
-        k = kind_of[e.kind]
-        if out[k] is not None:
-            continue
-        if e.kind == "code_result" and require_code_pass:
-            p = e.payload or {}
-            try:
-                passed, total = int(p.get("passed") or 0), int(p.get("total") or 0)
-            except (TypeError, ValueError):
-                continue
-            if total <= 0 or passed < total:
-                continue
-        out[k] = _naive(e.created_at)
-    return out

@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DIR = ROOT / "config"
@@ -27,6 +27,8 @@ class ModelsConfig(BaseModel):
     generator: str = "gpt-6-sol"
     embedding: str = "text-embedding-3-small"
     tts: str = "gpt-4o-mini-tts"
+    image: str = "gpt-image-1-mini"     # 绘本插图
+    image_quality: str = "low"
     reasoning_effort: str = "low"
     generator_reasoning_effort: str = "medium"
 
@@ -56,6 +58,7 @@ class ExpectedSecondsConfig(BaseModel):
     material: int = 20
     game: int = 15
     codelab: int = 12
+    storybook: int = 25
 
     def for_modality(self, modality: str) -> int | None:
         return getattr(self, modality, None)
@@ -99,7 +102,8 @@ class CoderunConfig(BaseModel):
 
 
 class Settings(BaseModel):
-    active_pack: str = "data-structures"
+    # 默认课程包（没有任何上下文时兜底）；旧配置里的 active_pack 当作它的别名
+    default_pack: str = "k12-ai"
     models: ModelsConfig = ModelsConfig()
     chat: ChatConfig = ChatConfig()
     rag: RagConfig = RagConfig()
@@ -113,9 +117,21 @@ class Settings(BaseModel):
     openai_api_key: str = ""
     openai_base_url: str | None = None
 
+    @model_validator(mode="before")
+    @classmethod
+    def _legacy_active_pack(cls, data):
+        if isinstance(data, dict) and "active_pack" in data and "default_pack" not in data:
+            data = {**data, "default_pack": data["active_pack"]}
+        return data
+
+    @property
+    def active_pack(self) -> str:
+        """旧名字，= default_pack。"""
+        return self.default_pack
+
     @property
     def pack_dir(self) -> Path:
-        return PACKS_DIR / self.active_pack
+        return PACKS_DIR / self.default_pack
 
 
 def _deep_merge(base: dict, override: dict) -> dict:

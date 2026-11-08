@@ -1,0 +1,173 @@
+# 由 docs/决赛/教材目录/gz-ecnu-bx1.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: gz-ecnu-bx1
+stage: senior
+series: 普通高中教科书 信息技术
+publisher: 华东师范大学出版社
+short: 华东师大版
+volume: 必修 1
+title: 数据与计算
+grades: [10]
+pdf: reference/K12教材/02-高中信息技术/华东师大版/必修1-数据与计算.pdf
+page_offset: 7
+units:
+  - id: u1
+    number: "第一章"
+    title: "数据与大数据"
+    page: 1
+    lessons:
+      - id: u1-1
+        number: "项目主题"
+        title: "信息技术伴我学"
+        page: 3
+        pages: [3, 3]
+        topics: [info-and-data]
+      - id: u1-2
+        number: "第一节"
+        title: "数据、信息与知识"
+        page: 4
+        pages: [4, 15]
+        topics: [info-and-data]
+        sections:
+          - {number: "一", title: "感知数据", page: 5}
+          - {number: "二", title: "认识信息", page: 7}
+          - {number: "三", title: "学习知识", page: 11}
+      - id: u1-3
+        number: "第二节"
+        title: "数字化与编码"
+        page: 16
+        pages: [16, 25]
+        topics: [binary, pixels]
+        sections:
+          - {number: "一", title: "进位计数制及其转换", page: 16}
+          - {number: "二", title: "数字化", page: 18}
+          - {number: "三", title: "编码", page: 20}
+          - {number: "四", title: "数据压缩", page: 23}
+      - id: u1-4
+        number: "第三节"
+        title: "大数据及其作用与价值"
+        page: 26
+        pages: [26, 34]
+        topics: [data-analysis]
+        sections:
+          - {number: "一", title: "理解大数据", page: 27}
+          - {number: "二", title: "大数据处理过程", page: 28}
+          - {number: "三", title: "大数据的作用及社会影响", page: 31}
+  - id: u2
+    number: "第二章"
+    title: "算法与程序实现"
+    page: 35
+    lessons:
+      - id: u2-1
+        number: "项目主题"
+        title: "编程应用助健康"
+        page: 37
+        pages: [37, 37]
+        topics: [python-basics]
+      - id: u2-2
+        number: "第一节"
+        title: "算法与算法描述"
+        page: 38
+        pages: [38, 49]
+        topics: [what-is-algorithm, control-flow]
+        sections:
+          - {number: "一", title: "认识算法", page: 38}
+          - {number: "二", title: "算法的描述", page: 41}
+          - {number: "三", title: "算法的基本控制结构", page: 44}
+          - {number: "四", title: "编程解决问题的过程", page: 46}
+      - id: u2-3
+        number: "第二节"
+        title: "程序设计语言基本知识"
+        page: 50
+        pages: [50, 70]
+        topics: [python-basics, control-flow]
+        sections:
+          - {number: "一", title: "Python 语言基础", page: 50}
+          - {number: "二", title: "顺序结构的 Python 实现", page: 57}
+          - {number: "三", title: "分支结构的 Python 实现", page: 59}
+          - {number: "四", title: "循环结构的 Python 实现", page: 65}
+      - id: u2-4
+        number: "第三节"
+        title: "常用算法及其程序实现"
+        page: 71
+        pages: [71, 78]
+        topics: [python-basics, what-is-algorithm]
+        sections:
+          - {number: "一", title: "枚举法", page: 72}
+          - {number: "二", title: "枚举法的程序实现", page: 74}
+  - id: u3
+    number: "第三章"
+    title: "数据处理与应用"
+    page: 79
+    lessons:
+      - id: u3-1
+        number: "项目主题"
+        title: "交通数据利抉择"
+        page: 81
+        pages: [81, 81]
+        topics: [data-analysis]
+      - id: u3-2
+        number: "第一节"
+        title: "数据采集、整理与安全"
+        page: 82
+        pages: [82, 96]
+        topics: [data-collection, privacy]
+        sections:
+          - {number: "一", title: "数据采集", page: 83}
+          - {number: "二", title: "数据整理", page: 86}
+          - {number: "三", title: "数据安全", page: 92}
+      - id: u3-3
+        number: "第二节"
+        title: "数据分析与可视化"
+        page: 97
+        pages: [97, 113]
+        topics: [data-analysis]
+        sections:
+          - {number: "一", title: "数据分析", page: 97}
+          - {number: "二", title: "数据可视化", page: 101}
+      - id: u3-4
+        number: "第三节"
+        title: "数据分析报告与应用"
+        page: 114
+        pages: [114, 116]
+        topics: [data-analysis]
+        sections:
+          - {number: "一", title: "数据分析报告的种类", page: 114}
+          - {number: "二", title: "数据分析报告的组成", page: 115}
+          - {number: "三", title: "数据分析报告的价值", page: 116}
+  - id: u4
+    number: "第四章"
+    title: "走近人工智能"
+    page: 117
+    lessons:
+      - id: u4-1
+        number: "项目主题"
+        title: "智能工具好帮手"
+        page: 119
+        pages: [119, 119]
+        topics: [ai-around-us]
+      - id: u4-2
+        number: "第一节"
+        title: "体验计算机视觉应用"
+        page: 120
+        pages: [120, 123]
+        topics: [vision, image-recognition]
+      - id: u4-3
+        number: "第二节"
+        title: "人工智能的发展历程"
+        page: 124
+        pages: [124, 134]
+        topics: [ai-history, expert-system, how-machines-learn]
+        sections:
+          - {number: "一", title: "专家系统", page: 125}
+          - {number: "二", title: "机器学习", page: 125}
+      - id: u4-4
+        number: "第三节"
+        title: "人工智能的作用及影响"
+        page: 135
+        pages: [135, 140]
+        topics: [human-ai-future, ai-around-us]
+        sections:
+          - {number: "一", title: "人工智能在不同领域发挥的作用", page: 135}
+          - {number: "二", title: "人工智能创新发展方向", page: 137}
+          - {number: "三", title: "人工智能对社会发展的影响", page: 139}

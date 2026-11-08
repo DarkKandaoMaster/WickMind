@@ -1,0 +1,59 @@
+# 测试专用：2 个模块 7 个知识点。
+# k1 可见 5 个（ai-history / searching 只给 k2）；k2 全部 7 个。
+# image-recognition 的先修 ai-history 对 k1 不可见 → k1 的图谱里要沿先修链接到 what-is-ai。
+# searching 写死节号 "2.5"（其余按裁剪后的章内序号推算）。
+# sorting 有预制动画（prebuilt）与预制资料；ai-history 的 steps 只写了 k2 的步骤 id。
+
+- id: m-ai
+  title: 认识人工智能
+  topics:
+    - id: what-is-ai
+      title: 什么是人工智能
+      summary: 让机器做原本需要人的智能才能完成的事。
+      depth: {k1: 体验, k2: 认识}
+    - id: ai-around-us
+      title: 身边的人工智能
+      summary: 语音助手、人脸识别、推荐系统。
+      depth: {k1: 体验, k2: 认识}
+      prerequisites: [what-is-ai]
+    - id: ai-history
+      title: 人工智能的发展简史
+      summary: 从图灵测试到大模型。
+      profiles: [k2]
+      depth: {k2: 认识}
+      prerequisites: [what-is-ai]
+      steps: [explain, quiz, summary]
+    - id: image-recognition
+      title: 图像识别
+      summary: 机器怎样认出图片里的东西。
+      depth: {k1: 体验, k2: 原理}
+      prerequisites: [ai-history]
+      resources:
+        - {kind: video, title: 图像识别小视频, url: "https://example.com/v.mp4", note: 3 分钟}
+
+- id: m-algo
+  title: 算法
+  topics:
+    - id: what-is-algorithm
+      title: 什么是算法
+      summary: 解决问题的明确步骤。
+      depth: {k1: 体验, k2: 认识}
+      resources:
+        - {kind: link, title: 算法小游戏, url: "https://example.com/game"}
+    - id: sorting
+      title: 排序
+      summary: 把数据按顺序排好；冒泡排序。
+      depth: {k1: 体验, k2: 原理}
+      prerequisites: [what-is-algorithm]
+      demos:
+        - {prebuilt: animations/sorting.html, title: 冒泡排序动画}
+      resources:
+        - {kind: html, title: 排序互动页, url: "https://example.com/sort.html"}
+        - {kind: pdf, title: 排序学习单, url: "https://example.com/sort.pdf"}
+    - id: searching
+      number: "2.5"
+      title: 查找
+      summary: 顺序查找与二分查找。
+      profiles: [k2]
+      depth: {k2: 原理}
+      prerequisites: [sorting]

@@ -406,6 +406,7 @@ def build_brief(cfg: dict) -> str:
 
 
 # ---------------------------------------------------------------- 渲染
+CODE_LABEL_GENERIC = "参考算法"  # 代码面板标题：数据结构课程包叫"教材算法"（模板默认），其它课程包用这个
 def _script(path) -> str:
     js = path.read_text(encoding="utf-8")
     if "</script" in js.lower():  # pragma: no cover —— 防止有人在 JS 里写出结束标签
@@ -421,6 +422,8 @@ def render_html(cfg: dict, theme: str = "") -> str:
     html = _TEMPLATE.read_text(encoding="utf-8")
     html = html.replace("__THEME__", theme or theme_css()).replace("__TITLE__", escape(cfg.get("title") or "算法演示"))
     html = html.replace("__CONFIG__", payload)
+    if cfg.get("code_label"):
+        html = html.replace("<span>教材算法</span>", f"<span>{escape(cfg['code_label'])}</span>", 1)
     return html.replace("__SCRIPTS__", scripts)  # 最后替换：JS 里可能出现上面几个占位符字样
 
 
@@ -461,7 +464,7 @@ class AlgoDemoGenerator(Generator):
     status_text = "正在准备算法演示……"
     expected_seconds = 1
     description = (
-        "在学生右侧的工作区放一个**算法演示**（固定渲染器 + 确定性追踪器，秒出、步骤与结果保证正确、不花钱）："
+        "在学生的工作区放一个**算法演示**（固定渲染器 + 确定性追踪器，秒出、步骤与结果保证正确、不花钱）："
         "SVG 画出树 / 森林，配栈、队列、输出序列或 HT 表面板，教材代码逐行高亮，每一步一句解说；"
         "学生可以播放 / 单步 / 后退 / 调速，并能自己改输入重新演示。播放到最后一步会记入学习记录。"
         "讲到下面这些算法时**优先用它**，没有合适的追踪器才用 create_animation。可用算法：" + _algo_list_text() + "。"
@@ -533,4 +536,7 @@ class AlgoDemoGenerator(Generator):
         topic_id = args.get("topic_id") or (ctx.topic.id if ctx.topic else None)
         cfg = build_config(algo, params if isinstance(params, dict) else {}, title=args.get("title"),
                            intro=args.get("intro"), focus=args.get("focus"), topic_id=topic_id)
+        if ctx.pack is not None and not ctx.pack.strict:
+            # 追踪器里的代码出自数据结构教材；没有 book 的课程包（K12）不能叫它"教材算法"
+            cfg["code_label"] = CODE_LABEL_GENERIC
         return make_artifact(cfg, ctx.profile, self.name)

@@ -1,7 +1,7 @@
-"""讲义 / 习题 / 课件生成器（只给老师账号，见 generators.generators_for(profile, role)）。
+"""讲义 / 习题 / 课件生成器（profile.modalities 开了 material 的学段都能用，见 generators.generators_for(profile)）。
 
 三种输出（工具参数 kind）：
-- handout   Word 讲义：教学目标 → 知识要点 → 例题（带解答）→ 易错点 → 板书提纲 → 课后练习建议，每节标教材出处；
+- handout   Word 讲义：教学目标 → 知识要点 → 例题（带解答）→ 易错点 → 要点回顾 → 课后练习建议，每节标教材出处；
 - exercises Word 习题集：先从课程包题库（quiz_bank/<topic>.yaml）抽题，不够再让模型补；
             文件分"第一部分 题目"与"第二部分 答案与解析"两部分（答案、解析、评分要点、出处）；
 - slides    PPT 课件提纲：每页标题 + 要点，讲者备注里放展开的讲稿。
@@ -244,7 +244,7 @@ def build_pptx(cfg: dict, out_path) -> None:
             x for x in (
                 sec.get("body"),
                 sec.get("answer") and "解答：" + sec["answer"],
-                sec.get("notes") and "教学提示：" + sec["notes"],
+                sec.get("notes") and "学习提示：" + sec["notes"],
             ) if x
         )
         if notes:
@@ -274,7 +274,7 @@ def _gray(run) -> None:
 
 
 def build_docx(cfg: dict, out_path) -> None:
-    """讲义：每节 标题 → 教材出处 → 展开说明 → 要点 → 例题 / 解答 → 教学提示。"""
+    """讲义：每节 标题 → 教材出处 → 展开说明 → 要点 → 例题 / 解答 → 学习提示。"""
     from docx import Document
     from docx.shared import Pt
 
@@ -301,7 +301,7 @@ def build_docx(cfg: dict, out_path) -> None:
             p.add_run(sec["answer"])
         if sec.get("notes"):
             p = doc.add_paragraph()
-            p.add_run("教学提示：").bold = True
+            p.add_run("学习提示：").bold = True
             p.add_run(sec["notes"])
     doc.save(str(out_path))
 
@@ -397,10 +397,10 @@ class MaterialGenerator(Generator):
     modality = "material"
     status_text = "正在整理讲义 / 习题……"
     description = (
-        "给任课老师生成一份可下载的备课资料，在工作区显示大纲预览与下载按钮。kind：handout = Word 讲义"
-        "（知识要点 / 例题与解答 / 板书提纲，标教材出处）；exercises = Word 习题集（题库抽题 + 补题，"
-        "题目与答案解析分两部分）；slides = PPT 课件提纲。老师要讲义、习题、作业题、试卷、课件、PPT 时调用。"
-        "调用前用一句话说要整理什么；调用后只说右侧可以预览、点下载，不要把内容念一遍。"
+        "按学生所在学段生成一份可下载的学习资料，在工作区显示大纲预览与下载按钮。kind：handout = Word 讲义"
+        "（知识要点 / 例题与解答 / 复习提纲，标教材出处）；exercises = Word 习题集（题库抽题 + 补题，"
+        "题目与答案解析分两部分）；slides = PPT 课件。学生要讲义、学习单、习题、试卷、课件、PPT、Word 文档时调用。"
+        "调用前用一句话说要整理什么；调用后只说工作区里可以预览、点下载，不要把内容念一遍。"
     )
     parameters = {
         "type": "object",
@@ -492,7 +492,7 @@ class MaterialGenerator(Generator):
 
     def _focus(self, args: dict) -> str:
         focus = str(args.get("focus") or args.get("scope") or "").strip()
-        return f"\n\n## 老师的要求\n{focus}" if focus else ""
+        return f"\n\n## 学生的要求\n{focus}" if focus else ""
 
     async def _call(self, instructions: str, brief: str) -> str:
         s = get_settings()
@@ -510,6 +510,7 @@ class MaterialGenerator(Generator):
             {
                 "pack": ctx.pack, "profile": ctx.profile, "format_name": format_name, "count": count,
                 "kind_handout": kind == "handout", "kind_slides": kind == "slides", "kind_exercises": kind == "exercises",
+                "notes": ctx.pack.generator_notes("material", ctx.profile.id),
             },
         )
 

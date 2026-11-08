@@ -4,7 +4,6 @@
 
 import { create } from "zustand";
 import { api, setUnauthorizedHook, type AuthUser, type RegisterBody } from "@/lib/api";
-import { useAssignments } from "@/store/assignments";
 import { useChat } from "@/store/chat";
 
 interface AuthState {
@@ -13,14 +12,15 @@ interface AuthState {
   loaded: boolean;
   refresh: () => Promise<AuthUser | null>;
   login: (username: string, password: string) => Promise<AuthUser>;
-  register: (username: string, password: string, display_name: string, invite_code: string) => Promise<AuthUser>;
+  register: (body: RegisterBody) => Promise<AuthUser>;
+  /** 演示账号一键进入（POST /api/auth/demo） */
+  demo: (stageId: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
 }
 
-/** 身份变了：清掉上一个身份的会话缓存与作业 */
+/** 身份变了：清掉上一个身份的会话缓存 */
 function clearIdentityData() {
   useChat.getState().reset();
-  useAssignments.getState().clear();
 }
 
 export const useAuth = create<AuthState>((set) => ({
@@ -31,13 +31,10 @@ export const useAuth = create<AuthState>((set) => ({
     try {
       const { user } = await api.auth.me();
       set({ user, loaded: true });
-      if (user) void useAssignments.getState().load(true);
-      else useAssignments.getState().clear();
       return user;
     } catch {
       // 401（未登录）/ 404（旧后端）/ 连不上：都当未登录；受保护页面上的其它接口 401 会跳登录
       set({ user: null, loaded: true });
-      useAssignments.getState().clear();
       return null;
     }
   },
@@ -49,9 +46,15 @@ export const useAuth = create<AuthState>((set) => ({
     return user;
   },
 
-  async register(username, password, display_name, invite_code) {
-    const body: RegisterBody = { username, password, display_name, invite_code };
+  async register(body) {
     const { user } = await api.auth.register(body);
+    clearIdentityData();
+    set({ user, loaded: true });
+    return user;
+  },
+
+  async demo(stageId) {
+    const { user } = await api.auth.demo(stageId);
     clearIdentityData();
     set({ user, loaded: true });
     return user;

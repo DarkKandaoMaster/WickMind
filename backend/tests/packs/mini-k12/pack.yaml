@@ -1,0 +1,42 @@
+# 测试专用小课程包：多 profile（k1 小学 / k2 初中）、知识点按学段裁剪、两本教材、一段预制动画。
+# 内容固定不随真实 packs/k12-ai 变。改这里要同步改依赖它的测试（test_catalog / test_textbook / test_graph / test_achievements）。
+id: mini-k12
+name: 人工智能通识（测试）
+description: 测试用的迷你 K12 课程包。
+default_profile: k2
+profiles:
+  - id: k1
+    name: 小学（测试）
+    audience: 1～3 年级
+    persona: 你叫"小灯"，是一位温柔的 AI 老师。
+    tone: 短句、口语。
+    depth: 只讲是什么。
+    modalities: [chat, animation, game, storybook, voice]
+    composer_hint: 想听故事吗？
+    examples: [给我讲个故事, 考考我]
+    max_answer_chars: 200
+    theme: ocean
+    difficulty: 1
+    code_langs: [py]
+    voice_first: true
+    lesson_steps:
+      - {id: story, label: 听故事, kind: storybook}
+      - {id: quiz, label: 小练习, kind: game}
+      - {id: summary, label: 小结, kind: summary}
+  - id: k2
+    name: 初中（测试）
+    audience: 7～9 年级
+    persona: 你叫"小灯"，是一位思路清晰的 AI 老师。
+    tone: 条理清楚。
+    depth: 讲原理。
+    modalities: [chat, animation, game, codelab, storybook, material]
+    composer_hint: 输入你的问题
+    max_answer_chars: 700
+    theme: ocean
+    difficulty: 3
+    code_langs: [py]
+    lesson_steps:
+      - {id: explain, label: 讲一讲, kind: explain}
+      - {id: animation, label: 看动画, kind: animation}
+      - {id: quiz, label: 练习, kind: game}
+      - {id: summary, label: 小结, kind: summary}

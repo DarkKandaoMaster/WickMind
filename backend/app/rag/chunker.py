@@ -36,6 +36,7 @@ class Chunk:
     page: int | None = None      # 页码：PDF 为印刷页码（无偏移时 = PDF 页序，1 起），PPT 为幻灯片序号
     extra: dict = field(default_factory=dict)
     kind: str = "notes"          # notes / textbook / slides / code（旧索引没有这个字段，读出来当 notes）
+    textbook_id: str | None = None  # 教材块属于哪本教材（packs/<pack>/textbooks/<id>.yaml 入库的）；sources.yaml 的教材块为 None
 
     def to_dict(self) -> dict:
         return asdict(self)

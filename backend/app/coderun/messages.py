@@ -17,8 +17,8 @@ EXIT_CODE_MESSAGES: dict[int, str] = {
     0xC0000374: "堆被破坏：重复 free / delete、越界写或释放了不是 malloc 来的指针。",
     0xC0000409: "检测到缓冲区溢出（数组越界写），程序被强制结束。",
     0xC0000417: "调用 C 库函数时参数非法（例如向 printf 传了空指针格式串）。",
-    0xC0000135: "程序缺少运行所需的 DLL（服务器配置问题，请告诉老师）。",
-    0xC0000142: "程序初始化失败（服务器配置问题，请告诉老师）。",
+    0xC0000135: "程序缺少运行所需的 DLL（服务器配置问题，请联系管理员）。",
+    0xC0000142: "程序初始化失败（服务器配置问题，请联系管理员）。",
     3: "程序异常终止：调用了 abort()、断言 assert 失败，或者有没被捕获的 C++ 异常（如 new 失败的 bad_alloc）。",
 }
 
@@ -33,9 +33,9 @@ STATUS_MESSAGES: dict[str, str] = {
     "output_limit": "输出太多了，已截断：检查循环是否在不停地打印。",
     "rejected": "代码没有通过检查。",
     "busy": "运行的人太多了，请稍后再试。",
-    "unavailable": "服务器上没有可用的 C/C++ 编译器，请告诉老师。",
+    "unavailable": "服务器上没有可用的 C/C++ 编译器，请联系管理员。",
 }
-UNAVAILABLE_PY = "服务器上没有可用的 Python 解释器，请告诉老师。"
+UNAVAILABLE_PY = "服务器上没有可用的 Python 解释器，请联系管理员。"
 
 
 def exit_code_message(code: int | None) -> str:

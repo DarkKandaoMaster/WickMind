@@ -10,7 +10,7 @@
      系统字体栈（sandbox iframe 的 origin 是 null，取不到前端自托管字体），不引外链。--k = 投影模式的放大倍数。 */
   :root {
     --av-bg: var(--page, #F4F6F9); --av-panel: var(--paper, #FFFFFF); --av-line: var(--line, #D9DEE7); --av-line-soft: var(--line-soft, #EEF1F5);
-    --av-ink: var(--ink, #16213B); --av-ink-2: var(--ink-2, #5A6478); --av-btn-line: #C7CED9; --av-chip: var(--primary-soft, #F0F3F8);
+    --av-ink: var(--ink, #16213B); --av-ink-2: var(--ink-2, #5A6478); --av-btn-line: var(--btn-line, #C7CED9); --av-chip: var(--primary-soft, #F0F3F8);
     --av-amber: var(--accent, #D9962B); --av-amber-soft: var(--glow-soft, #FBEFD6); --av-amber-deep: var(--glow-deep, #7A4F0A);
     --av-rej: var(--ink-2, #5A6478);   /* 被舍弃 / 失配 / 删掉的元素：灰色虚线（红绿只留给练习结算） */
     --av-bad: var(--danger, #B4453B);  /* 只用于"输入有误"这类出错提示文字 */
@@ -35,7 +35,7 @@
   .stage.has-side { grid-template-columns: minmax(0, 1fr) calc(216px * var(--k)); }
   .stage.has-side.wide-side { grid-template-columns: minmax(0, 1fr) calc(262px * var(--k)); }
   .treebox { border: 1px solid var(--av-line); border-radius: 8px; background: var(--av-panel); padding: 8px 8px 6px; min-width: 0; }
-  #tree { display: block; width: 100%; height: auto; max-height: calc(340px * var(--k)); }
+  #tree { display: block; width: 100%; height: auto; max-height: max(160px, min(calc(340px * var(--k)), calc(100vh - 260px))); }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; padding: 4px 6px 0; font-size: calc(12px * var(--k)); color: var(--av-ink-2); }
   .legend i { display: inline-block; width: calc(12px * var(--k)); height: calc(12px * var(--k)); border-radius: 999px; vertical-align: -1px; margin-right: 5px; border: 1.5px solid var(--av-ink-2); background: var(--av-panel); }
   .legend i.cur { background: var(--av-amber); border-color: var(--av-amber-deep); }
@@ -97,7 +97,7 @@
   /* 代码 */
   .codebox { border: 1px solid var(--av-line); border-radius: 8px; background: var(--av-bg); padding: calc(8px * var(--k)) 0; min-width: 0; }
   .codebox .ph { padding: 0 12px; }
-  .code { margin: 0; padding: 0; list-style: none; counter-reset: ln; font-family: var(--mono); font-size: calc(13px * var(--k)); line-height: 1.7; overflow-x: auto; }
+  .code { margin: 0; padding: 0; list-style: none; counter-reset: ln; font-family: var(--mono); font-size: calc(13px * var(--k)); line-height: 1.7; overflow: auto; position: relative; max-height: calc(220px * var(--k)); overscroll-behavior: contain; }
   .code li { counter-increment: ln; white-space: pre; padding: 0 12px 0 0; border-left: 3px solid transparent; color: var(--av-ink-2); }
   .code li::before { content: counter(ln); display: inline-block; width: 2.8em; padding-right: .9em; text-align: right; color: var(--av-ink-2); opacity: .6; }
   .code li.on { background: var(--av-amber-soft); border-left-color: var(--av-amber); color: var(--av-ink); font-weight: 700; }

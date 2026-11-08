@@ -1,6 +1,8 @@
 // 与 FastAPI 的契约（对应 backend/app/api/schemas.py 与 v2 实施契约）。所有请求走同源 /api，由 next.config.ts 代理到 8000。
 // 阶段三起强制登录：除 /api/auth/*、/api/pack 等少数接口外，未登录一律 401 → 统一跳登录页（见下方 http()）。
-// 其它错误（404 旧接口 / 403 非老师 …）这里只如实抛错，由调用方降级。
+// 其它错误（404 旧接口 …）这里只如实抛错，由调用方降级。
+// 比赛版（多课程包 / 多学段 / 多教材，施工说明 §5）：课程包与学习记录接口都带 pack_id + profile_id（必要时 textbook_id）。
+// 调用方不传时取 setApiContext() 设的当前学习上下文（store/learning.ts 维护），这样没改过的页面也自动带上。
 
 export interface Profile {
   id: string;
@@ -13,9 +15,13 @@ export interface Profile {
   composer_hint?: string;
   /** 上课会话的步骤（课程包 pack.yaml 定义；旧后端没有这个字段） */
   lesson_steps?: LessonStepDef[];
+  /** 会话输入框默认"按住说话"（小学低年级） */
+  voice_first?: boolean;
+  /** 首页示例问句（课程包 pack.yaml 的 examples；后端不一定返回） */
+  examples?: string[];
 }
 
-export type LessonStepKind = "explain" | "animation" | "codelab" | "game" | "summary";
+export type LessonStepKind = "explain" | "animation" | "storybook" | "codelab" | "game" | "summary";
 
 export interface LessonStepDef {
   id: string;
@@ -81,8 +87,20 @@ export interface Topic {
   number?: string;
   optional?: boolean;
   prerequisites?: string[];
-  /** 老师是否已开放这一节（课堂版起后端给；没有这个字段 = 开放） */
-  open?: boolean;
+  /** 哪些学段（profile id）学它；空 / 没有 = 全部（syllabus 已按当前 profile 裁剪过，这里只做展示） */
+  profiles?: string[];
+  /** 各学段讲到什么程度的标签，如 {p2: "体验", p3: "原理"}；只用于展示 */
+  depth?: Record<string, string>;
+  /** 预制学习资料（节页"资料"分段先列它，再列"让小灯生成"） */
+  resources?: TopicResource[];
+}
+
+/** 知识点的预制学习资料（syllabus 的 resources[]） */
+export interface TopicResource {
+  kind: "video" | "pdf" | "html" | "link" | "pptx" | string;
+  title: string;
+  url: string;
+  note?: string | null;
 }
 
 export interface Chapter {
@@ -121,6 +139,9 @@ export interface SessionSummary {
   /** 非空 = 上课会话（绑定一个知识点）；旧后端没有这两个字段 */
   topic_id?: string | null;
   topic?: TopicRef | null;
+  /** 从哪本教材哪一课进来的（只做面包屑；后端没有时缺省） */
+  textbook_id?: string | null;
+  lesson_id?: string | null;
 }
 
 export interface SessionDetail extends SessionSummary {
@@ -217,6 +238,10 @@ export interface Citation {
   kind?: "notes" | "textbook" | "slides" | "code";
   snippet?: string;
   score?: number;
+  /** 教材出处（会话带 textbook_id 时由后端追加，kind = "textbook"）：如 "浙教版 选必4" */
+  textbook?: string;
+  /** 教材出处的课："2.4 决策树" */
+  lesson?: string;
 }
 
 // ---------------------------------------------------------------- 学习地图 / 首页三卡
@@ -303,190 +328,202 @@ export interface LearnerReport {
   highlights: string[];
   suggestions: { kind: string; topic: TopicRef | null; text: string }[];
   daily: { date: string; events: number; minutes: number }[];
+  /** 兴趣偏好（同 LearnerGraph.interests） */
+  interests?: LearnerInterests;
+  /** 近 30 天（含今天）每天的学习次数，画日历热力 */
+  calendar?: { date: string; count: number }[];
 }
 
-// ---------------------------------------------------------------- 登录
+// ---------------------------------------------------------------- 学段与教材（GET /api/catalog，免登录）
+
+/** 选择面板与胶囊用的教材摘要（catalog.stages[].textbooks[]） */
+export interface CatalogTextbook {
+  id: string;
+  /** 版本短名：浙教版 / 人教版 …；义务教育指南是"教学指南" */
+  short: string;
+  series: string;
+  publisher: string;
+  /** 册：选择性必修 4 / 五年级 … */
+  volume: string;
+  title: string;
+  grades: number[];
+  /** 单元数 / 课数 / 已映射到知识点的课数 */
+  units: number;
+  lessons: number;
+  mapped_lessons: number;
+  /** 字封面底色（契约外的可选字段；只认 token 名，其余一律墨色） */
+  cover_color?: string | null;
+}
+
+export interface CatalogStage {
+  /** packs/catalog.yaml 的 stages[].id */
+  id: string;
+  name: string;
+  grades: string;
+  pack: string;
+  profile: string;
+  textbooks: CatalogTextbook[];
+}
+
+export interface Catalog {
+  stages: CatalogStage[];
+  default: { stage: string; textbook: string };
+}
+
+/** 教材目录（GET /api/pack/{pack_id}/textbooks/{textbook_id}）：册 → 单元 → 课 → 知识点 */
+export interface TextbookSection {
+  number: string;
+  title: string;
+  page?: number | null;
+}
+
+export interface TextbookLesson {
+  id: string;
+  number: string;
+  title: string;
+  /** 印刷页码（起） */
+  page?: number | null;
+  pages?: [number, number] | number[] | null;
+  /** 映射到的知识点（已按本学段过滤）；空 = 暂未收录 */
+  topics: { id: string; title: string }[];
+  mapped: boolean;
+  sections?: TextbookSection[] | null;
+  /** 只有 /api/learner/textbook 带：所含知识点平均掌握度与状态 */
+  mastery?: number;
+  status?: LessonStatus;
+}
+
+export type LessonStatus = "new" | "learning" | "mastered" | "unmapped";
+
+export interface TextbookUnit {
+  id: string;
+  number: string;
+  title: string;
+  page?: number | null;
+  lessons: TextbookLesson[];
+  /** 只有 /api/learner/textbook 可能带（没有就由前端按课平均） */
+  mastery?: number;
+}
+
+export interface Textbook {
+  id: string;
+  stage?: string;
+  series: string;
+  publisher: string;
+  short: string;
+  volume: string;
+  title: string;
+  grades?: number[];
+  cover_color?: string | null;
+  units: TextbookUnit[];
+}
+
+/** GET /api/learner/textbook：教材目录 + 每课掌握度 / 状态（形状同 Textbook，课多 mastery / status） */
+export type LearnerTextbook = Textbook;
+/** /api/learner/textbook 的原始形状（册信息嵌在 textbook 里） */
+interface LearnerTextbookRaw {
+  textbook: Omit<Textbook, "units">;
+  units: TextbookUnit[];
+}
+
+/** GET /api/learner/graph：知识图谱 */
+export interface GraphNode {
+  id: string;
+  title: string;
+  module: string;
+  module_title: string;
+  mastery: number;
+  /** new / learning / mastered …（与 LessonStatus 同口径） */
+  status: string;
+  /** 是否出现在当前教材里 */
+  in_textbook: boolean;
+  /** 本学段的深度标签（depth[profile]） */
+  depth?: string | null;
+  /** 拓扑分层（0 起，左到右） */
+  layer: number;
+  /** 本学段裁剪后的编号，如 "2.3" */
+  number?: string;
+  /** 选学 */
+  optional?: boolean;
+}
+
+/** 兴趣偏好：最常问的知识点 / 最常点名的学习方式（按次数降序） */
+export interface LearnerInterests {
+  topics: { id: string; title: string; count: number }[];
+  modalities: { id: string; label: string; count: number }[];
+}
+
+export interface LearnerGraph {
+  nodes: GraphNode[];
+  edges: { from: string; to: string }[];
+  /** 推荐学习路径（知识点 id 顺序） */
+  path: string[];
+  /** 推荐理由：topic_id → 一句话 */
+  reasons: Record<string, string>;
+  /** 兴趣偏好：最常问的知识点 / 最常用的学习方式 */
+  interests: LearnerInterests;
+}
+
+/** GET /api/learner/achievements */
+export interface Badge {
+  id: string;
+  title: string;
+  desc: string;
+  earned: boolean;
+  earned_at?: string | null;
+}
+
+export interface LearnerAchievements {
+  streak_days: number;
+  stars_total: number;
+  quizzes_done: number;
+  badges: Badge[];
+  recent_badge?: Badge | null;
+}
+
+/** GET /api/learner/recommend */
+export interface RecommendItem {
+  topic_id: string;
+  title: string;
+  reason: string;
+}
+
+export interface LearnerRecommend {
+  next: RecommendItem[];
+  review: RecommendItem[];
+  resources: { topic_id: string; kind: string; title: string; url: string; reason: string }[];
+}
+
+// ---------------------------------------------------------------- 登录（比赛版：不要邀请码；账号带学段 / 课程包 / 教材）
 
 export interface AuthUser {
   id: string;
   username: string;
-  /** 姓名（阶段二起后端给；没有就显示用户名） */
+  /** 姓名（没有就显示用户名） */
   display_name?: string | null;
-  /** teacher / student（阶段二起后端给；缺省按学生显示） */
-  role?: string | null;
-  /** 所在班级（学生由邀请码决定；老师为 null） */
-  class?: { id: string; name: string } | null;
-  /** 旧字段，前端不再使用 */
+  /** 学段 id（packs/catalog.yaml 的 stages[].id；没选过为 null） */
+  stage_id?: string | null;
+  /** 学段对应的课程包与 profile（后端按 catalog 推出） */
+  pack_id?: string | null;
   profile_id?: string | null;
+  /** 当前教材 id（textbooks/<id>.yaml） */
+  textbook_id?: string | null;
 }
 
-/** POST /api/auth/register：四项都必填（邀请码大小写不敏感，决定角色与班级） */
+/** POST /api/auth/register：用户名 / 密码 / 姓名必填，学段与教材可选（不填由后端取 catalog 默认） */
 export interface RegisterBody {
   username: string;
   password: string;
   display_name: string;
-  invite_code: string;
+  stage_id?: string | null;
+  textbook_id?: string | null;
 }
 
-/** 邀请码（后端 InviteOut）；老师端班级页生成 / 列出 / 停用 */
-export interface Invite {
-  code: string;
-  role: "teacher" | "student" | string;
-  class_id: string | null;
-  max_uses: number;
-  used_count: number;
-  /** ISO 时间；null = 不过期 */
-  expires_at: string | null;
-  disabled: boolean;
-  note: string;
-  created_at: string;
-  /** 还能用几次 */
-  remaining: number;
-}
-
-export interface InviteCreateBody {
-  max_uses?: number;
-  expires_in_days?: number | null;
-  note?: string;
-}
-
-// ---------------------------------------------------------------- 作业 / 班级（backend/app/assignments/service.py）
-
-export type AssignmentKind = "preview" | "homework";
-/** done 按时完成 / late 截止后完成 / overdue 已过截止未完成 / in_progress 做了一部分 / not_started 没开始 */
-export type AssignmentStatus = "done" | "late" | "overdue" | "in_progress" | "not_started";
-
-/** 学生端作业（GET /api/assignments、/api/assignments/for-topic/{topic}） */
-export interface StudentAssignment {
-  id: string;
-  kind: AssignmentKind;
-  title: string;
-  topic: TopicRef;
-  required_steps: (LessonStepDef & { done: boolean })[];
-  require_code_pass: boolean;
-  min_mastery: number | null;
-  note: string;
-  /** ISO（UTC，带 Z）；null = 立即开放 / 不设截止 */
-  opens_at: string | null;
-  due_at: string | null;
-  status: AssignmentStatus;
-  completed_at: string | null;
-  mastery: number;
-  session_id: string | null;
-}
-
-/** 老师端作业（assignment_out） */
-export interface Assignment {
-  id: string;
-  kind: AssignmentKind;
-  title: string;
-  topic: TopicRef | null;
-  /** null = 发给该老师的全部班级 */
-  class: { id: string; name: string } | null;
-  required_steps: LessonStepDef[];
-  require_code_pass: boolean;
-  min_mastery: number | null;
-  note: string;
-  opens_at: string | null;
-  due_at: string | null;
-  archived: boolean;
-  created_at: string | null;
-  updated_at: string | null;
-}
-
-export interface AssignmentSummary {
-  total: number;
-  done: number;
-  late: number;
-  in_progress: number;
-  not_started: number;
-  overdue: number;
-}
-
-export interface StudentRef {
-  id: string;
-  username: string;
-  display_name: string | null;
-}
-
-export interface AssignmentRow {
-  student: StudentRef;
-  status: AssignmentStatus;
-  /** step_id → 是否完成 */
-  steps: Record<string, boolean>;
-  step_done_at: Record<string, string | null>;
-  mastery: number;
-  quiz: { correct: number; total: number } | null;
-  code: { passed: number; total: number } | null;
-  completed_at: string | null;
-  last_active_at: string | null;
-  session_id: string | null;
-}
-
-export interface AssignmentProgress {
-  assignment: Assignment;
-  summary: AssignmentSummary;
-  rows: AssignmentRow[];
-}
-
-export interface ClassInfo {
-  id: string;
-  name: string;
-  pack_id: string;
-  created_at: string | null;
-  student_count: number;
-}
-
-export interface StudentRow extends StudentRef {
-  created_at: string | null;
-  /** 已掌握节数 */
-  mastered: number;
-  last_active_at: string | null;
-}
-
-export interface ClassMastery {
-  class: { id: string; name: string } | null;
-  topics: TopicRef[];
-  students: { student: StudentRef; mastery: Record<string, number | null>; mastered: number; last_active_at: string | null }[];
-  topic_avg: Record<string, number | null>;
-}
-
-/** GET /api/teacher/syllabus：布置作业页的章节树（每节可选的步骤）+ 默认步骤 */
-export interface TeacherSyllabus {
-  steps: LessonStepDef[];
-  default_steps: Record<AssignmentKind, string[]>;
-  chapters: {
-    id: string;
-    number: number;
-    title: string;
-    topics: { id: string; number: string; title: string; optional: boolean; steps: LessonStepDef[] }[];
-  }[];
-}
-
-export interface AssignmentCreateBody {
-  class_id?: string | null;
-  kind: AssignmentKind;
-  topic_ids: string[];
-  title?: string | null;
-  required_steps?: string[] | null;
-  require_code_pass?: boolean;
-  min_mastery?: number | null;
-  note?: string;
-  opens_at?: string | null;
-  due_at?: string | null;
-}
-
-export type AssignmentPatchBody = Partial<Omit<AssignmentCreateBody, "topic_ids">> & { archived?: boolean };
-
-/** GET /api/teacher/topics：每节的开放状态（没有记录的节 = 开放） */
-export interface TopicVisibility {
-  topic_id: string;
-  open: boolean;
-}
-
-/** GET /api/live/current 里学生首页只用到的部分（完整类型在课堂前端 lib/api-live.ts） */
-export interface LiveCurrentBrief {
-  live: { id: string; title: string } | null;
+/** PATCH /api/auth/me：后端按 catalog 推出 pack / profile 一起写（不要发 profile_id） */
+export interface UpdateMeBody {
+  display_name?: string;
+  stage_id?: string;
+  textbook_id?: string;
 }
 
 /** 讲义要点（GET /api/pack/topics/{topic_id}/notes：课程包 docs/<topic>.md 原文；后端没有这个接口时页面退回本节摘要） */
@@ -596,6 +633,8 @@ export interface JudgeResult {
   event_id?: string;
   mastery?: { topic_id: string; before: number; after: number } | null;
   lesson?: LessonState | null;
+  /** 这次新得的徽章（可能为空） */
+  new_badges?: Badge[];
 }
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -605,7 +644,7 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 // 调 onUnauthorized 钩子（store/auth.ts 注册：清登录态）并整页跳到 /login?next=<当前路径>。
 // 例外：/api/auth/me（401 就是"未登录"，由 store 自己处理）与 login / register（401 / 403 是表单错误）。
 
-const AUTH_EXEMPT = new Set(["/api/auth/me", "/api/auth/login", "/api/auth/register"]);
+const AUTH_EXEMPT = new Set(["/api/auth/me", "/api/auth/login", "/api/auth/register", "/api/auth/demo"]);
 const AUTH_PAGES = new Set(["/login", "/register"]);
 
 let unauthorizedHook: (() => void) | null = null;
@@ -645,33 +684,117 @@ async function http(url: string, init?: RequestInit): Promise<Response> {
   if (res.status === 401) onUnauthorized(url);
   return res;
 }
-const q = (profileId: string) => `profile_id=${encodeURIComponent(profileId)}`;
+// ---------------------------------------------------------------- 当前学习上下文（store/learning.ts 设置）
+
+export interface ApiContext {
+  packId: string | null;
+  profileId: string | null;
+  textbookId: string | null;
+}
+
+let ctx: ApiContext = { packId: null, profileId: null, textbookId: null };
+
+/** store/learning.ts 每次学段 / 教材变了就调一次；api.* 没传 pack / profile / textbook 时用它 */
+export function setApiContext(next: ApiContext) {
+  ctx = { ...next };
+}
+
+export function apiContext(): ApiContext {
+  return ctx;
+}
+
+/** 拼查询串：值为空的键不写 */
+function qs(params: Record<string, string | number | null | undefined>): string {
+  const parts = Object.entries(params)
+    .filter(([, v]) => v !== null && v !== undefined && v !== "")
+    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`);
+  return parts.length ? `?${parts.join("&")}` : "";
+}
+
+/** 学习接口的 pack / profile / textbook 选择：显式传入优先，其次当前上下文 */
+export interface LearnerScope {
+  packId?: string | null;
+  profileId?: string | null;
+  textbookId?: string | null;
+}
+
+const scope = (o?: LearnerScope, withTextbook = false) => ({
+  pack_id: o?.packId ?? ctx.packId,
+  profile_id: o?.profileId ?? ctx.profileId,
+  ...(withTextbook ? { textbook_id: o?.textbookId ?? ctx.textbookId } : {}),
+});
+
+/** POST /api/sessions 的 body */
+export interface SessionCreateBody {
+  topic_id?: string | null;
+  pack_id?: string | null;
+  profile_id?: string | null;
+  textbook_id?: string | null;
+  lesson_id?: string | null;
+}
 
 export const api = {
-  pack: () => http("/api/pack").then(json<Pack>),
-  syllabus: (profileId: string) => http(`/api/pack/syllabus/${profileId}`).then(json<Chapter[]>),
-  /** 本节讲义要点（markdown）；接口没有时抛 404，由页面退回 summary */
-  notes: (topicId: string) => http(`/api/pack/topics/${encodeURIComponent(topicId)}/notes`).then(json<TopicNotes>),
-  /** 我班当前有没有正在上的课（学生首页的琥珀横幅）；接口没有 / 出错时由调用方当"没有"。heartbeat:false = 不算在线 */
-  liveCurrent: (opts?: { heartbeat?: boolean }) =>
-    http(opts?.heartbeat === false ? "/api/live/current?heartbeat=0" : "/api/live/current").then(json<LiveCurrentBrief>),
+  /** 学段与教材总表（免登录；选择面板 / 注册页 / 演示账号按钮共用） */
+  catalog: () => http("/api/catalog").then(json<Catalog>),
+  /** 课程包与它的 profiles（免登录）；packId 缺省 = 当前上下文，再缺省 = 后端 default_pack */
+  pack: (packId?: string | null) => http(`/api/pack${qs({ pack_id: packId ?? ctx.packId })}`).then(json<Pack>),
+  /** 知识点树（已按 profile 裁剪；节带 profiles / depth / resources / optional） */
+  syllabus: (profileId?: string | null, packId?: string | null) => {
+    const pid = profileId ?? ctx.profileId ?? "";
+    return http(`/api/pack/syllabus/${encodeURIComponent(pid)}${qs({ pack_id: packId ?? ctx.packId })}`).then(json<Chapter[]>);
+  },
+  /** 教材目录（免登录）：册 → 单元 → 课 → topics[] */
+  textbook: (packId: string, textbookId: string) =>
+    http(`/api/pack/${encodeURIComponent(packId)}/textbooks/${encodeURIComponent(textbookId)}`).then(json<Textbook>),
+  /** 本节讲义要点（markdown，按学段小节过滤）；接口没有时抛 404，由页面退回 summary */
+  notes: (topicId: string, o?: LearnerScope) =>
+    http(`/api/pack/topics/${encodeURIComponent(topicId)}/notes${qs(scope(o))}`).then(json<TopicNotes>),
   getSession: (id: string) => http(`/api/sessions/${id}`).then(json<SessionDetail>),
-  /** 带 topic_id = 上课会话：同一知识点只有一个，已存在就直接返回它（幂等） */
-  createSession: (body: { profile_id: string; topic_id?: string | null }) =>
+  /**
+   * 带 topic_id = 上课会话：按 (user, pack, profile, topic) 幂等，已存在就直接返回它；
+   * textbook_id / lesson_id 只做面包屑。没传的 pack / profile / textbook 取当前上下文。
+   */
+  createSession: (body: SessionCreateBody) =>
     http("/api/sessions", {
       method: "POST",
       headers: JSON_HEADERS,
-      body: JSON.stringify({ profile_id: body.profile_id, topic_id: body.topic_id ?? null }),
+      body: JSON.stringify({
+        topic_id: body.topic_id ?? null,
+        pack_id: body.pack_id ?? ctx.packId,
+        profile_id: body.profile_id ?? ctx.profileId,
+        textbook_id: body.textbook_id ?? ctx.textbookId,
+        lesson_id: body.lesson_id ?? null,
+      }),
     }).then(json<SessionSummary>),
   /** 写一条学习事件；上课会话里回包带 lesson（本节进度可能推进了） */
   postLearnerEvent: (body: { session_id: string; kind: string; topic_id?: string | null; payload?: unknown }) =>
     http("/api/learner/events", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(
-      json<{ ok: boolean; mastery?: { topic_id: string; before: number; after: number } | null; lesson?: LessonState | null }>,
+      json<{
+        ok: boolean;
+        mastery?: { topic_id: string; before: number; after: number } | null;
+        lesson?: LessonState | null;
+        /** 这次新得的徽章（可能为空） */
+        new_badges?: Badge[];
+      }>,
     ),
   /** 学习地图（接口未就绪时抛 404，由页面降级） */
-  getLessonMap: (profileId: string) => http(`/api/learner/map?${q(profileId)}`).then(json<LearnerMap>),
+  getLessonMap: (profileId?: string | null, packId?: string | null) =>
+    http(`/api/learner/map${qs(scope({ profileId, packId }))}`).then(json<LearnerMap>),
   /** 一页学习报告：最近 days 天（7 / 30） */
-  getReport: (profileId: string, days = 7) => http(`/api/learner/report?${q(profileId)}&days=${days}`).then(json<LearnerReport>),
+  getReport: (profileId?: string | null, days = 7, packId?: string | null) =>
+    http(`/api/learner/report${qs({ ...scope({ profileId, packId }), days })}`).then(json<LearnerReport>),
+  /** 当前教材目录 + 每课掌握度 / 状态 */
+  learnerTextbook: (o?: LearnerScope) =>
+    http(`/api/learner/textbook${qs(scope(o, true))}`)
+      .then(json<LearnerTextbook | LearnerTextbookRaw>)
+      // 后端返回 {textbook: {册信息}, units, totals}：摊平成与 Textbook 同形
+      .then((r): LearnerTextbook => ("textbook" in r && r.textbook ? { ...r.textbook, units: r.units } : (r as LearnerTextbook))),
+  /** 知识图谱（带 textbook_id 时节点标 in_textbook） */
+  graph: (o?: LearnerScope) => http(`/api/learner/graph${qs(scope(o, true))}`).then(json<LearnerGraph>),
+  /** 连续学习天数 / 星星 / 徽章 */
+  achievements: (o?: LearnerScope) => http(`/api/learner/achievements${qs(scope(o))}`).then(json<LearnerAchievements>),
+  /** 推荐下一课 / 该复习 / 资料 */
+  recommend: (o?: LearnerScope) => http(`/api/learner/recommend${qs(scope(o, true))}`).then(json<LearnerRecommend>),
   speechStatus: () => http("/api/speech/status").then(json<SpeechStatus>),
   /** 录音 → 文字（本地 funasr） */
   asr: (file: File) => {
@@ -695,64 +818,6 @@ export const api = {
       http("/api/code/submit", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<JudgeResult>),
   },
 
-  // 学生端作业（必须登录，未登录 401）
-  assignments: {
-    list: () => http("/api/assignments").then(json<StudentAssignment[]>),
-    /** 该节相关的未完成作业（上课顶栏的作业胶囊） */
-    forTopic: (topicId: string) => http(`/api/assignments/for-topic/${encodeURIComponent(topicId)}`).then(json<StudentAssignment[]>),
-  },
-
-  // 老师端（未登录 401，非老师 403）
-  teacher: {
-    syllabus: () => http("/api/teacher/syllabus").then(json<TeacherSyllabus>),
-    /** 节的开放状态（课程目录页的开关） */
-    topics: {
-      list: () => http("/api/teacher/topics").then(json<TopicVisibility[]>),
-      setOpen: (topicId: string, open: boolean) =>
-        http(`/api/teacher/topics/${encodeURIComponent(topicId)}`, {
-          method: "PATCH",
-          headers: JSON_HEADERS,
-          body: JSON.stringify({ open }),
-        }).then(json<TopicVisibility>),
-    },
-    classes: {
-      list: () => http("/api/teacher/classes").then(json<ClassInfo[]>),
-      create: (name: string) =>
-        http("/api/teacher/classes", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ name }) }).then(json<ClassInfo>),
-      students: (classId: string) => http(`/api/teacher/classes/${classId}/students`).then(json<StudentRow[]>),
-      /** chapter = 章 id（ch5）或章号；不传 = 全书 */
-      mastery: (classId: string, chapter?: string | null) =>
-        http(`/api/teacher/classes/${classId}/mastery${chapter ? `?chapter=${encodeURIComponent(chapter)}` : ""}`).then(json<ClassMastery>),
-    },
-    assignments: {
-      list: (opts?: { classId?: string | null; includeArchived?: boolean }) => {
-        const p = new URLSearchParams();
-        if (opts?.classId) p.set("class_id", opts.classId);
-        if (opts?.includeArchived) p.set("include_archived", "true");
-        return http(`/api/teacher/assignments${p.size ? `?${p}` : ""}`).then(json<(Assignment & { summary: AssignmentSummary })[]>);
-      },
-      create: (body: AssignmentCreateBody) =>
-        http("/api/teacher/assignments", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(
-          json<{ assignments: Assignment[] }>,
-        ),
-      get: (id: string) => http(`/api/teacher/assignments/${id}`).then(json<Assignment>),
-      patch: (id: string, body: AssignmentPatchBody) =>
-        http(`/api/teacher/assignments/${id}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<Assignment>),
-      archive: (id: string) => http(`/api/teacher/assignments/${id}/archive`, { method: "POST" }).then(json<Assignment>),
-      progress: (id: string) => http(`/api/teacher/assignments/${id}/progress`).then(json<AssignmentProgress>),
-      /** 同源下载地址（rewrites 代理，带 Cookie）：<a href download> 直接用 */
-      csvUrl: (id: string) => `/api/teacher/assignments/${id}/progress.csv`,
-    },
-    // 学生邀请码（班级必须是自己的，否则 404）
-    listInvites: (classId: string) => http(`/api/teacher/classes/${classId}/invites`).then(json<Invite[]>),
-    createInvite: (classId: string, body: InviteCreateBody = { max_uses: 300 }) =>
-      http(`/api/teacher/classes/${classId}/invites`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(
-        json<Invite>,
-      ),
-    disableInvite: (code: string) => http(`/api/teacher/invites/${encodeURIComponent(code)}/disable`, { method: "POST" }).then(json<Invite>),
-    studentReport: (userId: string, days = 7) => http(`/api/teacher/students/${userId}/report?days=${days}`).then(json<LearnerReport>),
-  },
-
   // 登录：cookie wm_session 由后端设置（HttpOnly），同源 fetch 默认带 cookie
   auth: {
     /** 未登录 401（不经过 401 钩子）；回包 { user }（兼容直接返回用户对象） */
@@ -764,10 +829,20 @@ export const api = {
       http("/api/auth/login", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ username, password }) }).then(
         json<{ user: AuthUser }>,
       ),
-    /** 四项必填；邀请码不对 / 已失效 403，用户名重复 409，格式 422；成功即登录（种 Cookie） */
+    /** 用户名重复 409，格式 422；成功即登录（种 Cookie） */
     register: (body: RegisterBody) =>
       http("/api/auth/register", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) }).then(json<{ user: AuthUser }>),
+    /** 演示账号一键进入：建（或复用）demo-<stage_id> 并登录；回包兼容 { user } 与直接返回用户对象 */
+    demo: (stageId: string) =>
+      http("/api/auth/demo", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ stage_id: stageId }) })
+        .then(json<{ user: AuthUser } | AuthUser>)
+        .then((r) => ("user" in r ? r : { user: r })),
     logout: () => http("/api/auth/logout", { method: "POST" }).then(json<{ ok: boolean }>),
+    /** 改姓名 / 学段 / 教材（后端按 catalog 推 pack / profile）；回包兼容 { user } 与直接返回用户对象 */
+    updateMe: (body: UpdateMeBody) =>
+      http("/api/auth/me", { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(body) })
+        .then(json<{ user: AuthUser } | AuthUser>)
+        .then((r) => ("user" in r ? r : { user: r })),
   },
 };
 

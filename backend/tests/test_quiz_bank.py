@@ -262,6 +262,9 @@ def test_quiz_generator_uses_bank_only_when_enough(tmp_path, monkeypatch):
 
 def test_quiz_generator_model_fills_gap_with_server_answers(tmp_path, monkeypatch):
     _write_bank(tmp_path)
+    # 课程专属的出题约定（扩展先序串等）放在课程包 prompts/quiz_notes.md，由 Pack.generator_notes 注入
+    (tmp_path / "prompts").mkdir(exist_ok=True)
+    (tmp_path / "prompts" / "quiz_notes.md").write_text("- 二叉树一律用扩展先序串表示。\n", encoding="utf-8")
     monkeypatch.setattr(quiz, "_done_ids", lambda ctx, tid: set())
     calls = []
     model_json = {

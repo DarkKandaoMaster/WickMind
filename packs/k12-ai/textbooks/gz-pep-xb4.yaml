@@ -1,0 +1,206 @@
+# 由 docs/决赛/教材目录/gz-pep-xb4.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: gz-pep-xb4
+stage: senior
+series: 普通高中教科书 信息技术
+publisher: 中国地图出版社
+short: 人教版
+volume: 选择性必修 4
+title: 人工智能初步
+grades: [10, 11]
+pdf: reference/K12教材/02-高中信息技术/人教版/选必4-人工智能初步.pdf
+page_offset: 7
+units:
+  - id: u1
+    number: "第1章"
+    title: "人工智能概述"
+    page: 1
+    lessons:
+      - id: u1-1
+        number: "主题学习项目"
+        title: "人工智能在身边"
+        page: 2
+        pages: [2, 2]
+        topics: [ai-around-us]
+      - id: u1-2
+        number: "1.1"
+        title: "人工智能基础"
+        page: 3
+        pages: [3, 8]
+        topics: [what-is-ai, ai-can-cannot]
+        sections:
+          - {number: "1.1.1", title: "初识人工智能", page: 4}
+          - {number: "1.1.2", title: "人工智能的基本特征", page: 5}
+      - id: u1-3
+        number: "1.2"
+        title: "人工智能发展历程和现状"
+        page: 9
+        pages: [9, 15]
+        topics: [ai-history]
+        sections:
+          - {number: "1.2.1", title: "人工智能的发展历程", page: 10}
+          - {number: "1.2.2", title: "人工智能的发展现状", page: 12}
+      - id: u1-4
+        number: "1.3"
+        title: "人工智能研究内容与应用"
+        page: 16
+        pages: [16, 21]
+        topics: [ai-around-us, what-is-ai]
+        sections:
+          - {number: "1.3.1", title: "人工智能的主要研究内容", page: 17}
+          - {number: "1.3.2", title: "人工智能的应用", page: 18}
+  - id: u2
+    number: "第2章"
+    title: "人工智能技术基本原理"
+    page: 23
+    lessons:
+      - id: u2-1
+        number: "主题学习项目"
+        title: "智能技术初体验"
+        page: 24
+        pages: [24, 24]
+        topics: [ai-around-us, how-machines-learn]
+      - id: u2-2
+        number: "2.1"
+        title: "知识表示与专家系统"
+        page: 25
+        pages: [25, 36]
+        topics: [expert-system, heuristic-search, bayes]
+        sections:
+          - {number: "2.1.1", title: "知识表示", page: 26}
+          - {number: "2.1.2", title: "启发式搜索", page: 28}
+          - {number: "2.1.3", title: "贝叶斯推理", page: 31}
+          - {number: "2.1.4", title: "专家系统", page: 33}
+      - id: u2-3
+        number: "2.2"
+        title: "回归算法"
+        page: 37
+        pages: [37, 41]
+        topics: [linear-regression, classification-regression]
+        sections:
+          - {number: "2.2.1", title: "回归在学习中的应用", page: 38}
+          - {number: "2.2.2", title: "回归算法的一般流程", page: 39}
+      - id: u2-4
+        number: "2.3"
+        title: "使用决策树进行分类"
+        page: 42
+        pages: [42, 51]
+        topics: [decision-tree]
+        sections:
+          - {number: "2.3.1", title: "认识决策树", page: 43}
+          - {number: "2.3.2", title: "构造决策树的一般流程", page: 45}
+      - id: u2-5
+        number: "2.4"
+        title: "使用 K- 均值算法进行聚类"
+        page: 52
+        pages: [52, 59]
+        topics: [kmeans]
+        sections:
+          - {number: "2.4.1", title: "认识基于距离的聚类", page: 53}
+          - {number: "2.4.2", title: "K- 均值聚类算法的一般流程", page: 56}
+      - id: u2-6
+        number: "2.5"
+        title: "神经网络与深度学习"
+        page: 60
+        pages: [60, 81]
+        topics: [neuron, neural-network, cnn]
+        sections:
+          - {number: "2.5.1", title: "人工神经网络", page: 61}
+          - {number: "2.5.2", title: "卷积神经网络与循环神经网络", page: 70}
+          - {number: "2.5.3", title: "深度学习及软硬件平台", page: 76}
+  - id: u3
+    number: "第3章"
+    title: "人工智能领域应用"
+    page: 83
+    lessons:
+      - id: u3-1
+        number: "主题学习项目"
+        title: "智能陪伴巧实践"
+        page: 84
+        pages: [84, 84]
+        topics: [ai-platform, vision, speech]
+      - id: u3-2
+        number: "3.1"
+        title: "计算机视觉"
+        page: 85
+        pages: [85, 97]
+        topics: [vision, image-recognition, face-recognition]
+        sections:
+          - {number: "3.1.1", title: "计算机视觉简介", page: 86}
+          - {number: "3.1.2", title: "计算机视觉的应用", page: 89}
+      - id: u3-3
+        number: "3.2"
+        title: "自然语言处理"
+        page: 98
+        pages: [98, 110]
+        topics: [tokenization, llm]
+        sections:
+          - {number: "3.2.1", title: "自然语言处理简介", page: 99}
+          - {number: "3.2.2", title: "自然语言处理的应用", page: 102}
+      - id: u3-4
+        number: "3.3"
+        title: "机器理解与推理"
+        page: 111
+        pages: [111, 120]
+        topics: [knowledge-graph, neuron]
+        sections:
+          - {number: "3.3.1", title: "机器理解与推理的发展和现状", page: 112}
+          - {number: "3.3.2", title: "人工智能与脑科学", page: 114}
+          - {number: "3.3.3", title: "认知推理的实践应用与展望", page: 117}
+      - id: u3-5
+        number: "3.4"
+        title: "博弈决策"
+        page: 121
+        pages: [121, 128]
+        topics: [reinforcement-learning]
+        sections:
+          - {number: "3.4.1", title: "博弈决策的发展历程", page: 122}
+          - {number: "3.4.2", title: "强化学习及其应用", page: 123}
+      - id: u3-6
+        number: "3.5"
+        title: "智能机器人"
+        page: 129
+        pages: [129, 139]
+        topics: [sensors-control, vision]
+        sections:
+          - {number: "3.5.1", title: "智能机器人简介", page: 130}
+          - {number: "3.5.2", title: "智能机器人应用实践", page: 134}
+  - id: u4
+    number: "第4章"
+    title: "人工智能发展"
+    page: 141
+    lessons:
+      - id: u4-1
+        number: "主题学习项目"
+        title: "优势局限之我见"
+        page: 142
+        pages: [142, 142]
+        topics: [ai-can-cannot, human-ai-future]
+      - id: u4-2
+        number: "4.1"
+        title: "价值和未来发展"
+        page: 143
+        pages: [143, 147]
+        topics: [human-ai-future]
+        sections:
+          - {number: "4.1.1", title: "人工智能的应用价值", page: 144}
+          - {number: "4.1.2", title: "人工智能的未来发展", page: 145}
+      - id: u4-3
+        number: "4.2"
+        title: "伦理及安全挑战"
+        page: 148
+        pages: [148, 154]
+        topics: [privacy, ai-ethics-law, bias-fairness]
+        sections:
+          - {number: "4.2.1", title: "人工智能的隐私挑战", page: 149}
+          - {number: "4.2.2", title: "人工智能的安全挑战", page: 150}
+          - {number: "4.2.3", title: "人工智能的伦理挑战", page: 152}
+      - id: u4-4
+        number: "4.3"
+        title: "法规与应用规范"
+        page: 155
+        pages: [155, 158]
+        topics: [ai-ethics-law]
+        sections:
+          - {number: "4.3.1", title: "法规与责任", page: 156}
+          - {number: "4.3.2", title: "规范与安全", page: 157}

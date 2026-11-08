@@ -1,6 +1,7 @@
-"""登录：注册（邀请码）/ 登录 / 登出 / me、密码哈希、按账号隔离会话与学习记录、老库匿名数据不可见、索引迁移。
+"""登录：注册（开放，不要邀请码）/ 演示账号 / 登录 / 登出 / me、密码哈希、按账号隔离会话与学习记录、
+老库匿名数据不可见、索引与补列迁移。
 
-阶段三强制登录：用 anon_client（未登录）测注册 / 登录；未登录访问业务接口 401。邀请码本身的用例在 test_invites.py。
+强制登录：用 anon_client（未登录）测注册 / 登录；未登录访问业务接口 401。
 """
 
 from __future__ import annotations
@@ -67,7 +68,9 @@ def test_register_sets_cookie_and_me(anon_client):
     assert r.status_code == 200
     user = r.json()["user"]
     assert user["username"] == "小明" and user["profile_id"] is None and user["id"]
-    assert user["display_name"] == authutil.DEFAULT_NAME and user["role"] == "student"
+    assert user["display_name"] == authutil.DEFAULT_NAME
+    assert "role" not in user and "class" not in user
+    assert user["stage_id"] is None and user["pack_id"] is None and user["textbook_id"] is None
     sc = r.headers["set-cookie"]
     assert sc.startswith(f"{COOKIE_NAME}=")
     low = sc.lower()
@@ -88,12 +91,38 @@ def test_register_validation_422(anon_client):
         assert _register(anon_client, name).status_code == 422, name
     assert _register(anon_client, "ok_name", "12345").status_code == 422
     assert anon_client.post("/api/auth/register", json={"username": "ok_name"}).status_code == 422
-    code = authutil.make_invite()
     base = {"username": "ok_name", "password": "123456"}
-    assert anon_client.post("/api/auth/register", json={**base, "invite_code": code}).status_code == 422  # 缺姓名
-    assert anon_client.post("/api/auth/register", json={**base, "display_name": "张三"}).status_code == 422  # 缺邀请码
-    assert anon_client.post("/api/auth/register", json={**base, "display_name": " ", "invite_code": code}).status_code == 422
+    assert anon_client.post("/api/auth/register", json=base).status_code == 422  # 缺姓名
+    assert anon_client.post("/api/auth/register", json={**base, "display_name": " "}).status_code == 422
+    assert anon_client.post("/api/auth/register", json={**base, "display_name": "张三", "stage_id": "nope"}).status_code == 422
+    assert anon_client.post(
+        "/api/auth/register", json={**base, "display_name": "张三", "stage_id": "junior", "textbook_id": "tb-primary"}
+    ).status_code == 422  # 教材不属于学段
     assert _register(anon_client, "张三_01", "123456").status_code == 200
+
+
+def test_register_without_invite_code(anon_client):
+    """比赛版开放注册：不带邀请码直接成功；带上旧字段 invite_code 也照样成功（多余字段忽略）。"""
+    r = anon_client.post("/api/auth/register", json={"username": "新同学", "password": "123456", "display_name": "新同学"})
+    assert r.status_code == 200, r.text
+    anon_client.post("/api/auth/logout")
+    r = anon_client.post(
+        "/api/auth/register",
+        json={"username": "新同学2", "password": "123456", "display_name": "新同学", "invite_code": "ABCDEFGH"},
+    )
+    assert r.status_code == 200, r.text
+
+
+def test_register_with_stage_and_textbook(anon_client):
+    """注册带学段：按学段推出 pack / profile，教材缺省取该学段第一本；只带教材时反查学段（学段表 = tests/packs/catalog.yaml）。"""
+    u = authutil.register_ok(anon_client, "初中生", stage_id="junior")
+    assert (u["stage_id"], u["pack_id"], u["profile_id"], u["textbook_id"]) == ("junior", "mini-k12", "k2", "tb-junior")
+    anon_client.post("/api/auth/logout")
+    u = authutil.register_ok(anon_client, "三年级", textbook_id="tb-primary")
+    assert (u["stage_id"], u["pack_id"], u["profile_id"], u["textbook_id"]) == ("primary", "mini-k12", "k1", "tb-primary")
+    anon_client.post("/api/auth/logout")
+    u = authutil.register_ok(anon_client, "大学生", stage_id="university")
+    assert (u["pack_id"], u["profile_id"], u["textbook_id"]) == ("mini-ds", "undergrad", "mini-ds-default")
 
 
 def test_login_and_wrong_password(anon_client):
@@ -144,17 +173,108 @@ def test_expired_token_is_anonymous(anon_client):
         assert len(rows) == 1 and rows[0].expires_at > datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=29)
 
 
-def test_patch_me_profile(anon_client):
-    assert anon_client.patch("/api/auth/me", json={"profile_id": "undergrad"}).status_code == 401
+def test_patch_me_stage_textbook_and_name(anon_client):
+    assert anon_client.patch("/api/auth/me", json={"stage_id": "junior"}).status_code == 401
     assert anon_client.get("/api/auth/me").json() == {"detail": "请先登录"}
     _register(anon_client)
-    r = anon_client.patch("/api/auth/me", json={"profile_id": "undergrad"})
-    assert r.status_code == 200 and r.json()["user"]["profile_id"] == "undergrad"
-    assert _me(anon_client)["profile_id"] == "undergrad"
-    assert anon_client.patch("/api/auth/me", json={"profile_id": "nope"}).status_code == 400
+    r = anon_client.patch("/api/auth/me", json={"stage_id": "junior"})
+    assert r.status_code == 200, r.text
+    u = r.json()["user"]
+    assert (u["stage_id"], u["pack_id"], u["profile_id"], u["textbook_id"]) == ("junior", "mini-k12", "k2", "tb-junior")
+    # 只换教材（同学段）
+    u = anon_client.patch("/api/auth/me", json={"textbook_id": "tb-junior-b"}).json()["user"]
+    assert (u["stage_id"], u["textbook_id"]) == ("junior", "tb-junior-b")
+    # 只换学段：原教材不属于新学段 → 换成默认教材
+    u = anon_client.patch("/api/auth/me", json={"stage_id": "primary"}).json()["user"]
+    assert (u["stage_id"], u["profile_id"], u["textbook_id"]) == ("primary", "k1", "tb-primary")
+    # 学段 / 教材不认识、对不上 → 422，账号不变
+    assert anon_client.patch("/api/auth/me", json={"stage_id": "nope"}).status_code == 422
+    assert anon_client.patch("/api/auth/me", json={"textbook_id": "nope"}).status_code == 422
+    assert anon_client.patch("/api/auth/me", json={"stage_id": "junior", "textbook_id": "tb-primary"}).status_code == 422
+    # 改姓名不动学段
+    u = anon_client.patch("/api/auth/me", json={"display_name": "小明同学"}).json()["user"]
+    assert u["display_name"] == "小明同学" and u["stage_id"] == "primary"
+    assert anon_client.patch("/api/auth/me", json={"display_name": "x"}).status_code == 422
     anon_client.post("/api/auth/logout")
     _login(anon_client)
-    assert _me(anon_client)["profile_id"] == "undergrad"
+    me = _me(anon_client)
+    assert (me["stage_id"], me["textbook_id"], me["display_name"]) == ("primary", "tb-primary", "小明同学")
+
+
+# ---------------------------------------------------------------- 演示账号
+def test_demo_login_reuses_same_account(anon_client):
+    r1 = anon_client.post("/api/auth/demo", json={"stage_id": "primary"})
+    assert r1.status_code == 200, r1.text
+    u1 = r1.json()["user"]
+    assert u1["username"] == "demo-primary" and u1["display_name"] == "小学（测试）演示"
+    assert (u1["stage_id"], u1["pack_id"], u1["profile_id"], u1["textbook_id"]) == ("primary", "mini-k12", "k1", "tb-primary")
+    assert COOKIE_NAME in r1.headers["set-cookie"]
+    assert _me(anon_client)["id"] == u1["id"]
+    anon_client.post("/api/auth/logout")
+    u2 = anon_client.post("/api/auth/demo", json={"stage_id": "primary"}).json()["user"]
+    assert u2["id"] == u1["id"]
+    # 别的学段是另一个账号；演示账号也能用固定密码登录
+    u3 = anon_client.post("/api/auth/demo", json={"stage_id": "university"}).json()["user"]
+    assert u3["id"] != u1["id"] and u3["textbook_id"] == "mini-ds-default"
+    anon_client.post("/api/auth/logout")
+    r = _login(anon_client, "demo-junior", "demo123456")
+    assert r.status_code == 401  # 还没建过
+    anon_client.post("/api/auth/demo", json={"stage_id": "junior"})
+    anon_client.post("/api/auth/logout")
+    assert _login(anon_client, "demo-junior", "demo123456").status_code == 200
+    assert anon_client.post("/api/auth/demo", json={"stage_id": "nope"}).status_code == 422
+
+
+def test_demo_seeds_history_once(anon_client, monkeypatch):
+    """演示账号第一次进入时种学习记录（这里把 university 临时指到测试包 mini-ds），第二次不再重复种。"""
+    from app.auth import service as auth_service
+
+    real = auth_service.stage_table()
+    patched = dict(real)
+    patched["university"] = auth_service.StageInfo("university", "大学", "mini-ds", "undergrad", ("yanweimin-ds-c3",))
+    monkeypatch.setattr(auth_service, "stage_table", lambda: patched)
+
+    assert anon_client.post("/api/auth/demo", json={"stage_id": "university"}).status_code == 200
+    events = anon_client.get("/api/learner/events", params={"profile_id": "undergrad"}).json()
+    kinds = [e["kind"] for e in events]
+    assert "quiz_result" in kinds and "demo_done" in kinds and 1 <= kinds.count("badge") <= 2
+    quiz = next(e for e in events if e["kind"] == "quiz_result")
+    assert {"stars", "streak_max", "time_ms", "mastery_after"} <= set(quiz["payload"])
+    mastery = anon_client.get("/api/learner/mastery", params={"profile_id": "undergrad"}).json()
+    assert mastery and len({round(m["score"], 2) for m in mastery}) >= 2  # 几节不同掌握度
+    n = len(events)
+    anon_client.post("/api/auth/logout")
+    assert anon_client.post("/api/auth/demo", json={"stage_id": "university"}).status_code == 200
+    assert len(anon_client.get("/api/learner/events", params={"profile_id": "undergrad"}).json()) == n
+
+
+def test_seed_demo_history_deterministic(app_db):
+    """seed_demo_history：同样的课程包 / profile 种出同样的事件序列与掌握度；已有记录不再种；课程包不可用返回 0。"""
+    from sqlalchemy import select
+
+    from app.db.models import LearnerEvent, Mastery, User
+    from app.learner.seed import seed_demo_history
+
+    def run(name: str):
+        with authutil.db() as db:
+            u = User(username=name, username_lower=name.lower(), password_hash="x")
+            db.add(u)
+            db.commit()
+            n = seed_demo_history(db, u, "mini-ds", "undergrad")
+            assert seed_demo_history(db, u, "mini-ds", "undergrad") == 0  # 已有记录
+            evs = db.scalars(select(LearnerEvent).where(LearnerEvent.user_id == u.id).order_by(LearnerEvent.created_at)).all()
+            ms = db.scalars(select(Mastery).where(Mastery.user_id == u.id).order_by(Mastery.topic_id)).all()
+            times = [e.created_at for e in evs]
+            assert times == sorted(times) and (times[-1] - times[0]).days <= 9
+            return n, [(e.kind, e.topic_id) for e in evs], [(m.topic_id, m.score) for m in ms]
+
+    a, b = run("seed_a"), run("seed_b")
+    assert a == b and a[0] > 0
+    with authutil.db() as db:
+        u = User(username="seed_c", username_lower="seed_c", password_hash="x")
+        db.add(u)
+        db.commit()
+        assert seed_demo_history(db, u, "no-such-pack", "p1") == 0
 
 
 # ---------------------------------------------------------------- 隔离
@@ -171,7 +291,7 @@ def test_isolation_between_accounts(anon_client, fake_llm):
     _quiz(client, s1)
     assert _session_ids(client) == {s1, s2}
     assert [m["topic_id"] for m in client.get("/api/learner/mastery").json()] == [TOPIC]
-    assert len(client.get("/api/learner/events").json()) == 1
+    assert len([e for e in client.get("/api/learner/events").json() if e["kind"] != "badge"]) == 1  # 另有徽章事件
 
     # 登出：401，不再有"本机未登录数据"
     client.post("/api/auth/logout")
@@ -366,6 +486,9 @@ def test_migrate_dedupes_anonymous_mastery_and_backfills_username_lower(tmp_path
         assert [tuple(r) for r in rows] == [(2, None, 0.8), (4, "u1", 0.1)]
         assert c.execute(text("SELECT username_lower FROM users WHERE id='u1'")).scalar() == "alice"
     assert "ux_users_username_lower" in {ix["name"] for ix in inspect(eng).get_indexes("users")}
+    # 比赛版补列（可空）
+    assert {"stage_id", "pack_id", "textbook_id"} <= {c["name"] for c in inspect(eng).get_columns("users")}
+    assert {"textbook_id", "lesson_id"} <= {c["name"] for c in inspect(eng).get_columns("chat_sessions")}
     eng.dispose()
 
 

@@ -94,6 +94,7 @@ PAPER: dict[str, str] = {
     "danger-soft": "#FBE9E7",
     "desk": "#F0F3F8",        # = --chip：字母徽标、行内代码底
     "page": "#F4F6F9",        # = --bg：禁用按钮、输出小框
+    "btn-line": "#C7CED9",    # = --btn-line：次按钮描边
 }
 
 
@@ -184,16 +185,17 @@ def topic_brief(ctx: GenContext) -> str:
 
 
 # ---------------------------------------------------------------- 产物说明（brief）
-# 每个生成器产出 Artifact 时往 meta["brief"] 写一段纯文本，给小灯看"右侧工作区这张纸上是什么"：
+# 每个生成器产出 Artifact 时往 meta["brief"] 写一段纯文本，给小灯看"工作区这张纸上是什么"：
 # 学生问"这道题 / 我的代码 / 这一步"时，编排器把它和前端发来的实时状态一起注入系统提示。
 BRIEF_LIMIT = 1500
 
 # 模态的中文名（与前端 lib/theme.ts 的工作区标签对应）
 MODALITY_LABELS: dict[str, str] = {
-    "animation": "算法演示",
+    "animation": "演示",  # K12 的动画也归这一类，不叫"算法演示"（前端 lib/theme.ts 同名）
     "game": "练习",
     "codelab": "编程",
     "material": "讲义与习题",
+    "storybook": "绘本",
 }
 # 生成器名 → 模态（老产物 meta 里可能没有 modality，只有 generator）
 GENERATOR_MODALITY: dict[str, str] = {
@@ -202,6 +204,7 @@ GENERATOR_MODALITY: dict[str, str] = {
     "create_quiz": "game",
     "create_codelab": "codelab",
     "create_material": "material",
+    "create_storybook": "storybook",
 }
 
 _WIDGET_CONFIG = re.compile(r"<script\b[^>]*\bid\s*=\s*[\"']widget-config[\"'][^>]*>(.*?)</script>", re.S | re.I)

@@ -97,13 +97,14 @@
 }
 
 @layer components {
-  /* 按钮：高 40 / 圆角 6；主 = 墨色实心白字，次 = 白底 btn-line 描边；小按钮 32 */
+  /* 按钮两档：常规 36（.btn）/ 大 44（.btn-lg，首屏主操作、登录）；圆角 6；主 = 墨色实心白字，次 = 白底 btn-line 描边。
+     .btn-sm 32 只用于表格行、卡片角落这类密集处。 */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    height: 40px;
+    height: 36px;
     padding: 0 16px;
     border-radius: 6px;
     border: 1px solid var(--btn-line);
@@ -136,6 +137,17 @@
     height: 32px;
     padding: 0 12px;
     font-size: 13px;
+  }
+  .btn-lg {
+    height: 44px;
+    padding: 0 20px;
+    font-size: 15px;
+  }
+  /* 浅底上的琥珀实心（有内容时的发送键）：琥珀底墨字，不放白字 */
+  .btn-amber:disabled {
+    border-color: var(--btn-line);
+    background: var(--chip);
+    color: var(--ink-2);
   }
   /* 深色（小灯）卡片里的按钮：琥珀实心墨字 / 透明描边白字 */
   .btn-amber {
@@ -183,9 +195,9 @@
     border: 1px solid var(--line);
     border-radius: 8px;
   }
-  /* 输入框 */
+  /* 输入框：与按钮同两档，36 / 44（.field-lg） */
   .field {
-    height: 40px;
+    height: 36px;
     box-sizing: border-box;
     padding: 0 12px;
     border-radius: 6px;
@@ -197,6 +209,48 @@
   }
   .field:focus {
     border-color: var(--ink);
+  }
+  .field-lg {
+    height: 44px;
+    font-size: 15px;
+  }
+  /* 可点的卡片：悬停上浮 1px + 轻阴影 + 边框加深 */
+  .card-hover {
+    transition: transform 0.15s ease-out, box-shadow 0.15s ease-out, border-color 0.15s;
+  }
+  .card-hover:hover {
+    transform: translateY(-1px);
+    border-color: var(--btn-line);
+    box-shadow: 0 6px 18px rgba(22, 33, 59, 0.08);
+  }
+  .card-hover:active {
+    transform: translateY(0);
+  }
+  /* 示例句胶囊（首页"问小灯"下面）：比 .pill 高，可换行 */
+  .prompt-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: 18px;
+    border: 1px solid var(--btn-line);
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  .prompt-pill:hover {
+    background: var(--amber-soft);
+    border-color: var(--amber);
+    color: var(--amber-deep);
+  }
+  .prompt-pill:disabled {
+    cursor: default;
+    opacity: 0.5;
   }
   /* 回复下方的动作胶囊 */
   .pill {
@@ -245,8 +299,66 @@
   background-size: 800px 100%;
   animation: shimmer 1.6s linear infinite;
 }
+/* ---- 字号层级（只用这六档）：12 辅助 / 14 正文 / 16 小标题 / 20 卡片标题 / 28 页面标题 / 36 大数字 ---- */
+@utility fs-12 { font-size: 12px; line-height: 1.5; }
+@utility fs-14 { font-size: 14px; line-height: 1.6; }
+@utility fs-16 { font-size: 16px; line-height: 1.55; }
+@utility fs-20 { font-size: 20px; line-height: 1.4; letter-spacing: -0.005em; }
+@utility fs-28 { font-size: 28px; line-height: 1.25; letter-spacing: -0.01em; }
+@utility fs-36 { font-size: 36px; line-height: 1.1; letter-spacing: -0.015em; }
+
+/* ---- 淡入：页面切换（外壳按路径重挂）与产物出现，180ms ---- */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@utility fade-in {
+  animation: fade-in 0.18s ease-out both;
+}
+/* 整页淡入只动透明度：带位移的话，动画期间 transform 会让页面里 position: fixed 的浮钮 / 抽屉以内容区为基准 */
+@keyframes fade-page {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@utility fade-page {
+  animation: fade-page 0.18s ease-out both;
+}
+
+/* ---- 小灯吉祥物的四种状态（components/mascot.tsx）：idle 静止；thinking 火苗微晃 + 思考点闪；
+   cheer 小跳；listening 光晕脉冲。transform-box 让 SVG 子元素按自身外框定原点。 ---- */
+.mascot-flame, .mascot-body, .mascot-halo { transform-box: fill-box; }
+.mascot-flame { transform-origin: 50% 100%; }
+.mascot-halo { transform-origin: 50% 50%; }
+@keyframes mascot-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg) scaleY(1.03); }
+}
+@keyframes mascot-hop {
+  0%, 60%, 100% { transform: translateY(0); }
+  15% { transform: translateY(-14%); }
+  30% { transform: translateY(0); }
+  42% { transform: translateY(-6%); }
+}
+@keyframes mascot-pulse {
+  0% { transform: scale(0.82); opacity: 0.55; }
+  100% { transform: scale(1.22); opacity: 0; }
+}
+.mascot--thinking .mascot-flame { animation: mascot-sway 1.4s ease-in-out infinite; }
+.mascot--thinking .mascot-dots circle { animation: lamp-blink 1.2s infinite; }
+.mascot--thinking .mascot-dots circle:nth-child(2) { animation-delay: 0.2s; }
+.mascot--thinking .mascot-dots circle:nth-child(3) { animation-delay: 0.4s; }
+.mascot--cheer .mascot-body { animation: mascot-hop 1.6s ease-out infinite; }
+.mascot--listening .mascot-halo { animation: mascot-pulse 1.6s ease-out infinite; }
+.mascot--listening .mascot-halo + .mascot-halo { animation-delay: 0.8s; }
+
 @media (prefers-reduced-motion: reduce) {
   .lamp-dots span { animation: none; opacity: 0.7; }
+  .fade-in, .fade-page { animation: none; }
+  .card-hover, .card-hover:hover { transform: none; transition: none; }
+  .mascot--thinking .mascot-flame,
+  .mascot--thinking .mascot-dots circle,
+  .mascot--cheer .mascot-body { animation: none; }
+  .mascot--listening .mascot-halo { animation: none; opacity: 0.35; transform: none; }
 }
 
 /* ---- 小灯回答里的 markdown（字号行高由外层给：浮窗 14 / 1.7，讲义 15 / 1.8） ---- */

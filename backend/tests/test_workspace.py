@@ -215,7 +215,7 @@ def test_workspace_injected_into_free_chat(client, fake_llm):
     r = client.post("/api/chat", json={"session_id": s["id"], "text": "这题为什么错", "workspace": WS})
     assert _events(r)[-1]["type"] == "done"
     ins = fake_llm[-1]["instructions"]
-    assert "# 学生右侧正在看的内容" in ins
+    assert "# 学生正在看的工作区内容" in ins
     assert "模态：练习 · 标题：《AI 能与不能》" in ins
     assert "内容说明：\n练习《AI 能与不能》" in ins and "正确答案：B（从大量照片里认出猫）" in ins
     assert "学生此刻的状态：第 2 题 / 4，本题已答：选了 对，答错" in ins
@@ -225,9 +225,9 @@ def test_workspace_injected_into_free_chat(client, fake_llm):
 
     # artifact_id 找不到 → 不注入；不带 workspace → 不注入
     client.post("/api/chat", json={"session_id": s["id"], "text": "这题呢", "workspace": {"artifact_id": "nope"}})
-    assert "学生右侧正在看的内容" not in fake_llm[-1]["instructions"]
+    assert "学生正在看的工作区内容" not in fake_llm[-1]["instructions"]
     client.post("/api/chat", json={"session_id": s["id"], "text": "再问一句"})
-    assert "学生右侧正在看的内容" not in fake_llm[-1]["instructions"]
+    assert "学生正在看的工作区内容" not in fake_llm[-1]["instructions"]
 
     # 只有 artifact_id（没收到过 WIDGET_STATE 的产物）：注入说明，不写状态行
     client.post("/api/chat", json={"session_id": s["id"], "text": "讲讲这个", "workspace": {"artifact_id": "quiz0001"}})
@@ -240,7 +240,7 @@ def test_workspace_injected_into_lesson(client, fake_llm):
     _add_artifact(s["id"], QUIZ_ART)
     client.post("/api/chat", json={"session_id": s["id"], "text": "这题选什么", "workspace": WS})
     ins = fake_llm[-1]["instructions"]
-    assert "【上课】" in ins and "# 学生右侧正在看的内容" in ins and "学生此刻的状态：第 2 题 / 4" in ins
+    assert "【上课】" in ins and "# 学生正在看的工作区内容" in ins and "学生此刻的状态：第 2 题 / 4" in ins
     assert "不调用工具" in ins
 
 
@@ -263,9 +263,9 @@ def test_answer_rules_in_templates():
     pack = get_active_pack()
     profile = pack.profile("undergrad")
     plain = orchestrator.build_system_prompt(pack, profile)
-    assert "学生右侧正在看的内容" not in plain
+    assert "学生正在看的工作区内容" not in plain
     ins = orchestrator.build_system_prompt(pack, profile, workspace="模态：练习 · 标题：《x》")
-    for needle in ("# 学生右侧正在看的内容", "模态：练习 · 标题：《x》", "练习还没交卷时", "绝不要说\"我不能告诉你\"",
+    for needle in ("# 学生正在看的工作区内容", "模态：练习 · 标题：《x》", "练习还没交卷时", "绝不要说\"我不能告诉你\"",
                    "回我一句「确认」就告诉你", "同一道题", "前两次求助（包括\"直接给我答案\"这种说法）只给提示", "第三次求助", "回我一句「确认」就贴给你", "不要把题干或正确的配对", "这不算给答案",
                    "不要**提\"配置 / 内容说明 / 状态 / brief\""):
         assert needle in ins, needle

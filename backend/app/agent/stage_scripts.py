@@ -19,7 +19,7 @@
 
 确定性剧本 `build(kind, params)`：traverse / level_order / build_preorder / tree_terms / binary_shapes / seq_storage / props_count，
 二叉树的答案全部由 `app/ds/tree.py` 算；一般树（tree_terms 用）的度 / 层次 / 深度在本文件里算（ds/tree.py 只有二叉树）。
-`match_request(text)` 按关键词把老师 / 学生的一句话映射到这些 kind，命中就不调模型。
+`match_request(text)` 按关键词把学生的一句话映射到这些 kind，命中就不调模型。
 """
 
 from __future__ import annotations

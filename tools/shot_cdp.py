@@ -26,6 +26,8 @@ iframe 里的组件）时用这个。做法是起一个带 --remote-debugging-po
 
 --steps-file <file>：步骤一行一个（JS 里可以有分号，# 开头的行是注释）。
 --profile <dir>：用固定的浏览器用户目录（不删），多次运行之间保留登录 cookie 与 localStorage。
+--width 375（手机）：窗口缩不到这么窄时改用 Emulation.setDeviceMetricsOverride 模拟设备尺寸。
+结束时把页面的 console.error / warning 与未捕获异常打印成 "!! ..." 行（联调查错用）；步骤出错时也先截一张图再退出。
 
 <sel> 支持两种写法：`text=某段文字`（按可见文本找最内层元素）或普通 CSS 选择器。
 
@@ -56,8 +58,19 @@ class CDP:
         self.seq = 0
         # sandbox iframe 在新版 Edge 里是独立进程（OOPIF）：Target.setAutoAttach 后记下它们的 sessionId
         self.iframe_sessions: list[str] = []
+        # 页面 console.error / 未捕获异常（结束时打印，便于联调查错）
+        self.errors: list[str] = []
 
     def _event(self, msg: dict) -> None:
+        m = msg.get("method")
+        if m == "Runtime.exceptionThrown":
+            d = msg.get("params", {}).get("exceptionDetails", {})
+            ex = d.get("exception", {}) or {}
+            self.errors.append("EXCEPTION " + (ex.get("description") or d.get("text") or "")[:600])
+        elif m == "Runtime.consoleAPICalled" and msg.get("params", {}).get("type") in ("error", "warning"):
+            args = msg["params"].get("args", [])
+            text = " ".join(str(a.get("value", a.get("description", ""))) for a in args)
+            self.errors.append(f"CONSOLE.{msg['params']['type']} " + text[:600])
         if msg.get("method") == "Target.attachedToTarget":
             p = msg.get("params", {})
             if p.get("targetInfo", {}).get("type") == "iframe":
@@ -264,6 +277,7 @@ def main() -> int:
          f"--window-size={a.width},{a.height}",
          "about:blank"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    cdp = None
     try:
         ws_url = None
         for _ in range(60):
@@ -293,6 +307,11 @@ def main() -> int:
             cdp.send("Browser.setWindowBounds", windowId=win,
                      bounds={"width": a.width + (a.width - iw),
                              "height": a.height + (a.height - ih)})
+        iw, ih = cdp.evaluate("[innerWidth, innerHeight]")
+        if (iw, ih) != (a.width, a.height):
+            # 无头 Edge 的窗口有最小宽度（约 480），手机宽度只能用设备尺寸模拟
+            cdp.send("Emulation.setDeviceMetricsOverride", width=a.width, height=a.height,
+                     deviceScaleFactor=2, mobile=a.width < 768)
         cdp.send("Page.navigate", url=a.url)
         time.sleep(a.settle / 1000)
         if a.steps_file:
@@ -305,7 +324,23 @@ def main() -> int:
             f.write(base64.b64decode(shot["data"]))
         print(f"SHOT {a.out} {os.path.getsize(a.out)} bytes")
         return 0
+    except Exception:
+        if cdp is not None:
+            shot = cdp.send("Page.captureScreenshot", format="png")
+            with open(a.out, "wb") as f:
+                f.write(base64.b64decode(shot["data"]))
+            print(f"SHOT(出错时) {a.out}")
+        raise
     finally:
+        if cdp is not None:
+            try:
+                cdp.ws.settimeout(0.3)
+                while True:
+                    cdp._event(json.loads(cdp.ws.recv()))
+            except Exception:  # noqa: BLE001
+                pass
+            for e in cdp.errors:
+                print("  !!", e)
         proc.terminate()
         try:
             proc.wait(timeout=10)

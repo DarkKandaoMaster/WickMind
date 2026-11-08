@@ -1,6 +1,4 @@
-"""生成器注册表：按 profile 开放的模态 + 当前用户角色挑选可用工具。
-
-讲义 / 习题（material）只给老师账号（role == "teacher"）；学生一律拿不到。"""
+"""生成器注册表：按 profile 开放的模态挑选可用工具（比赛版起不分角色，讲义 / 习题也对学生开放）。"""
 
 from __future__ import annotations
 
@@ -11,6 +9,7 @@ from .base import MODALITY_LABELS, Artifact, GenContext, Generator, artifact_mod
 from .codelab import CodelabGenerator
 from .quiz import QuizGenerator
 from .stage_demo import StageDemoGenerator
+from .storybook import StorybookGenerator
 from .material import MaterialGenerator
 
 _ALL: list[Generator] = [
@@ -19,21 +18,15 @@ _ALL: list[Generator] = [
     AnimationGenerator(),
     CodelabGenerator(),
     QuizGenerator(),
+    StorybookGenerator(),  # 绘本：故事 + 插图（+ 朗读）
     MaterialGenerator(),
 ]
 _BY_NAME: dict[str, Generator] = {g.name: g for g in _ALL}
 
 
-# 只对老师开放的模态
-TEACHER_ONLY: frozenset[str] = frozenset({"material"})
-
-
-def generators_for(profile: Profile, role: str | None = None) -> list[Generator]:
-    """profile 开放的模态里、该角色能用的生成器。role = users.role（None 按学生处理）。"""
-    return [
-        g for g in _ALL
-        if g.modality in profile.modalities and (g.modality not in TEACHER_ONLY or role == "teacher")
-    ]
+def generators_for(profile: Profile, role: str | None = None) -> list[Generator]:  # noqa: ARG001
+    """profile 开放的模态里的生成器。role 形参保留只为兼容老调用，已不起作用。"""
+    return [g for g in _ALL if g.modality in profile.modalities]
 
 
 def tools_for(profile: Profile, role: str | None = None) -> list[dict]:
@@ -46,5 +39,5 @@ def get(name: str) -> Generator | None:
 
 __all__ = [
     "MODALITY_LABELS", "Artifact", "GenContext", "Generator", "artifact_modality", "brief_of",
-    "generators_for", "tools_for", "get", "TEACHER_ONLY",
+    "generators_for", "tools_for", "get",
 ]

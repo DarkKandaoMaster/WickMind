@@ -1,0 +1,261 @@
+# 由 docs/决赛/教材目录/ys-xxkj-g6.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: ys-xxkj-g6
+stage: primary-high
+series: 义务教育信息科技教学指南
+publisher: 教育部组织编写
+short: 教学指南
+volume: 六年级
+title: 过程与控制
+grades: [6]
+pdf: reference/K12教材/01-义务教育信息科技-教学指南/6年级-过程与控制.pdf
+page_offset: 1
+units:
+  - id: u1
+    number: "第一单元"
+    title: "初识过程与控制"
+    page: 8
+    lessons:
+      - id: u1-1
+        number: "第1课"
+        title: "设备控制处处在"
+        page: 11
+        pages: [11, 14]
+        topics: [sensors-control]
+      - id: u1-2
+        number: "第2课"
+        title: "一分为二开与关"
+        page: 15
+        pages: [15, 18]
+        topics: [sensors-control]
+      - id: u1-3
+        number: "第3课"
+        title: "我是小小控制员"
+        page: 19
+        pages: [19, 22]
+        topics: [sensors-control]
+      - id: u1-4
+        number: "第4课"
+        title: "输入输出与计算"
+        page: 23
+        pages: [23, 25]
+        topics: [sensors-control]
+  - id: u2
+    number: "第二单元"
+    title: "数据运算有逻辑"
+    page: 26
+    lessons:
+      - id: u2-1
+        number: "第5课"
+        title: "连续变化的数据"
+        page: 29
+        pages: [29, 31]
+        topics: [sensors-control]
+      - id: u2-2
+        number: "第6课"
+        title: "开关量的真与假"
+        page: 32
+        pages: [32, 34]
+        topics: [sensors-control, control-flow]
+      - id: u2-3
+        number: "第7课"
+        title: "开关量的与运算"
+        page: 35
+        pages: [35, 38]
+        topics: [sensors-control, control-flow]
+      - id: u2-4
+        number: "第8课"
+        title: "开关量的或运算"
+        page: 39
+        pages: [39, 42]
+        topics: [sensors-control, control-flow]
+  - id: u3
+    number: "第三单元"
+    title: "有了反馈更优化"
+    page: 43
+    lessons:
+      - id: u3-1
+        number: "第9课"
+        title: "从人工到自动化"
+        page: 45
+        pages: [45, 48]
+        topics: [sensors-control]
+      - id: u3-2
+        number: "第10课"
+        title: "开环控制应用广"
+        page: 49
+        pages: [49, 52]
+        topics: [sensors-control]
+      - id: u3-3
+        number: "第11课"
+        title: "通过反馈知效果"
+        page: 53
+        pages: [53, 56]
+        topics: [sensors-control]
+      - id: u3-4
+        number: "第12课"
+        title: "闭环控制助稳定"
+        page: 57
+        pages: [57, 60]
+        topics: [sensors-control]
+  - id: u4
+    number: "第四单元"
+    title: "控制系统的描述"
+    page: 61
+    lessons:
+      - id: u4-1
+        number: "第13课"
+        title: "控制系统有特点"
+        page: 63
+        pages: [63, 65]
+        topics: [sensors-control]
+      - id: u4-2
+        number: "第14课"
+        title: "复杂系统可分解"
+        page: 66
+        pages: [66, 68]
+        topics: [computational-thinking, sensors-control]
+      - id: u4-3
+        number: "第15课"
+        title: "模块组装很灵活"
+        page: 69
+        pages: [69, 71]
+        topics: [computational-thinking, sensors-control]
+  - id: u5
+    number: "第五单元"
+    title: "智能种植有方法"
+    page: 72
+    lessons:
+      - id: u5-1
+        number: "第16课"
+        title: "智能种植初探秘"
+        page: 74
+        pages: [74, 76]
+        topics: [sensors-control]
+      - id: u5-2
+        number: "第17课"
+        title: "设计我的种植园"
+        page: 77
+        pages: [77, 79]
+        topics: [sensors-control, computational-thinking]
+      - id: u5-3
+        number: "第18课"
+        title: "土壤湿度控制好"
+        page: 80
+        pages: [80, 82]
+        topics: [sensors-control]
+      - id: u5-4
+        number: "第19课"
+        title: "光照温度要适宜"
+        page: 83
+        pages: [83, 86]
+        topics: [sensors-control]
+  - id: u6
+    number: "第六单元"
+    title: "电梯运行的控制"
+    page: 87
+    lessons:
+      - id: u6-1
+        number: "第20课"
+        title: "找找电梯子系统"
+        page: 89
+        pages: [89, 92]
+        topics: [computational-thinking, sensors-control]
+      - id: u6-2
+        number: "第21课"
+        title: "到达指定的楼层"
+        page: 93
+        pages: [93, 95]
+        topics: [sensors-control]
+      - id: u6-3
+        number: "第22课"
+        title: "电梯门的开与关"
+        page: 96
+        pages: [96, 99]
+        topics: [sensors-control]
+      - id: u6-4
+        number: "第23课"
+        title: "如果超载电梯停"
+        page: 100
+        pages: [100, 103]
+        topics: [sensors-control]
+  - id: u7
+    number: "第七单元"
+    title: "汽车里的小奥秘"
+    page: 104
+    lessons:
+      - id: u7-1
+        number: "第24课"
+        title: "自动熄灭转向灯"
+        page: 106
+        pages: [106, 108]
+        topics: [sensors-control]
+      - id: u7-2
+        number: "第25课"
+        title: "安全带未系提醒"
+        page: 109
+        pages: [109, 111]
+        topics: [sensors-control, control-flow]
+      - id: u7-3
+        number: "第26课"
+        title: "倒车防撞请注意"
+        page: 112
+        pages: [112, 114]
+        topics: [sensors-control, control-flow]
+      - id: u7-4
+        number: "第27课"
+        title: "定速巡航的控制"
+        page: 115
+        pages: [115, 117]
+        topics: [sensors-control]
+  - id: u8
+    number: "第八单元"
+    title: "自主可控与安全"
+    page: 118
+    lessons:
+      - id: u8-1
+        number: "第28课"
+        title: "使用系统讲安全"
+        page: 120
+        pages: [120, 122]
+        topics: [sensors-control]
+      - id: u8-2
+        number: "第29课"
+        title: "避免故障保安全"
+        page: 123
+        pages: [123, 126]
+        topics: [sensors-control]
+      - id: u8-3
+        number: "第30课"
+        title: "自主可控变强大"
+        page: 127
+        pages: [127, 130]
+        topics: [privacy]
+  - id: u9
+    number: "第九单元"
+    title: "人工智能再认识"
+    page: 131
+    lessons:
+      - id: u9-1
+        number: "第31课"
+        title: "人与机器的感知"
+        page: 133
+        pages: [133, 136]
+        topics: [vision, speech, sensors-control]
+      - id: u9-2
+        number: "第32课"
+        title: "机器学习靠数据"
+        page: 137
+        pages: [137, 139]
+        topics: [how-machines-learn, data-collection, ml-workflow]
+      - id: u9-3
+        number: "第33课"
+        title: "机器学习有训练"
+        page: 140
+        pages: [140, 142]
+        topics: [ml-workflow, how-machines-learn]
+      - id: u9-4
+        number: "第34课"
+        title: "争当安全小卫士"
+        page: 143
+        topics: [ai-generated-content, privacy]

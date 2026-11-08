@@ -509,8 +509,13 @@
     var lis = $('code').children;
     for (var i = 0; i < lis.length; i++) lis[i].classList.toggle('on', i + 1 === line);
     $('lineinfo').textContent = line ? '第 ' + line + ' 行' : '';
+    // 高亮行滚进代码框可视范围（相当于 scrollIntoView({block:'nearest'})，只滚 #code 自己，不连带滚整页 / 父页面）
     var on = lis[line - 1], box = $('code');
-    if (on && box.scrollHeight > box.clientHeight) box.scrollTop = on.offsetTop - box.clientHeight / 2;
+    if (!on || box.scrollHeight <= box.clientHeight + 1) return;
+    var top = on.offsetTop, bot = top + on.offsetHeight, pad = on.offsetHeight, to = null;
+    if (top < box.scrollTop) to = Math.max(0, top - pad);
+    else if (bot > box.scrollTop + box.clientHeight) to = bot - box.clientHeight + pad;
+    if (to != null) box.scrollTop = to;
   }
 
   // ---------------------------------------------------------------- 图例（只列出用得到的）
@@ -657,7 +662,11 @@
       f.hidden = true;
     };
     $('edit').onclick = function () {
-      if (f.hidden) { fill(); f.hidden = false; var first = f.querySelector('input,select'); if (first) first.focus(); }
+      if (f.hidden) { fill(); f.hidden = false; var first = f.querySelector('input,select'); if (first) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
+        // focus 不再自动滚动（跨源 iframe 里会连带滚父页面）：只滚 iframe 自己，让表单露在粘底控制条上方
+        var bar = document.querySelector('.bar'), bh = bar ? bar.offsetHeight : 0, r = f.getBoundingClientRect(), d = r.bottom - ((window.innerHeight || 0) - bh) + 8;
+        if (window.innerHeight && d > 0) window.scrollBy(0, Math.max(0, Math.min(d, r.top - 8)));
+      }
       else f.hidden = true;
     };
   }

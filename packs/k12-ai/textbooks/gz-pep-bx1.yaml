@@ -1,0 +1,189 @@
+# 由 docs/决赛/教材目录/gz-pep-bx1.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: gz-pep-bx1
+stage: senior
+series: 普通高中教科书 信息技术
+publisher: 中国地图出版社
+short: 人教版
+volume: 必修 1
+title: 数据与计算
+grades: [10]
+pdf: reference/K12教材/02-高中信息技术/人教版/必修1-数据与计算.pdf
+page_offset: 7
+units:
+  - id: u1
+    number: "第1章"
+    title: "认识数据与大数据"
+    page: 1
+    lessons:
+      - id: u1-1
+        number: "主题学习项目"
+        title: "体质数据促健康"
+        page: 2
+        pages: [2, 2]
+        topics: [data-analysis]
+      - id: u1-2
+        number: "1.1"
+        title: "数据、信息与知识"
+        page: 3
+        pages: [3, 12]
+        topics: [info-and-data]
+        sections:
+          - {number: "1.1.1", title: "感知数据", page: 4}
+          - {number: "1.1.2", title: "认识信息", page: 6}
+          - {number: "1.1.3", title: "理解知识", page: 9}
+      - id: u1-3
+        number: "1.2"
+        title: "数字化与编码"
+        page: 13
+        pages: [13, 24]
+        topics: [binary, pixels]
+        sections:
+          - {number: "1.2.1", title: "数字化及其作用", page: 14}
+          - {number: "1.2.2", title: "二进制与数制转换", page: 17}
+          - {number: "1.2.3", title: "数据编码", page: 18}
+          - {number: "1.2.4", title: "数据压缩", page: 22}
+      - id: u1-4
+        number: "1.3"
+        title: "数据科学与大数据"
+        page: 25
+        pages: [25, 35]
+        topics: [data-analysis]
+        sections:
+          - {number: "1.3.1", title: "数据科学的兴起", page: 26}
+          - {number: "1.3.2", title: "大数据及其应用", page: 27}
+  - id: u2
+    number: "第2章"
+    title: "算法与程序实现"
+    page: 37
+    lessons:
+      - id: u2-1
+        number: "主题学习项目"
+        title: "编程控灯利出行"
+        page: 38
+        pages: [38, 38]
+        topics: [python-basics, control-flow]
+      - id: u2-2
+        number: "2.1"
+        title: "解决问题的一般过程和用计算机解决问题"
+        page: 39
+        pages: [39, 46]
+        topics: [computational-thinking]
+        sections:
+          - {number: "2.1.1", title: "解决问题的一般过程", page: 40}
+          - {number: "2.1.2", title: "用计算机解决问题的过程", page: 41}
+      - id: u2-3
+        number: "2.2"
+        title: "算法的概念及描述"
+        page: 47
+        pages: [47, 54]
+        topics: [what-is-algorithm, control-flow]
+        sections:
+          - {number: "2.2.1", title: "认识算法", page: 48}
+          - {number: "2.2.2", title: "描述算法", page: 49}
+      - id: u2-4
+        number: "2.3"
+        title: "程序设计基本知识"
+        page: 55
+        pages: [55, 69]
+        topics: [python-basics]
+        sections:
+          - {number: "2.3.1", title: "数据类型", page: 56}
+          - {number: "2.3.2", title: "常量、变量及表达式", page: 57}
+          - {number: "2.3.3", title: "语句与程序结构", page: 59}
+      - id: u2-5
+        number: "2.4"
+        title: "常见算法的程序实现"
+        page: 70
+        pages: [70, 81]
+        topics: [python-basics, what-is-algorithm]
+        sections:
+          - {number: "2.4.1", title: "基于解析算法的问题解决", page: 71}
+          - {number: "2.4.2", title: "基于枚举算法的问题解决", page: 73}
+          - {number: "2.4.3", title: "算法与程序实现的综合应用", page: 76}
+  - id: u3
+    number: "第3章"
+    title: "数据处理与应用"
+    page: 83
+    lessons:
+      - id: u3-1
+        number: "主题学习项目"
+        title: "用水分析助决策"
+        page: 84
+        pages: [84, 84]
+        topics: [data-analysis]
+      - id: u3-2
+        number: "3.1"
+        title: "数据处理的一般过程"
+        page: 85
+        pages: [85, 90]
+        topics: [data-analysis]
+        sections:
+          - {number: "3.1.1", title: "数据处理", page: 86}
+          - {number: "3.1.2", title: "数据处理的过程", page: 88}
+      - id: u3-3
+        number: "3.2"
+        title: "数据采集与整理"
+        page: 91
+        pages: [91, 104]
+        topics: [data-collection]
+        sections:
+          - {number: "3.2.1", title: "数据采集", page: 92}
+          - {number: "3.2.2", title: "数据整理", page: 97}
+          - {number: "3.2.3", title: "数据安全", page: 100}
+      - id: u3-4
+        number: "3.3"
+        title: "数据分析与可视化"
+        page: 105
+        pages: [105, 124]
+        topics: [data-analysis]
+        sections:
+          - {number: "3.3.1", title: "数据分析", page: 106}
+          - {number: "3.3.2", title: "数据可视化", page: 113}
+      - id: u3-5
+        number: "3.4"
+        title: "数据分析报告与应用"
+        page: 125
+        pages: [125, 129]
+        topics: [data-analysis]
+        sections:
+          - {number: "3.4.1", title: "数据分析报告", page: 126}
+          - {number: "3.4.2", title: "数据处理与问题解决", page: 127}
+  - id: u4
+    number: "第4章"
+    title: "走进智能时代"
+    page: 131
+    lessons:
+      - id: u4-1
+        number: "主题学习项目"
+        title: "智能交互益拓展"
+        page: 132
+        pages: [132, 132]
+        topics: [speech, ai-around-us]
+      - id: u4-2
+        number: "4.1"
+        title: "认识人工智能"
+        page: 133
+        pages: [133, 139]
+        topics: [what-is-ai, ai-history]
+        sections:
+          - {number: "4.1.1", title: "人工智能的产生与发展", page: 134}
+          - {number: "4.1.2", title: "感受人工智能的魅力", page: 136}
+      - id: u4-3
+        number: "4.2"
+        title: "利用智能工具解决问题"
+        page: 140
+        pages: [140, 145]
+        topics: [ai-around-us, ai-platform]
+        sections:
+          - {number: "4.2.1", title: "人工智能平台中的智能工具", page: 141}
+          - {number: "4.2.2", title: "编程开发智能工具", page: 142}
+      - id: u4-4
+        number: "4.3"
+        title: "人工智能的应用与影响"
+        page: 146
+        pages: [146, 150]
+        topics: [ai-around-us, human-ai-future]
+        sections:
+          - {number: "4.3.1", title: "人工智能的应用", page: 147}
+          - {number: "4.3.2", title: "人工智能的影响", page: 149}

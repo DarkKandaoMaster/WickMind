@@ -363,3 +363,299 @@ def test_non_streaming_generators_have_no_partial(client, monkeypatch):
     evs = _events(client.post("/api/chat", json={"session_id": s["id"], "text": "考考我"}))
     st = [e for e in evs if e["type"] == "status"]
     assert st and st[0]["modality"] == "game" and st[0]["title"] == "小测" and all("partial" not in e for e in st)
+
+
+# ---------------------------------------------------------------- 绘本（storybook，子代理 D）
+
+_STORY_RAW = (
+    '{"title":"小灯找玩具","characters":"a small orange fox named Dandan","style":"watercolor",'
+    '"pages":[{"heading":"玩具不见了","text":"第一页","scene":"fox in room"},'
+    '{"heading":"排排队","text":"第二页","image_prompt":"fox sorting toys"}],"takeaway":"排好序更好找"}'
+)
+
+
+def _story_ctx(reports, modalities=None):
+    from app.agent.generators.base import GenContext
+
+    pack = get_active_pack()
+    profile = pack.profile()
+    if modalities is not None:
+        profile = profile.model_copy(update={"modalities": modalities})
+    return GenContext(pack=pack, profile=profile, topic=pack.topics_for()[0][1], progress=reports.append)
+
+
+def test_storybook_parse_and_plain():
+    from app.agent.generators import storybook
+
+    cfg = storybook.parse_config(_STORY_RAW)
+    assert len(cfg["pages"]) == 2 and "Dandan" in storybook.image_prompt(cfg, cfg["pages"][0])
+    assert cfg["pages"][1]["scene"] == "fox sorting toys" and "image_prompt" not in cfg["pages"][1]
+    br = storybook.parse_config('{"title":"t","pages":[{"text":"米米来了。<br>她问：<b>你好</b><BR/>吗","scene":"s"}]}')
+    assert br["pages"][0]["text"] == "米米来了。\n她问：你好\n吗"
+    assert storybook._plain("a<b，所以 b>a") == "a<b，所以 b>a"
+    assert storybook._plain("一<br/>二<BR>三</br>四") == "一\n二\n三\n四"
+    assert storybook._plain('<span style="x">甲</span><p>乙</p>') == "甲乙"
+
+
+def test_storybook_media_placeholder_and_stages(tmp_path, monkeypatch):
+    import asyncio
+
+    from app.agent.generators import storybook
+
+    monkeypatch.setattr(storybook, "MEDIA_DIR", tmp_path)
+
+    async def fake_img(prompt, **kw):
+        return None if "sorting" in prompt else b"not-really-a-jpg"  # 第 2 页失败 → 占位图
+
+    async def fake_tts(text, profile):
+        return "/api/media/tts/x.mp3" if text == "第一页" else None
+
+    monkeypatch.setattr(storybook, "_gen_image", fake_img)
+    monkeypatch.setattr(storybook, "_gen_tts", fake_tts)
+    reports: list[dict] = []
+    cfg = storybook.parse_config(_STORY_RAW)
+    cfg = asyncio.run(storybook.produce_media(cfg, "abc123", with_audio=True, ctx=_story_ctx(reports)))
+    assert [(r["stage"], r["index"], r["detail"]) for r in reports] == [
+        ("画插图", 1, "0 / 2"), ("画插图", 1, "1 / 2"), ("配音", 2, "2 段"), ("装订", 3, None)]
+    p1, p2 = cfg["pages"]
+    assert p1["image"] == "/api/media/abc123/page-1.jpg" and not p1["placeholder"] and p1["audio"] == "/api/media/tts/x.mp3"
+    assert (tmp_path / "abc123" / "page-1.jpg").exists()  # PIL 打不开就存原图
+    assert p2["placeholder"] and p2["image"].startswith("data:image/png;base64,") and p2["audio"] is None
+    html = storybook.render_html(cfg)
+    assert "characters" not in html and "fox sorting" not in html and html.count("<!DOCTYPE") == 1
+    assert "__THEME__" not in html and "__CONFIG__" not in html and "story_done" in html
+
+
+def test_storybook_run_with_fake_model(monkeypatch, tmp_path):
+    import asyncio
+
+    from app.agent.generators import storybook
+    from app.agent.generators.base import artifact_modality, widget_config
+
+    monkeypatch.setattr(storybook, "MEDIA_DIR", tmp_path)
+    seen = {}
+
+    async def fake_story(instructions, brief):
+        seen["instructions"], seen["brief"] = instructions, brief
+        return _STORY_RAW
+
+    async def no_img(prompt, **kw):
+        return None
+
+    monkeypatch.setattr(storybook, "_write_story", fake_story)
+    monkeypatch.setattr(storybook, "_gen_image", no_img)
+    reports: list[dict] = []
+    gen = generators.get("create_storybook")
+    art = asyncio.run(gen.run({"topic": "排序让找东西更快", "request": "主角是小狐狸"}, _story_ctx(reports)))
+    assert "排序让找东西更快" in seen["brief"] and "主角是小狐狸" in seen["brief"] and "{{" not in seen["instructions"]
+    assert reports[0]["stage"] == "写故事" and reports[-1]["stage"] == "装订"
+    assert all(r["stage"] != "配音" for r in reports)  # mini-ds 没开 voice → 不配音
+    cfg = widget_config(art.html)
+    assert len(cfg["pages"]) == 2 and all(p["image"].startswith("data:image/png") for p in cfg["pages"])
+    assert cfg["readAloud"] == "" and cfg["topicId"] == get_active_pack().topics_for()[0][1].id
+    assert art.meta["images"] == 0 and art.meta["pages"] == 2 and "第 1 页：第一页" in art.meta["brief"]
+    assert len(art.meta["brief"]) <= 1500 and artifact_modality(art.to_dict()) == "storybook"
+
+
+def test_storybook_offline_without_api_key(monkeypatch, tmp_path):
+    """没有 OPENAI_API_KEY：不调模型、不生图，按知识点摘要出一本占位绘本。"""
+    import asyncio
+
+    from app.agent.generators import storybook
+    from app.agent.generators.base import widget_config
+    from app.config import get_settings
+
+    monkeypatch.setattr(storybook, "MEDIA_DIR", tmp_path)
+    monkeypatch.setattr(get_settings(), "openai_api_key", "")
+    reports: list[dict] = []
+    ctx = _story_ctx(reports, modalities=["chat", "storybook", "voice"])
+    art = asyncio.run(generators.get("create_storybook").run({"topic": "先看根，再看左右。"}, ctx))
+    cfg = widget_config(art.html)
+    assert art.meta["offline"] and cfg["pages"] and all(p["placeholder"] for p in cfg["pages"])
+    assert cfg["readAloud"] == "browser" and all(p["audio"] is None for p in cfg["pages"])
+
+
+def test_storybook_tool_follows_modalities_for_everyone():
+    pack = get_active_pack()
+    base = pack.profile()
+    on = base.model_copy(update={"modalities": [*base.modalities, "storybook"]})
+    names = [g.name for g in generators.generators_for(on)]
+    assert "create_storybook" in names and names.index("create_storybook") < names.index("create_material")
+    assert "create_storybook" not in {t["name"] for t in generators.tools_for(base)}
+    # 不再分角色：material 只看 modalities
+    assert ("create_material" in {g.name for g in generators.generators_for(base, "student")}) == ("material" in base.modalities)
+    spec = generators.get("create_storybook").tool_spec()
+    assert spec["parameters"]["required"] == ["topic"] and "request" in spec["parameters"]["properties"]
+
+
+
+# ---------------------------------------------------------------- 练习（quiz）游戏化：模板契约与掌握度快照
+def test_quiz_template_gamified_contract():
+    """一题一屏 + 进度条 / 连击；结算页星级、用时、最长连击、掌握度环、错题再练、再来一组；事件新字段；颜色只走主题变量。"""
+    import re
+
+    from app.agent.generators import quiz
+
+    html = quiz.render_html({"title": "t", "items": [], "topicId": "x", "mastery_before": 0.3, "mastery_alpha": 0.8})
+    # quiz_result 原字段不改名，新增 stars / streak_max / time_ms / retry
+    for needle in ("item_id: it.id", "tags: it.tags", "mistakes: r.mistakes", "o.credit", "correct: correct, total: total",
+                   "stars: stars", "streak_max: state.streakMax", "time_ms: timeMs", "retry: state.retry"):
+        assert needle in html, needle
+    # 游戏化部件
+    for needle in ("hud-bar", "连击", "hit-ok", "hit-bad", "错题再练", "再来一组", "'quiz_more'", "mastery_before", "mastery_alpha",
+                   "最长连击", "用时", "正确率", "ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : 1"):
+        assert needle in html, needle
+    # 150 ms 判题动效
+    assert "animation: hitOk .15s" in html and "animation: hitBad .15s" in html
+    # 配置原样注入（mastery 字段给结算页用）
+    assert '"mastery_before": 0.3' in html and '"mastery_alpha": 0.8' in html
+    # 颜色一律走 CSS 变量：去掉 var(--x, #hex) 兜底后，模板里不能再有裸 hex；不用衬线字体
+    raw = quiz._TEMPLATE.read_text(encoding="utf-8")  # 未注入主题的模板本身
+    css_js = re.sub(r"var\(--[\w-]+,\s*#[0-9A-Fa-f]{3,8}\)", "", raw)
+    assert not re.search(r"#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b(?![\w-])", css_js.replace("'#'", "")), "模板里写死了颜色"
+    assert "serif" not in html.replace("sans-serif", "")
+
+
+def _quiz_model_json(n=2):
+    items = [{"type": "choice", "question": f"第{k}题", "options": ["甲", "乙"], "answer": 0} for k in range(n)]
+    return json.dumps({"title": "小测", "items": items}, ensure_ascii=False)
+
+
+def test_quiz_config_carries_mastery_before_and_alpha(client, monkeypatch):
+    """练习配置带生成时的本节掌握度与平滑系数：上课会话本节 α = 0.8，自由会话 0.5；没有会话就不带。"""
+    import asyncio
+
+    from app.agent.generators import quiz
+    from app.agent.generators.base import GenContext, widget_config
+
+    async def fake_text(**kw):
+        return _quiz_model_json()
+
+    monkeypatch.setattr("app.agent.generators.quiz.llm.generate_text", fake_text)
+    pack = get_active_pack()
+    profile = pack.profiles[0]
+    topic = "traversal-recursive"
+
+    def run(session_id):
+        ctx = GenContext(pack=pack, profile=profile, topic=pack.topic(topic), session_id=session_id)
+        art = asyncio.run(quiz.QuizGenerator().run({"topic_id": topic, "title": "小测", "count": 3}, ctx))
+        return widget_config(art.html), art.meta
+
+    lesson = client.post("/api/sessions", json={"topic_id": topic}).json()
+    cfg, meta = run(lesson["id"])
+    assert cfg["mastery_before"] == 0.0 and cfg["mastery_alpha"] == 0.8 and meta["mastery_before"] == 0.0
+
+    # 记一次练习（2 题对 1）→ 掌握度 0 + 0.8 × 0.5 = 0.4；新出的练习 before 跟着变
+    r = client.post("/api/learner/events", json={
+        "session_id": lesson["id"], "kind": "quiz_result", "topic_id": topic,
+        "payload": {"correct": 1, "total": 2, "stars": 1, "streak_max": 1, "time_ms": 12000, "retry": False,
+                    "items": [{"i": 0, "item_id": "a", "type": "choice", "tags": [], "correct": True, "mistakes": 0},
+                              {"i": 1, "item_id": "b", "type": "choice", "tags": [], "correct": False, "mistakes": 0}]},
+    })
+    assert r.status_code == 200, r.text
+    cfg, _ = run(lesson["id"])
+    assert abs(cfg["mastery_before"] - 0.4) < 1e-6
+
+    free = client.post("/api/sessions", json={}).json()
+    cfg, _ = run(free["id"])
+    assert cfg["mastery_alpha"] == 0.5
+
+    cfg, meta = run("")
+    assert "mastery_before" not in cfg and "mastery_alpha" not in cfg and meta["mastery_before"] is None
+
+
+# ---------------------------------------------------------------- 编程语言由 profile 决定 / 课程专属提示
+def test_profile_code_langs_default_alias_and_validation(tmp_path):
+    import pytest
+
+    from app.packs.loader import Pack, Profile, get_pack
+
+    assert Profile(id="x", name="x").code_langs == ["cpp", "c", "py"]            # 不写 = 老行为
+    assert Profile(id="x", name="x", code_langs=["Python", "C++", "py"]).code_langs == ["py", "cpp"]
+    assert get_pack("mini-k12").profile("k2").code_langs == ["py"]
+    assert get_active_pack().profile().code_langs == ["cpp", "c", "py"]          # mini-ds 没写
+    with pytest.raises(ValueError, match="code_langs"):
+        Pack(id="bad", name="bad", default_profile="x", dir=tmp_path,
+             profiles=[Profile(id="x", name="x", code_langs=["py", "java"])])
+
+
+def test_generator_notes_filters_profile_sections(tmp_path):
+    from app.packs.loader import Pack, Profile
+
+    pack = Pack(id="p", name="p", default_profile="a", dir=tmp_path,
+                profiles=[Profile(id="a", name="A"), Profile(id="b", name="B")])
+    assert pack.generator_notes("quiz", "a") == ""                                 # 没有文件 = 空串
+    (tmp_path / "prompts").mkdir()
+    (tmp_path / "prompts" / "quiz_notes.md").write_text(
+        "公共约定\n\n## a\n\n只给 A\n\n## b\n\n只给 B\n\n## 其它\n\n大家都看\n", encoding="utf-8")
+    a = pack.generator_notes("quiz", "a")
+    assert "公共约定" in a and "只给 A" in a and "只给 B" not in a and "## 其它" in a and "## a" not in a
+    b = pack.generator_notes("quiz", "b")
+    assert "只给 B" in b and "只给 A" not in b
+    assert pack.generator_notes("../quiz", "a") == ""
+
+
+def test_codelab_restrict_langs_follows_profile():
+    from app.agent import labbank
+    from app.agent.generators import codelab
+
+    lab = labbank.validate_lab({
+        "id": "x", "topic": "t", "title": "x", "lang": "cpp", "goal": "g",
+        "starter": "// cpp starter", "solution": "// cpp solution", "hints": ["cpp 提示"],
+        "tests": [{"name": "a", "stdin": "1\n"}],
+        "variants": {"c": {"starter": "/* c */", "solution": "/* c sol */"},
+                     "py": {"starter": "# py", "solution": "print(1)", "hints": ["py 提示"]}},
+    })
+    assert codelab.restrict_langs(lab, ["cpp", "c", "py"]) is lab
+    only_py = codelab.restrict_langs(lab, ["py"])
+    assert only_py.lang == "py" and only_py.starter == "# py" and only_py.solution == "print(1)"
+    assert only_py.hints == ["py 提示"] and only_py.variants == {}
+    py_c = codelab.restrict_langs(lab, ["py", "c"])                               # 主语言不允许：按 code_langs 顺序换主语言
+    assert py_c.lang == "py" and py_c.langs() == ["py", "c"] and py_c.variant("c")["hints"] == ["cpp 提示"]
+    keep = codelab.restrict_langs(lab, ["cpp", "py"])                             # 主语言允许：只丢 variants
+    assert keep.lang == "cpp" and keep.langs() == ["cpp", "py"]
+    no_py = labbank.validate_lab({"id": "y", "topic": "t", "title": "y", "lang": "c", "goal": "g",
+                                  "starter": "s", "solution": "s", "tests": [{"name": "a"}]})
+    assert codelab.restrict_langs(no_py, ["py"]) is None
+
+
+def test_codelab_model_fallback_uses_profile_langs(monkeypatch):
+    """mini-k12 的 k2 写了 code_langs: [py]：模型兜底只出 Python 题（提示词里的语言行按 code_langs 生成），
+    模型写成别的语言要重试；页面配置的 code_langs 只有 py。"""
+    import asyncio
+
+    from app.agent.generators import codelab
+    from app.agent.generators.base import GenContext, widget_config
+    from app.packs.loader import get_pack
+
+    pack = get_pack("mini-k12")
+    ctx = GenContext(pack=pack, profile=pack.profile("k2"), topic=pack.topic("sorting"))
+    monkeypatch.setattr(codelab, "_passed_ids", lambda ctx, tid: set())
+    monkeypatch.setattr(codelab.runner, "available", lambda lang=None: lang == "py")
+    monkeypatch.setattr(codelab, "compute_tests", lambda lab: [
+        {"name": t.name, "stdin": t.stdin, "expected": "3\n", "hidden": t.hidden} for t in lab.tests])
+    lab_json = {"title": "求和", "mode": "complete", "goal": "读入两个整数，输出它们的和。",
+                "starter": "a, b = map(int, input().split())\n# TODO\n", "solution": "a, b = map(int, input().split())\nprint(a + b)\n",
+                "tests": [{"name": "一", "stdin": "1 2\n"}, {"name": "二", "stdin": "0 3\n", "hidden": True}]}
+    calls = []
+
+    async def fake(**kw):
+        calls.append(kw)
+        return json.dumps({**lab_json, "lang": "cpp"} if len(calls) == 1 else lab_json, ensure_ascii=False)
+
+    monkeypatch.setattr("app.agent.generators.codelab.llm.generate_text", fake)
+    art = asyncio.run(codelab.CodelabGenerator().run({"topic_id": "sorting"}, ctx))
+    ins = calls[0]["instructions"]
+    assert len(calls) == 2 and "lang 写成了 cpp" in calls[1]["input"]
+    assert "人工智能通识（测试）" in ins and "Python 编程题" in ins and "`lang` 只能写 `py`" in ins
+    assert "C++" not in ins.split("## 输出")[0] and "{{" not in ins and "数据结构" not in ins
+    assert art.data["lang"] == "py" and art.data["langs"] == ["py"]
+    cfg = widget_config(art.html)
+    assert cfg["lang"] == "py" and cfg["code_langs"] == ["py"]
+
+    # Python 解释器也不可用：报错文案跟着语言走
+    monkeypatch.setattr(codelab.runner, "available", lambda lang=None: False)
+    import pytest
+
+    with pytest.raises(codelab.LabUnavailable, match="Python 解释器不可用"):
+        asyncio.run(codelab.CodelabGenerator().run({"topic_id": "sorting"}, ctx))

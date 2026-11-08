@@ -1,7 +1,7 @@
 """校验课程包题库 packs/<pack>/quiz_bank/*.yaml。
 
 用法（在 backend/ 目录下）：
-  python -m scripts.verify_bank                          # settings.toml 的 active_pack
+  python -m scripts.verify_bank                          # settings.toml 的 default_pack
   python -m scripts.verify_bank --pack data-structures
   python -m scripts.verify_bank --pack-dir ../packs/data-structures --chapters 5 --strict
 
@@ -31,6 +31,7 @@ from pathlib import Path
 import yaml
 
 from app.agent import quizbank
+from app.packs.loader import default_pack_id
 from app.config import PACKS_DIR, get_settings
 
 TAG_CN = {"concept": "概念", "trace": "追踪", "simulate": "模拟", "complexity": "复杂度"}
@@ -105,7 +106,7 @@ def check_item(it: dict, where: str) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="校验课程包题库 quiz_bank/*.yaml")
-    ap.add_argument("--pack", default=None, help="课程包 id，默认 settings.toml 的 active_pack")
+    ap.add_argument("--pack", default=None, help="课程包 id，默认 settings.toml 的 default_pack")
     ap.add_argument("--pack-dir", default=None, help="直接给课程包目录（优先于 --pack）")
     ap.add_argument("--min", type=int, default=8, help="必修节最少题数（默认 8）")
     ap.add_argument("--min-optional", type=int, default=4, help="选学节最少题数（默认 4）")
@@ -118,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
             s.reconfigure(encoding="utf-8")
         except AttributeError:
             pass
-    pack_dir = Path(args.pack_dir) if args.pack_dir else PACKS_DIR / (args.pack or get_settings().active_pack)
+    pack_dir = Path(args.pack_dir) if args.pack_dir else PACKS_DIR / (args.pack or default_pack_id())
     bdir = quizbank.bank_dir(pack_dir)
     files = sorted(bdir.glob("*.yaml")) if bdir.is_dir() else []
     if not files:

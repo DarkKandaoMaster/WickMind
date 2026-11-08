@@ -3,17 +3,20 @@
 // 问小灯浮窗里的对话流（StudentTopic.dc.html）：
 // - 学生：右对齐浅灰气泡（chip 底，圆角 10 10 2 10）；
 // - 小灯：正文 14 / 1.7（markdown，代码块走 shiki）→ 产物引用（"算法演示 · 标题 →"，点了切到主栏对应分段）
-//   → 生成中的一行状态 → 小结的掌握度行 → 出处一行（12 灰字）→ 最新一条回复下方的动作胶囊（点了替学生发出对应的话）；
+//   → 生成中的一行状态 → 小结的掌握度行 → 操作行（开了 voice 的学段有"读给我听"；出处默认折叠成"出处 3 ›"，点开逐行列出，教材出处排第一）
+//   → 最新一条回复下方的动作胶囊（点了替学生发出对应的话）；
 // - note：前端插入的居中系统行（"练习完成 · 答对 x / y · 已记入学习记录"）。
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { LoaderCircle, Volume2 } from "lucide-react";
 import type { Artifact, LessonHint, LessonSummary, Message } from "@/lib/api";
 import { MODALITY_META, modalityOf } from "@/lib/theme";
 import { TIMEOUT_SECONDS } from "@/lib/waiting";
 import type { WaitingStatus } from "@/store/chat";
 import { Citations } from "@/components/chat/citations";
 import { Markdown } from "@/components/chat/markdown";
+import { useSpeech } from "@/lib/speech";
 
 export interface LampAction {
   label: string;
@@ -32,9 +35,13 @@ interface Props {
   /** 滚动容器：新消息到来时滚到底 */
   scrollRef?: React.RefObject<HTMLDivElement | null>;
   emptyText?: string;
+  /** profile 开了 voice：每条回复下有"读给我听" */
+  voice?: boolean;
+  /** 朗读用的学段（服务端按它挑音色） */
+  profileId?: string | null;
 }
 
-export function LampMessages({ messages, streamingId, status, actions, onAction, onOpenArtifact, onRetry, scrollRef, emptyText }: Props) {
+export function LampMessages({ messages, streamingId, status, actions, onAction, onOpenArtifact, onRetry, scrollRef, emptyText, voice, profileId }: Props) {
   const last = messages.at(-1);
   const lastAssistantId = [...messages].reverse().find((m) => m.role === "assistant")?.id;
   const tail = [messages.length, last?.content.length ?? 0, last?.artifacts?.length ?? 0, last?.citations?.length ?? 0, !!streamingId, status?.done].join("|");
@@ -96,7 +103,12 @@ export function LampMessages({ messages, streamingId, status, actions, onAction,
             {st && <LampStatus status={st} onRetry={onRetry} />}
             {m.summary && <SummaryLine summary={m.summary} />}
             {!streaming && m.lessonHint && <HintCard hint={m.lessonHint} />}
-            {!streaming && !!m.citations?.length && <Citations citations={m.citations} />}
+            {!streaming && (!!m.citations?.length || (voice && !!m.content)) && (
+              <Citations
+                citations={m.citations ?? []}
+                before={voice && m.content ? <SpeakButton id={m.id} text={m.content} profileId={profileId} /> : null}
+              />
+            )}
             {showActions && (
               <div className="flex flex-wrap gap-1.5">
                 {actions!.map((a) => (
@@ -111,6 +123,65 @@ export function LampMessages({ messages, streamingId, status, actions, onAction,
       })}
       <div ref={endRef} />
     </div>
+  );
+}
+
+/** 读给我听：弱色小按钮；朗读中换成琥珀浅底胶囊（声波 + "正在朗读 0:04" + 停止） */
+function SpeakButton({ id, text, profileId }: { id: string; text: string; profileId?: string | null }) {
+  const speakingId = useSpeech((s) => s.speakingId);
+  const loading = useSpeech((s) => s.loading);
+  const speak = useSpeech((s) => s.speak);
+  const stop = useSpeech((s) => s.stop);
+  const active = speakingId === id;
+  const [startedAt, setStartedAt] = useState(0);
+  const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    if (!active || loading) return;
+    const t0 = Date.now();
+    setStartedAt(t0);
+    setNow(t0);
+    const t = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(t);
+  }, [active, loading]);
+
+  if (!active) {
+    return (
+      <button
+        type="button"
+        onClick={() => void speak(id, text, profileId)}
+        className="-ml-1 inline-flex h-6 cursor-pointer items-center gap-1 rounded-[4px] border-0 bg-transparent px-1 text-[12px] text-ink-2 hover:bg-chip hover:text-ink"
+      >
+        <Volume2 className="size-3.5" aria-hidden />
+        读给我听
+      </button>
+    );
+  }
+  const secs = Math.max(0, Math.floor((now - startedAt) / 1000));
+  return (
+    <span className="inline-flex h-7 items-center gap-2 rounded-full bg-amber-soft pl-2.5 pr-1 text-amber-deep" role="status">
+      {loading ? (
+        <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
+      ) : (
+        <span className="flex items-center gap-[2px]" aria-hidden>
+          {[5, 10, 13, 7, 11, 6].map((h, i) => (
+            <span key={i} className="w-[2px] animate-pulse rounded-sm bg-amber" style={{ height: h, animationDelay: `${i * 110}ms` }} />
+          ))}
+        </span>
+      )}
+      <span className="text-[12px] font-medium">
+        {loading ? "准备声音…" : `正在朗读 ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`}
+      </span>
+      <button
+        type="button"
+        onClick={stop}
+        aria-label="停止朗读"
+        title="停止朗读"
+        className="inline-flex size-5 cursor-pointer items-center justify-center rounded-full border-0 bg-panel hover:bg-chip"
+      >
+        <span className="size-2 rounded-[1px] bg-amber-deep" aria-hidden />
+      </button>
+    </span>
   );
 }
 

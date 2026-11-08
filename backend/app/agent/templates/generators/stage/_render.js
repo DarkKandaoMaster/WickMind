@@ -404,7 +404,7 @@
   // ================================================================ 代码 / 说明
   function CodeView(s, body, hint) {
     this.s = s; this.hint = hint;
-    var wrap = el('div', 'codewrap'); this.bar = el('div', 'hlbar'); this.bar.hidden = true;
+    var wrap = this.wrap = el('div', 'codewrap'); this.bar = el('div', 'hlbar'); this.bar.hidden = true;
     this.ol = el('ol', 'code');
     (s.lines || []).forEach(function (line) { this.ol.appendChild(el('li', null, line)); }, this);
     wrap.appendChild(this.bar); wrap.appendChild(this.ol); body.appendChild(wrap);
@@ -421,6 +421,13 @@
     this.bar.style.height = li.offsetHeight + 'px';
     this.bar.style.transform = 'translateY(' + li.offsetTop + 'px)';
     if (first) { void this.bar.offsetHeight; this.bar.style.transition = ''; }
+    // 高亮行滚进代码卡片的可视范围（相当于 scrollIntoView({block:'nearest'})，但只滚 .codewrap 自己，不连带滚整页 / 父页面）
+    var w = this.wrap, top = li.offsetTop, bot = top + li.offsetHeight, pad = li.offsetHeight, to = null;
+    if (w.scrollHeight > w.clientHeight + 1) {
+      if (top < w.scrollTop) to = Math.max(0, top - pad);
+      else if (bot > w.scrollTop + w.clientHeight) to = bot - w.clientHeight + pad;
+    }
+    if (to != null) { try { w.scrollTo({ top: to, behavior: first || reduced ? 'auto' : 'smooth' }); } catch (e) { w.scrollTop = to; } }
   };
   CodeView.prototype.text = function (st) { var l = (this.s.lines || [])[st.line - 1]; return l ? '第 ' + st.line + ' 行：' + l.trim() : ''; };
 
@@ -585,6 +592,9 @@
   $('title').textContent = script.title || cfg.title || '舞台演示';
   document.title = $('title').textContent;
   if (script.intro) { $('intro').hidden = false; $('intro').textContent = script.intro; }
+  else { var hd = document.querySelector('.hd'); if (hd) hd.classList.add('bare'); }
+  // 嵌在工作区面板里（iframe）时藏掉 h1，面板头已有标题（同 algoviz）
+  try { if (window.parent !== window) document.body.classList.add('embedded'); } catch (e) {}
   setPlayIcon(false);
   if (!steps.length) {
     var say = $('say'); say.className = 'say err';

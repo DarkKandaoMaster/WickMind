@@ -1,11 +1,14 @@
 # WickMind 运行配置（可提交）。密钥与 DATABASE_URL 在 config/.env（不提交）。
-active_pack = "data-structures"
+# 默认课程包：只在没有任何上下文（请求参数 / 会话 / 账号都没有）时兜底；学段 → 课程包见 packs/catalog.yaml
+default_pack = "k12-ai"
 
 [models]
 chat = "gpt-6-luna"          # 编排器 / 日常问答
 generator = "gpt-6-sol"         # 写大段 HTML / JSON 的生成器（兜底动画 / 补题 / 编程题）
 embedding = "text-embedding-3-small"
-tts = "gpt-4o-mini-tts"        # 数据结构版默认不开语音（profile 不开 voice）
+tts = "gpt-4o-mini-tts"        # K12 四个学段开语音（profile modalities 含 voice）；大学数据结构不开
+image = "gpt-image-1-mini"     # 绘本插图（每页一张，并行）
+image_quality = "low"          # low 约 15 s 一张；失败的页用占位图
 reasoning_effort = "low"
 generator_reasoning_effort = "low"   # 生成器写 HTML 时的推理强度
 
@@ -22,12 +25,13 @@ algo_demo = 1                 # 算法演示（追踪器确定性生成，不调
 material = 20
 game = 15
 codelab = 12
+storybook = 25                # 绘本：写故事 + 并行画插图（+ 配音）
 
 [speech]                      # 语音输入 = 本地 funasr（离线、免费），朗读 = OpenAI TTS
 asr_model = "iic/SenseVoiceSmall"   # 首次使用自动从 ModelScope 下载（约 900 MB）到 ~/.cache/modelscope
 asr_device = "auto"           # auto：有 CUDA 用 GPU，否则 CPU
 asr_language = "auto"
-asr_preload = false           # true = 后端启动时后台加载，省掉第一句话的 10 s 等待（数据结构版不开语音）
+asr_preload = false           # true = 后端启动时后台加载，省掉第一句话的 10 s 等待；K12 四个学段开语音，比赛机器建议在 settings.local.toml 设 asr_preload = true
 tts_engine = "openai"         # openai：gpt-4o-mini-tts 服务端合成（分段流式）；browser：浏览器自带 speechSynthesis（即时、免费、质量一般）
 tts_voice = "nova"
 tts_instructions = "用亲切、清晰、稍慢的普通话朗读给学生听，语气温和自然，不要念出符号。"

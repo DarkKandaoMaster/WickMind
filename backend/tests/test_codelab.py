@@ -159,8 +159,9 @@ def test_generator_uses_bank_and_recomputes_expected(monkeypatch):
     assert art.meta["topic_id"] == TOPIC and art.meta["lab_id"] == "inorder-complete" and art.meta["origin"] == "bank"
 
     cfg = widget_config(art.html)
-    assert set(cfg) == {"title", "goal", "mode", "lang", "langs", "source", "starter", "starters", "tests", "total",
+    assert set(cfg) == {"title", "goal", "mode", "lang", "langs", "code_langs", "source", "starter", "starters", "tests", "total",
                         "hints", "hints_by_lang", "artifact_id", "topicId"}
+    assert cfg["code_langs"] == ["cpp", "c", "py"]   # mini-ds 没写 code_langs：缺省三种语言都可切
     assert cfg["langs"] == ["c"] and cfg["starters"] == {"c": cfg["starter"]} and cfg["hints_by_lang"] == {}
     assert d["langs"] == ["c"] and priv["solutions"] == {"c": priv["solution"]}
     assert cfg["artifact_id"] == art.id and cfg["total"] == 3 and cfg["topicId"] == TOPIC
@@ -215,7 +216,10 @@ def test_model_fallback_retries_once_then_runs_solution(monkeypatch):
 
     monkeypatch.setattr("app.agent.generators.codelab.llm.generate_text", fake)
     art = asyncio.run(codelab.CodelabGenerator().run({"topic_id": "binary-search", "mode": "write", "focus": "循环"}, _ctx()))
-    assert len(calls) == 2 and "上一次出的题不能用" in calls[1]["input"] and "C / C++ 编程题" in calls[0]["instructions"]
+    assert len(calls) == 2 and "上一次出的题不能用" in calls[1]["input"]
+    # mini-ds 没写 code_langs = cpp / c / py 全开（缺省），默认 cpp；语言行由 codelab.lang_rule 生成
+    assert "C++ / C / Python 编程题" in calls[0]["instructions"] and "默认 `cpp`" in calls[0]["instructions"]
+    assert "{{" not in calls[0]["instructions"]
     assert art.data["lab_id"].startswith("gen-") and art.meta["origin"] == "model" and art.meta["topic_id"] == "binary-search"
     # 模型写的 expected（54）不算数，真跑是 55
     assert [t["expected"] for t in art.data["private"]["tests"]] == ["55\n", "1\n", "0\n"]

@@ -1,0 +1,147 @@
+# 由 docs/决赛/教材目录/gz-hkj-bx1.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: gz-hkj-bx1
+stage: senior
+series: 普通高中教科书 信息技术
+publisher: 上海科技教育出版社
+short: 沪科教版
+volume: 必修 1
+title: 数据与计算
+grades: [10]
+pdf: reference/K12教材/02-高中信息技术/沪科教版/必修1-数据与计算.pdf
+page_offset: 7
+units:
+  - id: u1
+    number: "第一单元"
+    title: "数据与信息"
+    page: 1
+    lessons:
+      - id: u1-1
+        number: "项目一"
+        title: "探秘鸟类研究——认识数据、信息与知识"
+        page: 2
+        pages: [2, 12]
+        topics: [info-and-data, data-analysis]
+        sections:
+          - {number: "1", title: "采集鸟类活动的数据", page: 3}
+          - {number: "2", title: "处理数据，获取信息", page: 5}
+          - {number: "3", title: "利用大数据获取信息", page: 7}
+      - id: u1-2
+        number: "项目二"
+        title: "探究计算机中的数据表示——认识数据编码"
+        page: 13
+        pages: [13, 26]
+        topics: [binary, pixels]
+        sections:
+          - {number: "1", title: "从树牌号认识编码", page: 14}
+          - {number: "2", title: "了解数值数据和文本数据的编码", page: 15}
+          - {number: "3", title: "了解声音和图像的数字化", page: 17}
+      - id: u1-3
+        number: "单元挑战"
+        title: "认识并制作二维码"
+        page: 27
+        pages: [27, 27]
+        topics: [binary]
+  - id: u2
+    number: "第二单元"
+    title: "数据处理与应用"
+    page: 29
+    lessons:
+      - id: u2-1
+        number: "项目三"
+        title: "调查中学生移动学习现状——经历数据处理的一般过程"
+        page: 30
+        pages: [30, 44]
+        topics: [data-collection, data-analysis]
+        sections:
+          - {number: "1", title: "明确数据需求", page: 31}
+          - {number: "2", title: "采集数据", page: 32}
+          - {number: "3", title: "加工、分析和可视化数据", page: 37}
+          - {number: "4", title: "撰写报告，提出数据应用建议", page: 39}
+      - id: u2-2
+        number: "项目四"
+        title: "认识智能停车场中的数据处理——体验数据处理的方法和工具"
+        page: 45
+        pages: [45, 65]
+        topics: [data-analysis]
+        sections:
+          - {number: "1", title: "探究停车引导中的数据处理", page: 46}
+          - {number: "2", title: "计算停车费", page: 50}
+          - {number: "3", title: "分析停车位使用数据", page: 53}
+      - id: u2-3
+        number: "单元挑战"
+        title: "采集与分析气象数据"
+        page: 66
+        pages: [66, 66]
+        topics: [data-collection, data-analysis]
+  - id: u3
+    number: "第三单元"
+    title: "算法和程序设计"
+    page: 69
+    lessons:
+      - id: u3-1
+        number: "项目五"
+        title: "描述洗衣机的洗衣流程——了解算法及其基本控制结构"
+        page: 70
+        pages: [70, 80]
+        topics: [what-is-algorithm, control-flow]
+        sections:
+          - {number: "1", title: "从洗衣流程认识算法", page: 71}
+          - {number: "2", title: "描述“洗涤算法”", page: 73}
+          - {number: "3", title: "分析洗衣流程的控制结构", page: 74}
+      - id: u3-2
+        number: "项目六"
+        title: "解决温标转换问题——认识程序和程序设计语言"
+        page: 81
+        pages: [81, 94]
+        topics: [python-basics]
+        sections:
+          - {number: "1", title: "体验程序设计的一般过程", page: 82}
+          - {number: "2", title: "了解程序的基本控制结构", page: 85}
+          - {number: "3", title: "优化程序，判断输入有效性", page: 86}
+      - id: u3-3
+        number: "项目七"
+        title: "用计算机计算圆周率——设计简单数值数据算法"
+        page: 95
+        pages: [95, 109]
+        topics: [python-basics, what-is-algorithm]
+        sections:
+          - {number: "1", title: "设计算法实现用数学公式计算", page: 96}
+          - {number: "2", title: "设计算法实现用随机投点法计算", page: 98}
+      - id: u3-4
+        number: "项目八"
+        title: "分析历史气温数据——设计批量数据算法"
+        page: 110
+        pages: [110, 127]
+        topics: [python-basics, data-analysis]
+        sections:
+          - {number: "1", title: "用列表表示和计算平均气温", page: 111}
+          - {number: "2", title: "用模块化设计批量计算平均气温", page: 114}
+      - id: u3-5
+        number: "单元挑战"
+        title: "探究密码安全问题"
+        page: 128
+        pages: [128, 128]
+        topics: [encryption, privacy]
+  - id: u4
+    number: "第四单元"
+    title: "人工智能初步"
+    page: 131
+    lessons:
+      - id: u4-1
+        number: "项目九"
+        title: "了解手写数字识别——体验人工智能"
+        page: 132
+        pages: [132, 145]
+        topics: [image-recognition, ml-workflow, train-test-overfit]
+        sections:
+          - {number: "1", title: "初识字符识别技术", page: 133}
+          - {number: "2", title: "了解机器学习中的数据采集与预处理", page: 134}
+          - {number: "3", title: "建立手写数字识别模型并进行验证", page: 136}
+          - {number: "4", title: "评估手写数字识别模型并开展应用", page: 139}
+      - id: u4-2
+        number: "单元挑战"
+        title: "尝试用人工智能绘画"
+        page: 146
+        pages: [146, 146]
+        topics: [text-to-image, ai-generated-content]

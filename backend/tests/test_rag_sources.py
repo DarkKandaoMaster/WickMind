@@ -311,7 +311,8 @@ def test_format_references_and_citation_kind():
     assert "[4] 《5.5 遍历二叉树》· 要点\n" in refs
     cit = retriever.to_citation(hits[0])
     assert cit["kind"] == "textbook" and cit["page"] == 148 and cit["title"] == "教材 5.5.1 遍历二叉树"
-    assert {"source", "topic_id", "title", "heading", "page", "snippet", "score", "kind"} == set(cit)
+    assert {"source", "topic_id", "title", "heading", "page", "snippet", "score", "kind", "textbook_id"} == set(cit)
+    assert cit["textbook_id"] is None  # sources.yaml 的教材块不属于 textbooks/ 里的某本教材
     assert retriever.to_citation(hits[3])["kind"] == "notes"
 
 

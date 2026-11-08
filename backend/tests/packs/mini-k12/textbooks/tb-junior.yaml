@@ -1,0 +1,25 @@
+# 测试教材：初中（stage junior → k2）。不收 ai-around-us 与 image-recognition（图谱里 in_textbook 为假）。
+id: tb-junior
+stage: junior
+series: 普通教科书 信息科技
+publisher: 测试出版社
+short: 测试版
+volume: 选择性必修 4
+title: 人工智能初步
+grades: [8, 9]
+units:
+  - id: u1
+    number: "第1章"
+    title: 人工智能概述
+    page: 1
+    lessons:
+      - {id: u1-1, number: "1.1", title: 人工智能是什么, page: 2, pages: [2, 8], topics: [what-is-ai]}
+      - {id: u1-2, number: "1.2", title: 发展历程, page: 9, topics: [ai-history]}
+  - id: u2
+    number: "第2章"
+    title: 算法基础
+    page: 20
+    lessons:
+      - {id: u2-1, number: "2.1", title: 算法与排序, page: 21, topics: [what-is-algorithm, sorting]}
+      - {id: u2-2, number: "2.2", title: 查找, page: 30, topics: [searching]}
+      - {id: u2-3, number: "主题学习项目", title: 做个小程序, page: 36, topics: []}

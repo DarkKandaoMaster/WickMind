@@ -13,16 +13,13 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from .api.assignments import router as assignments_router
 from .api.auth import router as auth_router
 from .api.code import router as code_router
-from .api.live import router as live_router
 from .api.routes import router
-from .api.teacher import router as teacher_router
 from .auth.service import enforce_login
 from .config import DATA_DIR, get_settings
 from .db.base import init_db
-from .packs.loader import get_active_pack
+from .packs.loader import default_pack_id, list_packs, load_catalog
 
 log = logging.getLogger("wickmind")
 
@@ -33,9 +30,15 @@ async def lifespan(app: FastAPI):
     if not settings.openai_api_key:
         log.warning("OPENAI_API_KEY 未设置（config/.env），对话接口会失败")
     init_db()
-    pack = get_active_pack()
-    log.info("课程包 %s（%s）：%d 章，%d 个知识点", pack.id, pack.name, len(pack.chapters), sum(len(c.topics) for c in pack.chapters))
-    # 预加载本地 ASR 模型（后台线程，不阻塞启动）；数据结构版不开语音，settings.toml 默认 asr_preload = false
+    for pack in list_packs():
+        log.info(
+            "课程包 %s（%s）：%d 章，%d 个知识点，%d 个学段，%d 本教材", pack.id, pack.name, len(pack.chapters),
+            sum(len(c.topics) for c in pack.chapters), len(pack.profiles), len(pack.textbooks),
+        )
+    cat = load_catalog()
+    log.info("学段目录：%d 个学段，默认课程包 %s；问题 %d 处", len(cat.stages), default_pack_id(), len(cat.problems))
+    # 预加载本地 ASR 模型（后台线程，不阻塞启动）；K12 四个学段开语音，settings.toml 默认 asr_preload = false，
+    # 比赛机器建议在 settings.local.toml 设 asr_preload = true
     if settings.speech.asr_preload:
         from .speech import asr
 
@@ -54,9 +57,6 @@ app.add_middleware(
 app.include_router(router)
 app.include_router(auth_router)
 app.include_router(code_router)
-app.include_router(assignments_router)
-app.include_router(teacher_router)
-app.include_router(live_router)  # 课堂 /api/live（课堂版 §B）
 # 生成器产出的文件（讲义 / 习题的 pptx、docx 等）
 (DATA_DIR / "media").mkdir(parents=True, exist_ok=True)
 app.mount("/api/media", StaticFiles(directory=DATA_DIR / "media"), name="media")

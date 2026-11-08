@@ -1,0 +1,41 @@
+# 学段 → 课程包 / profile → 可选教材（比赛版施工说明 §1，唯一入口）。
+# 教材文件在 packs/<pack>/textbooks/<textbook_id>.yaml；data-structures 没有 textbooks/ 目录，
+# 加载器自动生成默认教材 yanweimin-ds-c3（章 = 单元，节 = 课）。
+# textbooks 里列出的顺序就是展示顺序：浙江比赛，浙教版排最前。
+
+stages:
+  - {id: primary-low,  name: 小学低年级, grades: "1～3 年级",   pack: k12-ai,          profile: p1}
+  - {id: primary-high, name: 小学高年级, grades: "4～6 年级",   pack: k12-ai,          profile: p2}
+  - {id: junior,       name: 初中,       grades: "7～9 年级",   pack: k12-ai,          profile: p3}
+  - {id: senior,       name: 高中,       grades: "10～12 年级", pack: k12-ai,          profile: p4}
+  - {id: university,   name: 大学,       grades: "本科",        pack: data-structures, profile: undergrad}
+
+textbooks:
+  primary-low:  [ys-xxkj-g3]
+  primary-high: [ys-xxkj-g5, ys-xxkj-g4, ys-xxkj-g6]
+  junior:       [ys-xxkj-ai, ys-xxkj-g7, ys-xxkj-g8]
+  senior:
+    # 选择性必修 4《人工智能初步》
+    - gz-zj-xb4
+    - gz-pep-xb4
+    - gz-ecnu-xb4
+    - gz-jky-xb4
+    - gz-hkj-xb4
+    - gz-yj-xb4
+    # 必修 1《数据与计算》
+    - gz-zj-bx1
+    - gz-pep-bx1
+    - gz-ecnu-bx1
+    - gz-jky-bx1
+    - gz-hkj-bx1
+    - gz-yj-bx1
+    # 必修 2《信息系统与社会》
+    - gz-zj-bx2
+    - gz-pep-bx2
+    - gz-ecnu-bx2
+    - gz-jky-bx2
+    - gz-hkj-bx2
+    - gz-yj-bx2
+  university:   [yanweimin-ds-c3]
+
+default: {stage: primary-high, textbook: ys-xxkj-g5}

@@ -1,0 +1,14 @@
+- 本课程是大学《数据结构》。题型以 **fill / tree_order / steps / choice** 为主，覆盖不同类别：概念理解、手工模拟（画出每一步之后的状态）、代码追踪、复杂度分析。
+- 二叉树一律用**扩展先序串**表示（字段 `tree`）：结点是单个字符，空树写 `#`，例如 `ABD##E##C#F##`（教材算法 5.3 的输入）。写之前在心里把树画出来，确认每个结点都有左右两个位置（空的写 #），字符数 = 2 × 结点数 + 1。
+- `tree_order`：只写 `prompt`、`tree` 和 `order`（pre / in / post / level），**不要写答案**，标准序列由系统计算。
+- 答案能由树算出来的，**用 `derive` 让系统算，不要自己写答案**：`pre / in / post / level`（遍历序列）、`depth`（深度）、`nodes`（结点数）、`leaves`（叶子数）、`wpl`（以 `array` 为权值的哈夫曼树带权路径长度）。`fill` 和 `steps` 的每一行都可以用 `derive`；结点序列的填空用 `normalize: seq`。
+- 示例：
+  - `{ "type": "fill", "difficulty": 2, "tags": ["simulate"], "question": "下图二叉树的深度是多少？", "tree": "ABD##E##C#F##", "derive": "depth", "explanation": "解析" }`
+  - `{ "type": "fill", "difficulty": 2, "tags": ["trace"], "question": "输入 ABD##E##C#F## 时，下面程序的输出是？", "code": { "lang": "c", "text": "void PreOrder(BiTree T){\n    if(T){ printf(\"%c\", T->data); PreOrder(T->lchild); PreOrder(T->rchild); }\n}" }, "tree": "ABD##E##C#F##", "derive": "pre", "explanation": "解析" }`
+  - `{ "type": "fill", "difficulty": 2, "tags": ["complexity"], "question": "含 n 个结点的二叉树，递归中序遍历的时间复杂度是？", "answers": ["O(n)"], "normalize": "nospace", "explanation": "解析" }`
+  - `{ "type": "tree_order", "difficulty": 1, "tags": ["simulate"], "prompt": "按后序遍历的访问次序依次点击结点。", "tree": "ABD##E##C#F##", "order": "post", "explanation": "解析" }`
+  - `{ "type": "steps", "difficulty": 3, "tags": ["simulate"], "prompt": "对下图二叉树写出各种序列。", "tree": "AB#D##CE###", "rows": [ { "label": "先序序列", "derive": "pre" }, { "label": "层次序列", "derive": "level" }, { "label": "叶子结点个数", "derive": "leaves" } ], "explanation": "解析" }`
+  - `steps` 的非 derive 行：`{ "label": "第 1 次出栈后栈内（栈底→栈顶）", "answer": "A B" }`。
+- 代码题的 `code.text` 用教材的类 C 写法（`BiTree T`、`T->lchild`，`lang` 写 `c`），完整可读，行数不超过 25 行；代码追踪题的输出能由树算出时用 `derive`。
+- choice 的干扰项针对常见错误（如把中序与后序弄混、深度与高度从 0 还是 1 数起）。
+- 术语与教材一致："结点"不写"节点"，"双亲"不写"父结点"，"孩子"不写"子结点"，"深度"按教材从 1 数起（只有根的树深度为 1）。

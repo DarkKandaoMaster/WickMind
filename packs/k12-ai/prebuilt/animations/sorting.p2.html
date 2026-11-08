@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>冒泡排序</title>
+<script type="application/json" id="widget-config">{"topic_id": "sorting", "title": "冒泡排序：大的往后冒", "modality": "animation", "profile_id": "p2", "type": "animation", "description": "7 根柱子两两相邻比较，左边大就交换；每一轮最大的数冒到最后并锁定，直到全部排好。", "steps": ["从最左边开始，相邻两根比一比", "左边更大就交换，大的往后挪一格", "一轮比完，最大的冒到最后，锁定", "下一轮只比还没锁定的部分", "某一轮一次也没换，说明已经排好了", "全部排好，数一数比较了几次"]}</script>
+<style>
+:root{--sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:ui-monospace,Consolas,"Cascadia Mono",monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#FFFFFF;color:#16213B;font-family:var(--sans);display:flex;flex-direction:column;gap:10px;padding:4px 2px 8px;overflow-x:hidden}
+.kicker{font-family:var(--sans);font-size:15px;line-height:1.6;color:#5A6478;margin:0}
+#stage{flex:1;min-height:260px;position:relative}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#caption{font-family:var(--sans);font-size:16px;line-height:1.7;color:#16213B;background:#F4F6F9;border:1px solid #D9DEE7;border-radius:8px;padding:10px 16px;min-height:78px;transition:opacity .18s}
+#caption.fade{opacity:0}
+#caption b{color:#16213B}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 14px/1 var(--sans);height:40px;min-width:40px;padding:0 16px;border-radius:6px;border:1px solid transparent;cursor:pointer;transition:background .15s}
+button:active{transform:translateY(1px)}
+.glow{background:#16213B;color:#FFFFFF;border-color:#16213B}
+.ink{background:#FFFFFF;color:#16213B;border-color:#16213B}
+.ink:hover{background:#F4F6F9}
+.ghost{background:#FFFFFF;color:#16213B;border-color:#C7CED9;font-weight:500}
+.ghost:hover{background:#F4F6F9}
+.meta{margin-left:auto;font:13px var(--mono);color:#5A6478}
+svg text{font-family:var(--sans)}
+svg .mono{font-family:var(--mono)}
+</style>
+</head>
+<body>
+<p class="kicker">相邻的两根比一比，左边大就换过去——大的数会像水里的泡泡一样，一轮一轮“冒”到最后。</p>
+<div id="stage"><svg id="svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" role="img" aria-label="冒泡排序动画"></svg></div>
+<div id="caption"></div>
+<div class="ctl">
+<button id="main-btn" class="glow">开始</button>
+<button id="step-btn" class="ink">单步</button>
+<button id="reset-btn" class="ghost">重置</button>
+<button id="shuffle-btn" class="ghost">打乱</button>
+<span class="meta" id="meta"></span>
+</div>
+<script>
+var TOPIC='sorting';
+var reported={started:false,finished:false};
+function report(event){if(reported[event])return;reported[event]=true;try{parent.postMessage({type:'WIDGET_EVENT',event:'animation_'+event,topicId:TOPIC},'*')}catch(e){}}
+function progress(t){document.getElementById('meta').textContent=t;try{parent.postMessage({type:'WIDGET_PROGRESS',widget:'animation',text:t},'*')}catch(e){}}
+
+var NS='http://www.w3.org/2000/svg',svg=document.getElementById('svg'),cap=document.getElementById('caption');
+var AL={sw:'stroke-width',fs:'font-size',fw:'font-weight',ta:'text-anchor',lj:'stroke-linejoin',lc:'stroke-linecap'};
+function el(tag,a,p){var e=document.createElementNS(NS,tag);for(var k in a)e.setAttribute(AL[k]||k,a[k]);if(p)p.appendChild(e);return e}
+function tx(p,x,y,s,a){var t=el('text',Object.assign({x:x,y:y},a||{}),p);t.textContent=s;return t}
+function lerp(a,b,t){return a+(b-a)*t}
+function eio(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2}
+function eout(t){return 1-Math.pow(1-t,3)}
+var tw=[],raf=0,ff=false,gen=0;
+function tween(dur,fn,ease){return new Promise(function(res){tw.push({t0:performance.now(),dur:dur,fn:fn,ease:ease||eio,res:res});kick()})}
+function wait(ms){return tween(ms,function(){})}
+function kick(){if(!raf)raf=requestAnimationFrame(loop)}
+function loop(now){raf=0;var l=tw.slice();for(var i=0;i<l.length;i++){var a=l[i],p=ff?1:Math.max(0,Math.min(1,(now-a.t0)/a.dur));a.fn(a.ease(p));if(p>=1){tw.splice(tw.indexOf(a),1);a.res()}}if(tw.length)kick()}
+function say(h){cap.classList.add('fade');var g=gen;setTimeout(function(){if(g!==gen)return;cap.innerHTML=h;cap.classList.remove('fade')},170)}
+
+var C={ink:'#16213B',ink2:'#5A6478',muted:'#5A6478',line:'#D9DEE7',soft:'#EEF1F5',bar:'#E6EAF1',glow:'#D9962B',glowSoft:'#FBEFD6',pri:'#16213B',deep:'#16213B',priSoft:'#F0F3F8'};
+var N=7,X0=46,SW=80,BW=54,BASE=300,init=[3,9,1,4,7,6,5];
+function slotX(i){return X0+i*SW+(SW-BW)/2}
+function bh(v){return 26+v*21}
+
+var S,R={};
+function build(){
+  svg.innerHTML='';
+  R.stats=[];
+  [['第','1','轮'],['比较','0','次'],['交换','0','次']].forEach(function(s,i){
+    var g=el('g',{transform:'translate('+(46+i*112)+',16)'},svg);
+    el('rect',{width:100,height:34,rx:10,fill:'#FFFFFF',stroke:C.line},g);
+    var t=el('text',{x:50,y:23,ta:'middle',fs:13,fill:C.muted},g);
+    el('tspan',{},t).textContent=s[0]+' ';
+    var n=el('tspan',{fs:17,fw:700,fill:C.ink,class:'mono'},t);n.textContent=s[1];
+    el('tspan',{},t).textContent=' '+s[2];R.stats.push(n);
+  });
+  var lg=el('g',{transform:'translate(452,26)'},svg);
+  el('rect',{x:0,y:-7,width:14,height:14,rx:4,fill:C.glow},lg);tx(lg,20,5,'正在比',{fs:13,fill:C.ink2});
+  el('rect',{x:78,y:-7,width:14,height:14,rx:4,fill:C.pri},lg);tx(lg,98,5,'已排好',{fs:13,fill:C.ink2});
+  el('line',{x1:30,y1:BASE+1,x2:610,y2:BASE+1,stroke:C.line,sw:2,lc:'round'},svg);
+  R.done=el('g',{opacity:0},svg);
+  R.doneLine=el('path',{fill:'none',stroke:C.pri,sw:2,lc:'round'},R.done);
+  R.doneT=tx(R.done,0,344,'已排好',{fs:13,fw:600,fill:C.deep,ta:'middle'});
+  R.brk=el('g',{opacity:0},svg);
+  R.brkP=el('path',{fill:'none',stroke:C.ink,sw:2,lc:'round',lj:'round'},R.brk);
+  R.brkT=tx(R.brk,0,0,'比一比',{fs:13,fw:600,fill:C.ink,ta:'middle'});
+  R.bars=el('g',{},svg);R.fx=el('g',{},svg);
+  S.bars=S.vals.map(function(v,i){
+    var g=el('g',{},R.bars),h=bh(v);
+    var r=el('rect',{x:0,y:-h,width:BW,height:h,rx:9,fill:C.bar},g);
+    var t=tx(g,BW/2,-h+24,String(v),{fs:19,fw:700,fill:C.ink,ta:'middle',class:'mono'});
+    var b={v:v,g:g,r:r,t:t,x:slotX(i),y:0,col:C.bar};
+    place(b);return b;
+  });
+}
+function place(b){b.g.setAttribute('transform','translate('+b.x+','+(BASE+b.y)+')')}
+function paint(b,col){b.col=col;b.r.setAttribute('fill',col);b.t.setAttribute('fill',col===C.pri?'#fff':C.ink)}
+function stats(){R.stats[0].textContent=Math.min(S.pass+1,N-1);R.stats[1].textContent=S.cmp;R.stats[2].textContent=S.swp;progress('第 '+Math.min(S.pass+1,N-1)+' 轮 · 比较 '+S.cmp+' 次')}
+function bracket(j,show){
+  if(!show){R.brk.setAttribute('opacity',0);return}
+  var a=S.bars[j],b=S.bars[j+1],x1=slotX(j)+BW/2,x2=slotX(j+1)+BW/2,top=BASE-Math.max(bh(a.v),bh(b.v))-14;
+  R.brkP.setAttribute('d','M'+x1+','+(top+8)+' L'+x1+','+top+' L'+x2+','+top+' L'+x2+','+(top+8));
+  R.brkT.setAttribute('x',(x1+x2)/2);R.brkT.setAttribute('y',top-8);R.brk.setAttribute('opacity',1);
+}
+function doneMark(){
+  var k=N-S.locked;if(S.locked===0){R.done.setAttribute('opacity',0);return}
+  var x1=slotX(k)+2,x2=slotX(N-1)+BW-2;
+  R.doneLine.setAttribute('d','M'+x1+',314 L'+x1+',320 L'+x2+',320 L'+x2+',314');
+  R.doneT.setAttribute('x',(x1+x2)/2);R.done.setAttribute('opacity',1);
+}
+async function lock(i){
+  var b=S.bars[i],g0=gen;S.locked++;
+  var from=b.col;
+  tween(450,function(t){b.r.setAttribute('fill',t<.5?from:C.pri);b.g.setAttribute('transform','translate('+b.x+','+(BASE-Math.sin(t*Math.PI)*10)+')')});
+  paint(b,C.pri);doneMark();
+  var cx=b.x+BW/2,top=BASE-bh(b.v);
+  for(var k=0;k<3;k++){(function(k){
+    var c=el('circle',{cx:cx+(k-1)*12,cy:top,r:4+k,fill:'none',stroke:C.pri,sw:2},R.fx);
+    tween(900+k*150,function(t){c.setAttribute('cy',top-8-t*(46+k*10));c.setAttribute('opacity',1-t)},eout).then(function(){c.remove()});
+  })(k)}
+  await wait(500);if(g0!==gen)return;
+}
+async function step(){
+  var g0=gen,j=S.j,a=S.bars[j],b=S.bars[j+1];
+  paint(a,C.glow);paint(b,C.glow);bracket(j,true);S.cmp++;stats();
+  var swap=a.v>b.v;
+  say(swap?'比较 <b>'+a.v+'</b> 和 <b>'+b.v+'</b>：左边更大，<b>交换</b>！大的往后挪一格。':'比较 <b>'+a.v+'</b> 和 <b>'+b.v+'</b>：左边小，<b>不用换</b>，往后看。');
+  await wait(420);if(g0!==gen)return;
+  if(swap){
+    R.brk.setAttribute('opacity',0);
+    var xa=a.x,xb=b.x;
+    await tween(560,function(t){a.x=lerp(xa,xb,t);a.y=-Math.sin(t*Math.PI)*22;b.x=lerp(xb,xa,t);b.y=0;place(a);place(b)});
+    if(g0!==gen)return;
+    S.bars[j]=b;S.bars[j+1]=a;S.swp++;S.passSwaps++;stats();
+    bracket(j,true);await wait(160);if(g0!==gen)return;
+  }else await wait(300);
+  if(g0!==gen)return;
+  paint(S.bars[j],C.bar);paint(S.bars[j+1],C.bar);bracket(j,false);
+  S.j++;
+  var end=N-1-S.pass;
+  if(S.j>=end){
+    var top=S.bars[end];
+    if(S.passSwaps===0){
+      say('第 '+(S.pass+1)+' 轮<b>一次也没换</b>——说明剩下的已经排好了，不用再比，提前收工！');
+      for(var i=end;i>=0;i--){lock(i);await wait(120);if(g0!==gen)return}
+      S.fin=true;
+    }else{
+      await lock(end);if(g0!==gen)return;
+      say('第 '+(S.pass+1)+' 轮比完：最大的 <b>'+top.v+'</b> 冒到了最后，锁定！下一轮只比前面 '+end+' 根。');
+      S.pass++;S.j=0;S.passSwaps=0;
+      if(S.pass>=N-1){await lock(0);if(g0!==gen)return}
+    }
+    stats();
+  }
+  if(S.pass>=N-1||S.fin){
+    await wait(500);if(g0!==gen)return;
+    say((S.fin?'第 '+(S.pass+1)+' 轮一次也没换，提前收工。':'')+'排好啦！<b>'+S.bars.map(function(b){return b.v}).join(' &lt; ')+'</b>。一共比较 <b>'+S.cmp+'</b> 次、交换 <b>'+S.swp+'</b> 次。柱子越多，要比的次数涨得越快。');
+    return true;
+  }
+}
+
+var mainBtn=document.getElementById('main-btn'),plTok=0;
+function updBtn(){
+  if(S.running){mainBtn.textContent='暂停';mainBtn.className='ink'}
+  else{mainBtn.textContent=S.ended?'重新开始':(S.cmp>0?'继续':'开始');mainBtn.className='glow'}
+}
+async function doStep(){
+  if(S.busy){ff=true;return}
+  if(S.ended)return;
+  S.busy=true;var g=gen;
+  var fin=await step();
+  if(g!==gen)return;
+  ff=false;S.busy=false;
+  if(fin){S.ended=true;S.running=false;progress('已排好 · 比较 '+S.cmp+' 次');report('finished');updBtn()}
+}
+async function play(){
+  var me=++plTok,g=gen;
+  while(S.running&&me===plTok&&g===gen&&!S.ended){
+    await doStep();
+    if(!S.running||me!==plTok||g!==gen||S.ended)break;
+    await wait(260);
+  }
+}
+function reset(){
+  gen++;tw=[];ff=false;plTok++;reported.finished=false;
+  S={running:false,ended:false,busy:false,vals:init.slice(),pass:0,j:0,cmp:0,swp:0,passSwaps:0,locked:0};
+  build();stats();
+  cap.classList.remove('fade');
+  cap.innerHTML='7 根柱子乱糟糟地站着。规则只有一条：<b>相邻两根比一比，左边大就交换</b>。点「开始」或「单步」看看最大的数怎么冒到最后。';
+  updBtn();
+}
+function shuffle(){
+  var pool=[1,2,3,4,5,6,7,8,9],a;
+  do{pool.sort(function(){return Math.random()-.5});a=pool.slice(0,N)}while(a.every(function(v,i){return i===0||a[i-1]<v}));
+  init=a;reset();
+  var bs=S.bars;bs.forEach(function(b,i){var h=bh(b.v);(function(b){tween(420+i*40,function(t){b.r.setAttribute('height',h*t);b.r.setAttribute('y',-h*t);b.t.setAttribute('y',-h*t+24);b.t.setAttribute('opacity',t)},eout)})(b)});
+}
+mainBtn.onclick=function(){
+  if(S.ended)reset();
+  if(S.running){S.running=false;updBtn();return}
+  report('started');S.running=true;updBtn();play();
+};
+document.getElementById('step-btn').onclick=function(){
+  report('started');
+  if(S.running){S.running=false;plTok++}
+  if(S.ended){updBtn();return}
+  doStep().then(updBtn);updBtn();
+};
+document.getElementById('reset-btn').onclick=reset;
+document.getElementById('shuffle-btn').onclick=shuffle;
+document.addEventListener('keydown',function(e){if(e.code==='Space'){e.preventDefault();mainBtn.click()}else if(e.key==='r'||e.key==='R'){reset()}});
+reset();
+</script>
+<script>
+// 学生此刻看到哪一步 → 父页面 WIDGET_STATE（小灯据此理解"这一步 / 那根柱子"；输入框上方小标签也用 summary）
+(function(){
+var cap=document.getElementById('caption'),btn=document.getElementById('main-btn'),meta=document.getElementById('meta'),prog='',last='',timer=0;
+var STATUS={'开始':'未开始','暂停':'播放中','继续':'已暂停','重新开始':'已结束'};
+function clip(s,n){s=String(s);return s.length>n?s.slice(0,n-1)+'…':s}
+function emit(){
+  var st=STATUS[(btn.textContent||'').trim()]||'';
+  var text=(cap.textContent||'').replace(/\s+/g,' ').trim();
+  var step=prog||(meta?meta.textContent.trim():'');
+  var head=step?step+'：':'',tail=st?' · '+st:'';
+  var summary=head+clip(text||'（还没有说明）',Math.max(12,60-head.length-tail.length))+tail;
+  var detail={};
+  if(text)detail['当前说明']=text;
+  if(step)detail['进度']=step;
+  if(st)detail['播放状态']=st;
+  var ps=[].map.call(document.querySelectorAll('input[type=range]'),function(el){return (el.id||el.name||'参数').replace(/-slider$/,'')+'='+el.value});
+  if(ps.length)detail['参数']=ps.join(', ');
+  var msg={type:'WIDGET_STATE',widget:'animation',summary:summary,detail:detail},key=JSON.stringify(msg);
+  if(key===last)return;last=key;
+  try{parent.postMessage(msg,'*')}catch(e){}
+}
+function soon(){clearTimeout(timer);timer=setTimeout(emit,60)}
+if(typeof progress==='function'){var _p=progress;progress=function(t){prog=String(t);_p(t);soon()}}
+var mo=new MutationObserver(soon);
+mo.observe(cap,{childList:true,characterData:true,subtree:true});
+mo.observe(btn,{childList:true,characterData:true,subtree:true});
+document.addEventListener('input',soon);
+emit();
+})();
+</script>
+<script>
+window.addEventListener('message',function(event){var d=event.data||{};
+if(d.type==='SET_WIDGET_STATE'&&d.state){Object.keys(d.state).forEach(function(k){var el=document.getElementById(k+'-slider')||document.querySelector('[data-var="'+k+'"]');if(el){el.value=d.state[k];el.dispatchEvent(new Event('input',{bubbles:true}))}})}
+else if(d.type==='HIGHLIGHT_ELEMENT'&&d.target){var h=document.querySelector(d.target);if(h){h.style.outline='3px solid rgba(217,150,43,.9)';h.style.outlineOffset='4px';setTimeout(function(){h.style.outline=''},3000)}}});
+</script>
+</body>
+</html>

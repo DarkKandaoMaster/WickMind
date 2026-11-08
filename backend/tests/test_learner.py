@@ -63,12 +63,12 @@ def test_learner_events_update_mastery(client):
 
     m = client.get("/api/learner/mastery").json()
     assert len(m) == 1 and m[0]["attempts"] == 2
-    evs = client.get("/api/learner/events").json()
+    evs = [e for e in client.get("/api/learner/events").json() if e["kind"] != "badge"]  # 徽章事件另算
     assert len(evs) == 4 and evs[0]["kind"] == "quiz_result"
     assert client.post("/api/learner/events", json={"session_id": "x", "kind": "quiz_result"}).status_code == 404
 
     # 重置学习记录
-    assert client.delete("/api/learner/mastery").json()["deleted"] == 5
+    assert client.delete("/api/learner/mastery").json()["deleted"] == 7  # 1 条掌握度 + 4 条事件 + 2 枚徽章（第一次练习、一次全对）
     assert client.get("/api/learner/mastery").json() == [] and client.get("/api/learner/events").json() == []
 
 

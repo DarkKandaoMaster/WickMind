@@ -1,0 +1,150 @@
+# 由 docs/决赛/教材目录/gz-hkj-xb4.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: gz-hkj-xb4
+stage: senior
+series: 普通高中教科书 信息技术
+publisher: 上海科技教育出版社
+short: 沪科教版
+volume: 选择性必修 4
+title: 人工智能初步
+grades: [10, 11]
+pdf: reference/K12教材/02-高中信息技术/沪科教版/选必4-人工智能初步.pdf
+page_offset: 7
+units:
+  - id: u1
+    number: "第一单元"
+    title: "走进人工智能的世界"
+    page: 1
+    lessons:
+      - id: u1-1
+        number: "项目一"
+        title: "初识人工智能——了解人工智能的发展历史与现状"
+        page: 2
+        pages: [2, 12]
+        topics: [what-is-ai, ai-history]
+        sections:
+          - {number: "1", title: "通过实例感受人工智能", page: 3}
+          - {number: "2", title: "回顾人工智能的发展历程", page: 5}
+          - {number: "3", title: "了解当前人工智能技术应用状况", page: 9}
+      - id: u1-2
+        number: "项目二"
+        title: "探秘智能车——认识人工智能系统"
+        page: 13
+        pages: [13, 24]
+        topics: [sensors-control, what-is-ai]
+        sections:
+          - {number: "1", title: "了解人工智能系统的基本技术要素", page: 14}
+          - {number: "2", title: "分析智能车的机构组成", page: 17}
+          - {number: "3", title: "明确人工智能的特征", page: 21}
+      - id: u1-3
+        number: "单元挑战"
+        title: "探究服务机器人"
+        page: 25
+        pages: [25, 25]
+        topics: [sensors-control]
+  - id: u2
+    number: "第二单元"
+    title: "理解人工智能技术的思想与方法"
+    page: 27
+    lessons:
+      - id: u2-1
+        number: "项目三"
+        title: "让智能车能够“刷脸”开车门——探究图像识别与理解"
+        page: 28
+        pages: [28, 43]
+        topics: [face-recognition, image-recognition]
+        sections:
+          - {number: "1", title: "了解图像识别与人脸识别技术", page: 29}
+          - {number: "2", title: "获取、表示人脸特征", page: 30}
+          - {number: "3", title: "解析人脸识别原理", page: 35}
+          - {number: "4", title: "评价人脸识别性能", page: 39}
+      - id: u2-2
+        number: "项目四"
+        title: "让智能车与用户对话——探究语音交互技术"
+        page: 44
+        pages: [44, 54]
+        topics: [speech]
+        sections:
+          - {number: "1", title: "认识语音交互", page: 45}
+          - {number: "2", title: "让机器理解语音", page: 48}
+          - {number: "3", title: "用算法实现语音识别", page: 49}
+          - {number: "4", title: "应用语音交互技术", page: 51}
+      - id: u2-3
+        number: "项目五"
+        title: "让智能车自动规划路径——探究智能决策与搜索算法"
+        page: 55
+        pages: [55, 69]
+        topics: [heuristic-search, shortest-path]
+        sections:
+          - {number: "1", title: "用人工智能实现路径规划", page: 56}
+          - {number: "2", title: "预测交通流量", page: 57}
+          - {number: "3", title: "根据路况进行智能决策", page: 59}
+          - {number: "4", title: "搜索最佳路线", page: 62}
+      - id: u2-4
+        number: "项目六"
+        title: "让智能车识别道路障碍物——认识人工神经网络与深度学习"
+        page: 70
+        pages: [70, 87]
+        topics: [neural-network, cnn]
+        sections:
+          - {number: "1", title: "初识人工神经网络", page: 71}
+          - {number: "2", title: "了解深度学习及其基本操作", page: 74}
+          - {number: "3", title: "探索深度学习的最新发展", page: 78}
+      - id: u2-5
+        number: "项目七"
+        title: "在车展中实现“车以类聚”——探究无监督学习与聚类算法"
+        page: 88
+        pages: [88, 97]
+        topics: [kmeans]
+        sections:
+          - {number: "1", title: "认识无监督学习与聚类算法", page: 89}
+          - {number: "2", title: "剖析 k- 均值聚类算法", page: 91}
+      - id: u2-6
+        number: "单元挑战"
+        title: "用 SVM 算法及深度学习给图像分类"
+        page: 98
+        pages: [98, 98]
+        topics: [classification-regression, cnn]
+  - id: u3
+    number: "第三单元"
+    title: "开发简单人工智能系统"
+    page: 101
+    lessons:
+      - id: u3-1
+        number: "项目八"
+        title: "搭建可“刷脸”启动的循迹智能车——设计简单的人工智能系统"
+        page: 102
+        pages: [102, 114]
+        topics: [ai-platform, sensors-control, face-recognition]
+        sections:
+          - {number: "1", title: "进行总体设计，确定基本开发方案", page: 103}
+          - {number: "2", title: "设计人脸识别启动系统", page: 105}
+          - {number: "3", title: "设计智能车循迹系统", page: 107}
+          - {number: "4", title: "测试智能车", page: 112}
+      - id: u3-2
+        number: "单元挑战"
+        title: "设计智能车避障系统"
+        page: 115
+        pages: [115, 115]
+        topics: [sensors-control]
+  - id: u4
+    number: "第四单元"
+    title: "推动人工智能健康发展"
+    page: 117
+    lessons:
+      - id: u4-1
+        number: "项目九"
+        title: "认识人工智能的巨大价值和潜在威胁——辩证看待人工智能"
+        page: 118
+        pages: [118, 129]
+        topics: [human-ai-future, ai-ethics-law]
+        sections:
+          - {number: "1", title: "了解人工智能技术的应用现状", page: 119}
+          - {number: "2", title: "直面人工智能的安全、伦理问题", page: 122}
+          - {number: "3", title: "展望人工智能的未来", page: 126}
+      - id: u4-2
+        number: "单元挑战"
+        title: "设计无人驾驶时代的交通准则"
+        page: 130
+        pages: [130, 130]
+        topics: [ai-ethics-law]

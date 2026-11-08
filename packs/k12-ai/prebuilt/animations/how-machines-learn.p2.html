@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>机器怎么从例子里学会分类</title>
+<script type="application/json" id="widget-config">{"topic_id": "how-machines-learn", "title": "机器怎么从例子里学会分类", "modality": "animation", "profile_id": "p2", "type": "animation", "description": "把猫和狗的例子一个个喂给机器，看它心里的分界线怎么一步步挪到正确的位置，最后判断一张新照片。", "steps": ["第 1 个例子：一只猫，机器猜错了，挪线", "第 2 个例子：一只狗，猜对了", "第 3 个例子：一只猫，猜错了，再挪线", "第 4 个例子：一只狗，猜错了，再挪线", "第 5 个例子：一只猫，猜对了", "第 6 个例子：一只狗，猜对了", "新来一张没写答案的照片，机器自己判断", "总结：从例子里找到分界线"]}</script>
+<style>
+:root{--sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:ui-monospace,Consolas,"Cascadia Mono",monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#FFFFFF;color:#16213B;font-family:var(--sans);display:flex;flex-direction:column;gap:10px;padding:4px 2px 8px;overflow-x:hidden}
+.kicker{font-family:var(--sans);font-size:15px;line-height:1.6;color:#5A6478;margin:0}
+#stage{flex:1;min-height:280px;position:relative}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#caption{font-family:var(--sans);font-size:16px;line-height:1.7;color:#16213B;background:#F4F6F9;border:1px solid #D9DEE7;border-radius:8px;padding:10px 16px;min-height:78px;transition:opacity .18s}
+#caption.fade{opacity:0}
+#caption b{color:#16213B}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:600 14px/1 var(--sans);height:40px;min-width:40px;padding:0 16px;border-radius:6px;border:1px solid transparent;cursor:pointer;transition:background .15s,box-shadow .15s}
+button:active{transform:translateY(1px)}
+.glow{background:#16213B;color:#FFFFFF;border-color:#16213B}
+.ink{background:#FFFFFF;color:#16213B;border-color:#16213B}
+.ink:hover{background:#F4F6F9}
+.ghost{background:#FFFFFF;color:#16213B;border-color:#C7CED9;font-weight:500}
+.ghost:hover{background:#F4F6F9}
+.meta{margin-left:auto;font:13px var(--mono);color:#5A6478}
+svg text{font-family:var(--sans)}
+svg .serif{font-family:var(--sans)}
+</style>
+</head>
+<body>
+<p class="kicker">把猫和狗的照片一张张“喂”给机器，看它心里那条分界线怎么变。</p>
+<div id="stage"><svg id="svg" viewBox="0 0 640 380" preserveAspectRatio="xMidYMid meet" role="img" aria-label="机器学习分类动画"></svg></div>
+<div id="caption"></div>
+<div class="ctl">
+<button id="main-btn" class="glow">开始</button>
+<button id="step-btn" class="ink">单步</button>
+<button id="reset-btn" class="ghost">重置</button>
+<span class="meta" id="meta"></span>
+</div>
+<script>
+var TOPIC='how-machines-learn';
+var reported={started:false,finished:false};
+function report(event){if(reported[event])return;reported[event]=true;try{parent.postMessage({type:'WIDGET_EVENT',event:'animation_'+event,topicId:TOPIC},'*')}catch(e){}}
+function progress(t){document.getElementById('meta').textContent=t;try{parent.postMessage({type:'WIDGET_PROGRESS',widget:'animation',text:t},'*')}catch(e){}}
+
+var NS='http://www.w3.org/2000/svg',svg=document.getElementById('svg'),cap=document.getElementById('caption');
+var AL={sw:'stroke-width',fs:'font-size',fw:'font-weight',ta:'text-anchor',lj:'stroke-linejoin',lc:'stroke-linecap'};
+function el(tag,a,p){var e=document.createElementNS(NS,tag);for(var k in a)e.setAttribute(AL[k]||k,a[k]);if(p)p.appendChild(e);return e}
+function tx(p,x,y,s,a){var t=el('text',Object.assign({x:x,y:y},a||{}),p);t.textContent=s;return t}
+function lerp(a,b,t){return a+(b-a)*t}
+function eio(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2}
+function eout(t){return 1-Math.pow(1-t,3)}
+
+var tw=[],raf=0,ff=false,gen=0;
+function tween(dur,fn,ease){return new Promise(function(res){tw.push({t0:performance.now(),dur:dur,fn:fn,ease:ease||eio,res:res});kick()})}
+function wait(ms){return tween(ms,function(){})}
+function kick(){if(!raf)raf=requestAnimationFrame(loop)}
+function loop(now){raf=0;var l=tw.slice();for(var i=0;i<l.length;i++){var a=l[i],p=ff?1:Math.max(0,Math.min(1,(now-a.t0)/a.dur));a.fn(a.ease(p));if(p>=1){tw.splice(tw.indexOf(a),1);a.res()}}if(tw.length)kick()}
+function say(h){cap.classList.add('fade');var g=gen;setTimeout(function(){if(g!==gen)return;cap.innerHTML=h;cap.classList.remove('fade')},170)}
+
+var C={fur:'#F0F3F8',ear:'#C7CED9',ink:'#16213B',cat:'#16213B',catDeep:'#16213B',catSoft:'#F0F3F8',dog:'#D9962B',dogSoft:'#FBEFD6',line:'#D9DEE7',muted:'#5A6478',ink2:'#5A6478',ok:'#16213B',okSoft:'#F0F3F8',bad:'#7A4F0A',badSoft:'#FBEFD6'};
+var SAMPLES=[
+ {e:.2,s:.3,cat:true,next:[.6,.45]},
+ {e:.85,s:.8,cat:false},
+ {e:.28,s:.58,cat:true,next:[.85,.3]},
+ {e:.72,s:.42,cat:false,next:[.95,.05]},
+ {e:.12,s:.15,cat:true},
+ {e:.9,s:.55,cat:false}
+];
+var TEST={e:.36,s:.24};
+var PX=292,PY=56,PW=318,PH=246;
+function px(e){return PX+e*PW}function py(s){return PY+PH-s*PH}
+
+function animal(g,e,s){
+  var cat=e<.5,ry=37+s*7;
+  if(cat){[-1,1].forEach(function(d){
+    var tip=d*(30+e*16);
+    el('path',{d:'M'+(d*36)+',-16 L'+tip+','+(-ry-16+e*10)+' L'+(d*10)+',-34 Z',fill:C.fur,stroke:C.ink,sw:2.5,lj:'round'},g);
+    el('path',{d:'M'+(d*30)+',-20 L'+(tip*.92)+','+(-ry-6+e*10)+' L'+(d*16)+',-31 Z',fill:'#D9DEE7'},g)})}
+  el('ellipse',{cx:0,cy:0,rx:40,ry:ry,fill:C.fur,stroke:C.ink,sw:2.5},g);
+  if(!cat){[-1,1].forEach(function(d){el('ellipse',{cx:d*36,cy:-4+e*6,rx:12,ry:20+e*10,fill:C.ear,stroke:C.ink,sw:2.5,transform:'rotate('+(d*-(10+e*12))+' '+(d*36)+' '+(-4+e*6)+')'},g)})}
+  el('circle',{cx:-14,cy:-8,r:4.5,fill:C.ink},g);el('circle',{cx:14,cy:-8,r:4.5,fill:C.ink},g);
+  var my=12+s*10;
+  el('ellipse',{cx:0,cy:my,rx:12+s*9,ry:8+s*7,fill:'#FFFFFF',stroke:C.ink,sw:1.6},g);
+  el('ellipse',{cx:0,cy:my-5-s*3,rx:5,ry:3.6,fill:C.ink},g);
+  el('path',{d:'M-6,'+(my+3)+' Q0,'+(my+8)+' 0,'+(my+2)+' Q0,'+(my+8)+' 6,'+(my+3),fill:'none',stroke:C.ink,sw:1.5,lc:'round'},g);
+  if(cat){[-1,1].forEach(function(d){for(var k=-1;k<=1;k++)el('line',{x1:d*16,y1:my+k*3,x2:d*40,y2:my+k*7-2,stroke:C.ink,sw:1.2,lc:'round'},g)})}
+  else el('ellipse',{cx:0,cy:my+10+s*4,rx:5,ry:6,fill:'#D9DEE7',stroke:C.ink,sw:1.2},g);
+}
+function dot(g,cat,unknown){
+  el('circle',{r:11,fill:unknown?C.ink:(cat?C.cat:C.dog),stroke:'#FFFFFF',sw:2.5},g);
+  if(unknown){tx(g,0,5,'?',{ta:'middle',fs:14,fw:700,fill:'#fff'});return}
+  if(cat){el('path',{d:'M-8,-6 L-6,-15 L-1,-9 Z M8,-6 L6,-15 L1,-9 Z',fill:C.cat,stroke:'#FFFFFF',sw:1.5,lj:'round'},g)}
+  else{el('ellipse',{cx:-10,cy:1,rx:3.5,ry:7,fill:C.ear,stroke:'#FFFFFF',sw:1.2},g);el('ellipse',{cx:10,cy:1,rx:3.5,ry:7,fill:C.ear,stroke:'#FFFFFF',sw:1.2},g)}
+  el('circle',{cx:-3.5,cy:-1,r:1.6,fill:cat?'#fff':C.ink},g);el('circle',{cx:3.5,cy:-1,r:1.6,fill:cat?'#fff':C.ink},g);
+}
+function mark(g,x,y,ok){
+  var m=el('g',{transform:'translate('+x+','+y+')'},g);
+  el('circle',{r:12,fill:ok?C.ok:C.bad},m);
+  el('path',{d:ok?'M-5,0 L-1.5,4 L5.5,-4':'M-4.5,-4.5 L4.5,4.5 M4.5,-4.5 L-4.5,4.5',fill:'none',stroke:'#fff',sw:2.6,lc:'round',lj:'round'},m);
+  return m;
+}
+
+var S,R={};
+function build(){
+  svg.innerHTML='';
+  el('rect',{x:10,y:12,width:210,height:356,rx:14,fill:'#FFFFFF',stroke:C.line,sw:1.5},svg);
+  R.head=tx(svg,28,42,'机器还没见过例子',{fs:15,fill:C.ink2,class:'serif'});
+  el('line',{x1:26,y1:56,x2:204,y2:56,stroke:'#EEF1F5'},svg);
+  R.pic=el('g',{transform:'translate(115,138)'},svg);
+  R.guessL=tx(svg,28,244,'机器猜：',{fs:14,fill:C.muted});
+  R.guess=tx(svg,92,244,'—',{fs:17,fw:700,fill:C.ink});
+  R.ansL=tx(svg,28,278,'答案是：',{fs:14,fill:C.muted});
+  R.ans=tx(svg,92,278,'—',{fs:17,fw:700,fill:C.ink});
+  R.marks=el('g',{},svg);
+  R.pill=el('g',{opacity:0},svg);
+  R.pillBg=el('rect',{x:26,y:304,width:178,height:44,rx:12,fill:C.okSoft},R.pill);
+  R.pillT=tx(R.pill,115,331,'',{ta:'middle',fs:15,fw:600,fill:C.ok});
+
+  el('rect',{x:236,y:12,width:394,height:356,rx:14,fill:'#FFFFFF',stroke:C.line,sw:1.5},svg);
+  tx(svg,254,42,'机器心里的分界线',{fs:15,fill:C.ink2,class:'serif'});
+  var lg=el('g',{transform:'translate(526,37)'},svg);
+  var a=el('g',{transform:'translate(0,0) scale(.7)'},lg);dot(a,true);tx(lg,12,5,'猫',{fs:13,fill:C.ink2});
+  var b=el('g',{transform:'translate(46,0) scale(.7)'},lg);dot(b,false);tx(lg,58,5,'狗',{fs:13,fill:C.ink2});
+  R.dogArea=el('polygon',{fill:C.dogSoft},svg);
+  R.catArea=el('polygon',{fill:C.catSoft},svg);
+  el('rect',{x:PX,y:PY,width:PW,height:PH,fill:'none',stroke:C.line,sw:1.2},svg);
+  tx(svg,PX+10,PY+PH-10,'猫这边',{fs:13,fw:600,fill:C.catDeep});
+  tx(svg,PX+PW-10,PY+20,'狗这边',{fs:13,fw:600,fill:'#7A4F0A',ta:'end'});
+  tx(svg,PX+PW/2,PY+PH+26,'耳朵：竖起来 → 耷拉下来',{fs:13,fill:C.muted,ta:'middle'});
+  tx(svg,0,0,'嘴巴：短圆 → 长',{fs:13,fill:C.muted,ta:'middle',transform:'translate('+(PX-12)+','+(PY+PH/2)+') rotate(-90)'});
+  R.sep=el('line',{stroke:C.ink,sw:3,lc:'round'},svg);
+  R.h1=el('circle',{r:5,fill:C.ink},svg);R.h2=el('circle',{r:5,fill:C.ink},svg);
+  R.pts=el('g',{},svg);
+  R.fly=el('g',{},svg);
+  drawLine();
+}
+function lineY(e){return lerp(S.line[0],S.line[1],e)}
+function drawLine(){
+  var yl=py(S.line[0]),yr=py(S.line[1]),x1=PX,x2=PX+PW,b=PY+PH;
+  R.sep.setAttribute('x1',x1);R.sep.setAttribute('y1',yl);R.sep.setAttribute('x2',x2);R.sep.setAttribute('y2',yr);
+  R.h1.setAttribute('cx',x1);R.h1.setAttribute('cy',yl);R.h2.setAttribute('cx',x2);R.h2.setAttribute('cy',yr);
+  R.catArea.setAttribute('points',x1+','+yl+' '+x2+','+yr+' '+x2+','+b+' '+x1+','+b);
+  R.dogArea.setAttribute('points',x1+','+PY+' '+x2+','+PY+' '+x2+','+yr+' '+x1+','+yl);
+}
+function setPic(e,s,unknown){
+  R.pic.innerHTML='';var g=el('g',{},R.pic);animal(g,e,s);
+  if(unknown){var q=el('g',{transform:'translate(56,-44)'},R.pic);el('circle',{r:15,fill:C.ink},q);tx(q,0,6,'?',{ta:'middle',fs:18,fw:700,fill:'#fff'})}
+  return g;
+}
+function pill(txt,ok){R.pillT.textContent=txt;R.pillBg.setAttribute('fill',ok?C.okSoft:C.badSoft);R.pillT.setAttribute('fill',ok?C.ok:C.bad);R.pill.setAttribute('opacity',1)}
+function name(c){return c?'猫':'狗'}
+
+async function flyTo(e,s,cat,unknown){
+  var g=el('g',{},R.fly),d=el('g',{},g);dot(d,cat,unknown);
+  var x0=115,y0=138,x1=px(e),y1=py(s);
+  await tween(750,function(t){var x=lerp(x0,x1,t),y=lerp(y0,y1,t)-Math.sin(t*Math.PI)*60,sc=lerp(3,1,t);g.setAttribute('transform','translate('+x+','+y+') scale('+sc+')');g.setAttribute('opacity',Math.min(1,.3+t*1.5))});
+  var ring=el('circle',{cx:x1,cy:y1,r:12,fill:'none',stroke:unknown?C.ink:(cat?C.cat:C.dog),sw:2},R.fly);
+  tween(600,function(t){ring.setAttribute('r',12+t*16);ring.setAttribute('opacity',1-t)},eout);
+  return g;
+}
+
+async function sampleStep(i){
+  var sm=SAMPLES[i],g0=gen;
+  progress('例子 '+(i+1)+' / '+SAMPLES.length);
+  R.head.textContent='例子 '+(i+1)+' / '+SAMPLES.length;
+  R.guess.textContent='…';R.ans.textContent='—';R.marks.innerHTML='';R.pill.setAttribute('opacity',0);
+  var pic=setPic(sm.e,sm.s);
+  await tween(350,function(t){pic.setAttribute('transform','scale('+lerp(.6,1,t)+')');pic.setAttribute('opacity',t)},eout);
+  say('第 '+(i+1)+' 个例子：一只<b>'+name(sm.cat)+'</b>。它先落到本子上的位置——耳朵、嘴巴长什么样，就落在哪儿。');
+  var g=await flyTo(sm.e,sm.s,sm.cat);if(g0!==gen)return;
+  var guessCat=sm.s<lineY(sm.e),ok=guessCat===sm.cat;
+  R.guess.textContent=name(guessCat);R.guess.setAttribute('fill',guessCat?C.catDeep:'#7A4F0A');
+  await wait(500);if(g0!==gen)return;
+  R.ans.textContent=name(sm.cat);
+  mark(R.marks,190,272,ok);
+  if(ok){pill('猜对了，线不用动',true);S.right++;
+    say('它落在<b>'+name(guessCat)+'这边</b>，机器猜「'+name(guessCat)+'」——答对了！线不用动。');
+  }else{pill('猜错了，挪一挪线',false);S.moves++;
+    say('机器猜「'+name(guessCat)+'」，可答案是「'+name(sm.cat)+'」——猜错了。那就把线<b>挪一挪</b>，让这只'+name(sm.cat)+'落到'+name(sm.cat)+'这边。');
+    var ring=el('circle',{cx:px(sm.e),cy:py(sm.s),r:17,fill:'none',stroke:C.bad,sw:2.5},R.pts);
+    await wait(400);if(g0!==gen)return;
+    var from=S.line.slice(),to=sm.next;
+    await tween(1000,function(t){S.line=[lerp(from[0],to[0],t),lerp(from[1],to[1],t)];drawLine()});
+    ring.remove();
+  }
+  R.pts.appendChild(g);
+}
+async function testStep(){
+  var g0=gen;
+  R.head.textContent='新来一张，没写答案';R.guess.textContent='…';R.guess.setAttribute('fill',C.ink);R.ans.textContent='（不告诉它）';R.ans.setAttribute('font-size',14);R.ans.setAttribute('fill',C.muted);R.marks.innerHTML='';R.pill.setAttribute('opacity',0);
+  var pic=setPic(TEST.e,TEST.s,true);
+  await tween(350,function(t){pic.setAttribute('transform','scale('+lerp(.6,1,t)+')');pic.setAttribute('opacity',t)},eout);
+  say('考试来了：一张<b>从没见过</b>的照片，也不告诉机器答案。它只能看这张照片落在线的哪一边。');
+  var g=await flyTo(TEST.e,TEST.s,true,true);if(g0!==gen)return;
+  await wait(500);if(g0!==gen)return;
+  g.innerHTML='';var d=el('g',{},g);dot(d,true);
+  R.guess.textContent='猫';R.guess.setAttribute('fill',C.catDeep);
+  pill('离线很远：很有把握',true);
+  var x=px(TEST.e),y=py(TEST.s),ly=py(lineY(TEST.e));
+  var dl=el('line',{x1:x,y1:y,x2:x,y2:y,stroke:C.catDeep,sw:1.6,'stroke-dasharray':'4 4'},R.pts);
+  await tween(600,function(t){dl.setAttribute('y2',lerp(y,ly,t))});
+  R.pts.appendChild(g);
+  say('它落在<b>猫这边</b>，而且离线很远，所以机器说：「这是猫，我很有把握。」');
+}
+async function endStep(){
+  R.head.textContent='学会了';R.guessL.textContent='看了：';R.guess.textContent=SAMPLES.length+' 个例子';R.guess.setAttribute('fill',C.ink);
+  R.ansL.textContent='挪了：';R.ans.textContent=S.moves+' 次线';R.ans.setAttribute('font-size',17);R.ans.setAttribute('fill',C.ink);R.marks.innerHTML='';
+  setPic(TEST.e,TEST.s);mark(R.pic,56,-44,true);
+  pill('没人教规则，自己找到的',true);
+  var gl=el('line',{x1:PX,y1:py(S.line[0]),x2:PX+PW,y2:py(S.line[1]),stroke:C.dog,sw:12,lc:'round',opacity:0},svg);
+  svg.insertBefore(gl,R.sep);
+  await tween(900,function(t){gl.setAttribute('opacity',.55*Math.sin(t*Math.PI))});
+  gl.setAttribute('opacity',.25);
+  say('这就是<b>机器学习</b>：不背规则，从一个个带答案的例子里<b>自己找出分界线</b>；猜错一次就改一点。例子越多、越多样，线就越准。');
+}
+var STEPS=[0,1,2,3,4,5].map(function(i){return function(){return sampleStep(i)}}).concat([testStep,endStep]);
+var N=STEPS.length;
+
+var mainBtn=document.getElementById('main-btn'),stepBtn=document.getElementById('step-btn'),plTok=0;
+function updBtn(){
+  if(S.running){mainBtn.textContent='暂停';mainBtn.className='ink'}
+  else{mainBtn.textContent=S.ended?'重新开始':(S.k>0?'继续':'开始');mainBtn.className='glow'}
+}
+async function doStep(){
+  if(S.busy){ff=true;return}
+  if(S.k>=N)return;
+  S.busy=true;var g=gen;
+  await STEPS[S.k]();
+  if(g!==gen)return;
+  ff=false;S.busy=false;S.k++;
+  if(S.k>=SAMPLES.length)progress(S.k===N?'已完成':'新照片');
+  if(S.k>=N){S.ended=true;S.running=false;report('finished');updBtn()}
+}
+async function play(){
+  var me=++plTok,g=gen;
+  while(S.running&&me===plTok&&g===gen&&S.k<N){
+    await doStep();
+    if(!S.running||me!==plTok||g!==gen||S.k>=N)break;
+    await wait(1100);
+  }
+}
+function reset(){
+  gen++;tw=[];ff=false;plTok++;reported.finished=false;
+  S={running:false,ended:false,busy:false,k:0,line:[.25,.35],moves:0,right:0};
+  build();setPic(.2,.3,true).setAttribute('opacity',.35);
+  R.pic.lastChild&&R.pic.lastChild.setAttribute('opacity',.35);
+  cap.classList.remove('fade');
+  cap.innerHTML='机器一开始什么都不懂：心里这条线是<b>随手画的</b>。我们不教它规则，只给它看例子，每个例子都写着答案。点「开始」看它怎么学。';
+  progress('例子 0 / '+SAMPLES.length);updBtn();
+}
+mainBtn.onclick=function(){
+  if(S.ended){reset()}
+  if(S.running){S.running=false;updBtn();return}
+  report('started');S.running=true;updBtn();play();
+};
+stepBtn.onclick=function(){
+  report('started');
+  if(S.running){S.running=false;plTok++;updBtn()}
+  if(S.ended)return;
+  doStep().then(updBtn);
+};
+document.getElementById('reset-btn').onclick=reset;
+document.addEventListener('keydown',function(e){if(e.code==='Space'){e.preventDefault();mainBtn.click()}else if(e.key==='r'||e.key==='R'){reset()}});
+reset();
+</script>
+<script>
+// 学生此刻看到哪一步 → 父页面 WIDGET_STATE（小灯据此理解"这一步 / 那根柱子"；输入框上方小标签也用 summary）
+(function(){
+var cap=document.getElementById('caption'),btn=document.getElementById('main-btn'),meta=document.getElementById('meta'),prog='',last='',timer=0;
+var STATUS={'开始':'未开始','暂停':'播放中','继续':'已暂停','重新开始':'已结束'};
+function clip(s,n){s=String(s);return s.length>n?s.slice(0,n-1)+'…':s}
+function emit(){
+  var st=STATUS[(btn.textContent||'').trim()]||'';
+  var text=(cap.textContent||'').replace(/\s+/g,' ').trim();
+  var step=prog||(meta?meta.textContent.trim():'');
+  var head=step?step+'：':'',tail=st?' · '+st:'';
+  var summary=head+clip(text||'（还没有说明）',Math.max(12,60-head.length-tail.length))+tail;
+  var detail={};
+  if(text)detail['当前说明']=text;
+  if(step)detail['进度']=step;
+  if(st)detail['播放状态']=st;
+  var ps=[].map.call(document.querySelectorAll('input[type=range]'),function(el){return (el.id||el.name||'参数').replace(/-slider$/,'')+'='+el.value});
+  if(ps.length)detail['参数']=ps.join(', ');
+  var msg={type:'WIDGET_STATE',widget:'animation',summary:summary,detail:detail},key=JSON.stringify(msg);
+  if(key===last)return;last=key;
+  try{parent.postMessage(msg,'*')}catch(e){}
+}
+function soon(){clearTimeout(timer);timer=setTimeout(emit,60)}
+if(typeof progress==='function'){var _p=progress;progress=function(t){prog=String(t);_p(t);soon()}}
+var mo=new MutationObserver(soon);
+mo.observe(cap,{childList:true,characterData:true,subtree:true});
+mo.observe(btn,{childList:true,characterData:true,subtree:true});
+document.addEventListener('input',soon);
+emit();
+})();
+</script>
+<script>
+window.addEventListener('message',function(event){var d=event.data||{};
+if(d.type==='SET_WIDGET_STATE'&&d.state){Object.keys(d.state).forEach(function(k){var el=document.getElementById(k+'-slider')||document.querySelector('[data-var="'+k+'"]');if(el){el.value=d.state[k];el.dispatchEvent(new Event('input',{bubbles:true}))}})}
+else if(d.type==='HIGHLIGHT_ELEMENT'&&d.target){var h=document.querySelector(d.target);if(h){h.style.outline='3px solid rgba(217,150,43,.9)';h.style.outlineOffset='4px';setTimeout(function(){h.style.outline=''},3000)}}});
+</script>
+</body>
+</html>

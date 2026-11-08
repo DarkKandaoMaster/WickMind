@@ -1,7 +1,9 @@
 """构建课程包向量索引。
 
 用法（在 backend/ 目录下）：
-  python -m scripts.ingest                         # 增量（块文本没变就复用旧向量）
+  python -m scripts.ingest                         # 默认课程包（settings.toml 的 default_pack），增量（块文本没变就复用旧向量）
+  python -m scripts.ingest --pack data-structures  # 指定课程包
+  python -m scripts.ingest --pack k12-ai --textbooks gz-zj-xb4,ys-xxkj-g5 --dry-run   # 教材 PDF 入库（all = 全部带 pdf 的）
   python -m scripts.ingest --force                 # 全量重建
   python -m scripts.ingest --chapters 5            # 外部资料（教材 / 课件 / 源代码）只入第 5 章；可写多个：--chapters 5 6
   python -m scripts.ingest --dry-run --chapters 5  # 只切块并打印统计与随机 10 块，不调 embedding、不写索引
@@ -19,13 +21,13 @@ import sys
 from collections import Counter
 
 from app.config import get_settings
-from app.packs.loader import get_active_pack, load_pack
+from app.packs.loader import default_pack_id, get_pack
 from app.rag.ingest import build_index, collect_chunks
 from app.rag.retriever import invalidate, retrieve
 
 
-def _dry_run(pack, chapters, sample: int, seed: int) -> None:
-    chunks, files = collect_chunks(pack, chapters=chapters)
+def _dry_run(pack, chapters, sample: int, seed: int, textbooks) -> None:
+    chunks, files = collect_chunks(pack, chapters=chapters, textbooks=textbooks)
     print(f"{pack.id}: 共 {len(chunks)} 块，来自 {len(files)} 个文件（dry-run，不调 embedding、不写索引）")
     by_kind = Counter(c.kind for c in chunks)
     print("按类型：" + "，".join(f"{k} {v}" for k, v in sorted(by_kind.items())))
@@ -57,7 +59,9 @@ def _dry_run(pack, chapters, sample: int, seed: int) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--pack", default=None, help="课程包 id，默认 settings.toml 的 active_pack")
+    ap.add_argument("--pack", default=None, help="课程包 id，默认 settings.toml 的 default_pack")
+    ap.add_argument("--textbooks", default=None,
+                    help="教材 PDF 入库：逗号分隔的教材 id，或 all；不写 = 沿用上次索引里的教材")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--chapters", type=int, nargs="+", default=None, help="外部资料只入这些章（覆盖 sources.yaml）")
     ap.add_argument("--dry-run", action="store_true", help="只切块、打印统计，不调 embedding、不写索引")
@@ -72,12 +76,12 @@ def main() -> None:
     sys.stderr.reconfigure(encoding="utf-8")
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     logging.getLogger("wickmind").setLevel(logging.INFO)
-    pack = load_pack(args.pack) if args.pack else get_active_pack()
+    pack = get_pack(args.pack or default_pack_id())
     if args.dry_run:
-        _dry_run(pack, args.chapters, args.sample, args.seed)
+        _dry_run(pack, args.chapters, args.sample, args.seed, args.textbooks)
         return
     if not args.query_only:
-        idx = build_index(pack, force=args.force, chapters=args.chapters)
+        idx = build_index(pack, force=args.force, chapters=args.chapters, textbooks=args.textbooks)
         print(f"{pack.id}: {len(idx)} 块 → data/index/{pack.id}/")
     if args.query:
         invalidate(pack.id)

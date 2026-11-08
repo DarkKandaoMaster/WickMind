@@ -1,63 +1,59 @@
 "use client";
 
 // 应用外壳（方格纸）：根上 24px 点阵 + 顶栏 56（components/shell/top-bar.tsx），没有左侧边栏、没有会话列表。
-// 不带外壳的页面：/login、/register（居中白面板），以及课堂前端的 /live、/teacher/live（全屏投影 / 手机答题 / 浮窗，自己排版）。
+// 不带外壳的页面：/login、/register（居中白面板）。
 // 登录跳转仍由 middleware（没有 Cookie）与 lib/api.ts 的 401 钩子（Cookie 失效）负责。
-// 老师打开学生首页 "/" 时送去老师的课程目录 /teacher。
+// 学习上下文（学段 / 课程包 / 教材，store/learning.ts）在登录态确定后按账号定下来；没选过学段时顶栏弹全屏选择面板。
+// 页面切换淡入：内容区按路径（不含查询串）重挂一次并加 .fade-page（只淡入不位移，免得动画期间 transform 把 fixed 浮钮的定位基准换掉；180ms，系统开了"减少动态效果"时不动）。
 
 import { useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/store/auth";
-import { useProfile } from "@/store/profile";
-import { useTeacher } from "@/store/teacher";
+import { useCatalog } from "@/store/catalog";
+import { useLearning } from "@/store/learning";
 import { BottomNav, TopBar } from "./top-bar";
 
 const AUTH_PAGES = new Set(["/login", "/register"]);
 
-/** 课堂前端（另一组人做）的页面：不套顶栏 */
-function isLivePage(path: string) {
-  return path === "/live" || path.startsWith("/live/") || path === "/teacher/live" || path.startsWith("/teacher/live/");
-}
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
-  const router = useRouter();
-  const loadPack = useProfile((s) => s.load);
+  const loadCatalog = useCatalog((s) => s.load);
   const refreshAuth = useAuth((s) => s.refresh);
   const user = useAuth((s) => s.user);
-  const loadClasses = useTeacher((s) => s.load);
+  const authLoaded = useAuth((s) => s.loaded);
+  const adopt = useLearning((s) => s.adopt);
 
-  const authPage = AUTH_PAGES.has(pathname);
-  const bare = authPage || isLivePage(pathname);
+  const bare = AUTH_PAGES.has(pathname);
 
   useEffect(() => {
-    // 课程包匿名可读（登录页也要显示课程名）；登录 / 注册页与课堂页（/live、/teacher/live、/teacher/live/pip）
-    // 只加载课程包，不拉登录态、班级这类外壳数据（课堂页自己管自己的请求）
-    void loadPack();
+    // 学段与教材总表匿名可读（登录 / 注册页的学段列表也用它）；登录 / 注册页不拉登录态
+    void loadCatalog();
     if (bare) return;
     void refreshAuth();
     // 只在首次挂载时按入口页决定；从登录页登录后是整页跳转，会重新挂载
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loadPack, refreshAuth]);
+  }, [loadCatalog, refreshAuth]);
 
-  // 老师：顶栏要显示当前班级名
+  // 登录态确定（或账号的学段 / 教材变了）→ 定下学习上下文
   useEffect(() => {
-    if (!bare && user?.role === "teacher") void loadClasses();
-  }, [bare, user?.role, loadClasses]);
-
-  // 老师没有学生首页
-  useEffect(() => {
-    if (user?.role === "teacher" && pathname === "/") router.replace("/teacher");
-  }, [user?.role, pathname, router]);
+    if (bare || !authLoaded) return;
+    void adopt(user);
+  }, [bare, authLoaded, user, adopt]);
 
   if (bare) {
-    return <div className="flex min-h-dvh flex-col bg-bg text-ink">{children}</div>;
+    return (
+      <div key={pathname} className="fade-page flex min-h-dvh flex-col bg-bg text-ink">
+        {children}
+      </div>
+    );
   }
 
   return (
     <div className="paper-grid flex min-h-dvh flex-col text-ink print:bg-white print:bg-none">
       <TopBar />
-      <div className="flex min-w-0 flex-1 flex-col pb-16 md:pb-0 print:pb-0">{children}</div>
+      <div key={pathname} className="fade-page flex min-w-0 flex-1 flex-col pb-16 md:pb-0 print:pb-0 print:animate-none">
+        {children}
+      </div>
       <BottomNav />
     </div>
   );

@@ -1,0 +1,391 @@
+# 知识点树（K12 人工智能通识，四个学段共用一棵树）。
+# 依据：《义务教育信息科技课程标准（2022 年版）》与七册《义务教育信息科技教学指南》（3～8 年级 + 人工智能专册）、
+# 《中小学人工智能通识教育指南（2025 年版）》、高中信息技术必修 1 / 必修 2 与 6 个版本的选择性必修 4《人工智能初步》。
+# 模块按 docs/决赛/教材目录.md §3 的主线 A～K 重组（A 概述、B 知识表示与推理、C 搜索、D 机器学习、E 神经网络、
+# F 视觉、G 语言、H 博弈与智能控制、I 生成式 AI、J 系统开发与编程、K 伦理安全），另加义务教育段的数据、算法、控制模块。
+#
+# 字段：
+#   profiles       哪些学段学它；空 = 全部学段（p1 小学低年级 / p2 小学高年级 / p3 初中 / p4 高中）
+#   depth          各学段讲到什么程度，只用于展示（体验 / 认识 / 原理 / 建模 / 应用）
+#   prerequisites  先修知识点（知识图谱画 DAG 用；某学段看不到的先修，按它的先修往上找）
+#   demos          算法演示直出：{algo, params} 用 algo_demo 追踪器；{prebuilt} 用 prebuilt/ 下的手写动画
+#   resources      预制学习资料 [{kind, title, url, note?}]；没有就不写
+# topic id 是学习画像、讲义 docs/<id>.md、教材映射 textbooks/*.yaml 共用的坐标，定了以后不要改。
+
+- id: ai-intro
+  title: 认识人工智能
+  topics:
+    - id: what-is-ai
+      title: 什么是人工智能
+      summary: 让机器做原本需要人的智能才能完成的事：看、听、说、判断、决策。
+      depth: {p1: 体验, p2: 体验, p3: 认识, p4: 原理}
+    - id: ai-around-us
+      title: 身边的人工智能
+      summary: 语音助手、人脸识别、推荐系统、导航、智能家居里 AI 在做什么。
+      depth: {p1: 体验, p2: 体验, p3: 认识, p4: 认识}
+      prerequisites: [what-is-ai]
+    - id: ai-history
+      title: 人工智能的发展简史
+      summary: 从图灵测试、达特茅斯会议到深度学习与大模型的几次起落。
+      profiles: [p3, p4]
+      depth: {p3: 认识, p4: 原理}
+      prerequisites: [what-is-ai]
+    - id: turing-test
+      title: 图灵测试与智能测试
+      summary: 图灵用"模仿游戏"回答"机器能思考吗"；图灵测试怎么做、有什么局限，今天还有哪些衡量智能的办法。
+      profiles: [p3, p4]
+      depth: {p3: 认识, p4: 原理}
+      prerequisites: [what-is-ai]
+    - id: ai-can-cannot
+      title: AI 能做什么、不能做什么
+      summary: 弱人工智能与通用人工智能；AI 擅长模式识别，不擅长常识与真正理解。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 认识, p4: 原理}
+      prerequisites: [what-is-ai]
+      demos: [{prebuilt: animations/ai-can-cannot.p2.html, title: AI 能做什么、不能做什么}]
+
+- id: data
+  title: 数据与编码
+  topics:
+    - id: info-and-data
+      title: 信息与数据
+      summary: 数据是记录下来的事实，信息是数据的含义；计算机处理的是数据。
+      depth: {p1: 体验, p2: 认识, p3: 认识, p4: 原理}
+    - id: pixels
+      title: 图片是由数字组成的
+      summary: 像素、颜色的数字表示（RGB），计算机"看"到的是一张数字表格。
+      depth: {p1: 体验, p2: 认识, p3: 原理, p4: 原理}
+      prerequisites: [info-and-data]
+    - id: binary
+      title: 二进制与编码
+      summary: 0 和 1 如何表示数字、文字（ASCII/Unicode）和图像；编码的唯一性、容错与校验。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 原理, p4: 原理}
+      prerequisites: [info-and-data]
+    - id: encryption
+      title: 加密与解密
+      summary: 明文、密文与密钥；凯撒密码等移位加密；简单密码为什么容易被破解，现代加密怎样保护信息安全。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 原理, p4: 原理}
+      prerequisites: [binary]
+    - id: data-collection
+      title: 数据从哪里来
+      summary: 采集、标注、清洗；数据质量决定 AI 的上限；数据偏差的来源。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 认识, p4: 原理}
+      prerequisites: [info-and-data]
+    - id: data-analysis
+      title: 数据分析与可视化
+      summary: 整理、统计、比较数据，用柱形图、折线图、词云等把规律"画"出来；大数据怎样支撑判断与决策。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 应用, p4: 应用}
+      prerequisites: [data-collection]
+
+- id: algo
+  title: 算法与编程
+  topics:
+    - id: what-is-algorithm
+      title: 什么是算法
+      summary: 解决问题的明确步骤；生活中的算法（食谱、路线）；算法要有穷、确定、可行。
+      depth: {p1: 体验, p2: 认识, p3: 认识, p4: 原理}
+    - id: computational-thinking
+      title: 计算思维与问题分解
+      summary: 把大问题拆成小问题、找出关键要素与规律、按步骤解决；分组分工与模块化也是分解。
+      depth: {p1: 体验, p2: 体验, p3: 应用, p4: 应用}
+      prerequisites: [what-is-algorithm]
+    - id: control-flow
+      title: 顺序、分支与循环
+      summary: 三种基本结构；用流程图描述；条件判断与重复执行。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 原理, p4: 原理}
+      prerequisites: [what-is-algorithm]
+    - id: sorting
+      title: 排序算法
+      summary: 冒泡、选择、插入排序的过程；为什么排序有用；不同算法快慢不同。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 原理, p4: 建模}
+      prerequisites: [control-flow]
+      demos:
+        # 预制动画排第一（演示直出用它）；追踪器带数据结构教材的算法代码，只给初中 / 高中
+        - {prebuilt: animations/sorting.p2.html, title: 冒泡排序（动画讲解）}
+        - {algo: bubble_sort, params: {arr: [5, 2, 4, 1, 3]}, title: 冒泡排序, profiles: [p3, p4]}
+    - id: searching
+      title: 查找算法
+      summary: 顺序查找与二分查找；有序数据让查找更快；搜索引擎还要给查到的结果排序。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 原理, p4: 建模}
+      prerequisites: [sorting]
+      demos: [{prebuilt: animations/searching.p4.html, title: 顺序查找与二分查找}]
+    - id: python-basics
+      title: Python 入门
+      summary: 变量、输入输出、if、for/while、列表、函数。
+      profiles: [p3, p4]
+      depth: {p3: 应用, p4: 应用}
+      prerequisites: [control-flow]
+    - id: complexity
+      title: 算法效率
+      summary: 用操作次数衡量快慢；O(n)、O(n²)、O(log n) 的直观含义。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 原理, p4: 建模}
+      prerequisites: [sorting, searching]
+
+- id: search
+  title: 搜索与问题求解
+  topics:
+    - id: shortest-path
+      title: 图与最短路径
+      summary: 把地点和道路抽象成"点"和"边"；七桥问题与一笔画；用迪杰斯特拉算法一步步找出最短路线（导航、路由都在用）。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 原理, p4: 建模}
+      prerequisites: [computational-thinking, control-flow]
+      demos:
+        - algo: dijkstra
+          title: 从家出发的最短路线
+          params:
+            vertices: [家, 学校, 公园, 书店, 超市]
+            edges: [[家, 学校, 4], [家, 公园, 2], [公园, 学校, 1], [公园, 书店, 5], [学校, 书店, 3], [学校, 超市, 6], [书店, 超市, 2]]
+            directed: false
+            start: 家
+    - id: heuristic-search
+      title: 搜索与启发式搜索
+      summary: 把问题表示成状态和动作；深度优先、广度优先"盲目"地试；启发式搜索（A*）用估价函数优先走更有希望的路。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 原理, p4: 建模}
+      prerequisites: [computational-thinking, shortest-path]
+      demos:
+        - algo: graph_bfs
+          title: 广度优先搜索：一层一层往外找
+          params:
+            vertices: [A, B, C, D, E, F]
+            edges: [[A, B], [A, C], [B, D], [C, E], [D, F], [E, F]]
+            start: A
+
+- id: knowledge
+  title: 知识表示与推理
+  topics:
+    - id: expert-system
+      title: 知识表示与专家系统
+      summary: 用产生式规则、逻辑、状态图把知识写成机器能用的形式；专家系统 = 知识库 + 推理机；正向与反向推理。
+      profiles: [p4]
+      depth: {p4: 原理}
+      prerequisites: [control-flow, ai-history]
+    - id: knowledge-graph
+      title: 知识图谱
+      summary: 用"实体—关系—实体"三元组把知识连成一张网；从文本中抽取实体和关系；沿着关系做推理和问答。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 原理, p4: 原理}
+      prerequisites: [info-and-data, expert-system]
+    - id: bayes
+      title: 贝叶斯推理与分类
+      summary: 条件概率与贝叶斯公式；用新证据更新判断；朴素贝叶斯分类器（垃圾邮件过滤）。
+      profiles: [p4]
+      depth: {p4: 建模}
+      prerequisites: [classification-regression]
+
+- id: ml
+  title: 机器学习
+  topics:
+    - id: how-machines-learn
+      title: 机器是怎么学习的
+      summary: 从大量例子中找规律，而不是靠人写死规则；训练与预测。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 认识, p4: 原理}
+      prerequisites: [data-collection]
+      demos: [{prebuilt: animations/how-machines-learn.p2.html, title: 机器是怎么学会分猫和狗的}]
+    - id: ml-workflow
+      title: 机器学习的流程
+      summary: 数据（采集、标注）→ 特征 → 训练（调参数）→ 评估 → 使用；每一步做不好都会让模型变差。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 原理, p4: 应用}
+      prerequisites: [how-machines-learn]
+    - id: features
+      title: 特征
+      summary: 用哪些"线索"来描述一个对象；好的特征让学习更容易。
+      profiles: [p3, p4]
+      depth: {p3: 原理, p4: 原理}
+      prerequisites: [how-machines-learn]
+    - id: classification-regression
+      title: 分类与回归
+      summary: 判断"是哪一类"与预测"是多少"；监督学习的两大任务。
+      profiles: [p3, p4]
+      depth: {p3: 原理, p4: 原理}
+      prerequisites: [how-machines-learn]
+    - id: decision-tree
+      title: 决策树
+      summary: 一连串"是/否"问题构成的分类器；可以从数据中自动学出来。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 原理, p4: 建模}
+      prerequisites: [classification-regression, features]
+    - id: knn
+      title: k 近邻分类
+      summary: 近朱者赤：找出离新样本最近的 k 个已知样本，按多数投票决定类别；距离怎么算、k 怎么选。
+      profiles: [p3, p4]
+      depth: {p3: 原理, p4: 建模}
+      prerequisites: [classification-regression, features]
+    - id: linear-regression
+      title: 回归分析
+      summary: 用一条直线（或曲线）拟合数据来做预测；最小二乘法求参数；用误差评价拟合好坏。
+      profiles: [p4]
+      depth: {p4: 建模}
+      prerequisites: [classification-regression]
+    - id: kmeans
+      title: K-均值聚类
+      summary: 没有标签也能分组：先随便选 K 个中心，把点分给最近的中心，再把中心挪到组的平均位置，反复直到不变。
+      profiles: [p3, p4]
+      depth: {p3: 原理, p4: 建模}
+      prerequisites: [features]
+    - id: train-test-overfit
+      title: 训练集、测试集与过拟合
+      summary: 为什么要留一部分数据检验；死记硬背的模型在新数据上表现差。
+      profiles: [p4]
+      depth: {p4: 原理}
+      prerequisites: [classification-regression]
+
+- id: nn
+  title: 神经网络与深度学习
+  topics:
+    - id: neuron
+      title: 人工神经元
+      summary: 输入加权求和再激活；一个神经元就是一个简单的判断器。
+      profiles: [p3, p4]
+      depth: {p3: 原理, p4: 原理}
+      prerequisites: [how-machines-learn]
+    - id: perceptron
+      title: 感知机
+      summary: 罗森布拉特的单层感知机：按"错了就改权重"的规则学习线性分类；为什么解决不了异或，多层感知机怎样突破。
+      profiles: [p4]
+      depth: {p4: 建模}
+      prerequisites: [neuron]
+    - id: neural-network
+      title: 神经网络是怎么工作的
+      summary: 神经元分层连接；前向传播得到输出；通过误差反向调整权重。
+      profiles: [p3, p4]
+      depth: {p3: 原理, p4: 原理}
+      prerequisites: [neuron]
+    - id: image-recognition
+      title: 图像识别
+      summary: 卷积如何提取边缘和纹理；从像素到"这是一只猫"。
+      profiles: [p3, p4]
+      depth: {p3: 原理, p4: 原理}
+      prerequisites: [neural-network, pixels]
+    - id: cnn
+      title: 卷积神经网络
+      summary: 卷积层、激活函数、池化层、全连接层怎样组成 CNN；参数共享为什么让它适合处理图像；LeNet 到 ResNet。
+      profiles: [p4]
+      depth: {p4: 建模}
+      prerequisites: [image-recognition]
+
+- id: perception
+  title: 感知与交互
+  topics:
+    - id: speech
+      title: 语音识别与合成
+      summary: 声音变成文字、文字变成声音；语音助手背后的流程。
+      depth: {p1: 体验, p2: 体验, p3: 原理, p4: 原理}
+      prerequisites: [ai-around-us]
+    - id: vision
+      title: 计算机视觉
+      summary: 让机器"看懂"图片和视频：识别物体、人脸、手势。
+      depth: {p1: 体验, p2: 体验, p3: 认识, p4: 原理}
+      prerequisites: [pixels]
+    - id: face-recognition
+      title: 人脸识别
+      summary: 检测人脸 → 找关键点、提取特征 → 与库里的特征比对；刷脸开锁的流程、准确率与隐私风险。
+      profiles: [p3, p4]
+      depth: {p3: 原理, p4: 应用}
+      prerequisites: [vision, features]
+    - id: sensors-control
+      title: 传感器、过程与控制
+      summary: 感知—决策—执行的闭环；开关量与连续量、阈值、反馈；扫地机器人、自动门、定速巡航是怎么工作的。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 原理, p4: 原理}
+      prerequisites: [control-flow]
+    - id: iot
+      title: 物联网
+      summary: 感知层、网络层、应用层；传感器采集数据、协议传上云、按数据反馈控制；智能家居、智慧农业里的物联网。
+      profiles: [p3, p4]
+      depth: {p3: 应用, p4: 原理}
+      prerequisites: [sensors-control]
+
+- id: genai
+  title: 生成式人工智能
+  topics:
+    - id: tokenization
+      title: 分词与词表
+      summary: 把句子切成词或"词元"，统计词频、做词云；模型的词表是怎么自动建出来的。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 原理, p4: 原理}
+      prerequisites: [info-and-data]
+    - id: llm
+      title: 大语言模型是怎么"说话"的
+      summary: 预测下一个词；从海量文本中学到语言规律；为什么会"一本正经地胡说"。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 原理, p4: 原理}
+      prerequisites: [how-machines-learn, tokenization]
+    - id: attention
+      title: 注意力与文本生成
+      summary: 把词变成表示意思的一串数（语义编码），用相似度衡量意思远近；注意力让模型生成每个词时重点看最相关的前文。
+      profiles: [p3, p4]
+      depth: {p3: 原理, p4: 建模}
+      prerequisites: [llm, neural-network]
+    - id: text-to-image
+      title: 图像生成与文生图
+      summary: 风格迁移、扩散模型"从噪声里画出图"；图文语义对齐让文字描述能指挥画面；视频生成的基本思路。
+      profiles: [p3, p4]
+      depth: {p3: 原理, p4: 原理}
+      prerequisites: [attention, image-recognition]
+    - id: gan
+      title: 生成对抗网络
+      summary: 生成器"造假"、判别器"打假"，两者对抗中一起变强；GAN 的训练过程、应用与风险。
+      profiles: [p4]
+      depth: {p4: 原理}
+      prerequisites: [neural-network]
+
+- id: decision
+  title: 博弈与智能应用
+  topics:
+    - id: reinforcement-learning
+      title: 强化学习与博弈
+      summary: 智能体在环境里"试—得奖励—改策略"；井字棋、围棋、游戏 AI 是怎么练出来的。
+      profiles: [p3, p4]
+      depth: {p3: 原理, p4: 建模}
+      prerequisites: [how-machines-learn, heuristic-search]
+    - id: ai-platform
+      title: AI 开放平台与应用开发
+      summary: 调用开放平台或大模型接口，把识别、对话等能力接进自己的程序；需求分析—设计—实现—测试的开发流程。
+      profiles: [p3, p4]
+      depth: {p3: 应用, p4: 应用}
+      prerequisites: [python-basics]
+
+- id: ethics
+  title: 人工智能伦理与安全
+  topics:
+    - id: privacy
+      title: 信息隐私与安全
+      summary: 哪些是个人信息；使用 AI 产品时怎样保护自己。
+      depth: {p1: 体验, p2: 体验, p3: 认识, p4: 认识}
+      prerequisites: [info-and-data]
+    - id: bias-fairness
+      title: AI 的偏见与公平
+      summary: 数据有偏差，AI 就会有偏见；如何发现和减少。
+      profiles: [p3, p4]
+      depth: {p3: 认识, p4: 原理}
+      prerequisites: [data-collection]
+    - id: ai-generated-content
+      title: 辨别 AI 生成的内容
+      summary: AI 可以生成图片、声音、视频；深度伪造的风险与识别方法。
+      profiles: [p2, p3, p4]
+      depth: {p2: 体验, p3: 认识, p4: 认识}
+      prerequisites: [ai-can-cannot]
+    - id: ai-ethics-law
+      title: AI 伦理原则与法规
+      summary: 以人为本、公平、透明、可控、担责等伦理原则；我国生成式 AI 管理办法、深度合成标识等规范；AI 出错谁负责。
+      profiles: [p3, p4]
+      depth: {p3: 认识, p4: 原理}
+      prerequisites: [bias-fairness, privacy]
+    - id: human-ai-future
+      title: 人机协作与未来
+      summary: AI 会改变哪些工作；人应该培养什么能力；混合增强智能与脑机接口；负责任地使用 AI。
+      profiles: [p3, p4]
+      depth: {p3: 认识, p4: 认识}
+      prerequisites: [ai-can-cannot]

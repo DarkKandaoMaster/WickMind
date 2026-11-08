@@ -126,7 +126,7 @@ class AnimationGenerator(Generator):
     modality = "animation"
     status_text = "正在制作动画……"
     description = (
-        "兜底：由模型现写一个自包含 HTML 互动动画（约 40 秒，结果不保证与教材逐步一致），显示在学生右侧的工作区。"
+        "兜底：由模型现写一个自包含 HTML 互动动画（约 40 秒，结果不保证与教材逐步一致），显示在学生的工作区。"
         "只在 create_algo_demo 没有合适的算法追踪器时才用（例如概念示意、本章还没有追踪器的过程）；"
         "create_algo_demo 能演示的算法一律用它。"
         "调用前先用一两句话告诉学生你要做什么动画；调用后不要再复述动画内容，只说怎么操作、看什么。"

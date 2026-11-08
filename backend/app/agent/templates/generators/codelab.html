@@ -13,7 +13,7 @@
      编辑器是浅色白面板；红绿只用于编译出错 / 判题结果。 */
   :root {
     --c-bg: var(--page, #F4F6F9); --c-panel: var(--paper, #FFFFFF); --c-line: var(--line, #D9DEE7); --c-line-soft: var(--line-soft, #EEF1F5);
-    --c-ink: var(--ink, #16213B); --c-ink-2: var(--ink-2, #5A6478); --c-btn-line: #C7CED9; --c-chip: var(--primary-soft, #F0F3F8);
+    --c-ink: var(--ink, #16213B); --c-ink-2: var(--ink-2, #5A6478); --c-btn-line: var(--btn-line, #C7CED9); --c-chip: var(--primary-soft, #F0F3F8);
     --c-amber: var(--accent, #D9962B); --c-amber-soft: var(--glow-soft, #FBEFD6); --c-amber-deep: var(--glow-deep, #7A4F0A);
     --c-ok: var(--success, #2F7D4F); --c-ok-soft: var(--success-soft, #E6F4EA); --c-bad: var(--danger, #B4453B); --c-bad-soft: var(--danger-soft, #FBE9E7);
     --sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
@@ -39,8 +39,9 @@
   .seg button + button { border-left: 1px solid var(--c-line); }
   .seg button.on { background: var(--c-ink); color: var(--c-panel); font-weight: 700; }
   .seg button.na:not(.on) { opacity: .55; }
-  /* basis 0：状态文字再长也不参与换行计算，只在剩余空间里省略 */
-  #status { flex: 1 1 0; min-width: 0; font-size: 12px; color: var(--c-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seg[hidden] { display: none; }
+  /* basis 0：状态文字再长也不参与换行计算，只在剩余空间里省略；min-width 8em：窄面板里宁可让按钮组换到第二行，也不把状态挤成几个字 */
+  #status { flex: 1 1 0; min-width: 8em; font-size: 12px; color: var(--c-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #status.err { color: var(--c-bad); } #status.ok { color: var(--c-ok); }
   /* 小按钮高 32 圆角 6：提示 / 重置 / 运行 = 白底描边，提交 = 墨色实心 */
   .ebar .btn { height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--c-btn-line); background: var(--c-panel); color: var(--c-ink); font: 500 13px var(--sans); display: flex; align-items: center; gap: 5px; cursor: pointer; flex-shrink: 0; }
@@ -51,7 +52,16 @@
   .ebar #submit-btn:hover:not(:disabled) { background: var(--primary-deep, #0E1628); }
   /* 四个按钮成组：更窄时整组换到第二行靠右，不会只把「提交」挤下去 */
   .ebar .acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-shrink: 0; margin-left: auto; }
-  .ebody { display: flex; padding: 12px 0; max-height: 460px; overflow: auto; position: relative; }
+  /* 页内确认条（切语言 / 重置会丢代码时）：sandbox iframe 里 window.confirm 不一定弹得出来，改成工具栏下方一行 */
+  .confirm { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; padding: 8px 10px 8px 12px; background: var(--c-panel); border-bottom: 1px solid var(--c-line); border-left: 3px solid var(--c-ink); }
+  .confirm[hidden] { display: none; }
+  #confirm-text { flex: 1 1 240px; min-width: 0; font-size: 13px; line-height: 1.55; color: var(--c-ink); }
+  .confirm .cacts { display: flex; gap: 6px; margin-left: auto; flex-shrink: 0; }
+  .confirm .btn { height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--c-btn-line); background: var(--c-panel); color: var(--c-ink); font: 500 13px var(--sans); cursor: pointer; }
+  .confirm .btn:hover { background: var(--c-chip); }
+  .confirm .btn.ink { border-color: var(--c-ink); background: var(--c-ink); color: var(--c-panel); font-weight: 600; }
+  .confirm .btn.ink:hover { background: var(--primary-deep, #0E1628); }
+  .ebody { display: flex; padding: 12px 0; max-height: max(220px, min(460px, calc(100vh - 230px))); overflow: auto; position: relative; }
   .gutter { font: 13.5px/23px var(--mono); color: var(--c-ink-2); text-align: right; padding: 0 10px 0 12px; white-space: pre; user-select: none; flex-shrink: 0; position: relative; z-index: 1; min-width: 44px; opacity: .75; }
   .gutter .e { color: var(--c-panel); background: var(--c-bad); border-radius: 4px; padding: 0 3px; cursor: pointer; }
   .area { position: relative; flex: 1; min-width: 0; display: grid; }
@@ -122,7 +132,7 @@
   <div class="editor">
     <div class="ebar">
       <span class="file" id="file">main.cpp</span>
-      <span class="seg" role="group" aria-label="语言"><button type="button" data-lang="c">C</button><button type="button" data-lang="cpp">C++</button><button type="button" data-lang="py">Python</button></span>
+      <span class="seg" id="seg" role="group" aria-label="语言" hidden></span>
       <span id="status">Ctrl+Enter 运行</span>
       <span class="acts">
       <button class="btn" id="hint-btn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span id="hint-label">提示</span></button>
@@ -131,6 +141,7 @@
       <button class="btn" id="submit-btn" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>提交</button>
       </span>
     </div>
+    <div class="confirm" id="confirm" role="alertdialog" aria-labelledby="confirm-text" hidden><span id="confirm-text"></span><span class="cacts"><button type="button" class="btn" id="confirm-no">取消</button><button type="button" class="btn ink" id="confirm-ok">确定</button></span></div>
     <div class="ebody" id="ebody">
       <div class="gutter" id="gutter">1</div>
       <div class="area" id="area">
@@ -147,7 +158,7 @@
   </div>
   <div class="hints" id="hints"></div>
   <button id="ask" type="button">请小灯讲讲参考答案</button>
-  <section class="res">
+  <section class="res" id="res">
     <div class="rhead"><span class="lbl" id="res-label">结果</span><span id="res-msg">「运行」用上面的输入试跑；「提交」跑全部测试用例</span><span class="grow"></span><span id="pass-count"></span></div>
     <div class="blabel" id="compile-label">编译输出（点红色的行号跳到那一行）</div>
     <pre class="block" id="compile"></pre>
@@ -225,8 +236,27 @@
     $('fill-pills').appendChild(b);
   });
 
+  // ---------- 页内确认条（替代 window.confirm）----------
+  var confirmFn = null;
+  function askConfirm(text, onOk) {
+    confirmFn = onOk;
+    $('confirm-text').textContent = text;
+    $('confirm').hidden = false;
+    try { $('confirm-no').focus({ preventScroll: true }); } catch (e) {}   // 默认焦点在"取消"，误按回车不丢代码
+  }
+  function closeConfirm() { confirmFn = null; $('confirm').hidden = true; }
+  $('confirm-ok').addEventListener('click', function () { var fn = confirmFn; closeConfirm(); if (fn) fn(); });
+  $('confirm-no').addEventListener('click', closeConfirm);
+  $('confirm').addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); closeConfirm(); } });
+
   // ---------- 语言切换 ----------
-  // 有这种语言的起始代码 → 换成它（各语言写到一半的代码分别记住）；没有 → 代码不动，只提示可能编译不过
+  // 只画本题实际有起始代码的语言（按 C / C++ / Python 的固定顺序）；只有一种时整组隐藏
+  var seg = $('seg');
+  ['c', 'cpp', 'py'].filter(hasLang).forEach(function (l) {
+    var b = el('button', null, LANG_CN[l]); b.type = 'button'; b.setAttribute('data-lang', l); seg.appendChild(b);
+  });
+  seg.hidden = langs.length < 2;
+  // 有这种语言的起始代码 → 换成它（各语言写到一半的代码分别记住）；没有 → 代码不动，只提示可能编译不过（老产物 / SET_WIDGET_STATE 才会走到）
   function syncLang() {
     $('file').textContent = FILE_OF[lang];
     Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
@@ -240,16 +270,25 @@
   function switchLang(v) {
     v = normLang(v);
     if (v === lang || busy) return;
+    closeConfirm();
     if (hasLang(v) && v !== base) {
-      var name = LANG_CN[v], had = drafts[v] != null;
-      if (ta.value !== starterOf() && !window.confirm('切到 ' + name + ' 会换成' + (had ? '你之前写的 ' + name + ' 代码' : ' ' + name + ' 版的起始代码') +
-          '。现在的 ' + LANG_CN[base] + ' 代码会留着，切回 ' + LANG_CN[base] + ' 时还在。确定切换吗？')) return;
-      drafts[base] = ta.value;
-      ta.value = had ? drafts[v] : starters[v];
-      base = v; lang = v;
-      errorLines = [];
-      syncLang(); renderHints(); refresh();
-      setStatus('已切到 ' + name + (had ? '（恢复你之前写的代码）' : '（载入 ' + name + ' 版起始代码）'), '');
+      var name = LANG_CN[v];
+      var go = function () {
+        if (busy || v === lang) return;
+        var had = drafts[v] != null;
+        drafts[base] = ta.value;
+        ta.value = had ? drafts[v] : starters[v];
+        base = v; lang = v;
+        errorLines = [];
+        syncLang(); renderHints(); refresh();
+        setStatus('已切到 ' + name + (had ? '（恢复你之前写的代码）' : '（载入 ' + name + ' 版起始代码）'), '');
+        progress(idleProgress());
+        emitState();
+      };
+      if (ta.value === starterOf()) { go(); return; }
+      askConfirm('切到 ' + name + ' 会换成' + (drafts[v] != null ? '你之前写的 ' + name + ' 代码' : ' ' + name + ' 版的起始代码') +
+        '。现在的 ' + LANG_CN[base] + ' 代码会留着，切回 ' + LANG_CN[base] + ' 时还在。确定切换吗？', go);
+      return;
     } else {
       lang = v;
       errorLines = [];
@@ -335,11 +374,14 @@
   function gotoLine(n) {
     var lines = ta.value.split('\n'), pos = 0;
     for (var i = 0; i < n - 1 && i < lines.length; i++) pos += lines[i].length + 1;
-    ta.focus();
+    try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
     ta.selectionStart = ta.selectionEnd = pos;
     curLine();
     var body = $('ebody');
     body.scrollTop = Math.max(0, (n - 4) * 23);
+    // 从下面的编译输出点行号时编辑器可能在视口上方：把那一行所在位置滚回来（只滚 iframe 自己）
+    var lineTop = body.getBoundingClientRect().top + 12 + (n - 1) * 23 - body.scrollTop, vh = window.innerHeight || 0;
+    if (vh && (lineTop < 8 || lineTop > vh - 60)) window.scrollBy(0, lineTop - Math.min(120, vh / 3));
   }
   $('gutter').addEventListener('click', function (e) { var l = e.target && e.target.getAttribute && e.target.getAttribute('data-line'); if (l) gotoLine(+l); });
   ta.addEventListener('input', function () {
@@ -479,6 +521,17 @@
   $('compile').addEventListener('click', onLineClick);
   $('out').addEventListener('click', onLineClick);
   function setMsg(text, cls) { var m = $('res-msg'); m.textContent = text; m.className = cls || ''; }
+  // 运行 / 提交回来后把结果区滚进可视范围（"nearest"：尽量露出整块，但顶端不滚出视口）。
+  // 只用 window.scrollBy 滚 iframe 自己的文档：跨源 iframe 里 scrollIntoView 可能连带滚动父页面
+  function revealResults() {
+    var r = $('res').getBoundingClientRect(), vh = window.innerHeight || document.documentElement.clientHeight;
+    if (!vh || (r.top >= 0 && r.bottom <= vh)) return;
+    var delta = r.top < 0 ? r.top - 12 : Math.min(r.bottom - vh + 12, r.top - 12);
+    if (Math.abs(delta) < 2) return;
+    var smooth = true;
+    try { smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    try { window.scrollBy({ top: delta, behavior: smooth ? 'smooth' : 'auto' }); } catch (e) { window.scrollBy(0, delta); }
+  }
   function setErrorLines(lines) { errorLines = (lines || []).filter(function (x) { return typeof x === 'number' && x > 0; }); renderGutter(); }
   function caseRow(c, k, pendingRow) {
     var row = el('div', 'case');
@@ -520,7 +573,7 @@
     var code = ta.value, stdin = $('stdin').value;
     var d = await request('CODE_RUN', { code: code, lang: lang, stdin: stdin });
     setBusy(false);
-    if (d.error || !d.result) { setStatus('没跑成：' + clip(d.error || '没有结果', 60), 'err'); setMsg(d.error || '没有结果', 'err'); return; }
+    if (d.error || !d.result) { setStatus('没跑成：' + clip(d.error || '没有结果', 60), 'err'); setMsg(d.error || '没有结果', 'err'); revealResults(); return; }
     var r = d.result;
     runs++;
     lastRun = { status: r.status, message: r.message, stdout: r.stdout, stderr: r.stderr, stdin: stdin, code: code };
@@ -549,6 +602,7 @@
     progress(idleProgress());
     notify('code_run', { status: r.status, runs: runs });
     emitState();
+    revealResults();
   }
 
   // ---------- 提交 ----------
@@ -558,7 +612,7 @@
     var code = ta.value;
     var d = await request('CODE_SUBMIT', { code: code, lang: lang });
     setBusy(false);
-    if (d.error || !d.result) { setStatus('没提交成功：' + clip(d.error || '没有结果', 60), 'err'); setMsg(d.error || '没有结果', 'err'); return; }
+    if (d.error || !d.result) { setStatus('没提交成功：' + clip(d.error || '没有结果', 60), 'err'); setMsg(d.error || '没有结果', 'err'); revealResults(); return; }
     var r = d.result;
     submits++;
     lastSubmit = { status: r.status, message: r.message, passed: r.passed || 0, total: r.total || total, cases: r.cases || [], code: code };
@@ -575,6 +629,7 @@
       renderPendingCases();
       progress(idleProgress());
       emitState();
+      revealResults();
       return;
     }
     var all = r.passed === r.total;
@@ -593,19 +648,23 @@
     progress(idleProgress());
     // 学习记录 code_result 由服务端 /api/code/submit 记，这里不再发 WIDGET_EVENT，避免重复
     emitState();
+    revealResults();
   }
   window.runCode = runCode;
   window.submitCode = submitCode;
   $('run-btn').addEventListener('click', runCode);
   $('submit-btn').addEventListener('click', submitCode);
 
-  $('reset-btn').addEventListener('click', function () {
-    if (ta.value !== starterOf() && !window.confirm('把代码恢复成 ' + LANG_CN[base] + ' 版起始代码？你写的内容会丢掉。')) return;
+  function resetCode() {
     ta.value = starterOf(); errorLines = []; refresh();
     showBlock('compile', ''); showBlock('out', '');
     setMsg('「运行」用上面的输入试跑；「提交」跑全部测试用例');
     setStatus('已恢复 ' + LANG_CN[base] + ' 版起始代码', '');
     emitState();
+  }
+  $('reset-btn').addEventListener('click', function () {
+    if (ta.value === starterOf()) { closeConfirm(); resetCode(); return; }
+    askConfirm('把代码恢复成 ' + LANG_CN[base] + ' 版起始代码？你写的内容会丢掉。', resetCode);
   });
 
   // ---------- 提示：逐条给；都看完才出现"请小灯讲讲参考答案" ----------
@@ -638,7 +697,7 @@
   $('ask').addEventListener('click', function () {
     if (asked) return;
     asked = true;
-    $('ask').disabled = true; $('ask').textContent = '已请小灯在左边讲参考答案';
+    $('ask').disabled = true; $('ask').textContent = '已请小灯讲参考答案';
     notify('ask_solution', { hints_used: hintIdx });
     emitState();
   });

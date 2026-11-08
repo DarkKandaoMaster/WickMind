@@ -1,0 +1,188 @@
+# 由 docs/决赛/教材目录/gz-ecnu-bx2.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: gz-ecnu-bx2
+stage: senior
+series: 普通高中教科书 信息技术
+publisher: 华东师范大学出版社
+short: 华东师大版
+volume: 必修 2
+title: 信息系统与社会
+grades: [10]
+pdf: reference/K12教材/02-高中信息技术/华东师大版/必修2-信息系统与社会.pdf
+page_offset: 9
+units:
+  - id: u1
+    number: "第一章"
+    title: "信息社会与信息系统"
+    page: 1
+    lessons:
+      - id: u1-1
+        number: "项目主题"
+        title: "触摸智能应用"
+        page: 3
+        pages: [3, 3]
+        topics: [ai-around-us]
+      - id: u1-2
+        number: "第一节"
+        title: "信息技术与社会"
+        page: 4
+        pages: [4, 14]
+        topics: [human-ai-future]
+        sections:
+          - {number: "一", title: "信息社会及其特征", page: 4}
+          - {number: "二", title: "信息技术及其发展", page: 10}
+      - id: u1-3
+        number: "第二节"
+        title: "信息系统"
+        page: 15
+        pages: [15, 23]
+        topics: []
+        sections:
+          - {number: "一", title: "典型信息系统的功能及组成", page: 15}
+          - {number: "二", title: "信息系统及其应用的发展", page: 19}
+      - id: u1-4
+        number: "第三节"
+        title: "信息系统与外部世界的连接"
+        page: 24
+        pages: [24, 36]
+        topics: [sensors-control, iot]
+        sections:
+          - {number: "一", title: "物联网", page: 24}
+          - {number: "二", title: "物联网的应用", page: 29}
+  - id: u2
+    number: "第二章"
+    title: "分析信息系统"
+    page: 37
+    lessons:
+      - id: u2-1
+        number: "项目主题"
+        title: "探秘智能停车系统"
+        page: 39
+        pages: [39, 39]
+        topics: [iot, sensors-control]
+      - id: u2-2
+        number: "第一节"
+        title: "信息系统中的计算机"
+        page: 40
+        pages: [40, 47]
+        topics: []
+        sections:
+          - {number: "一", title: "信息系统中计算机的作用", page: 40}
+          - {number: "二", title: "计算机的工作原理", page: 44}
+      - id: u2-3
+        number: "第二节"
+        title: "信息的输入输出"
+        page: 48
+        pages: [48, 56]
+        topics: [sensors-control]
+        sections:
+          - {number: "一", title: "常见的输入输出方式", page: 48}
+          - {number: "二", title: "传感器及其应用", page: 52}
+          - {number: "三", title: "体验数据采集", page: 55}
+      - id: u2-4
+        number: "第三节"
+        title: "信息系统中的计算机网络"
+        page: 57
+        pages: [57, 68]
+        topics: []
+        sections:
+          - {number: "一", title: "计算机网络", page: 57}
+          - {number: "二", title: "因特网接入方式与带宽", page: 63}
+          - {number: "三", title: "搭建小型无线网络", page: 67}
+      - id: u2-5
+        number: "第四节"
+        title: "信息系统中的数据库应用"
+        page: 69
+        pages: [69, 73]
+        topics: []
+        sections:
+          - {number: "一", title: "数据库的作用与基本操作", page: 69}
+          - {number: "二", title: "数据库应用实践", page: 71}
+      - id: u2-6
+        number: "第五节"
+        title: "信息系统中的数据处理与软件"
+        page: 74
+        pages: [74, 82]
+        topics: []
+        sections:
+          - {number: "一", title: "信息系统中的数据处理与软件设计", page: 74}
+          - {number: "二", title: "开发一款网络应用软件", page: 77}
+  - id: u3
+    number: "第三章"
+    title: "搭建小型的信息系统"
+    page: 83
+    lessons:
+      - id: u3-1
+        number: "项目主题"
+        title: "搭建小型物流信息系统"
+        page: 85
+        pages: [85, 85]
+        topics: []
+      - id: u3-2
+        number: "第一节"
+        title: "小型信息系统的规划与分析"
+        page: 86
+        pages: [86, 93]
+        topics: []
+        sections:
+          - {number: "一", title: "认识物流和物流信息系统", page: 86}
+          - {number: "二", title: "小型物流信息系统的规划与分析", page: 90}
+      - id: u3-3
+        number: "第二节"
+        title: "小型物流信息系统的设计"
+        page: 94
+        pages: [94, 104]
+        topics: []
+        sections:
+          - {number: "一", title: "小型物流信息系统的总体设计", page: 95}
+          - {number: "二", title: "小型物流信息系统的详细设计", page: 98}
+      - id: u3-4
+        number: "第三节"
+        title: "搭建和优化小型物流信息系统"
+        page: 105
+        pages: [105, 116]
+        topics: []
+        sections:
+          - {number: "一", title: "技术准备", page: 105}
+          - {number: "二", title: "搭建步骤", page: 108}
+          - {number: "三", title: "系统运行与测试", page: 110}
+          - {number: "四", title: "系统方案优化", page: 114}
+  - id: u4
+    number: "第四章"
+    title: "我与信息社会"
+    page: 117
+    lessons:
+      - id: u4-1
+        number: "项目主题"
+        title: "做合格的数字公民"
+        page: 119
+        pages: [119, 119]
+        topics: [privacy, ai-ethics-law]
+      - id: u4-2
+        number: "第一节"
+        title: "认识信息系统的优势与局限性"
+        page: 120
+        pages: [120, 124]
+        topics: []
+        sections:
+          - {number: "一", title: "信息系统的优势", page: 120}
+          - {number: "二", title: "信息系统的局限性及应对", page: 122}
+      - id: u4-3
+        number: "第二节"
+        title: "了解信息系统的风险与防范措施"
+        page: 125
+        pages: [125, 135]
+        topics: [privacy, encryption]
+        sections:
+          - {number: "一", title: "信息系统的安全与风险", page: 125}
+          - {number: "二", title: "信息系统的安全防范", page: 128}
+          - {number: "三", title: "信息系统安全防范实验", page: 132}
+      - id: u4-4
+        number: "第三节"
+        title: "信息社会中的数字化生存与发展"
+        page: 136
+        pages: [136, 146]
+        topics: [human-ai-future]
+        sections:
+          - {number: "一", title: "信息社会中的数字化生存", page: 136}
+          - {number: "二", title: "信息社会中的数字化创新与发展", page: 142}

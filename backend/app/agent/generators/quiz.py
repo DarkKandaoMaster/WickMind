@@ -1,6 +1,12 @@
 """练习生成器：题库优先（packs/<pack>/quiz_bank/<topic>.yaml），不够再让模型按同一 schema 补题。
 
-运行器是固定模板 quiz.html：choice / truefalse / match / order / fill / tree_order / steps 七种题型 + 分数 / 连对 / 星级结算。
+运行器是固定模板 quiz.html：choice / truefalse / match / order / fill / tree_order / steps 七种题型，一题一屏 + 进度条 / 连击，
+结算页有星级（≥90% 三星、≥60% 两星、否则一星）、用时、最长连击、掌握度 before → after 环形动画、"错题再练"与"再来一组"。
+结算事件 WIDGET_EVENT quiz_result 的 payload：topicId / score / correct / total / stars / streak_max / time_ms / retry /
+items[] = {i, item_id, type, tags, correct, mistakes, credit?}；retry = true 是"错题再练"（只含重做的题、score 为 0，不应再计入掌握度）。
+"再来一组"发 WIDGET_EVENT quiz_more {topicId, retry, stars, correct, total, item_ids, wrong_item_ids}，由前端交给小灯。
+配置里的 mastery_before（生成时本节掌握度 0～1）/ mastery_alpha（结算时的平滑系数）供结算页估算 after；父页面也可以用
+SET_WIDGET_STATE {state: {mastery_before, mastery_after}} 推真实值。
 题库题和模型补的题都过 ``quizbank.resolve``：tree_order 的标准序列、带 derive 的 fill / steps 答案一律由服务端（app/ds/tree.py）重算。
 题目字段说明见 ``agent/quizbank.py`` 顶部。
 """
@@ -175,6 +181,40 @@ def _done_ids(ctx: GenContext, topic_id: str | None) -> set[str]:
         return set()
 
 
+def _mastery_snapshot(ctx: GenContext, topic_id: str | None) -> tuple[float | None, float | None]:
+    """生成时本用户本节的掌握度（0～1）与结算时会用的平滑系数 α（与 learner/service、learner/lesson.event_alpha 一致）。
+
+    查不到会话 / 用户 → (None, None)，结算页就只画本次正确率；有用户但没有掌握度记录 → 0.0（后端第一次记录也从 0 起）。
+    """
+    if not topic_id or not ctx.session_id:
+        return None, None
+    db = getattr(ctx, "db", None)
+    try:
+        from ...db.base import get_session_factory
+        from ...db.models import ChatSession
+        from ...learner import lesson as lesson_mod
+        from ...learner import service as learner
+
+        own = db is None
+        db = db or get_session_factory()()
+        try:
+            session = db.get(ChatSession, ctx.session_id)
+            user_id = getattr(ctx, "user_id", None) or (session.user_id if session else None)
+            if not user_id:
+                return None, None
+            m = learner.topic_mastery(db, ctx.pack.id, ctx.profile.id, topic_id, user_id=user_id)
+            alpha = lesson_mod.event_alpha(session, "quiz_result", topic_id)
+            if alpha is None:
+                alpha = learner._RULES.get("quiz_result", (None, 0.5))[1]
+            return round(float(m.score or 0.0), 4) if m else 0.0, float(alpha)
+        finally:
+            if own:
+                db.close()
+    except Exception:  # noqa: BLE001
+        log.warning("查本节掌握度失败，结算页只画正确率", exc_info=True)
+        return None, None
+
+
 async def _resolve_all(items: list[dict]) -> list[dict]:
     out = []
     for it in items:
@@ -192,8 +232,8 @@ class QuizGenerator(Generator):
     modality = "game"
     status_text = "正在出题……"
     description = (
-        "生成一组练习（概念题、代码追踪、手工模拟、复杂度分析；题型有单选、判断、连线、排序、填空、在二叉树上按遍历次序点结点、多行手工模拟表），"
-        "显示在学生右侧的工作区，结算结果会记入学习记录。优先从课程题库抽题（避开学生做过的），不够再补题。"
+        "生成一组练习（概念题、代码追踪、手工模拟、复杂度分析；题型有单选、判断、连线、排序、填空、多行手工模拟表，课程支持时还有在树上按遍历次序点结点），"
+        "显示在学生的工作区，结算结果会记入学习记录。优先从课程题库抽题（避开学生做过的），不够再补题。"
         "适用于：讲完一个知识点要检验掌握情况、学生说'出几道题/考考我/练一练'、或学习记录显示某知识点掌握度低需要巩固。"
         "调用前先用一句话告诉学生要做练习了；调用后只说怎么作答，不要剧透题目和答案。"
     )
@@ -255,6 +295,10 @@ class QuizGenerator(Generator):
         items = sorted(items[:count], key=lambda it: it.get("difficulty", 2))
 
         cfg = {"title": title, "intro": intro, "praise": praise, "items": [_client_item(it) for it in items], "topicId": topic_id}
+        before, alpha = _mastery_snapshot(ctx, topic_id)
+        if before is not None:
+            cfg["mastery_before"] = before
+            cfg["mastery_alpha"] = alpha
         n_bank = sum(1 for it in items if not str(it.get("id", "")).startswith("gen-"))
         return Artifact(
             kind="html",
@@ -267,12 +311,16 @@ class QuizGenerator(Generator):
                 "bank_count": n_bank,
                 "item_ids": [it["id"] for it in items],
                 "brief": build_brief(cfg),
+                "mastery_before": cfg.get("mastery_before"),
             },
         )
 
     async def _model_items(self, args: dict, ctx: GenContext, need: int, have: list[dict], tags: list[str], title: str) -> dict:
         s = get_settings()
-        instructions = prompts.build("generators/quiz", {"pack": ctx.pack, "profile": ctx.profile})
+        instructions = prompts.build(
+            "generators/quiz",
+            {"pack": ctx.pack, "profile": ctx.profile, "notes": ctx.pack.generator_notes("quiz", ctx.profile.id)},
+        )
         brief = f"请为「{title}」出 {need} 道题。\n\n{topic_brief(ctx)}\n"
         if args.get("focus"):
             brief += f"\n## 重点考查\n{args['focus']}\n"

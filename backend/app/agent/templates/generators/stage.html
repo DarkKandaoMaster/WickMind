@@ -8,10 +8,10 @@
   __THEME__
   /* 舞台动画：方格纸 token（与 docs/界面重设计-方格纸规范.md 一致），主色 / 琥珀可由上面注入的主题变量覆盖；系统字体栈，不引外链 */
   :root {
-    --s-bg: #F4F6F9; --s-panel: #FFFFFF; --s-line: #D9DEE7; --s-line-soft: #EEF1F5;
-    --s-ink: #16213B; --s-ink-2: #5A6478; --s-btn-line: #C7CED9; --s-chip: #F0F3F8; --s-track: #E6EAF1;
-    --s-amber: var(--accent, #D9962B); --s-amber-soft: #FBEFD6; --s-amber-deep: #7A4F0A;
-    --s-bad: #B4453B;
+    --s-bg: var(--page, #F4F6F9); --s-panel: var(--paper, #FFFFFF); --s-line: var(--line, #D9DEE7); --s-line-soft: var(--line-soft, #EEF1F5);
+    --s-ink: var(--ink, #16213B); --s-ink-2: var(--ink-2, #5A6478); --s-btn-line: var(--btn-line, #C7CED9); --s-chip: var(--primary-soft, #F0F3F8); --s-track: var(--track, #E6EAF1);
+    --s-amber: var(--accent, #D9962B); --s-amber-soft: var(--glow-soft, #FBEFD6); --s-amber-deep: var(--glow-deep, #7A4F0A);
+    --s-bad: var(--danger, #B4453B);
     --sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
     --mono: ui-monospace, Consolas, 'Cascadia Mono', 'Microsoft YaHei', monospace;
     --k: 1;
@@ -25,6 +25,11 @@
   .hd h1 { margin: 0; font-size: calc(20px * var(--k)); line-height: 1.35; font-weight: 700; }
   .hd .intro { margin: 6px 0 0; font-size: 14px; line-height: 1.7; color: var(--s-ink-2); }
   body.proj .hd .intro { display: none; }
+  /* 嵌在工作区面板里时面板头已经写了标题（同 algoviz.html）；投影模式照常显示。没有 intro 时整个页头收起，省出首屏高度 */
+  body.embedded .hd h1 { display: none; }
+  body.embedded .hd .intro { margin-top: 0; }
+  body.proj.embedded .hd h1 { display: block; }
+  body.embedded:not(.proj) .hd.bare { display: none; }
   .stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(12px * var(--k)); align-items: start; }
   .stage.two { grid-template-columns: minmax(0, 1.7fr) minmax(200px, 1fr); }
   .col { display: flex; flex-direction: column; gap: calc(12px * var(--k)); min-width: 0; }
@@ -33,6 +38,9 @@
   .card > .cap { display: flex; justify-content: space-between; gap: 8px; font-size: calc(12px * var(--k)); font-weight: 500; color: var(--s-ink-2); margin-bottom: calc(6px * var(--k)); }
   .card > .cap .hint { font-family: var(--mono); }
   .card.tree svg, .card.array svg, .card.list svg { display: block; max-width: 100%; height: auto; margin: 0 auto; overflow: visible; }
+  /* 树限高（参考 algoviz 的 340）并随 iframe 高度收：扣掉 解说 + 卡片头 / 图例 + 粘底控制条 约 260px，保底 160px。
+     svg 带 viewBox，超宽 / 超高时按比例缩小居中；小树不放大 */
+  .card.tree svg { max-height: max(160px, min(calc(340px * var(--k)), calc(100vh - 260px))); }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; padding-top: 4px; font-size: calc(12px * var(--k)); color: var(--s-ink-2); }
   .legend i { display: inline-block; width: calc(12px * var(--k)); height: calc(12px * var(--k)); border-radius: 999px; vertical-align: -1px; margin-right: 5px; border: 1.5px solid var(--s-ink-2); background: var(--s-panel); }
   .legend i.cur { background: var(--s-amber); border-color: var(--s-amber-deep); }
@@ -93,7 +101,8 @@
   /* 代码 */
   .card.code { background: var(--s-bg); padding: calc(8px * var(--k)) 0; }
   .card.code > .cap { padding: 0 12px; }
-  .codewrap { position: relative; overflow-x: auto; }
+  /* 代码卡片限高 220（投影 ×1.4），超出在卡片内部滚；每步由 _render.js 把高亮行滚进卡片可视范围（不滚整页） */
+  .codewrap { position: relative; overflow: auto; max-height: calc(220px * var(--k)); overscroll-behavior: contain; }
   .hlbar { position: absolute; left: 0; right: 0; top: 0; background: var(--s-amber-soft); border-left: 3px solid var(--s-amber); transition: transform .2s ease-out, height .2s; pointer-events: none; }
   .hlbar[hidden] { display: none; }
   .code { position: relative; margin: 0; padding: 0; list-style: none; counter-reset: ln; font-family: var(--mono); font-size: calc(13px * var(--k)); line-height: 1.7; }
@@ -136,11 +145,12 @@
     <h1 id="title"></h1>
     <p class="intro" id="intro" hidden></p>
   </header>
+  <!-- 解说放在舞台上方：最矮 520 高时也在首屏、不被粘底控制条盖住 -->
+  <p class="say" id="say" aria-live="polite"></p>
   <section class="stage" id="stage">
     <div class="col" id="colMain"></div>
     <div class="col" id="colSide"></div>
   </section>
-  <p class="say" id="say" aria-live="polite"></p>
   <section class="col" id="colBottom"></section>
   <footer class="bar">
     <button type="button" class="btn ghost icon" id="reset" title="回到第一步（R）" aria-label="回到第一步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>

@@ -1,0 +1,232 @@
+# 由 docs/决赛/教材目录/ys-xxkj-g5.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: ys-xxkj-g5
+stage: primary-high
+series: 义务教育信息科技教学指南
+publisher: 教育部组织编写
+short: 教学指南
+volume: 五年级
+title: 身边的算法
+grades: [5]
+pdf: reference/K12教材/01-义务教育信息科技-教学指南/5年级-身边的算法.pdf
+page_offset: 1
+units:
+  - id: u1
+    number: "第一单元"
+    title: "无处不在的算法"
+    page: 10
+    lessons:
+      - id: u1-1
+        number: "第1课"
+        title: "生活处处有算法"
+        page: 12
+        pages: [12, 15]
+        topics: [what-is-algorithm]
+      - id: u1-2
+        number: "第2课"
+        title: "算法认识与体验"
+        page: 16
+        pages: [16, 19]
+        topics: [what-is-algorithm]
+      - id: u1-3
+        number: "第3课"
+        title: "游戏体验寻规律"
+        page: 20
+        pages: [20, 24]
+        topics: [what-is-algorithm, computational-thinking]
+      - id: u1-4
+        number: "第4课"
+        title: "算法应用在身边"
+        page: 25
+        pages: [25, 28]
+        topics: [what-is-algorithm, ai-around-us]
+  - id: u2
+    number: "第二单元"
+    title: "算法结构与描述"
+    page: 29
+    lessons:
+      - id: u2-1
+        number: "第5课"
+        title: "数学运算讲方法"
+        page: 31
+        pages: [31, 34]
+        topics: [control-flow, what-is-algorithm]
+      - id: u2-2
+        number: "第6课"
+        title: "判断选择用分支"
+        page: 35
+        pages: [35, 39]
+        topics: [control-flow]
+      - id: u2-3
+        number: "第7课"
+        title: "重复操作用循环"
+        page: 40
+        pages: [40, 44]
+        topics: [control-flow]
+      - id: u2-4
+        number: "第8课"
+        title: "算法验证与实现"
+        page: 45
+        pages: [45, 51]
+        topics: [control-flow, what-is-algorithm]
+  - id: u3
+    number: "第三单元"
+    title: "用算法解决问题"
+    page: 52
+    lessons:
+      - id: u3-1
+        number: "第9课"
+        title: "互传密信有诀窍"
+        page: 54
+        pages: [54, 58]
+        topics: [encryption]
+      - id: u3-2
+        number: "第10课"
+        title: "猜数游戏有捷径"
+        page: 59
+        pages: [59, 62]
+        topics: [searching]
+      - id: u3-3
+        number: "第11课"
+        title: "闰年平年我知道（1）"
+        page: 63
+        pages: [63, 66]
+        topics: [control-flow]
+      - id: u3-4
+        number: "第12课"
+        title: "闰年平年我知道（2）"
+        page: 67
+        pages: [67, 70]
+        topics: [control-flow]
+  - id: u4
+    number: "第四单元"
+    title: "发挥算法的优势"
+    page: 71
+    lessons:
+      - id: u4-1
+        number: "第13课"
+        title: "让计算机会数数"
+        page: 74
+        pages: [74, 79]
+        topics: [control-flow]
+      - id: u4-2
+        number: "第14课"
+        title: "算法效率比一比"
+        page: 80
+        pages: [80, 84]
+        topics: [complexity]
+      - id: u4-3
+        number: "第15课"
+        title: "简单密码易破解"
+        page: 85
+        pages: [85, 88]
+        topics: [encryption, complexity]
+  - id: u5
+    number: "第五单元"
+    title: "把数据排列有序"
+    page: 89
+    lessons:
+      - id: u5-1
+        number: "第16课"
+        title: "比较交换找最值"
+        page: 92
+        pages: [92, 96]
+        topics: [sorting, control-flow]
+      - id: u5-2
+        number: "第17课"
+        title: "选择排序轻松做"
+        page: 97
+        pages: [97, 101]
+        topics: [sorting]
+      - id: u5-3
+        number: "第18课"
+        title: "冒泡排序齐体验（1）"
+        page: 102
+        pages: [102, 105]
+        topics: [sorting]
+      - id: u5-4
+        number: "第19课"
+        title: "冒泡排序齐体验（2）"
+        page: 106
+        pages: [106, 110]
+        topics: [sorting]
+      - id: u5-5
+        number: "第20课"
+        title: "化大为小桶排序"
+        page: 111
+        pages: [111, 114]
+        topics: [sorting]
+  - id: u6
+    number: "第六单元"
+    title: "快速遍历数据"
+    page: 115
+    lessons:
+      - id: u6-1
+        number: "第21课"
+        title: "鸡兔同笼巧计算"
+        page: 118
+        pages: [118, 122]
+        topics: [control-flow, computational-thinking]
+      - id: u6-2
+        number: "第22课"
+        title: "兔子增长有规律（1）"
+        page: 123
+        pages: [123, 126]
+        topics: [control-flow]
+      - id: u6-3
+        number: "第23课"
+        title: "兔子增长有规律（2）"
+        page: 127
+        pages: [127, 129]
+        topics: [control-flow]
+  - id: u7
+    number: "第七单元"
+    title: "了解更多的算法"
+    page: 130
+    lessons:
+      - id: u7-1
+        number: "第24课"
+        title: "多人过河巧安排"
+        page: 133
+        pages: [133, 136]
+        topics: [computational-thinking, heuristic-search]
+      - id: u7-2
+        number: "第25课"
+        title: "有趣的七桥问题"
+        page: 137
+        pages: [137, 141]
+        topics: [shortest-path, computational-thinking]
+      - id: u7-3
+        number: "第26课"
+        title: "寻找最短的路径"
+        page: 142
+        pages: [142, 147]
+        topics: [shortest-path]
+      - id: u7-4
+        number: "第27课"
+        title: "网页排名有策略"
+        page: 148
+        pages: [148, 153]
+        topics: [searching, sorting]
+  - id: u8
+    number: "第八单元"
+    title: "人工智能中的算法"
+    page: 154
+    lessons:
+      - id: u8-1
+        number: "第28课"
+        title: "认识决策树算法"
+        page: 157
+        pages: [157, 161]
+        topics: [decision-tree]
+      - id: u8-2
+        number: "第29课"
+        title: "智能工具再体验"
+        page: 162
+        pages: [162, 165]
+        topics: [llm, ai-generated-content]
+      - id: u8-3
+        number: "第30课"
+        title: "生命游戏有规则"
+        page: 166
+        topics: [what-is-algorithm, computational-thinking]

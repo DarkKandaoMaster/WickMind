@@ -1,0 +1,167 @@
+# 由 docs/决赛/教材目录/gz-jky-xb4.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: gz-jky-xb4
+stage: senior
+series: 普通高中教科书 信息技术
+publisher: 教育科学出版社
+short: 教科版
+volume: 选择性必修 4
+title: 人工智能初步
+grades: [10, 11]
+pdf: reference/K12教材/02-高中信息技术/教科版/选必4-人工智能初步.pdf
+page_offset: 7
+units:
+  - id: u1
+    number: "第1单元"
+    title: "初识人工智能"
+    page: 1
+    lessons:
+      - id: u1-1
+        number: "1.1"
+        title: "人工智能的概念"
+        page: 2
+        pages: [2, 9]
+        topics: [what-is-ai, turing-test]
+        sections:
+          - {number: "任务", title: "通过体验图灵测试及人工智能的典型应用了解人工智能", page: 2}
+      - id: u1-2
+        number: "1.2"
+        title: "人工智能的起源和发展"
+        page: 10
+        pages: [10, 17]
+        topics: [ai-history]
+        sections:
+          - {number: "任务", title: "借助网络调查人工智能的起源、发展历程及当前影响人工智能发展的主要因素", page: 10}
+  - id: u2
+    number: "第2单元"
+    title: "知识表示及其应用"
+    page: 20
+    lessons:
+      - id: u2-1
+        number: "2.1"
+        title: "知识表示发展史"
+        page: 21
+        pages: [21, 30]
+        topics: [expert-system]
+        sections:
+          - {number: "任务", title: "通过认识典型知识表示方法了解知识表示的演化过程", page: 22}
+      - id: u2-2
+        number: "2.2"
+        title: "知识的状态—过程表示"
+        page: 31
+        pages: [31, 38]
+        topics: [expert-system, heuristic-search]
+        sections:
+          - {number: "任务", title: "通过解决汉诺塔问题认识知识的状态—过程表示方法", page: 32}
+      - id: u2-3
+        number: "2.3"
+        title: "知识的逻辑表示"
+        page: 39
+        pages: [39, 44]
+        topics: [expert-system]
+        sections:
+          - {number: "任务", title: "通过“将语言符号化”认识知识的逻辑表示方法", page: 39}
+      - id: u2-4
+        number: "2.4"
+        title: "搜索技术"
+        page: 45
+        pages: [45, 49]
+        topics: [heuristic-search]
+        sections:
+          - {number: "任务", title: "通过解决探路问题学习搜索技术", page: 45}
+  - id: u3
+    number: "第3单元"
+    title: "机器学习与深度学习"
+    page: 52
+    lessons:
+      - id: u3-1
+        number: "3.1"
+        title: "机器学习的起源与发展"
+        page: 53
+        pages: [53, 57]
+        topics: [how-machines-learn, ai-history]
+        sections:
+          - {number: "任务", title: "体验机器学习，了解机器学习的概念及其发展历程", page: 53}
+      - id: u3-2
+        number: "3.2"
+        title: "机器学习的原理、分类与内涵"
+        page: 58
+        pages: [58, 66]
+        topics: [ml-workflow, classification-regression, perceptron, decision-tree]
+        sections:
+          - {number: "任务", title: "了解机器学习原理与应用领域", page: 58}
+      - id: u3-3
+        number: "3.3"
+        title: "人工神经网络与深度学习"
+        page: 67
+        pages: [67, 76]
+        topics: [neural-network, image-recognition]
+        sections:
+          - {number: "任务", title: "了解人工神经网络的基本原理，体验简单人工神经网络的学习过程及深度学习的应用", page: 67}
+  - id: u4
+    number: "第4单元"
+    title: "体验人工智能应用"
+    page: 79
+    lessons:
+      - id: u4-1
+        number: "4.1"
+        title: "体验人工智能开放平台"
+        page: 80
+        pages: [80, 83]
+        topics: [ai-platform]
+        sections:
+          - {number: "任务", title: "通过实践了解人工智能开放平台并掌握其开发环境的搭建", page: 80}
+      - id: u4-2
+        number: "4.2"
+        title: "体验中文文本挖掘"
+        page: 84
+        pages: [84, 95]
+        topics: [tokenization, data-analysis]
+        sections:
+          - {number: "任务", title: "通过词云创建及文本分类等操作，了解文本挖掘原理及其实现过程", page: 84}
+      - id: u4-3
+        number: "4.3"
+        title: "字符识别及其应用"
+        page: 96
+        pages: [96, 100]
+        topics: [image-recognition]
+        sections:
+          - {number: "任务", title: "实现中文手写体的识别并探讨其可能的创新应用", page: 97}
+      - id: u4-4
+        number: "4.4"
+        title: "人脸识别及其应用"
+        page: 101
+        pages: [101, 105]
+        topics: [face-recognition]
+        sections:
+          - {number: "任务", title: "实现人脸识别并探讨其可能的创新应用", page: 101}
+      - id: u4-5
+        number: "4.5"
+        title: "语音识别及其应用"
+        page: 106
+        pages: [106, 113]
+        topics: [speech]
+        sections:
+          - {number: "任务", title: "实现语音识别并探讨其可能的创新应用", page: 106}
+  - id: u5
+    number: "第5单元"
+    title: "人工智能的辩证思考"
+    page: 116
+    lessons:
+      - id: u5-1
+        number: "5.1"
+        title: "智能系统的应用体验"
+        page: 117
+        pages: [117, 123]
+        topics: [ai-around-us]
+        sections:
+          - {number: "任务", title: "通过实践体验常见智能系统的应用", page: 117}
+      - id: u5-2
+        number: "5.2"
+        title: "人工智能的巨大价值和潜在威胁"
+        page: 124
+        pages: [124, 133]
+        topics: [human-ai-future, ai-ethics-law]
+        sections:
+          - {number: "任务一", title: "通过调研了解人工智能的巨大价值和潜在威胁", page: 124}
+          - {number: "任务二", title: "调研并讨论人工智能对法律法规与伦理道德的挑战", page: 130}

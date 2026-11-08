@@ -50,6 +50,8 @@ def lexical_bonus(query_terms: set[str], chunk: Chunk) -> float:
 
 # 按块类型微调（乘在"向量分 + 词法分"上）：自写讲义与教材优先于 PPT 碎句，避免课件页占满 top-k
 KIND_WEIGHT = {"notes": 1.0, "textbook": 1.0, "code": 1.0, "slides": 0.97}
+# 会话带教材时，本教材的块额外加权（同分时优先出本教材的页码）
+OWN_TEXTBOOK_WEIGHT = 1.08
 
 _CHUNK_FIELDS = {f.name for f in fields(Chunk)}
 
@@ -106,7 +108,10 @@ class VectorIndex:
         min_score: float = 0.0,
         topic_ids: set[str] | None = None,
         query_text: str | None = None,
+        textbook_id: str | None = None,
     ) -> list[Hit]:
+        """textbook_id 非空时：别的教材（textbook_id 不同）的教材块不参与检索，本教材的块乘 OWN_TEXTBOOK_WEIGHT；
+        没有 textbook_id 的块（讲义、sources.yaml 的教材 / 课件 / 源代码）照常参与。"""
         if len(self.chunks) == 0:
             return []
         mask = np.ones(len(self.chunks), dtype=bool)
@@ -114,12 +119,18 @@ class VectorIndex:
             mask &= np.array([c.profile in (None, profile_id) for c in self.chunks])
         if topic_ids is not None:
             mask &= np.array([c.topic_id in topic_ids for c in self.chunks])
+        if textbook_id is not None:
+            mask &= np.array([getattr(c, "textbook_id", None) in (None, textbook_id) for c in self.chunks])
         scores = self.vectors @ query_vec.astype(np.float32)
         scores = np.where(mask, scores, -1.0)
         qterms = lexical_terms(query_text) if query_text else set()
         cand = np.argsort(-scores)[: (len(self.chunks) if qterms else max(top_k * 3, top_k))]
         rescored = [
-            ((float(scores[i]) + lexical_bonus(qterms, self.chunks[i])) * KIND_WEIGHT.get(self.chunks[i].kind, 1.0), i)
+            (
+                (float(scores[i]) + lexical_bonus(qterms, self.chunks[i])) * KIND_WEIGHT.get(self.chunks[i].kind, 1.0)
+                * (OWN_TEXTBOOK_WEIGHT if textbook_id and getattr(self.chunks[i], "textbook_id", None) == textbook_id else 1.0),
+                i,
+            )
             for i in cand
             if scores[i] > -1.0
         ]

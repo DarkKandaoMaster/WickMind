@@ -1,0 +1,177 @@
+# 由 docs/决赛/教材目录/gz-ecnu-xb4.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: gz-ecnu-xb4
+stage: senior
+series: 普通高中教科书 信息技术
+publisher: 华东师范大学出版社
+short: 华东师大版
+volume: 选择性必修 4
+title: 人工智能初步
+grades: [10, 11]
+pdf: reference/K12教材/02-高中信息技术/华东师大版/选必4-人工智能初步.pdf
+page_offset: 7
+units:
+  - id: u1
+    number: "第一章"
+    title: "人工智能初识"
+    page: 1
+    lessons:
+      - id: u1-1
+        number: "项目主题"
+        title: "智慧之旅"
+        page: 3
+        pages: [3, 3]
+        topics: [ai-around-us]
+      - id: u1-2
+        number: "第一节"
+        title: "人工智能：从体验到思考"
+        page: 4
+        pages: [4, 13]
+        topics: [what-is-ai, ai-can-cannot]
+        sections:
+          - {number: "一", title: "人类智能与人工智能", page: 4}
+          - {number: "二", title: "关于人工智能的观念", page: 11}
+      - id: u1-3
+        number: "第二节"
+        title: "人工智能的发展历程"
+        page: 14
+        pages: [14, 24]
+        topics: [ai-history, expert-system]
+        sections:
+          - {number: "一", title: "从早期尝试到符号推理", page: 14}
+          - {number: "二", title: "从专家系统到知识工程", page: 17}
+          - {number: "三", title: "从大数据到深度学习", page: 19}
+  - id: u2
+    number: "第二章"
+    title: "人工智能实现"
+    page: 25
+    lessons:
+      - id: u2-1
+        number: "项目主题"
+        title: "创新园区自由行"
+        page: 27
+        pages: [27, 27]
+        topics: [heuristic-search]
+      - id: u2-2
+        number: "第一节"
+        title: "启发式搜索"
+        page: 28
+        pages: [28, 37]
+        topics: [heuristic-search]
+        sections:
+          - {number: "一", title: "搜索问题的表示", page: 28}
+          - {number: "二", title: "广度优先搜索", page: 30}
+          - {number: "三", title: "深度优先搜索", page: 32}
+          - {number: "四", title: "A* 算法", page: 33}
+      - id: u2-3
+        number: "第二节"
+        title: "专家系统"
+        page: 38
+        pages: [38, 50]
+        topics: [expert-system, decision-tree]
+        sections:
+          - {number: "一", title: "专家系统的构成", page: 39}
+          - {number: "二", title: "知识表示", page: 40}
+          - {number: "三", title: "决策树算法", page: 44}
+          - {number: "四", title: "推理机", page: 47}
+      - id: u2-4
+        number: "第三节"
+        title: "机器学习"
+        page: 51
+        pages: [51, 58]
+        topics: [linear-regression, kmeans, knn]
+        sections:
+          - {number: "一", title: "线性回归", page: 52}
+          - {number: "二", title: "k 均值聚类算法", page: 53}
+          - {number: "三", title: "k 近邻分类算法", page: 56}
+  - id: u3
+    number: "第三章"
+    title: "漫游深度学习的世界"
+    page: 59
+    lessons:
+      - id: u3-1
+        number: "项目主题"
+        title: "探索深度学习技术"
+        page: 61
+        pages: [61, 61]
+        topics: [neural-network]
+      - id: u3-2
+        number: "第一节"
+        title: "人工神经元与单层感知机"
+        page: 62
+        pages: [62, 66]
+        topics: [neuron, perceptron]
+        sections:
+          - {number: "一", title: "生物神经元和人工神经元", page: 62}
+          - {number: "二", title: "单层感知机", page: 64}
+      - id: u3-3
+        number: "第二节"
+        title: "多层感知机与人工神经网络"
+        page: 67
+        pages: [67, 71]
+        topics: [neural-network, perceptron]
+        sections:
+          - {number: "一", title: "多层感知机", page: 67}
+          - {number: "二", title: "从多层感知机到人工神经网络", page: 68}
+      - id: u3-4
+        number: "第三节"
+        title: "深度学习"
+        page: 72
+        pages: [72, 84]
+        topics: [neural-network, train-test-overfit]
+        sections:
+          - {number: "一", title: "深度学习的概念", page: 72}
+          - {number: "二", title: "数据集与深度学习", page: 74}
+          - {number: "三", title: "深度学习框架", page: 80}
+      - id: u3-5
+        number: "第四节"
+        title: "卷积神经网络"
+        page: 85
+        pages: [85, 102]
+        topics: [cnn, image-recognition]
+        sections:
+          - {number: "一", title: "卷积层", page: 85}
+          - {number: "二", title: "激活函数", page: 88}
+          - {number: "三", title: "池化层", page: 89}
+          - {number: "四", title: "卷积神经网络的架构", page: 91}
+          - {number: "五", title: "卷积神经网络的应用案例", page: 95}
+  - id: u4
+    number: "第四章"
+    title: "人工智能未来发展"
+    page: 103
+    lessons:
+      - id: u4-1
+        number: "项目主题"
+        title: "畅想未来智能生活"
+        page: 105
+        pages: [105, 105]
+        topics: [human-ai-future]
+      - id: u4-2
+        number: "第一节"
+        title: "新一代人工智能技术"
+        page: 106
+        pages: [106, 112]
+        topics: [sensors-control, text-to-image]
+        sections:
+          - {number: "一", title: "智能驾驶", page: 106}
+          - {number: "二", title: "智能陪伴", page: 109}
+          - {number: "三", title: "智能艺术创作", page: 110}
+      - id: u4-3
+        number: "第二节"
+        title: "潜在的风险"
+        page: 113
+        pages: [113, 116]
+        topics: [ai-ethics-law, human-ai-future]
+        sections:
+          - {number: "一", title: "安全隐患", page: 113}
+          - {number: "二", title: "技术奇点", page: 114}
+      - id: u4-4
+        number: "第三节"
+        title: "伦理规范"
+        page: 117
+        pages: [117, 120]
+        topics: [ai-ethics-law]
+        sections:
+          - {number: "一", title: "伦理问题", page: 117}
+          - {number: "二", title: "法律问题", page: 117}
+          - {number: "三", title: "人机社会的规范", page: 118}

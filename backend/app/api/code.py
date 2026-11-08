@@ -30,7 +30,7 @@ from ..db.base import get_db
 from ..db.models import ChatSession
 from ..learner import lesson as lessons
 from ..learner import service as learner
-from ..packs.loader import Pack, get_active_pack
+from ..packs.loader import Pack, get_pack
 from .routes import _mastery_out, _owned_session
 
 router = APIRouter(prefix="/api/code")
@@ -49,8 +49,12 @@ class CodeSubmitIn(BaseModel):
     lang: Literal["c", "cpp", "py"] | None = None
 
 
-def _pack() -> Pack:
-    return get_active_pack()
+def _session_pack(session: ChatSession) -> Pack:
+    """判题记学习事件用会话所属的课程包（比赛版多课程包）。"""
+    try:
+        return get_pack(session.pack_id)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(400, f"会话所属的课程包 {session.pack_id} 不可用：{e}")
 
 
 def find_artifact(session: ChatSession, artifact_id: str) -> dict | None:
@@ -116,11 +120,11 @@ async def code_run(body: CodeRunIn):
 async def code_submit(
     body: CodeSubmitIn,
     db: Session = Depends(get_db),
-    pack: Pack = Depends(_pack),
     uid: str = Depends(current_user_id),
 ):
     """跑全部用例判题，记 code_result 学习事件（编译通过才记），回包带本节进度 lesson（同 /api/learner/events）。"""
     session = _owned_session(db, body.session_id, uid)
+    pack = _session_pack(session)
     artifact = find_artifact(session, body.artifact_id)
     spec = lab_spec(artifact)
     if spec is None:
@@ -153,6 +157,7 @@ async def code_submit(
             user_id=uid,
         )
         out["event_id"] = ev.id
+        out["new_badges"] = getattr(ev, "new_badges", None) or []
         if mastery is not None:
             p = ev.payload or {}
             m_out = {
@@ -162,6 +167,6 @@ async def code_submit(
             }
     out["mastery"] = m_out
     out["lesson"] = (
-        lessons.lesson_state(db, pack, session) if session.topic_id and session.pack_id == pack.id else None
+        lessons.lesson_state(db, pack, session) if session.topic_id else None
     )
     return out

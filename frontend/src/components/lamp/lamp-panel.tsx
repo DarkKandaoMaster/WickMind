@@ -1,21 +1,27 @@
 "use client";
 
 // 问小灯浮窗（StudentTopic.dc.html 右侧 360 / PhoneTopic.dc.html 底部抽屉）：
-// 头（小灯 20 + "问小灯" + "正在看：…" + 收起）→ 对话流（chat store 的当前会话）→ 输入（两行 textarea + 琥珀圆钮发送）+ 一行提示。
+// 头（小灯 20 + "问小灯" + "正在看：…" + 收起）→ 对话流（chat store 的当前会话）→ 输入（两行 textarea + 发送）+ 一行提示。
+// 会话的 profile 开了 voice：输入区多出语音（voice-input.tsx：voice_first 学段默认"按住说话"大按钮，其它学段麦克风小按钮），
+// 每条小灯回复下面有"读给我听"。
 // 浮窗里就是 chat store 加载的那个会话（节页 = 绑本节的上课会话）；动作胶囊 / 外部按钮都经 send() 替学生发话。
 // variant：aside = 桌面右栏（自己滚动），sheet = 手机底部抽屉（420 高），page = 自由提问页的整栏。
 
-import { useCallback, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { ArrowUp, Mic } from "lucide-react";
 import type { Artifact } from "@/lib/api";
 import { Mascot } from "@/components/mascot";
 import { useChat } from "@/store/chat";
+import { useLearning } from "@/store/learning";
 import { LampMessages, type LampAction } from "./lamp-messages";
+import { HoldToTalk, MicButton, appendTranscript, useMicBlocked, useTalkMode, useVoiceInput } from "./voice-input";
 import { cn } from "@/lib/utils";
 
 interface Props {
   /** "正在看：5.5 讲义要点" 里冒号后面那段 */
   context?: string | null;
   actions?: LampAction[];
+  /** 输入框提示；不传 = 课程包 profile 的 composer_hint，再没有用通用的"继续问小灯…" */
   placeholder?: string;
   hint?: string;
   variant?: "aside" | "sheet" | "page";
@@ -28,7 +34,7 @@ interface Props {
 export function LampPanel({
   context,
   actions,
-  placeholder = "问本节的问题，或者贴一段代码",
+  placeholder: placeholderProp,
   hint = "小灯只给思路和提示，不替你写作业。",
   variant = "aside",
   onCollapse,
@@ -43,6 +49,12 @@ export function LampPanel({
   const error = useChat((s) => s.error);
   const send = useChat((s) => s.send);
   const stop = useChat((s) => s.stop);
+  // 语音开关跟着会话的 profile 走（会话没加载好时用当前学段的）
+  const chatProfile = useChat((s) => s.profile);
+  const learningProfile = useLearning((s) => s.profile);
+  const profile = chatProfile ?? learningProfile;
+  const voiceOn = !!profile?.modalities.includes("voice");
+  const placeholder = placeholderProp || profile?.composer_hint || "继续问小灯…";
   const scrollRef = useRef<HTMLDivElement>(null);
   const ready = !!session;
   const sheet = variant === "sheet";
@@ -76,7 +88,7 @@ export function LampPanel({
         </div>
       )}
       <div className={cn("flex shrink-0 items-center gap-2.5 border-b border-line-soft", sheet ? "px-4 pb-2.5 pt-1" : "px-4 py-3.5")}>
-        <Mascot size={20} />
+        <Mascot size={20} state={streamingId ? "thinking" : "idle"} />
         <div className="flex min-w-0 flex-col gap-px">
           <span className="text-[14px] font-bold">问小灯</span>
           {context && <span className="truncate text-[12px] text-ink-2">正在看：{context}</span>}
@@ -107,6 +119,8 @@ export function LampPanel({
             onOpenArtifact={onOpenArtifact}
             onRetry={retry}
             scrollRef={scrollRef}
+            voice={voiceOn}
+            profileId={profile?.id ?? null}
             emptyText={emptyText}
           />
         ) : (
@@ -129,20 +143,31 @@ export function LampPanel({
         placeholder={placeholder}
         hint={hint}
         compact={sheet}
-        onSend={(t) => void send(t)}
+        voice={voiceOn}
+        voiceFirst={!!profile?.voice_first}
+        profileId={profile?.id ?? null}
+        sessionId={session?.id ?? null}
+        onSend={(t, o) => void send(t, o)}
         onStop={stop}
       />
     </aside>
   );
 }
 
-/** 输入：两行 textarea（Enter 发送，Shift+Enter 换行，输入法组合中不发）+ 琥珀圆钮；生成中换成"停止" */
+/**
+ * 输入：两行 textarea（Enter 发送，Shift+Enter 换行，输入法组合中不发）+ 发送圆钮（有内容时实心琥珀，空时描边灰）；生成中换成"停止"。
+ * voice：开了语音的学段多一个麦克风小按钮（识别结果追加进输入框）；voice_first 学段默认"按住说话"大按钮（松开即发、回答自动朗读），可切回键盘。
+ */
 export function LampComposer({
   disabled,
   streaming,
   placeholder,
   hint,
   compact,
+  voice = false,
+  voiceFirst = false,
+  profileId,
+  sessionId,
   onSend,
   onStop,
 }: {
@@ -151,11 +176,47 @@ export function LampComposer({
   placeholder?: string;
   hint?: string;
   compact?: boolean;
-  onSend: (text: string) => void;
+  /** profile.modalities 含 voice */
+  voice?: boolean;
+  /** profile.voice_first：默认"按住说话" */
+  voiceFirst?: boolean;
+  profileId?: string | null;
+  /** 当前会话 id：录音跨会话时丢弃结果 */
+  sessionId?: string | null;
+  onSend: (text: string, opts?: { voice?: boolean }) => void;
   onStop?: () => void;
 }) {
   const [text, setText] = useState("");
-  const ready = !!text.trim() && !disabled && !streaming;
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const blocked = useMicBlocked();
+  const [talkMode, setTalkMode] = useTalkMode(profileId, voiceFirst);
+  // 不能录音（非安全上下文等）时不进"按住说话"模式
+  const holdMode = voice && voiceFirst && talkMode && !blocked;
+  /** 识别结果刚追加进输入框：下一次布局时聚焦并把光标放到末尾 */
+  const caretToEnd = useRef(false);
+  useLayoutEffect(() => {
+    if (!caretToEnd.current) return;
+    caretToEnd.current = false;
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [text]);
+  const v = useVoiceInput({
+    sessionId,
+    disabled,
+    streaming,
+    direct: holdMode,
+    blocked: voice ? blocked : "没有开语音",
+    onTranscript: (t) => {
+      caretToEnd.current = true;
+      setText((prev) => appendTranscript(prev, t));
+    },
+    onSendVoice: (t) => onSend(t, { voice: true }),
+  });
+
+  const hasText = !!text.trim();
+  const ready = hasText && !disabled && !streaming;
   const submit = () => {
     const t = text.trim();
     if (!t || disabled || streaming) return;
@@ -168,48 +229,84 @@ export function LampComposer({
       submit();
     }
   };
+  const stopBtn = (
+    <button
+      type="button"
+      aria-label="停止"
+      title="停止"
+      onClick={onStop}
+      className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-btn-line bg-panel hover:bg-chip"
+    >
+      <span className="size-3 rounded-[2px] bg-ink" aria-hidden />
+    </button>
+  );
+  const voiceHint = voice ? v.hint : null;
+  const pad = cn("flex shrink-0 flex-col gap-2 border-t border-line-soft px-4", compact ? "pb-3 pt-2.5" : "pb-3.5 pt-3");
+
+  if (holdMode) {
+    return (
+      <div className={pad}>
+        <HoldToTalk voice={v} onKeyboard={() => setTalkMode(false)} trailing={streaming ? stopBtn : null} />
+        {(voiceHint ?? hint) && <div className={cn("text-center text-[12px]", v.error ? "text-bad" : "text-ink-2")}>{voiceHint ?? hint}</div>}
+      </div>
+    );
+  }
+
   return (
-    <div className={cn("flex shrink-0 flex-col gap-2 border-t border-line-soft px-4", compact ? "pb-3 pt-2.5" : "pb-3.5 pt-3")}>
+    <div className={pad}>
       <div className="flex items-end gap-2">
         <label className="sr-only" htmlFor="lamp-ask">
           问小灯
         </label>
         <textarea
+          ref={ref}
           id="lamp-ask"
           rows={compact ? 1 : 2}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={placeholder}
+          placeholder={v.state === "transcribing" ? "识别中…" : placeholder}
           disabled={disabled}
           className="box-border min-h-11 min-w-0 flex-1 resize-none rounded-lg border border-btn-line bg-panel px-3 py-2.5 text-[14px] leading-[1.5] text-ink outline-none placeholder:text-ink-2 focus:border-ink disabled:opacity-60"
         />
+        {voice &&
+          (voiceFirst && !blocked ? (
+            <button
+              type="button"
+              aria-label="改用按住说话"
+              title="改用按住说话"
+              onClick={() => setTalkMode(true)}
+              className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-btn-line bg-panel text-ink-2 hover:bg-chip hover:text-ink"
+            >
+              <Mic className="size-[18px]" aria-hidden />
+            </button>
+          ) : (
+            <MicButton voice={v} blocked={blocked} />
+          ))}
         {streaming ? (
-          <button
-            type="button"
-            aria-label="停止"
-            title="停止"
-            onClick={onStop}
-            className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-btn-line bg-panel"
-          >
-            <span className="size-3 rounded-[2px] bg-ink" aria-hidden />
-          </button>
+          stopBtn
         ) : (
           <button
             type="button"
             aria-label="发送"
             onClick={submit}
             disabled={!ready}
-            className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-amber transition-opacity disabled:cursor-default disabled:opacity-45"
+            className={cn(
+              "inline-flex size-10 shrink-0 items-center justify-center rounded-full border transition-colors",
+              hasText && !disabled
+                ? "cursor-pointer border-amber bg-amber text-ink hover:bg-[#c98a22]"
+                : "cursor-default border-btn-line bg-panel text-ink-2",
+            )}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2.2" aria-hidden>
-              <path d="M12 19V5" />
-              <path d="M5 12l7-7 7 7" />
-            </svg>
+            <ArrowUp className="size-[18px]" strokeWidth={2.4} aria-hidden />
           </button>
         )}
       </div>
-      {hint && <div className="text-[12px] text-ink-2">{hint}</div>}
+      {voiceHint ? (
+        <div className={cn("text-[12px]", v.error ? "text-bad" : "text-ink-2")}>{voiceHint}</div>
+      ) : (
+        hint && <div className="text-[12px] text-ink-2">{hint}</div>
+      )}
     </div>
   );
 }

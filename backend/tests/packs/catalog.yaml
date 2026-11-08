@@ -1,0 +1,11 @@
+# 测试用学段目录（结构同 packs/catalog.yaml）：两个 mini-k12 学段 + 一个 mini-ds 学段。
+# mini-ds 没有 textbooks/ 目录，加载器自动生成默认教材 mini-ds-default。
+stages:
+  - {id: primary,    name: 小学（测试）, grades: "1～3 年级", pack: mini-k12, profile: k1}
+  - {id: junior,     name: 初中（测试）, grades: "7～9 年级", pack: mini-k12, profile: k2}
+  - {id: university, name: 大学（测试）, grades: "本科",      pack: mini-ds,  profile: undergrad}
+textbooks:
+  primary:    [tb-primary]
+  junior:     [tb-junior, tb-junior-b, ...]   # "..." 占位会被忽略
+  university: [mini-ds-default]
+default: {stage: junior, textbook: tb-junior}

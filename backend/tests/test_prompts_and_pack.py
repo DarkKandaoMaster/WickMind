@@ -135,8 +135,10 @@ def _strict_pack(**over):
 
 def test_strict_pack_validation():
     assert _strict_pack().strict
-    with pytest.raises(ValueError):  # 新包只能有一个 profile
-        _strict_pack(profiles=[{"id": "u", "name": "u"}, {"id": "v", "name": "v"}])
+    # 比赛版起一个课程包可以有多个 profile
+    assert [p.id for p in _strict_pack(profiles=[{"id": "u", "name": "u"}, {"id": "v", "name": "v"}]).profiles] == ["u", "v"]
+    with pytest.raises(ValueError):  # profile id 不能重复
+        _strict_pack(profiles=[{"id": "u", "name": "u"}, {"id": "u", "name": "v"}])
     with pytest.raises(ValueError):  # default_profile 必须是它
         _strict_pack(default_profile="v")
     with pytest.raises(ValueError):  # steps 只能取 lesson_steps 的 id
@@ -153,12 +155,19 @@ def test_strict_pack_validation():
         Topic(id="t", title="T", book={"pages": [149, 147]})
     with pytest.raises(ValueError):  # demos 必须有 algo
         Topic(id="t", title="T", demos=[{"params": {}}])
-    # 没有 book 节的课程包也只能有一个 profile（K12 多学段包已不再支持）
-    with pytest.raises(ValueError):
-        Pack(id="o", name="o", default_profile="a", profiles=[Profile(id="a", name="a"), Profile(id="b", name="b")], dir=PACKS_DIR)
+    # 没有 book 节的多学段课程包（比赛版 K12）
+    assert len(Pack(id="o", name="o", default_profile="a", profiles=[Profile(id="a", name="a"), Profile(id="b", name="b")], dir=PACKS_DIR).profiles) == 2
+    with pytest.raises(ValueError):  # topic.profiles 只能写本包的 profile
+        _strict_pack(chapters=[{"id": "c", "title": "C", "topics": [{"id": "t", "title": "T", "profiles": ["zz"]}]}])
+    with pytest.raises(ValueError):  # demos 的 algo 与 prebuilt 二选一
+        Topic(id="t", title="T", demos=[{"algo": "traverse", "prebuilt": "animations/x.html"}])
+    with pytest.raises(ValueError):  # prebuilt 只能是包内相对路径
+        Topic(id="t", title="T", demos=[{"prebuilt": "../../x.html"}])
+    with pytest.raises(ValueError):  # prebuilt 文件必须存在
+        _strict_pack(chapters=[{"id": "c", "title": "C", "topics": [{"id": "t", "title": "T", "demos": [{"prebuilt": "nope.html"}]}]}])
     assert not Pack(id="o", name="o", default_profile="a", profiles=[Profile(id="a", name="a")], dir=PACKS_DIR).strict
-    with pytest.raises(ValueError):  # 绘本步骤类型已删除
-        LessonStep(id="story", label="绘本", kind="storybook")
+    # 绘本步骤类型比赛版加回来了（2026-11-06）
+    assert LessonStep(id="story", label="绘本", kind="storybook").kind == "storybook"
 
 
 def test_system_prompt_contains_profile_and_syllabus():
@@ -196,7 +205,7 @@ def test_real_pack_loads(ds_pack):
     # 8 章，章号 1～8，每章都有节
     assert [ch.number for ch in ds_pack.chapters] == list(range(1, 9))
     assert all(ch.topics and len(ch.book_pages) == 2 for ch in ds_pack.chapters)
-    for name in ("course", "kickoff", "lesson", "lesson_kickoff", "lesson_summary", "teacher"):
+    for name in ("course", "kickoff", "lesson", "lesson_kickoff", "lesson_summary"):
         assert ds_pack.prompt_snippet(name).strip(), f"缺少 prompts/{name}.md"
 
 
@@ -270,3 +279,51 @@ def test_real_pack_topics_well_formed(ds_pack):
         assert [nums[t.id][1] for t in ch.topics] == [f"{ch.number}.{i}" for i in range(1, len(ch.topics) + 1)]
     optional = sorted(t.id for ch in ds_pack.chapters for t in ch.topics if t.optional)
     assert optional == ["external-sort", "red-black-tree", "union-find"]
+
+
+# ---------------------------------------------------------------- 多学段课程包（mini-k12）
+def test_multi_profile_pack_trims_topics_and_numbers():
+    pack = load_pack("mini-k12")
+    assert [p.id for p in pack.profiles] == ["k1", "k2"] and pack.default_profile == "k2"
+    k1 = pack.profile("k1")
+    assert k1.voice_first and k1.examples == ["给我讲个故事", "考考我"] and k1.composer_hint == "想听故事吗？"
+    assert [t.id for _c, t in pack.topics_for("k1")] == [
+        "what-is-ai", "ai-around-us", "image-recognition", "what-is-algorithm", "sorting"]
+    assert len(pack.topics_for("k2")) == 7 and len(pack.topics_for(None)) == 7
+    # 节号按裁剪后的章内序号推算；写了 number 的直接用
+    assert pack.topic_numbers("k1")["image-recognition"] == (1, "1.3")
+    assert pack.topic_numbers("k2")["image-recognition"] == (1, "1.4")
+    assert pack.topic_numbers("k2")["searching"] == (2, "2.5") and "searching" not in pack.topic_numbers("k1")
+    assert pack.has_topic("k2", "ai-history") and not pack.has_topic("k1", "ai-history")
+    assert pack.topic_ref("k1", "ai-history")["number"] == ""  # 学段外：节号为空
+    assert pack.next_topic_for("k1", "ai-around-us").id == "image-recognition"
+    # 看不到的先修沿先修链往上接
+    assert pack.prerequisites_for("k1", pack.topic("image-recognition")) == ["what-is-ai"]
+    assert pack.prerequisites_for("k2", pack.topic("image-recognition")) == ["ai-history"]
+    outline = pack.syllabus_outline("k1")
+    assert "ai-history" not in outline and "- [sorting] 2.2 排序：" in outline
+
+
+def test_multi_profile_steps_demos_resources_depth():
+    pack = load_pack("mini-k12")
+    assert [s.id for s in pack.steps_for("sorting", "k1")] == ["story", "quiz", "summary"]
+    assert [s.id for s in pack.steps_for("sorting", "k2")] == ["explain", "animation", "quiz", "summary"]
+    assert [s.id for s in pack.steps_for("ai-history", "k2")] == ["explain", "quiz", "summary"]
+    t = Topic(id="z", title="z", steps=["explain"])  # 只写了 k2 的步骤：k1 过滤后一步不剩 → k1 全部步骤
+    assert [s.id for s in pack.steps_for(t, "k1")] == ["story", "quiz", "summary"]
+    d = pack.topic("sorting").demos[0]
+    assert d.prebuilt == "animations/sorting.html" and d.algo is None and d.title == "冒泡排序动画"
+    assert pack.prebuilt_path(d.prebuilt).is_file() and pack.demos_for("sorting", "k1") == [d]
+    res = pack.topic("sorting").resources
+    assert [(r.kind, r.title) for r in res] == [("html", "排序互动页"), ("pdf", "排序学习单")]
+    assert pack.topic("what-is-ai").depth == {"k1": "体验", "k2": "认识"}
+    with pytest.raises(ValueError):
+        Topic(id="t", title="T", resources=[{"kind": "mp3", "title": "x", "url": "u"}])
+    with pytest.raises(ValueError):  # voice_first 要开 voice
+        Profile(id="x", name="x", voice_first=True, modalities=["chat"])
+
+
+def test_system_prompt_uses_profile_trimmed_outline():
+    pack = load_pack("mini-k12")
+    text = build_system_prompt(pack, pack.profile("k1"))
+    assert "1～3 年级" in text and "[sorting] 2.2" in text and "[ai-history]" not in text

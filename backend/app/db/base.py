@@ -45,7 +45,7 @@ def get_engine() -> Engine:
     if _engine is None:
         url = _resolve_url()
         _ensure_mysql_database(url)
-        # 连接池放宽到 10 + 40（默认 5 + 10）：课堂上几十个学生每 2 s 轮询一次，SSE 对话还会长时间占着连接
+        # 连接池放宽到 10 + 40（默认 5 + 10）：几十人同时用时 SSE 对话会长时间占着连接
         kwargs = {"pool_pre_ping": True, "pool_size": 10, "max_overflow": 40}
         if url.startswith("sqlite"):
             kwargs["connect_args"] = {"check_same_thread": False}
@@ -69,9 +69,11 @@ def _migrate(engine: Engine) -> None:
     5. mastery 唯一索引 (pack, profile, topic) → (user, pack, profile, topic)（2026-09-24 接登录）。
     6. 未登录（user_id NULL）的 mastery 重复行去重（唯一索引管不到 NULL，并发写入可能多出一行），保留分数高的。
     7. users.username_lower：用户名小写副本 + 唯一索引，回填老账号。
-    8. users.role / display_name / class_id（2026-10-25 数据结构版：角色 + 班级），老账号一律 student。
-    9. invite_codes（2026-10-25 阶段三：邀请码注册）：create_all 已建，这里再 checkfirst 建一次（幂等）。
-    users / auth_tokens / classes / assignments / invite_codes 是新表，create_all 直接建。
+    8. users.role / display_name / class_id（2026-10-25 数据结构版：角色 + 班级），老账号一律 student（比赛版不再使用 role / class_id）。
+    9. users.stage_id / pack_id / textbook_id、chat_sessions.textbook_id / lesson_id（2026-11-06 比赛版），可空。
+    users / auth_tokens 是新表，create_all 直接建。
+    比赛版去掉了课堂 / 作业 / 班级 / 邀请码 / 节开放（classes / assignments / invite_codes / live_* / topic_visibility），
+    老库里这些表不 drop，只是不再建、不再读写。
     阶段三起强制登录：老库里 user_id 为 NULL 的匿名会话 / 事件 / 掌握度不删，只是没有账号看得到。
     """
     from sqlalchemy import inspect
@@ -107,44 +109,25 @@ def _migrate(engine: Engine) -> None:
         _migrate_username_lower(engine)
         _migrate_user_roles(engine)
 
-    _migrate_invite_codes(engine)
-    _migrate_live_tables(engine)
-    _migrate_live_batch(engine)
+    _add_nullable_columns(engine, "users", {"stage_id": 32, "pack_id": 64, "textbook_id": 64})
+    _add_nullable_columns(engine, "chat_sessions", {"textbook_id": 64, "lesson_id": 64})
 
 
-def _migrate_live_tables(engine: Engine) -> None:
-    """课堂四张表（2026-10-25 课堂版 §B）：live_sessions / live_questions / live_answers / topic_visibility，
-    不存在就建（checkfirst，幂等）。失败只记 warning。"""
-    from .models import LiveAnswer, LiveQuestion, LiveSession, TopicVisibility
-
-    for model in (LiveSession, LiveQuestion, LiveAnswer, TopicVisibility):
-        try:
-            model.__table__.create(engine, checkfirst=True)
-        except Exception as e:  # noqa: BLE001 —— 迁移失败不阻塞启动
-            log.warning("%s 建表失败（跳过）：%s: %s", model.__tablename__, type(e).__name__, e)
-
-
-def _migrate_live_batch(engine: Engine) -> None:
-    """live_questions.batch（2026-10-26 课前小测：一组 draft 一次发出）：缺列就补（幂等）。失败只记 warning。"""
+def _add_nullable_columns(engine: Engine, table: str, columns: dict[str, int]) -> None:
+    """给 table 补可空 VARCHAR 列（{列名: 长度}），已有就跳过（幂等）。失败只记 warning。"""
     from sqlalchemy import inspect
 
     try:
         insp = inspect(engine)
-        if "live_questions" in set(insp.get_table_names()) and "batch" not in {c["name"] for c in insp.get_columns("live_questions")}:
-            with engine.begin() as conn:
-                conn.execute(text("ALTER TABLE live_questions ADD COLUMN batch VARCHAR(32) NULL"))
+        if table not in set(insp.get_table_names()):
+            return
+        have = {c["name"] for c in insp.get_columns(table)}
+        for name, length in columns.items():
+            if name not in have:
+                with engine.begin() as conn:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} VARCHAR({length}) NULL"))
     except Exception as e:  # noqa: BLE001 —— 迁移失败不阻塞启动
-        log.warning("live_questions.batch 补列失败（跳过）：%s: %s", type(e).__name__, e)
-
-
-def _migrate_invite_codes(engine: Engine) -> None:
-    """invite_codes 表不存在就建（幂等）。失败只记 warning。"""
-    from .models import InviteCode
-
-    try:
-        InviteCode.__table__.create(engine, checkfirst=True)
-    except Exception as e:  # noqa: BLE001 —— 迁移失败不阻塞启动
-        log.warning("invite_codes 建表失败（跳过）：%s: %s", type(e).__name__, e)
+        log.warning("%s 补列失败（跳过）：%s: %s", table, type(e).__name__, e)
 
 
 def _migrate_user_roles(engine: Engine) -> None:

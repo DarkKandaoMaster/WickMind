@@ -1,0 +1,222 @@
+# 由 docs/决赛/教材目录/ys-xxkj-g7.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: ys-xxkj-g7
+stage: junior
+series: 义务教育信息科技教学指南
+publisher: 教育部组织编写
+short: 教学指南
+volume: 七年级
+title: 互联网应用与创新
+grades: [7]
+pdf: reference/K12教材/01-义务教育信息科技-教学指南/7年级-互联网应用与创新.pdf
+page_offset: 1
+units:
+  - id: u1
+    number: "第一单元"
+    title: "探寻互联网新世界"
+    page: 9
+    lessons:
+      - id: u1-1
+        number: "第1课"
+        title: "互联网发展靠创新"
+        page: 11
+        pages: [11, 16]
+        topics: []
+      - id: u1-2
+        number: "第2课"
+        title: "互联网应用新特征"
+        page: 17
+        pages: [17, 21]
+        topics: []
+      - id: u1-3
+        number: "第3课"
+        title: "互联网影响新体验"
+        page: 22
+        pages: [22, 26]
+        topics: []
+  - id: u2
+    number: "第二单元"
+    title: "直播网络我来建"
+    page: 27
+    lessons:
+      - id: u2-1
+        number: "第4课"
+        title: "数据分包灵活传"
+        page: 29
+        pages: [29, 34]
+        topics: []
+      - id: u2-2
+        number: "第5课"
+        title: "网络协议分层设"
+        page: 35
+        pages: [35, 38]
+        topics: []
+      - id: u2-3
+        number: "第6课"
+        title: "数字身份辨设备"
+        page: 39
+        pages: [39, 42]
+        topics: []
+      - id: u2-4
+        number: "第7课"
+        title: "域名解析换编码"
+        page: 43
+        pages: [43, 47]
+        topics: []
+      - id: u2-5
+        number: "第8课"
+        title: "路由路径靠算法"
+        page: 48
+        pages: [48, 51]
+        topics: [shortest-path]
+      - id: u2-6
+        number: "第9课"
+        title: "数据传输有新意"
+        page: 52
+        pages: [52, 55]
+        topics: []
+      - id: u2-7
+        number: "第10课"
+        title: "综合所学建网络"
+        page: 56
+        pages: [56, 58]
+        topics: []
+  - id: u3
+    number: "第三单元"
+    title: "便捷的互联网服务"
+    page: 59
+    lessons:
+      - id: u3-1
+        number: "第11课"
+        title: "互联网服务应用广"
+        page: 61
+        pages: [61, 64]
+        topics: []
+      - id: u3-2
+        number: "第12课"
+        title: "万维网服务大揭秘"
+        page: 65
+        pages: [65, 69]
+        topics: []
+      - id: u3-3
+        number: "第13课"
+        title: "万维网安全新协议"
+        page: 70
+        pages: [70, 74]
+        topics: []
+      - id: u3-4
+        number: "第14课"
+        title: "互联网搜索新发展"
+        page: 75
+        pages: [75, 78]
+        topics: [searching, ai-around-us]
+      - id: u3-5
+        number: "第15课"
+        title: "互联网实验齐发现"
+        page: 79
+        pages: [79, 83]
+        topics: []
+  - id: u4
+    number: "第四单元"
+    title: "校园活动线上展"
+    page: 84
+    lessons:
+      - id: u4-1
+        number: "第16课"
+        title: "探秘网页与代码"
+        page: 86
+        pages: [86, 89]
+        topics: []
+      - id: u4-2
+        number: "第17课"
+        title: "制作网页展活动"
+        page: 90
+        pages: [90, 92]
+        topics: []
+      - id: u4-3
+        number: "第18课"
+        title: "美化网页方法多"
+        page: 93
+        pages: [93, 95]
+        topics: []
+      - id: u4-4
+        number: "第19课"
+        title: "多人协同效率高"
+        page: 96
+        pages: [96, 98]
+        topics: []
+      - id: u4-5
+        number: "第20课"
+        title: "组建网站跟我做"
+        page: 99
+        pages: [99, 101]
+        topics: []
+  - id: u5
+    number: "第五单元"
+    title: "互联网创新应用"
+    page: 102
+    lessons:
+      - id: u5-1
+        number: "第21课"
+        title: "移动互联新发展"
+        page: 104
+        pages: [104, 106]
+        topics: []
+      - id: u5-2
+        number: "第22课"
+        title: "在线学习新变革"
+        page: 107
+        pages: [107, 110]
+        topics: []
+      - id: u5-3
+        number: "第23课"
+        title: "在线生活创意多"
+        page: 111
+        pages: [111, 114]
+        topics: []
+      - id: u5-4
+        number: "第24课"
+        title: "在线交流新气象"
+        page: 115
+        pages: [115, 117]
+        topics: []
+      - id: u5-5
+        number: "第25课"
+        title: "网络创新云服务"
+        page: 118
+        pages: [118, 121]
+        topics: []
+      - id: u5-6
+        number: "第26课"
+        title: "创意展示我家乡"
+        page: 122
+        pages: [122, 125]
+        topics: [ai-generated-content]
+  - id: u6
+    number: "第六单元"
+    title: "共同守护互联网"
+    page: 126
+    lessons:
+      - id: u6-1
+        number: "第27课"
+        title: "个人信息防泄露"
+        page: 128
+        pages: [128, 132]
+        topics: [privacy]
+      - id: u6-2
+        number: "第28课"
+        title: "数字版权要保护"
+        page: 133
+        pages: [133, 136]
+        topics: [ai-generated-content, ai-ethics-law]
+      - id: u6-3
+        number: "第29课"
+        title: "企业责任勇担当"
+        page: 137
+        pages: [137, 140]
+        topics: [privacy, ai-ethics-law]
+      - id: u6-4
+        number: "第30课"
+        title: "网络生态建设好"
+        page: 141
+        topics: [ai-generated-content]

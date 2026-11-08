@@ -1,23 +1,23 @@
 "use client";
 
-// 一页学习报告（/report?days=）：A4 纵向纸面（学生自己留档或交给老师）。
+// 一页学习报告（/report?days=）：A4 纵向纸面（自己留档或分享）。
 // 屏幕上 = 桌面底 + 居中一张 210mm 宽的白纸（内边距 14mm，和打印时的 @page 边距一致，所见即所印）；
 // 顶部工具条（7·30 天 / 导出 PDF）不打印。导出 PDF = window.print()，打印样式见文件末尾 PRINT_CSS。
-// 数据来自 GET /api/learner/report（后端纯规则生成文案，不调模型）。
-// /report?user=<id> = 老师看本班学生的报告（GET /api/teacher/students/{id}/report）：标题加"学生：姓名"，
-// 非老师 403 / 不是本班学生 404 时显示对应文案；返回链接回班级页（学生自己看 = 回我的进度）。
+// 数据来自 GET /api/learner/report（后端纯规则生成文案，不调模型；比赛版多了 interests 兴趣偏好）
+// 与 GET /api/learner/achievements（徽章，累计；拿不到时那一小节写"暂无"）。
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, ChevronLeft, Printer } from "lucide-react";
-import { api, errorText, httpStatus, type LearnerReport, type ReportTopic } from "@/lib/api";
+import { Award, Check, ChevronLeft, Printer } from "lucide-react";
+import { api, errorText, type LearnerAchievements, type LearnerReport, type ReportTopic } from "@/lib/api";
+import { interestCount, interestText, type InterestItem, type ReportExtras } from "@/components/ui-kit";
 import { Mascot } from "@/components/mascot";
-import { useProfile } from "@/store/profile";
+import { useLearning } from "@/store/learning";
 import { cn } from "@/lib/utils";
 
 const MASTERED = 0.6; // 与后端 learner.service.MASTERED 一致
-const MAX_ROWS = 10; // 知识点表最多几行（保证一页）
+const MAX_ROWS = 8; // 知识点表最多几行（保证一页；比赛版多了兴趣与徽章两小节）
 const DAY_OPTIONS = [7, 30] as const;
 
 export default function ReportPage() {
@@ -31,38 +31,41 @@ export default function ReportPage() {
 function ReportView() {
   const router = useRouter();
   const params = useSearchParams();
-  const pack = useProfile((s) => s.pack);
-  const currentId = useProfile((s) => s.profileId);
-  const [data, setData] = useState<LearnerReport | null>(null);
+  const pack = useLearning((s) => s.pack);
+  const currentId = useLearning((s) => s.profileId);
+  const [data, setData] = useState<(LearnerReport & ReportExtras) | null>(null);
+  const [ach, setAch] = useState<LearnerAchievements | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const days = DAY_OPTIONS.includes(Number(params.get("days")) as 7 | 30) ? Number(params.get("days")) : 7;
-  const userId = params.get("user");
   const view = pack?.profiles.find((p) => p.id === currentId) ?? null;
   const viewId = view?.id ?? null;
 
   useEffect(() => {
-    if (!viewId && !userId) return;
+    if (!viewId) return;
     let alive = true;
     setData(null);
     setError(null);
-    (userId ? api.teacher.studentReport(userId, days) : api.getReport(viewId!, days))
+    api
+      .getReport(viewId, days)
       .then((r) => alive && setData(r))
-      .catch((e) => {
-        if (!alive) return;
-        const code = httpStatus(e);
-        setError(
-          userId && code === 403
-            ? "仅老师可用：只有老师账号能看学生的学习报告"
-            : userId && code === 404
-                ? "没有找到这个学生（或不在你的班级里）"
-                : errorText(e),
-        );
-      });
+      .catch((e) => alive && setError(errorText(e)));
     return () => {
       alive = false;
     };
-  }, [viewId, userId, days]);
+  }, [viewId, days]);
+
+  useEffect(() => {
+    if (!viewId) return;
+    let alive = true;
+    api
+      .achievements({ profileId: viewId })
+      .then((r) => alive && setAch(r))
+      .catch(() => alive && setAch(null));
+    return () => {
+      alive = false;
+    };
+  }, [viewId]);
 
   // 打印成 PDF 时浏览器用 document.title 当默认文件名
   useEffect(() => {
@@ -74,7 +77,7 @@ function ReportView() {
     };
   }, [data]);
 
-  const go = (d: number) => router.replace(`/report?days=${d}${userId ? `&user=${encodeURIComponent(userId)}` : ""}`);
+  const go = (d: number) => router.replace(`/report?days=${d}`);
 
   return (
     <main className="report-root flex min-h-0 flex-1 flex-col overflow-y-auto bg-transparent">
@@ -83,13 +86,13 @@ function ReportView() {
       {/* 工具条：不打印 */}
       <div className="sticky top-0 z-10 flex shrink-0 flex-wrap items-center gap-3 border-b border-line-soft bg-bg/95 px-8 py-3 backdrop-blur print:hidden">
         <Link
-          href={userId ? "/teacher/class" : "/progress"}
+          href="/progress"
           className="flex h-[34px] items-center gap-1 rounded-md pl-1.5 pr-2.5 text-[13px] text-ink-2 no-underline transition-colors hover:bg-chip hover:text-ink"
         >
           <ChevronLeft className="size-4" aria-hidden />
-          {userId ? "班级" : "我的进度"}
+          我的进度
         </Link>
-        <span className="h-5 w-px bg-border" aria-hidden />
+        <span className="h-5 w-px bg-line" aria-hidden />
         <Segmented
           label="时间范围"
           options={DAY_OPTIONS.map((d) => ({ value: String(d), label: d === 7 ? "近 7 天" : "近 30 天" }))}
@@ -112,9 +115,9 @@ function ReportView() {
       <div className="flex justify-center px-6 py-8 print:block print:p-0">
         <article className="report-paper flex min-h-[297mm] w-[210mm] max-w-full shrink-0 flex-col rounded-lg border border-line bg-panel p-[14mm] print:min-h-[268mm] print:w-auto print:rounded-none print:p-0 print:border-0">
           {data ? (
-            <Report data={data} studentView={!!userId} />
+            <Report data={data} ach={ach} />
           ) : error ? (
-            <p className="m-auto text-[15px] text-ink-2">{userId ? error : `报告生成失败：${error}`}</p>
+            <p className="m-auto text-[15px] text-ink-2">报告生成失败：{error}</p>
           ) : (
             <div className="flex flex-col gap-5">
               {[56, 90, 260, 180].map((h, i) => (
@@ -167,7 +170,7 @@ function Segmented({
 const pctText = (v: number) => `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`;
 const shortDate = (iso: string) => iso.slice(5);
 
-function Report({ data, studentView }: { data: LearnerReport; studentView?: boolean }) {
+function Report({ data, ach }: { data: LearnerReport & ReportExtras; ach: LearnerAchievements | null }) {
   const period = data.range.days === 7 ? "本周" : `近 ${data.range.days} 天`;
   const t = data.totals;
   const rows = data.topics.slice(0, MAX_ROWS);
@@ -181,12 +184,11 @@ function Report({ data, studentView }: { data: LearnerReport; studentView?: bool
   return (
     <div className="flex flex-1 flex-col gap-[22px] text-ink">
       {/* 抬头 */}
-      <header className="flex items-end gap-6 border-b-[1.5px] border-foreground pb-3.5">
+      <header className="flex items-end gap-6 border-b-[1.5px] border-ink pb-3.5">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-[12px] tracking-[0.08em] text-ink-2">WickMind · {data.course_title}</span>
           <h1 className="flex items-baseline gap-3 text-[34px] font-bold leading-tight">
             学习报告
-            {studentView && <span className="text-[20px] font-semibold text-ink-2">学生：{data.student}</span>}
           </h1>
         </div>
         <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-[13px] leading-[1.6]">
@@ -200,7 +202,7 @@ function Report({ data, studentView }: { data: LearnerReport; studentView?: bool
       </header>
 
       {/* 四个数字 */}
-      <section aria-label="概览" className="grid grid-cols-4 divide-x divide-border rounded-lg border">
+      <section aria-label="概览" className="grid grid-cols-4 divide-x divide-line rounded-lg border">
         <Stat label="练习次数" value={String(t.quizzes)} unit="次" note={t.quizzes ? `共 ${t.total} 题` : "还没有做练习"} />
         <Stat
           label="答对率"
@@ -280,12 +282,67 @@ function Report({ data, studentView }: { data: LearnerReport; studentView?: bool
         </div>
       </section>
 
+      {/* 兴趣偏好 + 徽章 */}
+      <section className="grid grid-cols-[1fr_1fr] gap-6">
+        <div className="flex min-w-0 flex-col gap-2">
+          <SectionTitle title="兴趣偏好" />
+          <Interests data={data} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-2">
+          <SectionTitle title="徽章" aside={ach ? `已得 ${earnedBadges(ach).length} / ${ach.badges.length}（累计）` : undefined} />
+          <Badges ach={ach} />
+        </div>
+      </section>
+
       <div className="flex-1" />
       <footer className="flex items-center gap-4 border-t pt-2.5 text-[11.5px] text-ink-2">
         <span>由 WickMind 生成 · {today}</span>
         <span className="flex-1" />
         <span>掌握度 ≥ 60% 记为已掌握；学习时长按活动估算</span>
       </footer>
+    </div>
+  );
+}
+
+function Interests({ data }: { data: LearnerReport & ReportExtras }) {
+  const topics = (data.interests?.topics ?? []).filter((x) => interestText(x)).slice(0, 3);
+  const modes = (data.interests?.modalities ?? []).filter((x) => interestText(x)).slice(0, 3);
+  if (!topics.length && !modes.length) {
+    return <p className="rounded-lg bg-bg px-4 py-3 text-[13px] text-ink-2">还没有足够的提问记录。多问小灯几个问题，这里会写出最常问的方向和最喜欢的学习方式。</p>;
+  }
+  const join = (xs: InterestItem[]) =>
+    xs.map((x) => `${interestText(x)}${interestCount(x) !== null ? `（${interestCount(x)} 次）` : ""}`).join("、") || "暂无";
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 rounded-lg bg-chip px-4 py-3 text-[13px] leading-[1.6]">
+      <dt className="text-ink-2">最常问的方向</dt>
+      <dd className="min-w-0 font-medium">{join(topics)}</dd>
+      <dt className="text-ink-2">最喜欢的学习方式</dt>
+      <dd className="min-w-0 font-medium">{join(modes)}</dd>
+    </dl>
+  );
+}
+
+const earnedBadges = (ach: LearnerAchievements) => ach.badges.filter((b) => b.earned_at || (b as { earned?: boolean }).earned);
+
+function Badges({ ach }: { ach: LearnerAchievements | null }) {
+  if (!ach) return <p className="rounded-lg bg-bg px-4 py-3 text-[13px] text-ink-2">暂无徽章数据。</p>;
+  const got = earnedBadges(ach);
+  if (!got.length) {
+    return <p className="rounded-lg bg-bg px-4 py-3 text-[13px] text-ink-2">还没有徽章。连续学习 {ach.streak_days} 天 · 累计 {ach.stars_total} 颗星。</p>;
+  }
+  return (
+    <div className="flex flex-col gap-2 rounded-lg bg-chip px-4 py-3">
+      <ul className="flex flex-wrap gap-1.5">
+        {got.slice(0, 8).map((b) => (
+          <li key={b.id} className="inline-flex items-center gap-1 rounded-[4px] bg-panel px-2 py-0.5 text-[12px]">
+            <Award className="size-3.5 text-amber" aria-hidden />
+            {b.title}
+          </li>
+        ))}
+      </ul>
+      <span className="text-[12px] text-ink-2">
+        连续学习 {ach.streak_days} 天 · 累计 {ach.stars_total} 颗星 · 练习 {ach.quizzes_done} 次
+      </span>
     </div>
   );
 }
@@ -324,12 +381,12 @@ function TopicRow({ t }: { t: ReportTopic }) {
       <td className="max-w-0 truncate py-[7px] pr-3">{t.title}</td>
       <td className="py-[7px]">
         <div className="flex items-center gap-2.5">
-          {/* 细进度条：底轨 = 边线色；本期开始前已有的部分 = 浅主色；本期提升的一段 = 主色；下降的一段 = 浅错色；竖线 = 60% 掌握线 */}
-          <span className="relative h-1.5 w-[104px] shrink-0 overflow-hidden rounded-full bg-border" aria-hidden>
+          {/* 细进度条：底轨 = 边线色；本期开始前已有的部分 = 浅主色；本期提升的一段 = 主色；下降的一段 = 浅灰（红绿只在练习结算用）；竖线 = 60% 掌握线 */}
+          <span className="relative h-1.5 w-[104px] shrink-0 overflow-hidden rounded-full bg-track" aria-hidden>
             <span className="absolute inset-y-0 left-0 rounded-full bg-amber/45" style={{ width: `${lo * 100}%` }} />
             {up && <span className="absolute inset-y-0 rounded-r-full bg-amber" style={{ left: `${lo * 100}%`, width: `${(hi - lo) * 100}%` }} />}
-            {down && <span className="absolute inset-y-0 rounded-r-full bg-bad/35" style={{ left: `${lo * 100}%`, width: `${(hi - lo) * 100}%` }} />}
-            <span className="absolute inset-y-[-2px] w-px bg-foreground/50" style={{ left: `${MASTERED * 100}%` }} />
+            {down && <span className="absolute inset-y-0 rounded-r-full bg-ink-2/35" style={{ left: `${lo * 100}%`, width: `${(hi - lo) * 100}%` }} />}
+            <span className="absolute inset-y-[-2px] w-px bg-ink/50" style={{ left: `${MASTERED * 100}%` }} />
           </span>
           <span className="whitespace-nowrap font-mono text-[12px]">
             {up || down ? (
@@ -340,7 +397,7 @@ function TopicRow({ t }: { t: ReportTopic }) {
               <span className="text-ink-2">{pctText(t.after)}</span>
             )}
           </span>
-          {t.after >= MASTERED && <Check className="size-3.5 shrink-0 text-ok" aria-label="已掌握" />}
+          {t.after >= MASTERED && <Check className="size-3.5 shrink-0 text-amber" aria-label="已掌握" />}
         </div>
       </td>
       <td className="py-[7px] text-right font-mono text-[12.5px] text-ink-2">{t.attempts}</td>

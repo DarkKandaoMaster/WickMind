@@ -17,8 +17,7 @@ import {
 } from "@/lib/api";
 import { expectedSeconds, recordDuration } from "@/lib/waiting";
 import { useSpeech } from "@/lib/speech";
-import { useAssignments } from "@/store/assignments";
-import { useProfile } from "@/store/profile";
+import { useLearning } from "@/store/learning";
 import { toSummary, useSessions } from "@/store/sessions";
 
 /** 运行器事件名 → 学习记录 kind（后端据此更新掌握度） */
@@ -27,10 +26,13 @@ const EVENT_KIND: Record<string, string> = {
   code_run: "code_run",
   hint_used: "hint_used",
   solution_viewed: "solution_viewed",
-  // 模型兜底写的演示动画（generators/animation.md 要求发这两个）
-  animation_started: "animation_started",
+  // 演示看完：算法演示（algoviz / 舞台）发 demo_done（只记录）；K12 预制动画与模型兜底写的动画发 animation_finished
+  // （后端按"观测 0.5、α 0.15、只升不降"更新掌握度）。两者原样上报，后端 learner/lesson.py 都算"演示"步骤完成。
+  // animation_started 不记。
   animation_finished: "animation_finished",
   demo_done: "demo_done",
+  // 绘本第一次翻到最后一页（generators/storybook.html），和 demo_done 同类：只记录、算"绘本"步骤完成
+  story_done: "story_done",
   // 编程题提示用完后学生请小灯讲参考答案：记一条 solution_viewed，并替学生在对话里发一句请求
   ask_solution: "solution_viewed",
 };
@@ -60,7 +62,12 @@ export interface SendOptions {
   voice?: boolean;
   /** summary = 上课小结（text 为 null） */
   intent?: "chat" | "summary";
+  /** 随这句话额外带给小灯的工作区信息（并进 workspace.detail；artifactId 缺省 = 当前正在看的产物） */
+  workspaceExtra?: { artifactId?: string; detail: Record<string, string> };
 }
+
+/** 产物回推给 iframe 的状态（ArtifactFrame 转成 SET_WIDGET_STATE {state} 发回去） */
+export type WidgetReply = (state: Record<string, unknown>) => void;
 
 interface ChatState {
   pack: Pack | null;
@@ -89,8 +96,8 @@ interface ChatState {
   setActiveArtifact: (id: string | null) => void;
   setProgress: (artifactId: string, text: string) => void;
   setWorkspaceState: (artifactId: string, state: WorkspaceState) => void;
-  /** 工作区产物上报的事件 → 写学习记录（练习完成时插系统行、必要时触发小结） */
-  reportWidgetEvent: (artifact: Artifact, ev: WidgetEvent) => void;
+  /** 工作区产物上报的事件 → 写学习记录（练习完成时插系统行、必要时触发小结）；reply 用来把真实掌握度回推给练习页 */
+  reportWidgetEvent: (artifact: Artifact, ev: WidgetEvent, reply?: WidgetReply) => void;
   /** 编程题提交的回包（/api/code/submit）：本节进度写回本地，全部通过时插系统行、必要时触发小结 */
   reportCodeSubmit: (res: JudgeResult) => void;
 }
@@ -154,12 +161,17 @@ export function activeArtifactOf(artifacts: Artifact[], activeId: string | null)
   return artifacts.find((a) => a.id === activeId) ?? artifacts.at(-1) ?? null;
 }
 
-/** 随这句话带给小灯的工作区上下文；工作区没有产物时为 null。没收到过 WIDGET_STATE 的产物（资料、老动画）只带 id */
-function workspaceContext(s: Pick<ChatState, "artifacts" | "activeArtifactId" | "workspaceState">): WorkspaceContext | null {
-  const active = activeArtifactOf(s.artifacts, s.activeArtifactId);
+/** 随这句话带给小灯的工作区上下文；工作区没有产物时为 null。没收到过 WIDGET_STATE 的产物（资料、老动画）只带 id。
+ *  extra：额外并进 detail 的字段（如"再来一组"带上刚做过的题与错题 id），可以指定别的产物 */
+function workspaceContext(
+  s: Pick<ChatState, "artifacts" | "activeArtifactId" | "workspaceState">,
+  extra?: SendOptions["workspaceExtra"],
+): WorkspaceContext | null {
+  const active = (extra?.artifactId && s.artifacts.find((a) => a.id === extra.artifactId)) || activeArtifactOf(s.artifacts, s.activeArtifactId);
   if (!active) return null;
   const st = s.workspaceState[active.id];
-  return { artifact_id: active.id, ...(st?.summary ? { summary: st.summary } : {}), ...(st?.detail ? { detail: st.detail } : {}) };
+  const detail = { ...(st?.detail ?? {}), ...(extra?.detail ?? {}) };
+  return { artifact_id: active.id, ...(st?.summary ? { summary: st.summary } : {}), ...(Object.keys(detail).length ? { detail } : {}) };
 }
 
 const noteText = (correct: number, total: number) => `练习完成 · 答对 ${correct} / ${total} · 已记入学习记录`;
@@ -200,12 +212,10 @@ export const useChat = create<ChatState>((set, get) => ({
     }
     loadingId = sessionId;
     try {
-      // 课程包全局只拉一次（外壳已经在拉了）
-      const [pack, session] = await Promise.all([
-        get().pack ?? useProfile.getState().pack ?? useProfile.getState().load().then((p) => p ?? api.pack()),
-        api.getSession(sessionId),
-      ]);
-      // 课程包只有一个 profile：旧会话的 profile_id 不在包里时退回唯一 profile
+      // 比赛版多课程包：按会话自己的 pack_id 取课程包（store/learning.ts 按 id 缓存）
+      const session = await api.getSession(sessionId);
+      const pack = (await useLearning.getState().getPack(session.pack_id)) ?? (await api.pack(session.pack_id));
+      // 旧会话的 profile_id 不在包里时退回默认 profile
       const profile = pack.profiles.find((p) => p.id === session.profile_id) ?? pack.profiles.find((p) => p.id === pack.default_profile) ?? null;
       const artifacts = session.messages.flatMap((m) => m.artifacts ?? []);
       set({
@@ -250,7 +260,7 @@ export const useChat = create<ChatState>((set, get) => ({
     set((s) => ({ messages: [...s.messages, ...pending], streamingId: assistantId, error: null, status: null }));
 
     // 学生右侧此刻正在看的产物（发出这句话时的快照）
-    const workspace = workspaceContext(get());
+    const workspace = workspaceContext(get(), opts?.workspaceExtra);
 
     const ctl = new AbortController();
     abort = ctl;
@@ -392,10 +402,24 @@ export const useChat = create<ChatState>((set, get) => ({
     });
   },
 
-  reportWidgetEvent(artifact, ev) {
+  reportWidgetEvent(artifact, ev, reply) {
     const { session } = get();
+    if (!session) return;
+    if (ev.event === "quiz_more") {
+      // 练习结算页点了"再来一组"：替学生说一句，刚做过的题与错题 id 随工作区一起带给小灯（不单独记学习事件）
+      const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === "string" && x).slice(0, 50).join(", ") : "");
+      const done = ids(ev.item_ids);
+      const wrong = ids(ev.wrong_item_ids);
+      const detail: Record<string, string> = {};
+      if (done) detail["刚做过的题"] = done;
+      if (wrong) detail["错题"] = wrong;
+      void sendWhenIdle(session.id, () =>
+        get().send("再来一组练习，避开刚做过的题，多练错题", { workspaceExtra: { artifactId: artifact.id, detail } }),
+      );
+      return;
+    }
     const kind = EVENT_KIND[ev.event];
-    if (!session || !kind) return;
+    if (!kind) return;
     if (ev.event === "ask_solution") {
       void sendWhenIdle(session.id, () => get().send("提示都看完了，请给我讲讲这道编程题的参考答案。"));
     }
@@ -411,18 +435,21 @@ export const useChat = create<ChatState>((set, get) => ({
         session_id: session.id,
         kind,
         topic_id: eventTopic,
-        payload: { widget: ev.widget ?? (kind.startsWith("animation_") ? "animation" : undefined), artifact_id: artifact.id, ...payload },
+        payload: {
+          widget: ev.widget ?? (ev.event.startsWith("animation_") ? "animation" : undefined),
+          artifact_id: artifact.id,
+          source_event: ev.event,
+          ...payload,
+        },
       })
       .then((res) => {
         if (get().session?.id !== session.id) return;
         if (res.lesson) set({ lesson: res.lesson });
-        // 作业的"算法演示"只认 demo_done 事件（不认演示产物）：步骤条早已打勾、lesson 签名不变，顶栏作业胶囊不会自己刷新，这里主动拉一次
-        if (kind === "demo_done") {
-          const t = res.lesson?.topic.id ?? eventTopic;
-          if (t) void useAssignments.getState().loadTopic(t);
-          void useAssignments.getState().load(true);
-        }
         if (kind !== "quiz_result") return;
+        // 错题再练（retry）：事件照常上报（后端只记事件、不改掌握度），不插"练习完成"行、不触发小结、不回推掌握度
+        if (ev.retry === true) return;
+        // 把后端算出的真实掌握度回推给练习页，结算环换成真值
+        if (res.mastery && reply) reply({ mastery_before: res.mastery.before, mastery_after: res.mastery.after });
         // 练习完成：居中系统行
         const correct = Number(ev.correct ?? 0);
         const total = Number(ev.total ?? 0);

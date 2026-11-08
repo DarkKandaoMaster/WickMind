@@ -7,9 +7,15 @@
   solution_viewed    观测 = 0.3，α = 0.2（看了答案说明还没掌握）
   animation_finished 观测 = 0.5，α = 0.15，且只升不降（看完动画只算"接触过"，
                      不能把掌握度抬太高；已经 ≥ 0.5 的不因为看动画被拉低）
-其余事件（含 animation_started、lesson_summary）只记录不更新。
+其余事件（含 animation_started、lesson_summary、interest、badge、story_done）只记录不更新。
+  quiz_result 带 payload.retry = true（错题重做，只含重做的题）：只记事件、不改掌握度。
+  interest           兴趣偏好 {topic_id?, modality?, source: ask|request}（编排器记）：只记录。
+  badge              得到徽章 {badge_id, title}（learner/achievements 在每次 record_event 后检查、幂等写入）。
+
+record_event 返回的事件对象上挂一个临时属性 new_badges（这次新得的徽章列表，可能为空），接口据此提示"得到新徽章"。
   demo_done          看完算法演示（algoviz 播到最后一步）：只记录、不改掌握度（演示只算"接触过"）；
                      上课会话里它让"算法演示"步骤算完成（learner/lesson.step_done）。
+  animation_finished 与 demo_done 在"演示步骤完成"上等同（预制动画 prebuilt/ 播完只发 animation_finished）。
 
 会更新掌握度的事件，payload 里会补上 mastery_before / mastery_after（小结卡与"最近的学习"用）。
 上课会话里本节的闯关练习权重更高（α 由调用方传入，见 learner/lesson.event_alpha）。
@@ -21,6 +27,7 @@ session_events 按会话取，会话本身已按用户隔离。
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 
 from sqlalchemy import select
@@ -29,6 +36,8 @@ from sqlalchemy.orm import Session
 
 from ..db.models import LearnerEvent, Mastery
 from ..packs.loader import Pack
+
+log = logging.getLogger("wickmind.learner")
 
 MASTERED = 0.6   # 掌握度达到这个值视为"已掌握"（只用于建议与显示，不锁后续知识点）
 WEAK = 0.5       # 练过但低于这个值视为"薄弱"
@@ -42,6 +51,10 @@ _RULES: dict[str, tuple[float | None, float]] = {
 }
 # 这些事件只在会提高掌握度时才更新（观测值低于当前分数就不动）
 _ONLY_RAISE = {"animation_finished"}
+# 这些事件之后不用检查徽章（不会让任何徽章条件变化）
+_NO_BADGE_CHECK = {"badge", "interest", "artifact_opened", "animation_started", "hint_used", "code_run"}
+# 不进"给模型看的最近学习活动"的事件
+_NOT_ACTIVITY = {"badge", "interest"}
 
 
 def owner(column, user_id: str):
@@ -84,10 +97,21 @@ def record_event(
     """
     owner(Mastery.user_id, user_id)  # 空 user_id 直接报错
     try:
-        return _record_event_once(db, pack_id, profile_id, kind, topic_id, payload, session_id, alpha, user_id)
+        ev, mastery = _record_event_once(db, pack_id, profile_id, kind, topic_id, payload, session_id, alpha, user_id)
     except IntegrityError:
         db.rollback()
-        return _record_event_once(db, pack_id, profile_id, kind, topic_id, payload, session_id, alpha, user_id)
+        ev, mastery = _record_event_once(db, pack_id, profile_id, kind, topic_id, payload, session_id, alpha, user_id)
+    new_badges: list[dict] = []
+    if kind not in _NO_BADGE_CHECK:
+        from . import achievements  # 延迟导入：achievements 也 import 本模块
+
+        try:
+            new_badges = achievements.check_badges(db, pack_id, profile_id, user_id=user_id)
+        except Exception:  # noqa: BLE001 —— 徽章算错不能挡住学习记录
+            db.rollback()
+            log.warning("检查徽章失败", exc_info=True)
+    ev.new_badges = new_badges
+    return ev, mastery
 
 
 def _record_event_once(
@@ -103,7 +127,8 @@ def _record_event_once(
 ) -> tuple[LearnerEvent, Mastery | None]:
     payload = dict(payload) if payload else None
     mastery = None
-    obs = _observation(kind, payload or {}, alpha)
+    retry = kind == "quiz_result" and bool((payload or {}).get("retry"))
+    obs = None if retry else _observation(kind, payload or {}, alpha)
     if topic_id and obs is not None:
         value, alpha = obs
         mastery = topic_mastery(db, pack_id, profile_id, topic_id, user_id=user_id)
@@ -217,6 +242,7 @@ _KIND_LABEL = {
     "animation_started": "开始看演示",
     "animation_finished": "看完了演示",
     "lesson_summary": "上完一节课并做了小结",
+    "story_done": "看完了绘本",
 }
 
 
@@ -251,7 +277,7 @@ def next_topics(pack: Pack, profile_id: str, scores: dict[str, float]) -> list[s
 def summary(db: Session, pack: Pack, profile_id: str, *, user_id: str) -> str:
     """给模型看的学习记录摘要；没有任何记录时返回空串。"""
     masteries = all_mastery(db, pack.id, profile_id, user_id=user_id)
-    events = recent_events(db, pack.id, profile_id, limit=6, user_id=user_id)
+    events = [e for e in recent_events(db, pack.id, profile_id, limit=12, user_id=user_id) if e.kind not in _NOT_ACTIVITY][:6]
     if not masteries and not events:
         return ""
     scores = {m.topic_id: m.score for m in masteries}
@@ -270,7 +296,9 @@ def summary(db: Session, pack: Pack, profile_id: str, *, user_id: str) -> str:
             t = pack.topic(e.topic_id) if e.topic_id else None
             where = f"《{t.title}》" if t else ""
             detail = ""
-            if e.kind == "quiz_result" and e.payload:
+            if e.kind == "quiz_result" and e.payload and e.payload.get("retry"):
+                detail = f"（错题重做），答对 {e.payload.get('correct', '?')}/{e.payload.get('total', '?')}"
+            elif e.kind == "quiz_result" and e.payload:
                 detail = f"，答对 {e.payload.get('correct', '?')}/{e.payload.get('total', '?')}"
             elif e.kind == "code_result" and e.payload:
                 detail = f"，通过 {e.payload.get('passed', '?')}/{e.payload.get('total', '?')} 个测试用例"

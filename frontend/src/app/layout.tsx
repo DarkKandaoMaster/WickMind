@@ -3,8 +3,8 @@ import { AppShell } from "@/components/shell/app-shell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "WickMind",
-  description: "数据结构课程助教：讲义要点、算法演示、练习、编程判题与作业",
+  title: "WickMind · 小灯",
+  description: "WickMind · 小灯：从小学到大学、按你的教材上课的 AI 学习助教——对话问答、动画演示、绘本、练习、编程与讲义，回答标注教材出处。",
 };
 
 export const viewport: Viewport = {

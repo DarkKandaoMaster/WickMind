@@ -1,0 +1,150 @@
+# 由 docs/决赛/教材目录/gz-hkj-bx2.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: gz-hkj-bx2
+stage: senior
+series: 普通高中教科书 信息技术
+publisher: 上海科技教育出版社
+short: 沪科教版
+volume: 必修 2
+title: 信息系统与社会
+grades: [10]
+pdf: reference/K12教材/02-高中信息技术/沪科教版/必修2-信息系统与社会.pdf
+page_offset: 7
+units:
+  - id: u1
+    number: "第一单元"
+    title: "走进“全新”信息社会"
+    page: 1
+    lessons:
+      - id: u1-1
+        number: "项目一"
+        title: "探讨信息技术对社会发展的影响——认识信息社会"
+        page: 2
+        pages: [2, 17]
+        topics: [human-ai-future]
+        sections:
+          - {number: "1", title: "调研信息技术的发展及其影响", page: 3}
+          - {number: "2", title: "探究信息社会新发展", page: 6}
+          - {number: "3", title: "了解信息技术的发展趋势", page: 9}
+          - {number: "4", title: "探讨信息社会的挑战及其应对", page: 10}
+      - id: u1-2
+        number: "项目二"
+        title: "“走进”公交 IC 卡收费系统——初识信息系统"
+        page: 18
+        pages: [18, 29]
+        topics: []
+        sections:
+          - {number: "1", title: "分析公交 IC 卡收费系统的功能和整体结构", page: 19}
+          - {number: "2", title: "探究公交 IC 卡收费系统的组成要素", page: 23}
+          - {number: "3", title: "探讨公交 IC 卡收费系统在应用上的优势与局限", page: 24}
+      - id: u1-3
+        number: "单元挑战"
+        title: "调研身边的信息系统"
+        page: 30
+        pages: [30, 30]
+        topics: []
+  - id: u2
+    number: "第二单元"
+    title: "信息系统的硬件和软件"
+    page: 33
+    lessons:
+      - id: u2-1
+        number: "项目三"
+        title: "分析电子点餐信息系统——认识计算机和移动终端"
+        page: 34
+        pages: [34, 51]
+        topics: []
+        sections:
+          - {number: "1", title: "了解顾客点餐消费的一般过程", page: 35}
+          - {number: "2", title: "认识电子点餐信息系统涉及的计算机设备", page: 38}
+          - {number: "3", title: "探究点餐数据的计算机处理过程", page: 40}
+      - id: u2-2
+        number: "项目四"
+        title: "探索电子点餐信息系统软件——了解软件的功能和开发"
+        page: 52
+        pages: [52, 59]
+        topics: []
+        sections:
+          - {number: "1", title: "了解电子点餐信息系统软硬件协同工作过程", page: 53}
+          - {number: "2", title: "了解点餐管理软件的开发过程", page: 54}
+      - id: u2-3
+        number: "单元挑战"
+        title: "配置学校信息化管理子系统软硬件"
+        page: 60
+        pages: [60, 60]
+        topics: []
+  - id: u3
+    number: "第三单元"
+    title: "信息系统的网络"
+    page: 63
+    lessons:
+      - id: u3-1
+        number: "项目五"
+        title: "规划并连接数字家庭系统的网络——组建小型信息系统网络（一）"
+        page: 64
+        pages: [64, 72]
+        topics: []
+        sections:
+          - {number: "1", title: "分析数字家庭系统需求", page: 65}
+          - {number: "2", title: "规划数字家庭系统网络", page: 66}
+          - {number: "3", title: "连接数字家庭系统网络", page: 69}
+      - id: u3-2
+        number: "项目六"
+        title: "配置并测试数字家庭系统网络——组建小型信息系统网络（二）"
+        page: 73
+        pages: [73, 83]
+        topics: []
+        sections:
+          - {number: "1", title: "规划 IP 地址", page: 74}
+          - {number: "2", title: "配置网络通信设备", page: 75}
+          - {number: "3", title: "设置网络终端设备的接入", page: 78}
+          - {number: "4", title: "测试网络", page: 79}
+      - id: u3-3
+        number: "项目七"
+        title: "探究智能花卉养护系统——了解物联网"
+        page: 84
+        pages: [84, 94]
+        topics: [iot, sensors-control]
+        sections:
+          - {number: "1", title: "探索智能花卉养护系统的工作过程", page: 85}
+          - {number: "2", title: "采集花卉种植环境数据", page: 86}
+          - {number: "3", title: "了解种植环境数据的处理与反馈", page: 88}
+          - {number: "4", title: "了解智能花盆的自动控制", page: 89}
+      - id: u3-4
+        number: "单元挑战"
+        title: "规划学校信息化管理系统网络"
+        page: 95
+        pages: [95, 95]
+        topics: []
+  - id: u4
+    number: "第四单元"
+    title: "做合格的数字公民"
+    page: 99
+    lessons:
+      - id: u4-1
+        number: "项目八"
+        title: "探究社交网络平台——合理合法使用信息系统"
+        page: 100
+        pages: [100, 110]
+        topics: [privacy, ai-ethics-law]
+        sections:
+          - {number: "1", title: "了解社交网络平台的种类与功能", page: 101}
+          - {number: "2", title: "发现网络社交广泛应用引发的问题", page: 103}
+          - {number: "3", title: "管理好自己的数字足迹", page: 104}
+          - {number: "4", title: "了解网络社交的道德规范与法律法规", page: 106}
+      - id: u4-2
+        number: "项目九"
+        title: "研究网络订票系统安全问题——信息系统安全风险与防范方法"
+        page: 111
+        pages: [111, 120]
+        topics: [privacy, encryption]
+        sections:
+          - {number: "1", title: "了解网络订票系统的工作过程", page: 112}
+          - {number: "2", title: "分析网络订票系统存在的安全风险", page: 113}
+          - {number: "3", title: "探寻网络订票系统安全风险防范的基本方法", page: 115}
+      - id: u4-3
+        number: "单元挑战"
+        title: "分析网络购物平台安全风险"
+        page: 121
+        pages: [121, 121]
+        topics: [privacy]

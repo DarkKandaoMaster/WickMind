@@ -1,17 +1,15 @@
 "use client";
 
-// 顶栏 56（方格纸）：品牌小灯 + WickMind ｜ 课程名 · 班级 ｜ 主导航（选中 = 墨色底白字）｜ 右侧头像 + 名字。
-// 学生导航：首页 / 课程 / 我的进度；老师导航：课程 / 课堂 / 作业 / 班级（"课堂"是课堂前端的 /teacher/live）。
-// 窄屏（< 768）：顶栏只留品牌与头像，主导航挪到底部 64 高的标签栏（PhoneHome 设计稿）。
+// 顶栏 56（方格纸）：品牌小灯 + WickMind ｜ "学段 · 教材"胶囊（点开选择面板，components/catalog/）｜ 主导航（选中 = 墨色底白字）｜ 右侧头像 + 名字。
+// 导航：首页 / 目录 / 知识图谱 / 我的进度。
+// 窄屏（< 768）：顶栏留品牌（只剩小灯）、胶囊（只显示学段名）与头像，主导航挪到底部 64 高的标签栏（PhoneHome 设计稿）。
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Mascot } from "@/components/mascot";
+import { StageChip } from "@/components/catalog/stage-chip";
 import { AccountMenu } from "./account-menu";
-import { useAuth } from "@/store/auth";
-import { useProfile } from "@/store/profile";
-import { useCurrentClass } from "@/store/teacher";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -45,73 +43,41 @@ const ChartIcon = (
     <path d="M22 20H2" />
   </svg>
 );
-const LiveIcon = (
+const GraphIcon = (
   <svg width="20" height="20" viewBox="0 0 24 24" {...ICON} aria-hidden>
-    <rect x="3" y="4" width="18" height="12" rx="2" />
-    <path d="M8 20h8" />
-    <path d="M12 16v4" />
-  </svg>
-);
-const ListIcon = (
-  <svg width="20" height="20" viewBox="0 0 24 24" {...ICON} aria-hidden>
-    <path d="M9 6h11" />
-    <path d="M9 12h11" />
-    <path d="M9 18h11" />
-    <path d="M4 6l1 1 2-2" />
-    <path d="M4 12l1 1 2-2" />
-    <path d="M4 18l1 1 2-2" />
-  </svg>
-);
-const PeopleIcon = (
-  <svg width="20" height="20" viewBox="0 0 24 24" {...ICON} aria-hidden>
-    <circle cx="9" cy="8" r="3.5" />
-    <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
-    <path d="M16 4.5a3.5 3.5 0 0 1 0 7" />
-    <path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5" />
+    <circle cx="6" cy="6" r="2.5" />
+    <circle cx="18" cy="8" r="2.5" />
+    <circle cx="9" cy="18" r="2.5" />
+    <path d="M8.3 7.1l7.4 0.8" />
+    <path d="M6.8 8.4l1.5 7.2" />
+    <path d="M16.3 9.9l-5.6 6.3" />
   </svg>
 );
 
-const STUDENT_NAV: NavItem[] = [
-  { href: "/", label: "首页", match: (p) => p === "/" || p.startsWith("/assignments"), icon: HomeIcon },
-  { href: "/course", label: "课程", match: (p) => p.startsWith("/course") || p.startsWith("/chat"), icon: BookIcon },
+const NAV: NavItem[] = [
+  { href: "/", label: "首页", match: (p) => p === "/", icon: HomeIcon },
+  { href: "/course", label: "目录", match: (p) => p.startsWith("/course") || p.startsWith("/chat"), icon: BookIcon },
+  { href: "/graph", label: "知识图谱", match: (p) => p.startsWith("/graph"), icon: GraphIcon },
   { href: "/progress", label: "我的进度", match: (p) => p.startsWith("/progress") || p.startsWith("/report") || p.startsWith("/map"), icon: ChartIcon },
 ];
 
-const TEACHER_NAV: NavItem[] = [
-  { href: "/teacher", label: "课程", match: (p) => p === "/teacher" || p.startsWith("/teacher/topics"), icon: BookIcon },
-  { href: "/teacher/live", label: "课堂", match: (p) => p.startsWith("/teacher/live"), icon: LiveIcon },
-  { href: "/teacher/assignments", label: "作业", match: (p) => p.startsWith("/teacher/assignments"), icon: ListIcon },
-  { href: "/teacher/class", label: "班级", match: (p) => p.startsWith("/teacher/class") || p.startsWith("/report"), icon: PeopleIcon },
-];
-
 export function useNav(): NavItem[] {
-  const role = useAuth((s) => s.user?.role);
-  return role === "teacher" ? TEACHER_NAV : STUDENT_NAV;
+  return NAV;
 }
 
 export function TopBar() {
   const path = usePathname() || "/";
   const nav = useNav();
-  const user = useAuth((s) => s.user);
-  const course = useProfile((s) => s.pack?.name ?? "");
-  const cls = useCurrentClass();
-  const className = user?.role === "teacher" ? cls?.name : user?.class?.name;
-  const label = [course, className].filter(Boolean).join(" · ");
-  const home = user?.role === "teacher" ? "/teacher" : "/";
 
   return (
     <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-panel px-4 print:hidden md:gap-7 md:px-6">
-      <Link href={home} className="flex min-h-11 items-center gap-2.5 text-[16px] font-bold text-ink no-underline">
+      <Link href="/" className="flex min-h-11 items-center gap-2.5 text-[16px] font-bold text-ink no-underline">
         <Mascot size={22} />
-        <span>WickMind</span>
+        <span className="hidden sm:inline">WickMind</span>
       </Link>
-      {label && (
-        <>
-          <span className="hidden h-[22px] w-px bg-line md:block" aria-hidden />
-          <span className="hidden truncate text-[14px] text-ink-2 md:block">{label}</span>
-        </>
-      )}
-      <nav aria-label="主导航" className="ml-6 hidden gap-1 md:flex">
+      <span className="hidden h-[22px] w-px bg-line md:block" aria-hidden />
+      <StageChip />
+      <nav aria-label="主导航" className="ml-2 hidden shrink-0 gap-1 md:flex">
         {nav.map((item) => {
           const on = item.match(path);
           return (

@@ -1,0 +1,12 @@
+# 测试教材：初中的第二本（同学段换教材用），只有一课。
+id: tb-junior-b
+stage: junior
+short: 另一版
+volume: 八年级
+title: 物联网实践
+units:
+  - id: u1
+    number: "第一单元"
+    title: 物联网
+    lessons:
+      - {id: l1, number: "第1课", title: 万物互联, page: 3, topics: [what-is-ai]}

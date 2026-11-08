@@ -37,8 +37,10 @@ async def retrieve(
     top_k: int | None = None,
     min_score: float | None = None,
     topic_id: str | None = None,
+    textbook_id: str | None = None,
 ) -> list[Hit]:
-    """topic_id 不为空时只在该知识点的块里找（讲义 md = 文件名；教材 / 课件 / 源代码 = sources.yaml + syllabus 推算的知识点）。"""
+    """topic_id 不为空时只在该知识点的块里找（讲义 md = 文件名；教材 / 课件 / 源代码 = sources.yaml + syllabus 推算的知识点）。
+    textbook_id 不为空时别的教材的教材块不参与、本教材的块优先（见 VectorIndex.search）。"""
     idx = get_index(pack_id)
     if idx is None or len(idx) == 0 or not query.strip():
         return []
@@ -51,6 +53,7 @@ async def retrieve(
         min_score=min_score if min_score is not None else s.min_score,
         topic_ids={topic_id} if topic_id else None,
         query_text=query,
+        textbook_id=textbook_id,
     )
 
 
@@ -83,6 +86,7 @@ def to_citation(h: Hit) -> dict:
         "heading": c.heading,
         "page": c.page,
         "kind": getattr(c, "kind", "notes") or "notes",
+        "textbook_id": getattr(c, "textbook_id", None),
         "snippet": snippet[:120] + ("…" if len(snippet) > 120 else ""),
         "score": round(h.score, 3),
     }

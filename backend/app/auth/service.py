@@ -2,18 +2,21 @@
 
 - token = secrets.token_urlsafe(32)，放 Cookie `wm_session`；库里只存 sha256（auth_tokens.token_hash），30 天过期。
 - 过期令牌在每次登录 / 注册时顺手清掉；读取时过期的一律当未登录。
-- 注册必须带邀请码（auth/invites.py）：码决定角色与班级，同一事务里消费一次；码无效 / 用完 / 过期 / 禁用 → 403。
+- 比赛版（2026-11-06）开放注册，不要邀请码；注册时可带学段 stage_id / 教材 textbook_id，按 stage_target() 推出
+  pack_id / profile_id 一起写进 users。演示账号 demo-<stage_id>（ensure_demo_user）一键进入。
 - 用户名不区分大小写：users.username_lower（小写副本，唯一索引）负责查找与去重。
 - 登录时用户不存在也空跑一次 scrypt（假哈希），失败耗时一致。
 - 强制登录（阶段三）：main.py 给全部路由挂全局依赖 enforce_login，/api/* 除 is_public_path 列的例外一律要登录（401 "请先登录"）；
-  current_user_id / require_user 必有用户，require_teacher 再要求老师角色（学生 403）。
+  current_user_id / require_user 必有用户。
 """
 
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 import secrets
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, HTTPException, Request
@@ -22,8 +25,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..db.base import get_db
-from ..db.models import AuthToken, User
-from . import invites
+from ..db.models import AuthToken, LearnerEvent, User
 from .passwords import hash_password, verify_password
 
 COOKIE_NAME = "wm_session"
@@ -33,6 +35,11 @@ PASSWORD_MIN, PASSWORD_MAX = 6, 128
 DISPLAY_NAME_MIN, DISPLAY_NAME_MAX = 2, 20
 # 用户不存在时拿来空跑一次 scrypt 的假哈希（格式合法，永远校验不过；盐与哈希值是多少不影响耗时）
 _DUMMY_HASH = "scrypt$" + "00" * 16 + "$" + "00" * 32
+# 演示账号：用户名 demo-<stage_id>（带连字符，注册接口的用户名规则不允许连字符，不会和真实账号撞名），密码固定
+DEMO_PREFIX = "demo-"
+DEMO_PASSWORD = "demo123456"
+
+log = logging.getLogger("wickmind")
 
 
 class AuthError(Exception):
@@ -90,37 +97,142 @@ def normalize_display_name(display_name: str | None) -> str | None:
     return name
 
 
-def register(db: Session, username: str, password: str, display_name: str | None, invite_code: str | None) -> User:
-    """用邀请码新建账号：角色与班级取自邀请码，同一事务里 used_count + 1。
+# ---------------------------------------------------------------- 学段 → 课程包 / profile / 教材
+@dataclass(frozen=True)
+class StageInfo:
+    id: str
+    name: str
+    pack_id: str
+    profile_id: str
+    textbooks: tuple[str, ...]  # 这个学段可选的教材 id，第一本是默认
 
-    格式不对 422（用户名 / 密码 / 姓名，姓名必填）→ 邀请码无效 403 → 重名 409（先验码再查重名，没码的人探不出用户名）。
+
+def stage_table() -> dict[str, StageInfo]:
+    """学段表 {stage_id: StageInfo}，来自 packs/catalog.yaml（packs.loader.load_catalog，已校验：
+    课程包 / profile 不存在的学段、不属于该学段的教材都被丢掉）。catalog 读不到时为空表（学段一律"不认识"）。"""
+    try:
+        from ..packs.loader import load_catalog
+
+        cat = load_catalog()
+    except Exception as e:  # noqa: BLE001 —— catalog 写坏了也不能挡住登录
+        log.warning("packs/catalog.yaml 读取失败：%s: %s", type(e).__name__, e)
+        return {}
+    return {st.id: StageInfo(st.id, st.name, st.pack, st.profile, tuple(st.textbooks)) for st in cat.stages}
+
+
+def stage_target(stage_id: str) -> StageInfo | None:
+    """学段 → (课程包, profile, 可选教材)。未知学段返回 None。"""
+    return stage_table().get((stage_id or "").strip())
+
+
+def resolve_learning(stage_id: str | None, textbook_id: str | None) -> tuple[StageInfo, str | None] | None:
+    """注册 / 改资料时把 (stage_id?, textbook_id?) 规整成 (学段, 教材)：
+
+    - 都没给 → None（不动账号的学段）；
+    - 只给教材 → 按教材反查学段；
+    - 只给学段 → 教材取该学段第一本（没有就 None）；
+    - 都给了 → 教材必须属于该学段。
+    学段 / 教材不认识、两者对不上 → 422。
     """
+    stage_id = (stage_id or "").strip() or None
+    textbook_id = (textbook_id or "").strip() or None
+    if stage_id is None and textbook_id is None:
+        return None
+    table = stage_table()
+    if stage_id is None:
+        st = next((x for x in table.values() if textbook_id in x.textbooks), None)
+        if st is None:
+            raise AuthError(422, f"没有这本教材：{textbook_id}")
+        return st, textbook_id
+    st = table.get(stage_id)
+    if st is None:
+        raise AuthError(422, f"没有这个学段：{stage_id}")
+    if textbook_id is None:
+        return st, (st.textbooks[0] if st.textbooks else None)
+    if textbook_id not in st.textbooks:
+        raise AuthError(422, f"教材 {textbook_id} 不属于学段 {st.name}")
+    return st, textbook_id
+
+
+def apply_learning(user: User, stage: StageInfo, textbook_id: str | None) -> None:
+    """把学段 / 课程包 / profile / 教材写到账号上（不提交）。"""
+    user.stage_id = stage.id
+    user.pack_id = stage.pack_id
+    user.profile_id = stage.profile_id
+    user.textbook_id = textbook_id
+
+
+def register(
+    db: Session,
+    username: str,
+    password: str,
+    display_name: str | None,
+    stage_id: str | None = None,
+    textbook_id: str | None = None,
+) -> User:
+    """开放注册（不要邀请码）：格式不对 422（用户名 / 密码 / 姓名，姓名必填；学段 / 教材不认识）→ 重名 409。"""
     name = normalize_username(username)
     password = check_password(password)
     shown = normalize_display_name(display_name)
     if shown is None:
         raise AuthError(422, "请填写姓名")
-    try:
-        inv = invites.peek_usable(db, invite_code)
-    except invites.InviteError as e:
-        raise AuthError(e.status, e.message)
+    learning = resolve_learning(stage_id, textbook_id)
     if find_user(db, name) is not None:
         raise AuthError(409, "这个用户名已经有人用了")
     user = User(
-        username=name, username_lower=name.lower(), password_hash=hash_password(password),
-        display_name=shown, role=inv.role, class_id=inv.class_id if inv.role == "student" else None,
+        username=name, username_lower=name.lower(), password_hash=hash_password(password), display_name=shown,
     )
+    if learning is not None:
+        apply_learning(user, *learning)
     db.add(user)
     try:
-        db.flush()
-        invites.consume(db, inv.code)
         db.commit()
-    except invites.InviteError as e:  # 并发：最后一个名额被别人抢先用掉 / 刚被禁用
-        db.rollback()
-        raise AuthError(e.status, e.message)
     except IntegrityError:  # 并发注册同名
         db.rollback()
         raise AuthError(409, "这个用户名已经有人用了")
+    return user
+
+
+def demo_username(stage_id: str) -> str:
+    return f"{DEMO_PREFIX}{stage_id}"
+
+
+def ensure_demo_user(db: Session, stage_id: str, *, seed: bool = True) -> User:
+    """建（或复用）学段 stage_id 的演示账号 demo-<stage_id>（密码 DEMO_PASSWORD，姓名"<学段名>演示"）。
+
+    每次都把学段 / 课程包 / profile 写回该学段（教材不属于该学段时换成默认教材）；
+    seed 为真且该账号还没有任何学习事件时，种一份确定性的学习记录（learner.seed.seed_demo_history）。
+    学段不认识 → 422。
+    """
+    st = stage_target(stage_id)
+    if st is None:
+        raise AuthError(422, f"没有这个学段：{stage_id}")
+    uname = demo_username(st.id)
+    user = find_user(db, uname)
+    if user is None:
+        user = User(
+            username=uname, username_lower=uname.lower(), password_hash=hash_password(DEMO_PASSWORD),
+            display_name=f"{st.name}演示"[:DISPLAY_NAME_MAX],
+        )
+        db.add(user)
+        try:
+            db.flush()
+        except IntegrityError:  # 并发：别的请求刚建好
+            db.rollback()
+            user = find_user(db, uname)
+            if user is None:
+                raise
+    textbook = user.textbook_id if user.textbook_id in st.textbooks else (st.textbooks[0] if st.textbooks else None)
+    apply_learning(user, st, textbook)
+    db.commit()
+    if seed and db.scalar(select(LearnerEvent.id).where(LearnerEvent.user_id == user.id).limit(1)) is None:
+        from ..learner.seed import seed_demo_history
+
+        try:
+            seed_demo_history(db, user, st.pack_id, st.profile_id)
+        except Exception as e:  # noqa: BLE001 —— 种不出学习记录也照样能登录
+            db.rollback()
+            log.warning("演示账号 %s 种学习记录失败：%s: %s", uname, type(e).__name__, e)
     return user
 
 
@@ -172,14 +284,15 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User | None
 
 
 def is_public_path(method: str, path: str) -> bool:
-    """不用登录就能访问的接口（契约 §2）：/api 以外的路径、GET /api/health、/api/auth/*、GET /api/pack[/…]、GET /api/code/info。
+    """不用登录就能访问的接口（比赛版施工说明 §5）：/api 以外的路径、GET /api/health、/api/auth/*、GET /api/catalog、
+    GET /api/pack[/…]、GET /api/code/info。
     /api/media/* 是挂载的静态文件（不是路由，全局依赖本来就管不到），也开放（文件名是随机 id）。"""
     if not (path == "/api" or path.startswith("/api/")):
         return True
     if path.startswith("/api/auth/") or path.startswith("/api/media/"):
         return True
     if method in ("GET", "HEAD"):
-        return path in ("/api/health", "/api/pack", "/api/code/info") or path.startswith("/api/pack/")
+        return path in ("/api/health", "/api/pack", "/api/catalog", "/api/code/info") or path.startswith("/api/pack/")
     return False
 
 
@@ -199,10 +312,3 @@ def require_user(user: User | None = Depends(current_user)) -> User:
 def current_user_id(user: User = Depends(require_user)) -> str:
     """当前登录用户的 id（必有；未登录在这之前就 401 了）。"""
     return user.id
-
-
-def require_teacher(user: User = Depends(require_user)) -> User:
-    """必须是老师账号（未登录 401，学生 403）。"""
-    if (user.role or "student") != "teacher":
-        raise HTTPException(403, "只有老师账号可以使用这个功能")
-    return user

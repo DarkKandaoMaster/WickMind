@@ -45,7 +45,7 @@ def test_empty_report(client):
     pack = get_active_pack()
     assert rep["profile"] == {"id": "undergrad", "name": pack.profile("undergrad").name}
     assert rep["course_title"] == pack.name
-    assert rep["student"] == "test_student"
+    assert rep["student"] == "测试学生"  # 报告上写姓名（display_name），不写登录名
     assert rep["range"]["days"] == 7
     assert rep["totals"] == {
         "sessions": 0, "lessons_done": 0, "quizzes": 0, "correct": 0, "total": 0,
@@ -105,7 +105,7 @@ def test_same_timestamp_events_find_chain_head(client):
     _set_time(b, same)
     # id 是随机 uuid：同一时刻按 (created_at, id) 排出来的先后是随机的，结果不能依赖它
     with dbbase.get_session_factory()() as db:
-        assert len(list(db.scalars(select(LearnerEvent)))) == 2
+        assert len(list(db.scalars(select(LearnerEvent).where(LearnerEvent.kind == "quiz_result")))) == 2
     t = _report(client)["topics"][0]
     assert t["before"] == 0.0 and t["after"] == 0.625
 
@@ -117,14 +117,14 @@ def test_report_isolated_by_user(client):
     sid = _session(client)
     _quiz(client, sid, "tree-basics", 3, 4)
     rep = _report(client)
-    assert rep["student"] == "账号A" and rep["totals"]["quizzes"] == 1 and rep["topics"]
+    assert rep["student"] == "测试同学" and rep["totals"]["quizzes"] == 1 and rep["topics"]
 
     client.post("/api/auth/logout")
     assert client.get("/api/learner/report").status_code == 401  # 强制登录
 
     register_ok(client, "账号B")
     b = _report(client)
-    assert b["student"] == "账号B" and b["topics"] == [] and b["mastered_now"] == 0
+    assert b["student"] == "测试同学" and b["topics"] == [] and b["mastered_now"] == 0
 
 
 def test_report_code_pass_rate(client):

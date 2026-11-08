@@ -1,0 +1,198 @@
+# 由 docs/决赛/教材目录/gz-jky-bx2.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: gz-jky-bx2
+stage: senior
+series: 普通高中教科书 信息技术
+publisher: 教育科学出版社
+short: 教科版
+volume: 必修 2
+title: 信息系统与社会
+grades: [10]
+pdf: reference/K12教材/02-高中信息技术/教科版/必修2-信息系统与社会.pdf
+page_offset: 7
+units:
+  - id: u1
+    number: "第1单元"
+    title: "信息系统的组成与功能"
+    page: 1
+    lessons:
+      - id: u1-1
+        number: "1.1"
+        title: "信息系统的组成"
+        page: 2
+        pages: [2, 11]
+        topics: []
+        sections:
+          - {number: "任务一", title: "运用信息系统在网上购买图书", page: 3}
+          - {number: "任务二", title: "考察数字校园信息系统中不同的子系统", page: 6}
+      - id: u1-2
+        number: "1.2"
+        title: "信息系统的功能"
+        page: 12
+        pages: [12, 19]
+        topics: []
+        sections:
+          - {number: "任务一", title: "体验信息系统的事务处理与管理信息系统的功能", page: 13}
+          - {number: "任务二", title: "使用决策支持系统和专家系统解决问题（对话部件、数据部", page: 16}
+  - id: u2
+    number: "第2单元"
+    title: "信息系统的集成"
+    page: 22
+    lessons:
+      - id: u2-1
+        number: "2.1"
+        title: "计算机系统的组成"
+        page: 23
+        pages: [23, 28]
+        topics: []
+        sections:
+          - {number: "任务一", title: "探究计算机系统的硬件组成", page: 23}
+          - {number: "任务二", title: "体验计算机系统的软件组成", page: 27}
+      - id: u2-2
+        number: "2.2"
+        title: "计算机系统互联"
+        page: 29
+        pages: [29, 39]
+        topics: []
+        sections:
+          - {number: "任务一", title: "通过网络进行电子阅读", page: 30}
+          - {number: "任务二", title: "构建电子图书共享资源", page: 33}
+      - id: u2-3
+        number: "2.3"
+        title: "无线局域网的组建"
+        page: 40
+        pages: [40, 48]
+        topics: []
+      - id: u2-4
+        number: "2.4"
+        title: "基于物联网的信息系统"
+        page: 49
+        pages: [49, 60]
+        topics: [iot, sensors-control]
+        sections:
+          - {number: "任务一", title: "探讨包含传感器的信息系统", page: 50}
+          - {number: "任务二", title: "探索基于物联网的信息系统", page: 53}
+      - id: u2-5
+        number: "2.5"
+        title: "远程控制系统的组建"
+        page: 61
+        pages: [61, 67]
+        topics: [sensors-control, iot]
+      - id: u2-6
+        number: "2.6"
+        title: "小型信息系统的组建"
+        page: 68
+        pages: [68, 77]
+        topics: []
+  - id: u3
+    number: "第3单元"
+    title: "信息系统的设计与开发"
+    page: 80
+    lessons:
+      - id: u3-1
+        number: "3.1"
+        title: "信息系统的设计"
+        page: 81
+        pages: [81, 90]
+        topics: []
+        sections:
+          - {number: "任务一", title: "制订学校图书管理信息系统开发方案", page: 81}
+          - {number: "任务二", title: "概要设计学校图书管理信息系统", page: 85}
+      - id: u3-2
+        number: "3.2"
+        title: "数据库的构建"
+        page: 91
+        pages: [91, 94]
+        topics: []
+        sections:
+          - {number: "任务", title: "创建图书管理数据库", page: 91}
+      - id: u3-3
+        number: "3.3"
+        title: "信息系统的数据输入"
+        page: 95
+        pages: [95, 101]
+        topics: []
+        sections:
+          - {number: "任务一", title: "制作图书录入的交互页面", page: 95}
+          - {number: "任务二", title: "将图书数据录入数据库", page: 98}
+      - id: u3-4
+        number: "3.4"
+        title: "信息系统的数据处理"
+        page: 102
+        pages: [102, 109]
+        topics: []
+        sections:
+          - {number: "任务一", title: "用户登录功能设计", page: 102}
+          - {number: "任务二", title: "图书查询功能设计", page: 105}
+          - {number: "任务三", title: "图书预约功能设计", page: 108}
+      - id: u3-5
+        number: "3.5"
+        title: "信息系统的数据呈现"
+        page: 110
+        pages: [110, 116]
+        topics: [data-analysis]
+        sections:
+          - {number: "任务一", title: "制作最受欢迎图书排行榜", page: 110}
+          - {number: "任务二", title: "优化借阅管理系统的输出", page: 113}
+  - id: u4
+    number: "第4单元"
+    title: "信息系统的安全"
+    page: 119
+    lessons:
+      - id: u4-1
+        number: "4.1"
+        title: "信息系统安全风险"
+        page: 120
+        pages: [120, 129]
+        topics: [privacy]
+        sections:
+          - {number: "任务", title: "探讨信息系统应用过程中的安全风险", page: 120}
+      - id: u4-2
+        number: "4.2"
+        title: "信息系统安全技术"
+        page: 130
+        pages: [130, 141]
+        topics: [encryption, privacy]
+        sections:
+          - {number: "任务一", title: "探索与应用计算机病毒防护技术", page: 131}
+          - {number: "任务二", title: "探索与应用防火墙技术", page: 135}
+      - id: u4-3
+        number: "4.3"
+        title: "信息系统安全管理"
+        page: 142
+        pages: [142, 147]
+        topics: [privacy]
+        sections:
+          - {number: "任务", title: "探讨信息系统的安全管理体系", page: 143}
+  - id: u5
+    number: "第5单元"
+    title: "信息社会的建设"
+    page: 150
+    lessons:
+      - id: u5-1
+        number: "5.1"
+        title: "信息社会的伦理与道德"
+        page: 151
+        pages: [151, 156]
+        topics: [ai-ethics-law]
+        sections:
+          - {number: "任务一", title: "遵守网络礼仪，应对网络欺凌", page: 152}
+          - {number: "任务二", title: "保护自己与他人", page: 153}
+      - id: u5-2
+        number: "5.2"
+        title: "信息社会的法律与法规"
+        page: 157
+        pages: [157, 168]
+        topics: [ai-ethics-law, privacy]
+        sections:
+          - {number: "任务一", title: "保护个人信息，合法进行信息公开工作", page: 158}
+          - {number: "任务二", title: "依法保护知识产权", page: 163}
+      - id: u5-3
+        number: "5.3"
+        title: "信息社会的未来发展"
+        page: 169
+        pages: [169, 175]
+        topics: [human-ai-future]
+        sections:
+          - {number: "任务一", title: "体验信息技术对人类的影响", page: 170}
+          - {number: "任务二", title: "展望信息社会的未来", page: 173}

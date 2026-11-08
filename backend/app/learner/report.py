@@ -1,4 +1,4 @@
-"""一页学习报告（给学生自己 / 老师看）：最近 N 天学了什么、掌握度怎么变化、练习与编程题的成绩。
+"""一页学习报告（给学生自己看）：最近 N 天学了什么、掌握度怎么变化、练习与编程题的成绩。
 
 纯规则生成，不调模型。数据全部来自 learner_events / mastery / 会话消息，按账号隔离（user_id 必填）。
 
@@ -9,6 +9,9 @@
 - 学习时长是估计值：每类事件 / 每条学生消息按固定分钟数累加（见 _MINUTES），只用于给一个量级。
 - 编程通过率：本期全部 code_result 事件（payload {artifact_id, lab_id, passed, total}）的 passed 之和 / total 之和；
   另按 lab_id 数提交过几道题、几道有过全部通过的提交。
+- 错题重做（quiz_result.payload.retry）算学习活动，但不进练习次数与答对率。
+- interests：兴趣偏好（learner.graph.interests，最常问的知识点 / 最常点名的学习方式）。
+- calendar：近 30 天（含今天）每天的学习次数 = 学习事件数（interest / badge 不算）+ 学生消息数，前端画日历热力。
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from ..db.models import HIDDEN_MARKERS, ChatSession, LearnerEvent, Message
 from ..packs.loader import Pack
+from . import graph as graphs
 from . import lesson as lessons
 from . import service as learner
 from .service import MASTERED, WEAK
@@ -195,6 +199,7 @@ def build_report(
                 LearnerEvent.profile_id == profile_id,
                 learner.owner(LearnerEvent.user_id, user_id),
                 LearnerEvent.created_at >= since,
+                LearnerEvent.kind.not_in(("interest", "badge")),  # 兴趣 / 徽章不算学习活动
             )
             .order_by(LearnerEvent.created_at, LearnerEvent.id)
         )
@@ -226,7 +231,7 @@ def build_report(
         if d is not None:
             d["minutes"] += _MSG_MINUTES
 
-    quizzes = [e for e in events if e.kind == "quiz_result"]
+    quizzes = [e for e in events if e.kind == "quiz_result" and not (e.payload or {}).get("retry")]
     correct = sum(int((e.payload or {}).get("correct") or 0) for e in quizzes)
     total = sum(int((e.payload or {}).get("total") or 0) for e in quizzes)
     sessions = {e.session_id for e in events if e.session_id} | {sid for sid, _ in msgs}
@@ -295,4 +300,38 @@ def build_report(
         "highlights": _highlights(days, topics, totals, gained, active_days),
         "suggestions": _suggestions(db, pack, profile_id, user_id, topics),
         "daily": [{"date": d.isoformat(), "events": v["events"], "minutes": round(v["minutes"])} for d, v in daily.items()],
+        "interests": graphs.interests(db, pack, profile_id, user_id=user_id),
+        "calendar": _calendar(db, pack, profile_id, user_id, now),
     }
+
+
+CALENDAR_DAYS = 30
+
+
+def _calendar(db: Session, pack: Pack, profile_id: str, user_id: str, now: datetime | None) -> list[dict]:
+    """近 CALENDAR_DAYS 天每天的学习次数 [{date, count}]（按本机本地日期，含没有学习的日子）。"""
+    start, _today, since = _range(CALENDAR_DAYS, now)
+    counts = {start + timedelta(days=i): 0 for i in range(CALENDAR_DAYS)}
+    for (at,) in db.execute(
+        select(LearnerEvent.created_at).where(
+            LearnerEvent.pack_id == pack.id, LearnerEvent.profile_id == profile_id,
+            learner.owner(LearnerEvent.user_id, user_id), LearnerEvent.created_at >= since,
+            LearnerEvent.kind.not_in(("interest", "badge")),
+        )
+    ):
+        d = _local_date(at)
+        if d in counts:
+            counts[d] += 1
+    for (at,) in db.execute(
+        select(Message.created_at)
+        .join(ChatSession, ChatSession.id == Message.session_id)
+        .where(
+            ChatSession.pack_id == pack.id, ChatSession.profile_id == profile_id,
+            learner.owner(ChatSession.user_id, user_id), Message.role == "user",
+            Message.content.not_in(HIDDEN_MARKERS), Message.created_at >= since,
+        )
+    ):
+        d = _local_date(at)
+        if d in counts:
+            counts[d] += 1
+    return [{"date": d.isoformat(), "count": n} for d, n in counts.items()]

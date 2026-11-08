@@ -13,26 +13,83 @@ from sqlalchemy.orm import Session
 
 from ..agent import orchestrator
 from ..agent.generators.base import public_artifact
-from ..auth.service import current_user_id, require_user
+from ..auth.service import current_user, current_user_id, require_user
 from ..config import get_settings
 from ..db.base import get_db
 from ..db.models import HIDDEN_MARKERS, ChatSession, Message, User
+from ..learner import achievements as achievements_mod
+from ..learner import graph as graphs
 from ..learner import lesson as lessons
 from ..learner import report as reports
 from ..learner import service as learner
-from ..live import service as live_service
-from ..packs.loader import Pack, get_active_pack
+from ..packs.loader import Pack, Textbook, default_pack_id, get_pack, load_catalog
 from ..speech import asr, tts
 from . import schemas
 
 router = APIRouter(prefix="/api")
 
-# 强制登录（main.py 的全局依赖 enforce_login）：除 /health、/pack 外都要登录，current_user_id 必有值。
+# 强制登录（main.py 的全局依赖 enforce_login）：除 /health、/catalog、/pack* 外都要登录，current_user_id 必有值。
 # 数据隔离：会话与学习记录一律按 current_user_id 过滤，访问别人的会话一律 404（不暴露"存在但无权"）。
+#
+# 多课程包（比赛版施工说明 §5）：课程包按 请求参数 pack_id → 会话的 pack_id → 账号的 pack_id → default_pack 依次取
+# （_pack 依赖管 query / 账号 / 默认；带会话的接口用 _session_pack）。学段 profile_id 同理：参数 → 账号的（同一课程包时）→
+# 课程包的 default_profile。教材 textbook_id：参数 → 账号的（属于该课程包与学段时）。
 
 
-def _pack() -> Pack:
-    return get_active_pack()
+def _get_pack_or(pack_id: str, status: int) -> Pack:
+    try:
+        return get_pack(pack_id)
+    except FileNotFoundError:
+        raise HTTPException(status, f"没有课程包 {pack_id}")
+    except Exception as e:  # noqa: BLE001 —— 课程包内容校验不过
+        raise HTTPException(500, f"课程包 {pack_id} 加载失败：{type(e).__name__}: {e}")
+
+
+def _pack(pack_id: str | None = Query(None), user: User | None = Depends(current_user)) -> Pack:
+    """请求参数 pack_id（不存在 404）→ 账号的课程包（加载不了就跳过）→ default_pack。"""
+    pid = (pack_id or "").strip()
+    if pid:
+        return _get_pack_or(pid, 404)
+    if user is not None and user.pack_id:
+        try:
+            return get_pack(user.pack_id)
+        except Exception:  # noqa: BLE001 —— 账号上记的课程包没了：退回默认
+            pass
+    return _get_pack_or(default_pack_id(), 500)
+
+
+def _session_pack(s: ChatSession) -> Pack:
+    """会话所属的课程包（不再与"当前包"比对）。"""
+    return _get_pack_or(s.pack_id, 400)
+
+
+def _profile_id(pack: Pack, profile_id: str | None, user: User | None) -> str:
+    """参数（不存在 404）→ 账号的学段（账号的课程包就是这个包时）→ pack.default_profile。"""
+    pid = (profile_id or "").strip()
+    if pid:
+        if not pack.has_profile(pid):
+            raise HTTPException(404, f"课程包 {pack.id} 没有 profile {pid}")
+        return pid
+    if user is not None and user.pack_id == pack.id and pack.has_profile(user.profile_id):
+        return user.profile_id
+    return pack.default_profile
+
+
+def _textbook(pack: Pack, profile_id: str, textbook_id: str | None, user: User | None) -> Textbook | None:
+    """参数（不存在或不属于该学段 404）→ 账号的教材（属于该包与学段时）→ None。"""
+    tid = (textbook_id or "").strip()
+    if tid:
+        tb = pack.textbook(tid)
+        if tb is None:
+            raise HTTPException(404, f"课程包 {pack.id} 没有教材 {tid}")
+        if tb.profile != profile_id:
+            raise HTTPException(404, f"教材 {tid} 不属于学段 {profile_id}")
+        return tb
+    if user is not None and user.textbook_id:
+        tb = pack.textbook(user.textbook_id)
+        if tb is not None and tb.profile == profile_id:
+            return tb
+    return None
 
 
 # 上课会话"先查后插"：同一 (账号, profile, 知识点) 并发创建（前端双击 / StrictMode 双发）会建出两个，
@@ -52,19 +109,34 @@ def health():
     return {"ok": True}
 
 
+@router.get("/catalog")
+def get_catalog():
+    """学段 → 课程包 / profile → 可选教材（免登录，选择面板用）。教材带单元 / 课 / 已映射课数。"""
+    cat = load_catalog()
+    stages = []
+    for st in cat.stages:
+        pack = get_pack(st.pack)  # load_catalog 已保证能加载
+        stages.append({
+            "id": st.id, "name": st.name, "grades": st.grades, "pack": st.pack, "profile": st.profile,
+            "pack_name": pack.name, "profile_name": pack.profile(st.profile).name,
+            "textbooks": [graphs.textbook_meta(pack.textbook(t)) for t in st.textbooks if pack.textbook(t)],
+        })
+    return {"stages": stages, "default": cat.default.model_dump()}
+
+
 @router.get("/pack", response_model=schemas.PackOut)
-def get_pack(pack: Pack = Depends(_pack)):
-    return pack
+def get_pack_info(pack: Pack = Depends(_pack)):
+    return schemas.PackOut(
+        id=pack.id, name=pack.name, description=pack.description, default_profile=pack.default_profile,
+        profiles=[p.model_dump() for p in pack.profiles], textbooks=list(pack.textbooks),
+    )
 
 
 @router.get("/pack/syllabus/{profile_id}", response_model=list[schemas.ChapterOut])
-def get_syllabus(profile_id: str, pack: Pack = Depends(_pack), db: Session = Depends(get_db)):
-    try:
-        pack.profile(profile_id)
-    except KeyError as e:
-        raise HTTPException(404, str(e))
+def get_syllabus(profile_id: str, pack: Pack = Depends(_pack)):
+    if not pack.has_profile(profile_id):
+        raise HTTPException(404, f"课程包 {pack.id} 没有 profile {profile_id}")
     nums = pack.topic_numbers(profile_id)
-    opened = live_service.topic_open_map(db, pack.id)  # 节开放状态（课堂版 §B），没记录 = 开放
     out = []
     for ci, ch in enumerate(pack.chapters, start=1):
         topics = [t for t in ch.topics if t.id in nums]
@@ -79,7 +151,8 @@ def get_syllabus(profile_id: str, pack: Pack = Depends(_pack), db: Session = Dep
                     topics=[
                         schemas.TopicOut(
                             id=t.id, title=t.title, summary=t.summary, number=nums[t.id][1], optional=t.optional,
-                            prerequisites=pack.prerequisites_for(profile_id, t), open=opened.get(t.id, True),
+                            prerequisites=pack.prerequisites_for(profile_id, t), profiles=list(t.profiles),
+                            depth=dict(t.depth), resources=[r.model_dump() for r in t.resources],
                         )
                         for t in topics
                     ],
@@ -89,16 +162,44 @@ def get_syllabus(profile_id: str, pack: Pack = Depends(_pack), db: Session = Dep
 
 
 @router.get("/pack/topics/{topic_id}/notes")
-def get_topic_notes(topic_id: str, pack: Pack = Depends(_pack)):
-    """本节讲义要点：课程包 docs/<topic_id>.md 原文（免登录，GET /api/pack* 已放行）。
+def get_topic_notes(
+    topic_id: str,
+    profile_id: str | None = None,
+    pack: Pack = Depends(_pack),
+    user: User | None = Depends(current_user),
+):
+    """本节讲义要点：课程包 docs/<topic_id>.md（免登录，GET /api/pack* 已放行），按学段小节 `## <profile>` 过滤
+    （本学段没有小节时取最近学段的，见 Pack.notes_markdown）。
     只认 syllabus 里有的知识点（顺带挡住路径穿越）；没有这一节或没有讲义文件 → 404。"""
     topic = pack.topic(topic_id)
     if topic is None:
         raise HTTPException(404, "没有这个知识点")
-    path = pack.dir / "docs" / f"{topic.id}.md"
-    if not path.is_file():
+    pid = _profile_id(pack, profile_id, user)
+    md = pack.notes_markdown(topic.id, pid)
+    if md is None:
         raise HTTPException(404, "这一节还没有讲义要点")
-    return {"topic_id": topic.id, "title": topic.title, "markdown": path.read_text(encoding="utf-8")}
+    return {"topic_id": topic.id, "title": topic.title, "pack_id": pack.id, "profile_id": pid, "markdown": md}
+
+
+@router.get("/pack/{pack_id}/textbooks/{textbook_id}")
+def get_textbook(pack_id: str, textbook_id: str):
+    """教材目录：册 → 单元 → 课（带 mapped 与 topics[{id, title}]）（免登录）。"""
+    pack = _get_pack_or(pack_id, 404)
+    tb = pack.textbook(textbook_id)
+    if tb is None:
+        raise HTTPException(404, f"课程包 {pack.id} 没有教材 {textbook_id}")
+    units = []
+    for u in tb.units:
+        lessons_out = []
+        for ls in u.lessons:
+            tops = [pack.topic(t) for t in ls.topics]
+            lessons_out.append({
+                "id": ls.id, "number": ls.number, "title": ls.title, "page": ls.first_page, "pages": list(ls.pages),
+                "mapped": ls.mapped, "topics": [{"id": t.id, "title": t.title} for t in tops if t is not None],
+                "sections": [sec.model_dump() for sec in ls.sections],
+            })
+        units.append({"id": u.id, "number": u.number, "title": u.title, "page": u.page, "lessons": lessons_out})
+    return {"pack_id": pack.id, **graphs.textbook_meta(tb), "units": units}
 
 
 def _session_out(s: ChatSession, pack: Pack) -> schemas.SessionOut:
@@ -113,36 +214,57 @@ def _session_out(s: ChatSession, pack: Pack) -> schemas.SessionOut:
 def create_session(
     body: schemas.SessionCreate,
     db: Session = Depends(get_db),
-    pack: Pack = Depends(_pack),
     user: User = Depends(require_user),
 ):
-    """新建会话。带 topic_id = 上课会话：同一 (账号, profile, 知识点) 已有就直接返回已有的，不新建。
-    profile_id 可省略（= 课程包唯一的 profile）。学生访问老师没开放的节 403（老师不受限）。"""
+    """新建会话。课程包 / 学段 / 教材按 body → 账号 → 默认依次取（不存在 400）。
+    带 topic_id = 上课会话：同一 (账号, 课程包, 学段, 知识点) 已有就直接返回已有的（有新的 textbook_id / lesson_id 就更新面包屑）。"""
     uid = user.id
     try:
-        body.profile_id = pack.profile(body.profile_id).id
-    except KeyError as e:
-        raise HTTPException(400, str(e))
+        pack = _pack(body.pack_id, user)
+        profile_id = _profile_id(pack, body.profile_id, user)
+        tb = _textbook(pack, profile_id, body.textbook_id, user)
+    except HTTPException as e:
+        raise HTTPException(400, e.detail)
+    lesson_id = (body.lesson_id or "").strip() or None
+    if lesson_id and (tb is None or tb.lesson(lesson_id) is None):
+        raise HTTPException(400, f"教材里没有这一课 {lesson_id}")
+    textbook_id = tb.id if tb else None
     topic_id = (body.topic_id or "").strip() or None
     if not topic_id:
-        s = ChatSession(user_id=uid, pack_id=pack.id, profile_id=body.profile_id)
+        s = ChatSession(user_id=uid, pack_id=pack.id, profile_id=profile_id, textbook_id=textbook_id, lesson_id=lesson_id)
         db.add(s)
         db.commit()
         return _session_out(s, pack)
-    if not pack.has_topic(body.profile_id, topic_id):
+    if not pack.has_topic(profile_id, topic_id):
         raise HTTPException(400, f"课程包里没有知识点 {topic_id}")
-    if (user.role or "student") != "teacher" and not live_service.is_topic_open(db, pack.id, topic_id):
-        raise HTTPException(403, "老师还没开放这一节")
-    existing = lessons.find_lesson_session(db, pack.id, body.profile_id, topic_id, uid)
+
+    def reuse(s: ChatSession) -> schemas.SessionOut:
+        changed = False
+        if textbook_id and s.textbook_id != textbook_id:
+            s.textbook_id, s.lesson_id, changed = textbook_id, lesson_id, True
+        elif lesson_id and s.lesson_id != lesson_id:
+            s.lesson_id, changed = lesson_id, True
+        if changed:  # 只改面包屑，不动 updated_at（不该把会话顶到最前）
+            db.execute(
+                sa_update(ChatSession).where(ChatSession.id == s.id)
+                .values(textbook_id=s.textbook_id, lesson_id=s.lesson_id, updated_at=s.updated_at)
+                .execution_options(synchronize_session=False)
+            )
+            db.commit()
+            db.refresh(s)
+        return _session_out(s, pack)
+
+    existing = lessons.find_lesson_session(db, pack.id, profile_id, topic_id, uid)
     if existing is not None:
-        return _session_out(existing, pack)
+        return reuse(existing)
     with _LESSON_CREATE_LOCK:
         db.rollback()  # 结束之前的读事务，锁内的重查才看得到别的请求刚提交的会话（MySQL 可重复读）
-        existing = lessons.find_lesson_session(db, pack.id, body.profile_id, topic_id, uid)
+        existing = lessons.find_lesson_session(db, pack.id, profile_id, topic_id, uid)
         if existing is not None:
-            return _session_out(existing, pack)
+            return reuse(existing)
         s = ChatSession(
-            user_id=uid, pack_id=pack.id, profile_id=body.profile_id, topic_id=topic_id, title=pack.topic(topic_id).title
+            user_id=uid, pack_id=pack.id, profile_id=profile_id, topic_id=topic_id, title=pack.topic(topic_id).title,
+            textbook_id=textbook_id, lesson_id=lesson_id,
         )
         db.add(s)
         db.commit()
@@ -221,13 +343,12 @@ def _message_out(m) -> schemas.MessageOut:
 
 
 @router.get("/sessions/{session_id}", response_model=schemas.SessionDetail)
-def get_session(
-    session_id: str, db: Session = Depends(get_db), pack: Pack = Depends(_pack), uid: str = Depends(current_user_id)
-):
+def get_session(session_id: str, db: Session = Depends(get_db), uid: str = Depends(current_user_id)):
     s = _owned_session(db, session_id, uid)
+    pack = _session_pack(s)
     data = _session_out(s, pack).model_dump()
     data["messages"] = [_message_out(m) for m in s.messages if m.content not in HIDDEN_MARKERS]
-    data["lesson"] = lessons.lesson_state(db, pack, s) if s.pack_id == pack.id else None
+    data["lesson"] = lessons.lesson_state(db, pack, s)
     return data
 
 
@@ -236,7 +357,6 @@ def rename_session(
     session_id: str,
     body: schemas.SessionPatch,
     db: Session = Depends(get_db),
-    pack: Pack = Depends(_pack),
     uid: str = Depends(current_user_id),
 ):
     """改标题。刻意不动 updated_at——改名不该把会话顶到列表最前。
@@ -244,6 +364,7 @@ def rename_session(
     updated_at 有 onupdate，Core update 会自动给它塞新值，所以显式把原值写回去。
     """
     s = _owned_session(db, session_id, uid)
+    pack = _session_pack(s)
     title = (body.title or "").strip()[:200]
     if not title:
         raise HTTPException(400, "标题不能为空")
@@ -278,15 +399,16 @@ def delete_session(session_id: str, db: Session = Depends(get_db), uid: str = De
 def post_learner_event(
     body: schemas.LearnerEventIn,
     db: Session = Depends(get_db),
-    pack: Pack = Depends(_pack),
     uid: str = Depends(current_user_id),
 ):
-    """记学习事件。返回 {ok, event_id, mastery: {…MasteryOut, before, after} | null, lesson: LessonState | null}。
+    """记学习事件。返回 {ok, event_id, mastery: {…MasteryOut, before, after} | null, lesson: LessonState | null,
+    new_badges: [{id, title, desc, earned, earned_at}]（这次新得的徽章，可能为空）}。课程包取会话的。
 
     知识点取值见 lesson.event_topic：只接受课程包里的知识点；上课会话里缺省 / 越界 / 与产物不符的记到本节知识点上。
     本节的闯关练习用更大的平滑系数（lesson.event_alpha）。
     """
     session = _owned_session(db, body.session_id, uid)
+    pack = _session_pack(session)
     topic_id = lessons.event_topic(pack, session, body.topic_id, body.payload)
     ev, mastery = learner.record_event(
         db,
@@ -307,8 +429,9 @@ def post_learner_event(
             "before": p.get("mastery_before", mastery.score),
             "after": p.get("mastery_after", mastery.score),
         }
-    lesson = lessons.lesson_state(db, pack, session) if session.topic_id and session.pack_id == pack.id else None
-    return {"ok": True, "event_id": ev.id, "mastery": m_out, "lesson": lesson}
+    lesson = lessons.lesson_state(db, pack, session) if session.topic_id else None
+    return {"ok": True, "event_id": ev.id, "mastery": m_out, "lesson": lesson,
+            "new_badges": getattr(ev, "new_badges", None) or []}
 
 
 def _mastery_out(m, pack: Pack) -> schemas.MasteryOut:
@@ -346,12 +469,6 @@ def reset_mastery(
     return {"ok": True, "deleted": n}
 
 
-def _check_profile(pack: Pack, profile_id: str | None) -> str:
-    """profile_id 缺省 = 课程包唯一的 profile（pack.default_profile）；不存在 404。返回实际的 profile id。"""
-    try:
-        return pack.profile(profile_id).id
-    except KeyError as e:
-        raise HTTPException(404, str(e))
 
 
 @router.get("/learner/map")
@@ -359,12 +476,12 @@ def get_learner_map(
     profile_id: str | None = None,
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    uid: str = Depends(current_user_id),
+    user: User = Depends(require_user),
 ):
     """学习地图：章（章号 / 教材页码）/ 节（节号 / 选学）/ 掌握度 / 状态（mastered > current > next > learning > ready，不锁节）
     + 建议 + 最近的学习。"""
-    profile_id = _check_profile(pack, profile_id)
-    return lessons.learner_map(db, pack, profile_id, uid)
+    profile_id = _profile_id(pack, profile_id, user)
+    return {"pack_id": pack.id, **lessons.learner_map(db, pack, profile_id, user.id)}
 
 
 @router.get("/learner/overview")
@@ -372,11 +489,73 @@ def get_learner_overview(
     profile_id: str | None = None,
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
-    uid: str = Depends(current_user_id),
+    user: User = Depends(require_user),
 ):
     """首页三卡（继续上课 / 下一节 / 该复习了）+ 已掌握 / 总节数。"""
-    profile_id = _check_profile(pack, profile_id)
-    return lessons.overview(db, pack, profile_id, uid)
+    profile_id = _profile_id(pack, profile_id, user)
+    return lessons.overview(db, pack, profile_id, user.id)
+
+
+@router.get("/learner/textbook")
+def get_learner_textbook(
+    profile_id: str | None = None,
+    textbook_id: str | None = None,
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    user: User = Depends(require_user),
+):
+    """教材目录 + 每课掌握度（所含知识点平均）+ 状态 new / learning / mastered / unmapped。
+    textbook_id 缺省 = 账号的教材，再缺省该学段的第一本；都没有 404。"""
+    profile_id = _profile_id(pack, profile_id, user)
+    tb = _textbook(pack, profile_id, textbook_id, user)
+    if tb is None:
+        tb = next(iter(pack.textbooks_for(profile_id)), None)
+    if tb is None:
+        raise HTTPException(404, f"学段 {profile_id} 没有教材")
+    return graphs.textbook_progress(db, pack, profile_id, tb, user_id=user.id)
+
+
+@router.get("/learner/graph")
+def get_learner_graph(
+    profile_id: str | None = None,
+    textbook_id: str | None = None,
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    user: User = Depends(require_user),
+):
+    """知识图谱：{nodes[{id,title,number,module,module_title,mastery,status,in_textbook,depth,layer,optional}],
+    edges[{from,to}], path[], reasons{}, interests{topics[],modalities[]}, pack_id, profile_id, textbook_id}。"""
+    profile_id = _profile_id(pack, profile_id, user)
+    tb = _textbook(pack, profile_id, textbook_id, user)
+    return graphs.graph(db, pack, profile_id, user_id=user.id, textbook=tb)
+
+
+@router.get("/learner/achievements")
+def get_learner_achievements(
+    profile_id: str | None = None,
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    user: User = Depends(require_user),
+):
+    """{streak_days, stars_total, quizzes_done, badges[{id,title,desc,earned,earned_at}], recent_badge?}。
+    先补发规则已满足但还没发的徽章（演示账号的种子记录不经 record_event，连续学习这类徽章在这里补上；幂等）。"""
+    profile_id = _profile_id(pack, profile_id, user)
+    achievements_mod.check_badges(db, pack.id, profile_id, user_id=user.id)
+    return achievements_mod.achievements(db, pack.id, profile_id, user_id=user.id)
+
+
+@router.get("/learner/recommend")
+def get_learner_recommend(
+    profile_id: str | None = None,
+    textbook_id: str | None = None,
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    user: User = Depends(require_user),
+):
+    """{next[{topic_id,title,reason}], review[{topic_id,title,reason}], resources[{topic_id,kind,title,url,note,reason}]}。"""
+    profile_id = _profile_id(pack, profile_id, user)
+    tb = _textbook(pack, profile_id, textbook_id, user)
+    return graphs.recommend(db, pack, profile_id, user_id=user.id, textbook=tb)
 
 
 @router.get("/learner/report")
@@ -387,10 +566,11 @@ def get_learner_report(
     pack: Pack = Depends(_pack),
     user: User = Depends(require_user),
 ):
-    """一页学习报告：最近 days 天（按本机本地日期，含今天）的练习、编程通过率、掌握度变化、每日活动、小灯的话。纯规则生成。"""
-    profile_id = _check_profile(pack, profile_id)
+    """一页学习报告：最近 days 天（按本机本地日期，含今天）的练习、编程通过率、掌握度变化、每日活动、小灯的话、
+    兴趣偏好 interests、近 30 天日历 calendar。纯规则生成。"""
+    profile_id = _profile_id(pack, profile_id, user)
     return reports.build_report(
-        db, pack, profile_id, days=days, user_id=user.id, username=user.username
+        db, pack, profile_id, days=days, user_id=user.id, username=user.display_name or user.username
     )
 
 
@@ -467,14 +647,11 @@ def _sse(event: dict) -> str:
 async def chat(
     body: schemas.ChatIn,
     db: Session = Depends(get_db),
-    pack: Pack = Depends(_pack),
     user: User = Depends(require_user),
 ):
     uid = user.id
-    role = user.role or "student"  # 讲义 / 习题工具与老师提示词按角色给
     session = _owned_session(db, body.session_id, uid)
-    if session.pack_id != pack.id:
-        raise HTTPException(400, "会话属于另一个课程包")
+    pack = _session_pack(session)
     if body.intent == "summary":
         if not session.topic_id:
             raise HTTPException(400, "只有上课会话可以做小结")
@@ -488,7 +665,7 @@ async def chat(
         try:
             async for ev in orchestrator.respond(
                 db, session, pack, text, voice=body.voice, intent=body.intent,
-                workspace=body.workspace.model_dump() if body.workspace else None, role=role,
+                workspace=body.workspace.model_dump() if body.workspace else None,
             ):
                 if ev.get("type") == "artifact":  # 存库的是完整产物，发给前端的去掉私有字段
                     ev = {**ev, "artifact": public_artifact(ev.get("artifact"))}

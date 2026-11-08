@@ -1,0 +1,222 @@
+# 由 docs/决赛/教材目录/ys-xxkj-g8.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: ys-xxkj-g8
+stage: junior
+series: 义务教育信息科技教学指南
+publisher: 教育部组织编写
+short: 教学指南
+volume: 八年级
+title: 物联网实践与探索
+grades: [8]
+pdf: reference/K12教材/01-义务教育信息科技-教学指南/8年级-物联网实践与探索.pdf
+page_offset: 1
+units:
+  - id: u1
+    number: "第一单元"
+    title: "从感知到物联"
+    page: 9
+    lessons:
+      - id: u1-1
+        number: "第1课"
+        title: "开启物联网之门"
+        page: 11
+        pages: [11, 14]
+        topics: [iot]
+      - id: u1-2
+        number: "第2课"
+        title: "传感之古今未来"
+        page: 15
+        pages: [15, 18]
+        topics: [iot, sensors-control]
+      - id: u1-3
+        number: "第3课"
+        title: "环境数据要感知"
+        page: 19
+        pages: [19, 22]
+        topics: [sensors-control, iot]
+      - id: u1-4
+        number: "第4课"
+        title: "物物相连有价值"
+        page: 23
+        pages: [23, 26]
+        topics: [iot]
+      - id: u1-5
+        number: "第5课"
+        title: "物联功能趣体验"
+        page: 27
+        pages: [27, 29]
+        topics: [iot]
+  - id: u2
+    number: "第二单元"
+    title: "万物互联有协议"
+    page: 30
+    lessons:
+      - id: u2-1
+        number: "第6课"
+        title: "数据传输方式多"
+        page: 32
+        pages: [32, 34]
+        topics: [iot]
+      - id: u2-2
+        number: "第7课"
+        title: "电子标签我揭秘"
+        page: 35
+        pages: [35, 38]
+        topics: [iot]
+      - id: u2-3
+        number: "第8课"
+        title: "巧用蓝牙做工具"
+        page: 39
+        pages: [39, 42]
+        topics: [iot]
+      - id: u2-4
+        number: "第9课"
+        title: "互联协议仍沿用"
+        page: 43
+        pages: [43, 46]
+        topics: [iot]
+      - id: u2-5
+        number: "第10课"
+        title: "物物互通有新径"
+        page: 47
+        pages: [47, 50]
+        topics: [iot]
+  - id: u3
+    number: "第三单元"
+    title: "简单物联功能实践"
+    page: 51
+    lessons:
+      - id: u3-1
+        number: "第11课"
+        title: "物联功能细分解"
+        page: 53
+        pages: [53, 56]
+        topics: [iot, computational-thinking]
+      - id: u3-2
+        number: "第12课"
+        title: "刷卡开锁易实现"
+        page: 57
+        pages: [57, 59]
+        topics: [iot]
+      - id: u3-3
+        number: "第13课"
+        title: "门铃通知即时到"
+        page: 60
+        pages: [60, 64]
+        topics: [iot, sensors-control]
+      - id: u3-4
+        number: "第14课"
+        title: "远程控制更便捷"
+        page: 65
+        pages: [65, 69]
+        topics: [iot, sensors-control]
+      - id: u3-5
+        number: "第15课"
+        title: "面容钥匙显智能"
+        page: 70
+        pages: [70, 72]
+        topics: [face-recognition]
+  - id: u4
+    number: "第四单元"
+    title: "简易物联系统实践"
+    page: 73
+    lessons:
+      - id: u4-1
+        number: "第16课"
+        title: "模块功能先划分"
+        page: 75
+        pages: [75, 79]
+        topics: [iot, computational-thinking]
+      - id: u4-2
+        number: "第17课"
+        title: "物联数据需采集"
+        page: 80
+        pages: [80, 84]
+        topics: [data-collection, iot]
+      - id: u4-3
+        number: "第18课"
+        title: "数据分析与处理"
+        page: 85
+        pages: [85, 89]
+        topics: [data-analysis]
+      - id: u4-4
+        number: "第19课"
+        title: "数据呈现可视化"
+        page: 90
+        pages: [90, 94]
+        topics: [data-analysis]
+      - id: u4-5
+        number: "第20课"
+        title: "反馈控制有算法"
+        page: 95
+        pages: [95, 100]
+        topics: [sensors-control]
+  - id: u5
+    number: "第五单元"
+    title: "物联网应用探索"
+    page: 101
+    lessons:
+      - id: u5-1
+        number: "第21课"
+        title: "文物保护新手段"
+        page: 103
+        pages: [103, 109]
+        topics: [iot]
+      - id: u5-2
+        number: "第22课"
+        title: "健康生活新设备"
+        page: 110
+        pages: [110, 115]
+        topics: [iot]
+      - id: u5-3
+        number: "第23课"
+        title: "医疗设施新功能"
+        page: 116
+        pages: [116, 121]
+        topics: [iot]
+      - id: u5-4
+        number: "第24课"
+        title: "农业生产新模式"
+        page: 122
+        pages: [122, 127]
+        topics: [iot]
+      - id: u5-5
+        number: "第25课"
+        title: "学习探究新工具"
+        page: 128
+        pages: [128, 133]
+        topics: [iot]
+  - id: u6
+    number: "第六单元"
+    title: "物联网安全"
+    page: 134
+    lessons:
+      - id: u6-1
+        number: "第26课"
+        title: "数字世界有身份"
+        page: 136
+        pages: [136, 139]
+        topics: [privacy, iot]
+      - id: u6-2
+        number: "第27课"
+        title: "安全事件与风险"
+        page: 140
+        pages: [140, 143]
+        topics: [privacy]
+      - id: u6-3
+        number: "第28课"
+        title: "安全防范讲策略"
+        page: 144
+        pages: [144, 146]
+        topics: [privacy, encryption]
+      - id: u6-4
+        number: "第29课"
+        title: "自主可控意义大"
+        page: 147
+        pages: [147, 150]
+        topics: [privacy]
+      - id: u6-5
+        number: "第30课"
+        title: "系统安全需升级"
+        page: 151
+        topics: [privacy]

@@ -1,7 +1,11 @@
 id: data-structures
 name: 数据结构
-description: 大学本科《数据结构（C 语言版）（第 3 版）》课程助教：讲解、算法演示、练习、C 语言编程与作业。
+description: 大学本科《数据结构（C 语言版）（第 3 版）》课程助教：讲解、算法演示、练习与 C / C++ / Python 编程。
 default_profile: undergrad
+# 没有 textbooks/ 目录：加载器按 syllabus 自动生成默认教材（章 = 单元，节 = 课），id 用这个
+default_textbook: yanweimin-ds-c3
+# 默认教材的短名（学段胶囊、教材封面、出处里用）；不写就沿用 book.short。book.short 只管讲义 / 检索出处，别改
+default_textbook_short: 严蔚敏版
 
 # 教材信息（出处显示、讲义页码用）。印刷页码 = PDF 页序 - page_offset。
 book:
@@ -32,6 +36,7 @@ profiles:
     max_answer_chars: 400
     theme: ocean
     difficulty: 3
+    code_langs: [cpp, c, py]  # 编程题语言（第一个是默认）；教材写法 C++，可切 C / Python
     # 一节课的完整步骤（顺序即推进顺序）；每个知识点可在 syllabus.yaml 的 steps 里挑子集。
     # kind ∈ explain | animation | game | codelab | summary，生成器类 kind 必须在 modalities 里开放。
     lesson_steps:

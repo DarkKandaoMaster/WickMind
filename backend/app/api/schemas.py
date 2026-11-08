@@ -29,7 +29,18 @@ class ProfileOut(BaseModel):
     modalities: list[str]
     theme: str
     composer_hint: str = ""               # 首页输入框提示文字（课程包 profile 配置）
+    voice_first: bool = False             # 输入框默认"按住说话"
+    examples: list[str] = []              # 首页示例问句
     lesson_steps: list[LessonStepOut] = []
+
+
+class ResourceOut(BaseModel):
+    """预制学习资料（syllabus 的 topic.resources）。"""
+
+    kind: str                             # video / pdf / html / link / pptx
+    title: str
+    url: str
+    note: str = ""
 
 
 class TopicOut(BaseModel):
@@ -38,8 +49,10 @@ class TopicOut(BaseModel):
     summary: str
     number: str = ""                      # 节号，如 "5.5"（syllabus 写死的 number）
     optional: bool = False                # 选学节
-    prerequisites: list[str] = []
-    open: bool = True                     # 老师是否开放了这一节（topic_visibility；没有记录 = 开放）
+    prerequisites: list[str] = []         # 本学段的先修（看不到的先修沿先修链接到可见祖先）
+    profiles: list[str] = []              # 哪些学段学它；空 = 全部
+    depth: dict[str, str] = {}            # 各学段讲到什么程度的标签
+    resources: list[ResourceOut] = []
 
 
 class ChapterOut(BaseModel):
@@ -69,11 +82,27 @@ class PackOut(BaseModel):
     description: str
     default_profile: str
     profiles: list[ProfileOut]
+    textbooks: list[str] = []             # 本包的教材 id（目录用 GET /api/pack/{pack_id}/textbooks/{id}）
+
+
+class UserOut(BaseModel):
+    """账号（/api/auth/* 输出 {"user": UserOut}）。比赛版去掉了 role / class，带学段与当前课程包 / 学段 / 教材（都可空）。"""
+
+    id: str
+    username: str
+    display_name: str | None = None
+    stage_id: str | None = None           # catalog 的学段 id，如 primary-high
+    pack_id: str | None = None            # 当前课程包
+    profile_id: str | None = None         # 当前学段在课程包里的 profile
+    textbook_id: str | None = None        # 当前教材
 
 
 class SessionCreate(BaseModel):
-    profile_id: str | None = None  # 缺省 = 课程包唯一的 profile（pack.default_profile）
-    topic_id: str | None = None  # 非空 = 按路线上课；同一知识点已有上课会话时直接返回它
+    pack_id: str | None = None     # 缺省 = 账号的课程包，再缺省 default_pack
+    profile_id: str | None = None  # 缺省 = 账号的学段（同一课程包时），再缺省课程包的 default_profile
+    topic_id: str | None = None    # 非空 = 按路线上课；同一 (账号, 课程包, 学段, 知识点) 已有上课会话时直接返回它
+    textbook_id: str | None = None  # 从哪本教材进来的（面包屑 / 教材出处）；缺省 = 账号的教材（属于本课程包时）
+    lesson_id: str | None = None    # 教材里的哪一课
 
 
 class MessageOut(TimestampedOut):
@@ -93,6 +122,8 @@ class SessionOut(TimestampedOut):
     title: str
     topic_id: str | None = None
     topic: TopicRef | None = None
+    textbook_id: str | None = None
+    lesson_id: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -119,7 +150,7 @@ class TtsIn(BaseModel):
 
 
 class WorkspaceIn(BaseModel):
-    """学生发消息时右侧工作区正显示的产物与它的实时状态（iframe 的 WIDGET_STATE）。"""
+    """学生发消息时工作区正显示的产物与它的实时状态（iframe 的 WIDGET_STATE）。"""
 
     artifact_id: str
     summary: str | None = None             # 一句话状态，如"第 3 题 / 6，本题已答：选了 B，答错"
@@ -131,7 +162,7 @@ class ChatIn(BaseModel):
     text: str | None = None  # None = 让智能体主动开场
     voice: bool = False  # 这条消息是不是语音输入（用户按麦克风说出来的）
     intent: Literal["chat", "summary"] = "chat"  # summary = 上课会话练习结算后请求小结（text 为 null）
-    workspace: WorkspaceIn | None = None  # 右侧工作区正在看的产物；找不到对应产物时后端忽略
+    workspace: WorkspaceIn | None = None  # 工作区正在看的产物；找不到对应产物时后端忽略
 
 
 class LearnerEventIn(BaseModel):

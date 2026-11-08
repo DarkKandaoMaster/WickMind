@@ -1,0 +1,232 @@
+# 由 docs/决赛/教材目录/ys-xxkj-g3.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: ys-xxkj-g3
+stage: primary-low
+series: 义务教育信息科技教学指南
+publisher: 教育部组织编写
+short: 教学指南
+volume: 三年级
+title: 在线学习与生活
+grades: [3]
+pdf: reference/K12教材/01-义务教育信息科技-教学指南/3年级-在线学习与生活.pdf
+page_offset: 1
+units:
+  - id: u1
+    number: "第一单元"
+    title: "开启信息生活"
+    page: 8
+    lessons:
+      - id: u1-1
+        number: "第1课"
+        title: "寻找信息科技"
+        page: 10
+        pages: [10, 12]
+        topics: [info-and-data, ai-around-us]
+      - id: u1-2
+        number: "第2课"
+        title: "使用数字设备"
+        page: 13
+        pages: [13, 16]
+        topics: []
+      - id: u1-3
+        number: "第3课"
+        title: "体验人机交互"
+        page: 17
+        pages: [17, 20]
+        topics: [speech, vision]
+  - id: u2
+    number: "第二单元"
+    title: "记录美好时光"
+    page: 21
+    lessons:
+      - id: u2-1
+        number: "第4课"
+        title: "图片记录瞬间"
+        page: 23
+        pages: [23, 25]
+        topics: [pixels]
+      - id: u2-2
+        number: "第5课"
+        title: "美化处理图片"
+        page: 26
+        pages: [26, 29]
+        topics: [pixels]
+      - id: u2-3
+        number: "第6课"
+        title: "视频记录片段"
+        page: 30
+        pages: [30, 32]
+        topics: []
+      - id: u2-4
+        number: "第7课"
+        title: "音频记录声音"
+        page: 33
+        pages: [33, 35]
+        topics: []
+  - id: u3
+    number: "第三单元"
+    title: "畅游网络世界"
+    page: 36
+    lessons:
+      - id: u3-1
+        number: "第8课"
+        title: "浏览网络资源"
+        page: 38
+        pages: [38, 41]
+        topics: []
+      - id: u3-2
+        number: "第9课"
+        title: "在线搜索资源"
+        page: 42
+        pages: [42, 44]
+        topics: []
+      - id: u3-3
+        number: "第10课"
+        title: "保存信息资源"
+        page: 45
+        pages: [45, 47]
+        topics: []
+      - id: u3-4
+        number: "第11课"
+        title: "整理信息资源"
+        page: 48
+        pages: [48, 51]
+        topics: []
+  - id: u4
+    number: "第四单元"
+    title: "创作数字作品"
+    page: 52
+    lessons:
+      - id: u4-1
+        number: "第12课"
+        title: "认识数字作品"
+        page: 54
+        pages: [54, 56]
+        topics: []
+      - id: u4-2
+        number: "第13课"
+        title: "制作数字相册"
+        page: 57
+        pages: [57, 60]
+        topics: []
+      - id: u4-3
+        number: "第14课"
+        title: "制作数字小报"
+        page: 61
+        pages: [61, 64]
+        topics: []
+      - id: u4-4
+        number: "第15课"
+        title: "展示数字作品"
+        page: 65
+        pages: [65, 67]
+        topics: []
+  - id: u5
+    number: "第五单元"
+    title: "在线分享交流"
+    page: 68
+    lessons:
+      - id: u5-1
+        number: "第16课"
+        title: "畅享在线交流"
+        page: 70
+        pages: [70, 72]
+        topics: []
+      - id: u5-2
+        number: "第17课"
+        title: "参与网络社交"
+        page: 73
+        pages: [73, 75]
+        topics: []
+      - id: u5-3
+        number: "第18课"
+        title: "在线行为规范"
+        page: 76
+        pages: [76, 78]
+        topics: [privacy]
+      - id: u5-4
+        number: "第19课"
+        title: "认识数字身份"
+        page: 79
+        pages: [79, 81]
+        topics: [privacy]
+  - id: u6
+    number: "第六单元"
+    title: "在线学习探究"
+    page: 82
+    lessons:
+      - id: u6-1
+        number: "第20课"
+        title: "体验在线学习"
+        page: 84
+        pages: [84, 86]
+        topics: []
+      - id: u6-2
+        number: "第21课"
+        title: "分享学习资源"
+        page: 87
+        pages: [87, 89]
+        topics: []
+      - id: u6-3
+        number: "第22课"
+        title: "探讨在线学习"
+        page: 90
+        pages: [90, 91]
+        topics: []
+  - id: u7
+    number: "第七单元"
+    title: "合作解决问题"
+    page: 92
+    lessons:
+      - id: u7-1
+        number: "第23课"
+        title: "分解描述问题"
+        page: 94
+        pages: [94, 96]
+        topics: [computational-thinking]
+      - id: u7-2
+        number: "第24课"
+        title: "分组分派任务"
+        page: 97
+        pages: [97, 99]
+        topics: [computational-thinking]
+      - id: u7-3
+        number: "第25课"
+        title: "合作制作作品"
+        page: 100
+        pages: [100, 103]
+        topics: []
+      - id: u7-4
+        number: "第26课"
+        title: "完善评价作品"
+        page: 104
+        pages: [104, 106]
+        topics: []
+  - id: u8
+    number: "第八单元"
+    title: "守护在线安全"
+    page: 107
+    lessons:
+      - id: u8-1
+        number: "第27课"
+        title: "感悟在线社会"
+        page: 109
+        pages: [109, 113]
+        topics: [privacy]
+      - id: u8-2
+        number: "第28课"
+        title: "初识人工智能"
+        page: 114
+        pages: [114, 117]
+        topics: [what-is-ai, ai-around-us]
+      - id: u8-3
+        number: "第29课"
+        title: "了解自主可控"
+        page: 118
+        pages: [118, 121]
+        topics: [privacy]
+      - id: u8-4
+        number: "第30课"
+        title: "在线安全防范"
+        page: 122
+        topics: [privacy]

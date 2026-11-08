@@ -1,0 +1,31 @@
+# 测试教材：小学（stage primary → k1）。第 3 课暂未收录（topics 空）。
+id: tb-primary
+stage: primary
+series: 义务教育信息科技教学指南
+publisher: 测试出版社
+short: 教学指南
+volume: 三年级
+title: 在线学习与生活
+grades: [3]
+page_offset: 1
+units:
+  - id: u1
+    number: "第一单元"
+    title: 认识智能
+    page: 1
+    lessons:
+      - {id: l1, number: "第1课", title: 机器也会想, page: 2, pages: [2, 5], topics: [what-is-ai]}
+      - {id: l2, number: "第2课", title: 身边的智能, page: 6, topics: [ai-around-us, image-recognition]}
+  - id: u2
+    number: ""
+    title: 算法游戏
+    page: 10
+    lessons:
+      - {id: l3, number: "项目一", title: 整理书包, page: 11, topics: []}
+      - id: l4
+        number: "第4课"
+        title: 排排队
+        page: 14
+        topics: [sorting]
+        sections:
+          - {number: "1", title: 比高矮}

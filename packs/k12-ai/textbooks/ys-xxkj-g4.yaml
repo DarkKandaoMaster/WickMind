@@ -1,0 +1,222 @@
+# 由 docs/决赛/教材目录/ys-xxkj-g4.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: ys-xxkj-g4
+stage: primary-high
+series: 义务教育信息科技教学指南
+publisher: 教育部组织编写
+short: 教学指南
+volume: 四年级
+title: 数据与编码
+grades: [4]
+pdf: reference/K12教材/01-义务教育信息科技-教学指南/4年级-数据与编码.pdf
+page_offset: 1
+units:
+  - id: u1
+    number: "第一单元"
+    title: "奇妙的数据世界"
+    page: 8
+    lessons:
+      - id: u1-1
+        number: "第1课"
+        title: "数据宝藏在身边"
+        page: 10
+        pages: [10, 12]
+        topics: [info-and-data]
+      - id: u1-2
+        number: "第2课"
+        title: "获取数据有方法"
+        page: 13
+        pages: [13, 15]
+        topics: [data-collection]
+      - id: u1-3
+        number: "第3课"
+        title: "寻找可靠数据源"
+        page: 16
+        pages: [16, 18]
+        topics: [data-collection]
+      - id: u1-4
+        number: "第4课"
+        title: "记录数据讲诀窍"
+        page: 19
+        pages: [19, 21]
+        topics: [info-and-data, data-collection]
+      - id: u1-5
+        number: "第5课"
+        title: "数据价值巧发现"
+        page: 22
+        pages: [22, 24]
+        topics: [data-analysis, info-and-data]
+  - id: u2
+    number: "第二单元"
+    title: "用编码描绘世界"
+    page: 25
+    lessons:
+      - id: u2-1
+        number: "第6课"
+        title: "古往今来话编码"
+        page: 27
+        pages: [27, 30]
+        topics: [binary]
+      - id: u2-2
+        number: "第7课"
+        title: "数据编码随处见"
+        page: 31
+        pages: [31, 33]
+        topics: [binary]
+      - id: u2-3
+        number: "第8课"
+        title: "编码管理我知道"
+        page: 34
+        pages: [34, 36]
+        topics: [binary]
+      - id: u2-4
+        number: "第9课"
+        title: "二维码伴我生活"
+        page: 37
+        pages: [37, 39]
+        topics: [binary]
+      - id: u2-5
+        number: "第10课"
+        title: "数据错误及时验"
+        page: 40
+        pages: [40, 42]
+        topics: [binary]
+  - id: u3
+    number: "第三单元"
+    title: "有趣的编码应用"
+    page: 43
+    lessons:
+      - id: u3-1
+        number: "第11课"
+        title: "嘀嘀嗒嗒的秘密"
+        page: 45
+        pages: [45, 48]
+        topics: [binary]
+      - id: u3-2
+        number: "第12课"
+        title: "二值的黑白图像"
+        page: 49
+        pages: [49, 51]
+        topics: [pixels, binary]
+      - id: u3-3
+        number: "第13课"
+        title: "多彩的数字世界"
+        page: 52
+        pages: [52, 55]
+        topics: [pixels, binary]
+      - id: u3-4
+        number: "第14课"
+        title: "编码也能动起来"
+        page: 56
+        pages: [56, 58]
+        topics: [binary]
+      - id: u3-5
+        number: "第15课"
+        title: "自定编码讲规则"
+        page: 59
+        pages: [59, 62]
+        topics: [binary]
+  - id: u4
+    number: "第四单元"
+    title: "数据管理与安全"
+    page: 63
+    lessons:
+      - id: u4-1
+        number: "第16课"
+        title: "数据管理与编码"
+        page: 65
+        pages: [65, 68]
+        topics: [info-and-data, binary]
+      - id: u4-2
+        number: "第17课"
+        title: "查找筛选讲效率"
+        page: 69
+        pages: [69, 71]
+        topics: [searching, data-analysis]
+      - id: u4-3
+        number: "第18课"
+        title: "排序计算有方法"
+        page: 72
+        pages: [72, 74]
+        topics: [sorting, data-analysis]
+      - id: u4-4
+        number: "第19课"
+        title: "数据安全意识强"
+        page: 75
+        pages: [75, 78]
+        topics: [privacy]
+      - id: u4-5
+        number: "第20课"
+        title: "保护数据小妙招"
+        page: 79
+        pages: [79, 81]
+        topics: [privacy, encryption]
+  - id: u5
+    number: "第五单元"
+    title: "数据表达我做主"
+    page: 82
+    lessons:
+      - id: u5-1
+        number: "第21课"
+        title: "展现数量的关系"
+        page: 84
+        pages: [84, 87]
+        topics: [data-analysis]
+      - id: u5-2
+        number: "第22课"
+        title: "探寻趋势与规律"
+        page: 88
+        pages: [88, 91]
+        topics: [data-analysis]
+      - id: u5-3
+        number: "第23课"
+        title: "挑战多角度比拼"
+        page: 92
+        pages: [92, 95]
+        topics: [data-analysis]
+      - id: u5-4
+        number: "第24课"
+        title: "抽取文本汇词云"
+        page: 96
+        pages: [96, 98]
+        topics: [tokenization, data-analysis]
+      - id: u5-5
+        number: "第25课"
+        title: "知识图谱来帮忙"
+        page: 99
+        pages: [99, 102]
+        topics: [knowledge-graph]
+      - id: u5-6
+        number: "第26课"
+        title: "用数据支撑观点"
+        page: 103
+        pages: [103, 106]
+        topics: [data-analysis]
+  - id: u6
+    number: "第六单元"
+    title: "人工智能耀未来"
+    page: 107
+    lessons:
+      - id: u6-1
+        number: "第27课"
+        title: "数据点亮新生活"
+        page: 109
+        pages: [109, 112]
+        topics: [data-analysis, ai-around-us]
+      - id: u6-2
+        number: "第28课"
+        title: "大数据助力智能"
+        page: 113
+        pages: [113, 115]
+        topics: [how-machines-learn, data-collection]
+      - id: u6-3
+        number: "第29课"
+        title: "生成式人工智能"
+        page: 116
+        pages: [116, 119]
+        topics: [llm, ai-generated-content]
+      - id: u6-4
+        number: "第30课"
+        title: "应对智能新挑战"
+        page: 120
+        topics: [ai-generated-content, ai-can-cannot]

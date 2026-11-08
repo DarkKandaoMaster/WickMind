@@ -643,6 +643,12 @@ def test_requested_modalities():
     assert requested_modalities("请讲参考代码") == set()
     assert requested_modalities("我再思考一下") == set()
     assert requested_modalities("") == set() and requested_modalities(None) == set()
+    # 比赛版：绘本与讲义 / 习题 / 课件
+    assert requested_modalities("给我讲个故事") == {"storybook"} and requested_modalities("做一本绘本") == {"storybook"}
+    assert requested_modalities("做份讲义") == {"material"} and requested_modalities("做个PPT课件") == {"material"}
+    assert requested_modalities("出一份习题") == {"material"}  # "习题"是资料，不算练习
+    assert requested_modalities("出几道练习题考考我") == {"game"}  # "练习题"是练习，不是资料
+    assert requested_modalities("导出 Word 学习单") == {"material"}
 
 
 def test_named_quiz_overrides_code_step():
@@ -666,9 +672,6 @@ def test_named_demo_overrides_preview_and_summary_steps():
     assert {"create_stage_demo", "create_algo_demo"} <= names and "create_quiz" not in names
     names = {g.name for g in lesson_generators(p, _state("summary", "summary"), user_text="再来一道编程题")}
     assert names == {"create_quiz", "create_codelab"}
-    # 老师不受步骤门控
-    teacher = {g.name for g in lesson_generators(p, _state("explain", "preview"), role="teacher")}
-    assert {"create_quiz", "create_codelab", "create_algo_demo", "create_material"} <= teacher
 
 
 def test_named_quiz_in_lesson_chat(client, lesson_llm, rag_calls):

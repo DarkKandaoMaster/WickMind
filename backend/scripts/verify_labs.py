@@ -1,7 +1,7 @@
 """校验课程包编程题 packs/<pack>/labs/<topic>/<lab>.yaml（schema 见方案 §4.6 与三语言契约 §1），真编译 / 真运行参考答案。
 
 用法（在 backend/ 目录下）：
-  python -m scripts.verify_labs                         # settings.toml 的 active_pack
+  python -m scripts.verify_labs                         # settings.toml 的 default_pack
   python -m scripts.verify_labs --pack data-structures
   python -m scripts.verify_labs --pack-dir ../packs/data-structures --only inorder-complete
   python -m scripts.verify_labs --write-expected        # 把主语言参考答案跑出的输出回写到顶层 tests[].expected
@@ -33,6 +33,7 @@ import yaml
 from app.agent import labbank
 from app.coderun import runner
 from app.coderun.precheck import precheck, precheck_python
+from app.packs.loader import default_pack_id
 from app.config import PACKS_DIR, get_settings
 
 REQUIRED = ("id", "topic", "title", "mode", "lang", "goal", "starter", "solution", "tests")
@@ -213,14 +214,14 @@ def check_starter(lab: dict, expected: list[str] | None, lang: str | None = None
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--pack", help="课程包 id（默认 settings.toml 的 active_pack）")
+    ap.add_argument("--pack", help="课程包 id（默认 settings.toml 的 default_pack）")
     ap.add_argument("--pack-dir", help="直接指定课程包目录")
     ap.add_argument("--only", help="只校验这些 lab id（逗号分隔）")
     ap.add_argument("--write-expected", action="store_true", help="把主语言跑出的输出回写到顶层 tests[].expected")
     ap.add_argument("--no-starter", action="store_true", help="跳过 starter 检查")
     args = ap.parse_args()
 
-    pack_dir = Path(args.pack_dir) if args.pack_dir else PACKS_DIR / (args.pack or get_settings().active_pack)
+    pack_dir = Path(args.pack_dir) if args.pack_dir else PACKS_DIR / (args.pack or default_pack_id())
     labs_dir = pack_dir / "labs"
     files = sorted(labs_dir.glob("**/*.yaml")) if labs_dir.is_dir() else []
     if not files:

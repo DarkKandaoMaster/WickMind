@@ -1,0 +1,223 @@
+# 由 docs/决赛/教材目录/ys-xxkj-ai.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: ys-xxkj-ai
+stage: junior
+series: 义务教育信息科技教学指南
+publisher: 教育部组织编写
+short: 教学指南
+volume: 人工智能专册
+title: 人工智能与智慧社会
+grades: [7, 8, 9]
+pdf: reference/K12教材/01-义务教育信息科技-教学指南/人工智能专册-人工智能与智慧社会.pdf
+page_offset: 1
+units:
+  - id: u1
+    number: "第一单元"
+    title: "走进人工智能"
+    page: 8
+    lessons:
+      - id: u1-1
+        number: "第1课"
+        title: "身边的人工智能"
+        page: 10
+        pages: [10, 15]
+        topics: [ai-around-us]
+      - id: u1-2
+        number: "第2课"
+        title: "什么是人工智能"
+        page: 16
+        pages: [16, 22]
+        topics: [what-is-ai, ai-history, turing-test]
+      - id: u1-3
+        number: "第3课"
+        title: "人工智能的实现方式"
+        page: 23
+        pages: [23, 27]
+        topics: [what-is-ai, ai-history, neuron]
+      - id: u1-4
+        number: "第4课"
+        title: "人工智能的技术基础"
+        page: 28
+        pages: [28, 33]
+        topics: [how-machines-learn, data-collection, what-is-algorithm]
+  - id: u2
+    number: "第二单元"
+    title: "文本的智能生成"
+    page: 34
+    lessons:
+      - id: u2-1
+        number: "第5课"
+        title: "文本处理的基本单位"
+        page: 36
+        pages: [36, 41]
+        topics: [tokenization]
+      - id: u2-2
+        number: "第6课"
+        title: "统计与文本生成"
+        page: 42
+        pages: [42, 46]
+        topics: [llm, tokenization]
+      - id: u2-3
+        number: "第7课"
+        title: "文本的语义编码"
+        page: 47
+        pages: [47, 51]
+        topics: [attention, llm]
+      - id: u2-4
+        number: "第8课"
+        title: "注意力与文本生成"
+        page: 52
+        pages: [52, 55]
+        topics: [attention]
+      - id: u2-5
+        number: "第9课"
+        title: "文本生成的影响因素"
+        page: 56
+        pages: [56, 60]
+        topics: [llm, ai-generated-content]
+  - id: u3
+    number: "第三单元"
+    title: "图像、声音与视频的智能生成"
+    page: 61
+    lessons:
+      - id: u3-1
+        number: "第10课"
+        title: "图像特征的提取"
+        page: 63
+        pages: [63, 68]
+        topics: [features, image-recognition]
+      - id: u3-2
+        number: "第11课"
+        title: "图像的风格迁移"
+        page: 69
+        pages: [69, 72]
+        topics: [text-to-image, image-recognition]
+      - id: u3-3
+        number: "第12课"
+        title: "图像的生成方式"
+        page: 73
+        pages: [73, 76]
+        topics: [text-to-image]
+      - id: u3-4
+        number: "第13课"
+        title: "根据文字生成图像"
+        page: 77
+        pages: [77, 79]
+        topics: [text-to-image]
+      - id: u3-5
+        number: "第14课"
+        title: "声音的智能生成"
+        page: 80
+        pages: [80, 83]
+        topics: [speech, ai-generated-content]
+      - id: u3-6
+        number: "第15课"
+        title: "视频的智能生成"
+        page: 84
+        pages: [84, 87]
+        topics: [text-to-image, ai-generated-content]
+  - id: u4
+    number: "第四单元"
+    title: "智能推理的应用"
+    page: 88
+    lessons:
+      - id: u4-1
+        number: "第16课"
+        title: "决策树与智能推理"
+        page: 90
+        pages: [90, 94]
+        topics: [decision-tree]
+      - id: u4-2
+        number: "第17课"
+        title: "知识图谱与智能推理"
+        page: 95
+        pages: [95, 99]
+        topics: [knowledge-graph]
+      - id: u4-3
+        number: "第18课"
+        title: "分类辅助推理"
+        page: 100
+        pages: [100, 103]
+        topics: [classification-regression, knn]
+      - id: u4-4
+        number: "第19课"
+        title: "聚类辅助推理"
+        page: 104
+        pages: [104, 108]
+        topics: [kmeans]
+      - id: u4-5
+        number: "第20课"
+        title: "会“思考”的推理模型"
+        page: 109
+        pages: [109, 112]
+        topics: [llm, ai-can-cannot]
+  - id: u5
+    number: "第五单元"
+    title: "智慧社会与智能向善"
+    page: 113
+    lessons:
+      - id: u5-1
+        number: "第21课"
+        title: "智慧社会与个人生活"
+        page: 115
+        pages: [115, 119]
+        topics: [ai-around-us, human-ai-future]
+      - id: u5-2
+        number: "第22课"
+        title: "智慧社会与智能创新"
+        page: 120
+        pages: [120, 123]
+        topics: [human-ai-future]
+      - id: u5-3
+        number: "第23课"
+        title: "智慧社会与智能治理"
+        page: 124
+        pages: [124, 128]
+        topics: [human-ai-future, ai-ethics-law]
+      - id: u5-4
+        number: "第24课"
+        title: "智能向善与伦理道德"
+        page: 129
+        pages: [129, 132]
+        topics: [ai-ethics-law, bias-fairness]
+  - id: u6
+    number: "第六单元"
+    title: "AI 项目工坊"
+    page: 133
+    lessons:
+      - id: u6-1
+        number: "第25课"
+        title: "与机器下井字棋"
+        page: 135
+        pages: [135, 140]
+        topics: [reinforcement-learning, heuristic-search]
+      - id: u6-2
+        number: "第26课"
+        title: "推荐出行方式"
+        page: 141
+        pages: [141, 145]
+        topics: [decision-tree, knn]
+      - id: u6-3
+        number: "第27课"
+        title: "智能环境播报助手"
+        page: 146
+        pages: [146, 152]
+        topics: [ai-platform, sensors-control]
+      - id: u6-4
+        number: "第28课"
+        title: "人脸识别"
+        page: 153
+        pages: [153, 159]
+        topics: [face-recognition]
+      - id: u6-5
+        number: "第29课"
+        title: "手写数字识别"
+        page: 160
+        pages: [160, 166]
+        topics: [neural-network, image-recognition]
+      - id: u6-6
+        number: "第30课"
+        title: "训练模型玩游戏"
+        page: 167
+        pages: [167, 175]
+        topics: [reinforcement-learning]

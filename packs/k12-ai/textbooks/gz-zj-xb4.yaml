@@ -1,0 +1,237 @@
+# 由 docs/决赛/教材目录/gz-zj-xb4.json 转换（页码为印刷页码；PDF 页序 = 印刷页码 + page_offset）。
+# topics 是课 → 知识点映射（知识点 id 见 ../syllabus.yaml）；空 = 暂未收录。
+id: gz-zj-xb4
+stage: senior
+series: 普通高中教科书 信息技术
+publisher: 浙江教育出版社
+short: 浙教版
+volume: 选择性必修 4
+title: 人工智能初步
+grades: [10, 11]
+pdf: reference/K12教材/02-高中信息技术/浙教版/选必4-人工智能初步.pdf
+page_offset: 6
+units:
+  - id: u1
+    number: "第一章"
+    title: "智能之路：历史与发展"
+    page: 1
+    lessons:
+      - id: u1-1
+        number: "1.1"
+        title: "人工智能的起源"
+        page: 5
+        pages: [5, 10]
+        topics: [ai-history]
+        sections:
+          - {number: "1.1.1", title: "古代智能思想探究", page: 5}
+          - {number: "1.1.2", title: "逻辑与推理", page: 5}
+          - {number: "1.1.3", title: "可计算思想产生", page: 7}
+      - id: u1-2
+        number: "1.2"
+        title: "人工智能的现状与发展"
+        page: 11
+        pages: [11, 22]
+        topics: [ai-history, turing-test, ai-platform]
+        sections:
+          - {number: "1.2.1", title: "人工智能登上历史舞台", page: 11}
+          - {number: "1.2.2", title: "智能测试", page: 12}
+          - {number: "1.2.3", title: "人工智能研究内容", page: 14}
+          - {number: "1.2.4", title: "人工智能的发展", page: 15}
+          - {number: "1.2.5", title: "人工智能开源平台", page: 16}
+  - id: u2
+    number: "第二章"
+    title: "智能之源：算法与模型"
+    page: 23
+    lessons:
+      - id: u2-1
+        number: "2.1"
+        title: "类脑计算"
+        page: 27
+        pages: [27, 29]
+        topics: [neuron, neural-network]
+      - id: u2-2
+        number: "2.2"
+        title: "逻辑推理"
+        page: 30
+        pages: [30, 46]
+        topics: [expert-system, knowledge-graph]
+        sections:
+          - {number: "2.2.1", title: "命题逻辑", page: 30}
+          - {number: "2.2.2", title: "谓词逻辑", page: 34}
+          - {number: "2.2.3", title: "逻辑推理规则", page: 35}
+          - {number: "2.2.4", title: "专家系统", page: 38}
+          - {number: "2.2.5", title: "知识图谱", page: 40}
+          - {number: "2.2.6", title: "常识推理", page: 44}
+      - id: u2-3
+        number: "2.3"
+        title: "基于搜索的问题求解"
+        page: 47
+        pages: [47, 55]
+        topics: [heuristic-search]
+        sections:
+          - {number: "2.3.1", title: "搜索算法基本概念", page: 47}
+          - {number: "2.3.2", title: "搜索算法", page: 48}
+          - {number: "2.3.3", title: "深度优先搜索和广度优先搜索", page: 50}
+          - {number: "2.3.4", title: "启发式搜索", page: 52}
+      - id: u2-4
+        number: "2.4"
+        title: "决策树"
+        page: 56
+        pages: [56, 62]
+        topics: [decision-tree]
+        sections:
+          - {number: "2.4.1", title: "决策树分类概念", page: 56}
+          - {number: "2.4.2", title: "构建决策树", page: 58}
+      - id: u2-5
+        number: "2.5"
+        title: "回归分析"
+        page: 63
+        pages: [63, 69]
+        topics: [linear-regression]
+        sections:
+          - {number: "2.5.1", title: "回归分析的基本概念", page: 63}
+          - {number: "2.5.2", title: "回归分析中参数计算", page: 64}
+      - id: u2-6
+        number: "2.6"
+        title: "贝叶斯分析"
+        page: 70
+        pages: [70, 78]
+        topics: [bayes]
+        sections:
+          - {number: "2.6.1", title: "贝叶斯公式", page: 70}
+          - {number: "2.6.2", title: "贝叶斯推断", page: 72}
+          - {number: "2.6.3", title: "朴素贝叶斯分类器", page: 74}
+      - id: u2-7
+        number: "2.7"
+        title: "神经网络学习"
+        page: 79
+        pages: [79, 85]
+        topics: [perceptron, neural-network]
+        sections:
+          - {number: "2.7.1", title: "人脑神经机制", page: 79}
+          - {number: "2.7.2", title: "感知机模型", page: 80}
+          - {number: "2.7.3", title: "神经网络", page: 81}
+          - {number: "2.7.4", title: "搭建神经网络", page: 81}
+      - id: u2-8
+        number: "2.8"
+        title: "混合增强智能"
+        page: 86
+        pages: [86, 92]
+        topics: [human-ai-future]
+  - id: u3
+    number: "第三章"
+    title: "智能之力：赋能之术"
+    page: 93
+    lessons:
+      - id: u3-1
+        number: "3.1"
+        title: "对数据进行挖掘：知识挖掘"
+        page: 97
+        pages: [97, 104]
+        topics: [kmeans, data-analysis]
+        sections:
+          - {number: "3.1.1", title: "数据挖掘", page: 97}
+          - {number: "3.1.2", title: "数据预处理", page: 97}
+          - {number: "3.1.3", title: "K-means 聚类", page: 99}
+          - {number: "3.1.4", title: "频繁子集挖掘", page: 100}
+          - {number: "3.1.5", title: "实例分析", page: 102}
+      - id: u3-2
+        number: "3.2"
+        title: "对数据进行学习：模式识别"
+        page: 105
+        pages: [105, 115]
+        topics: [image-recognition, cnn, features]
+        sections:
+          - {number: "3.2.1", title: "基于手工规则的模式检测", page: 105}
+          - {number: "3.2.2", title: "基于数据建模的模式检测", page: 106}
+          - {number: "3.2.3", title: "基于深度学习的模式检测", page: 107}
+      - id: u3-3
+        number: "3.3"
+        title: "对数据进行合成：创意智能"
+        page: 116
+        pages: [116, 128]
+        topics: [gan, text-to-image]
+        sections:
+          - {number: "3.3.1", title: "生成模型", page: 116}
+          - {number: "3.3.2", title: "生成对抗网络", page: 116}
+          - {number: "3.3.3", title: "生成对抗网络及应用", page: 118}
+  - id: u4
+    number: "第四章"
+    title: "智能之用：服务社会"
+    page: 129
+    lessons:
+      - id: u4-1
+        number: "4.1"
+        title: "“智能＋X”推动社会进步"
+        page: 133
+        pages: [133, 134]
+        topics: [ai-around-us]
+      - id: u4-2
+        number: "4.2"
+        title: "自然语言理解：机器翻译"
+        page: 135
+        pages: [135, 137]
+        topics: [tokenization, llm]
+        sections:
+          - {number: "4.2.1", title: "基于语法规则的机器翻译", page: 135}
+          - {number: "4.2.2", title: "基于语料库的机器翻译", page: 136}
+      - id: u4-3
+        number: "4.3"
+        title: "智能模拟：人机博弈"
+        page: 138
+        pages: [138, 141]
+        topics: [reinforcement-learning, heuristic-search]
+        sections:
+          - {number: "4.3.1", title: "国际象棋博弈", page: 138}
+          - {number: "4.3.2", title: "围棋博弈", page: 140}
+      - id: u4-4
+        number: "4.4"
+        title: "智能控制：无人驾驶车系统"
+        page: 142
+        pages: [142, 144]
+        topics: [sensors-control, vision]
+        sections:
+          - {number: "4.4.1", title: "自动驾驶等级分类", page: 142}
+          - {number: "4.4.2", title: "自动驾驶系统构成", page: 143}
+          - {number: "4.4.3", title: "自动驾驶技术的相关应用", page: 144}
+      - id: u4-5
+        number: "4.5"
+        title: "混合智能：脑机接口"
+        page: 145
+        pages: [145, 149]
+        topics: [neuron, human-ai-future]
+        sections:
+          - {number: "4.5.1", title: "脑机接口的发展历史", page: 145}
+          - {number: "4.5.2", title: "脑波信号的原理与测量", page: 147}
+          - {number: "4.5.3", title: "脑波信号的特征提取与处理", page: 148}
+      - id: u4-6
+        number: "4.6"
+        title: "人工智能发展对社会的潜在影响"
+        page: 150
+        pages: [150, 154]
+        topics: [human-ai-future]
+  - id: u5
+    number: "第五章"
+    title: "智能之基：伦理与安全"
+    page: 155
+    lessons:
+      - id: u5-1
+        number: "5.1"
+        title: "概述"
+        page: 159
+        pages: [159, 160]
+        topics: [ai-ethics-law]
+      - id: u5-2
+        number: "5.2"
+        title: "人工智能伦理"
+        page: 161
+        pages: [161, 163]
+        topics: [ai-ethics-law, bias-fairness]
+      - id: u5-3
+        number: "5.3"
+        title: "人工智能安全"
+        page: 164
+        topics: [ai-ethics-law, ai-can-cannot]
+        sections:
+          - {number: "5.3.1", title: "人工智能算法的正确性", page: 164}
+          - {number: "5.3.2", title: "人工智能算法的可靠性", page: 166}

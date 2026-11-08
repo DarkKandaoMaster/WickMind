@@ -4,13 +4,20 @@
 再让模型收尾 → 落库。
 
 两种会话：
-- 自由提问（session.topic_id 为空）：系统提示 templates/system.md，按 profile 开放的模态给全部工具
-  （讲义 / 习题 create_material 只给老师账号；老师账号的系统提示末尾追加课程包 prompts/teacher.md）；
+- 自由提问（session.topic_id 为空）：系统提示 templates/system.md，按 profile 开放的模态给全部工具；
   检索命中知识点时额外发 lesson_hint 事件（前端"去上这一节"卡片）。
 - 按路线上课（session.topic_id 非空）：系统提示 templates/lesson.md + 课程包 prompts/lesson.md，
   检索限定本节知识点，按 learner.lesson.lesson_state() 的当前步骤只给对应模态的工具；
   开场用 prompts/lesson_kickoff.md，小结（intent="summary"）用 prompts/lesson_summary.md；
   每轮 done 前发 lesson 事件。
+
+比赛版（多课程包 / 多教材，施工说明 §3、§4.5）：
+- 演示直出支持 syllabus 的 demos[].prebuilt（packs/<pack>/prebuilt/ 下手写的动画，读文件当 html 产物，不调模型）。
+- 会话带 textbook_id（/ lesson_id）时，系统提示追加"本课在教材的位置"，citation 里加一条教材出处
+  {kind: "textbook", textbook: "浙教版 选必 4", lesson: "2.4 决策树", page: 56, …}（页码优先 RAG 命中的本教材块，
+  否则取教材 yaml 里课的 page）。检索带 textbook_id：别的教材的教材块不进结果，本教材的块优先。
+- 兴趣偏好：自由提问时检索命中的 top-1 知识点记 interest {topic_id, source: "ask"}；学生点名某种学习方式时
+  记 interest {modality, source: "request"}（回答落库之后写，失败不影响回答）。
 """
 
 from __future__ import annotations
@@ -31,10 +38,10 @@ from ..config import get_settings
 from ..db.models import HIDDEN_MARKERS, KICKOFF_MARKER, SUMMARY_MARKER, ChatSession, LearnerEvent, Message, _now
 from ..learner import lesson as lessons
 from ..learner import service as learner
-from ..packs.loader import GENERATOR_KINDS, Pack, Profile
+from ..packs.loader import GENERATOR_KINDS, Lesson, Pack, Profile, Textbook, Unit
 from ..rag import retriever
 from . import generators, llm, prompts
-from .generators.base import truncate
+from .generators.base import Artifact, animation_brief, truncate
 
 log = logging.getLogger("wickmind.agent")
 
@@ -52,9 +59,7 @@ def build_system_prompt(
     references: str = "",
     tool_names: list[str] | None = None,
     workspace: str = "",
-    teacher_rules: str = "",
 ) -> str:
-    """teacher_rules = teacher_rules_for(pack, role)：老师账号时是课程包 prompts/teacher.md，学生为空串（不注入）。"""
     return prompts.build(
         "system",
         {
@@ -67,18 +72,12 @@ def build_system_prompt(
             "has_tools": bool(tool_names),
             "tool_list": "、".join(tool_names or []),
             "workspace": workspace,
-            "teacher_rules": teacher_rules.strip(),
         },
     )
 
 
-def teacher_rules_for(pack: Pack, role: str | None) -> str:
-    """老师账号追加的系统提示（packs/<id>/prompts/teacher.md）；学生返回空串。"""
-    return pack.prompt_snippet("teacher").strip() if role == "teacher" else ""
-
-
 # ---------------------------------------------------------------- 上课
-_KIND_CN = {"explain": "讲解", "animation": "算法演示", "codelab": "编程", "game": "练习", "summary": "小结"}
+_KIND_CN = {"explain": "讲解", "animation": "算法演示", "codelab": "编程", "game": "练习", "storybook": "绘本", "summary": "小结"}
 _STATE_CN = {"done": "已完成", "current": "← 现在在这一步", "todo": "未开始"}
 
 
@@ -102,10 +101,8 @@ def build_lesson_prompt(
     tool_names: list[str] | None = None,
     summary_mode: bool = False,
     workspace: str = "",
-    teacher_rules: str = "",
 ) -> str:
-    """上课会话的系统提示。state = learner.lesson.lesson_state()。workspace = workspace_text() 的结果。
-    teacher_rules 非空（老师账号预览上课）时追加在最后，覆盖前面"给答案"的限制。"""
+    """上课会话的系统提示。state = learner.lesson.lesson_state()。workspace = workspace_text() 的结果。"""
     steps = state["steps"]
     cur = state["current"]
     if summary_mode:
@@ -154,7 +151,7 @@ def build_lesson_prompt(
             "workspace": workspace,
         },
     )
-    return f"{text}\n\n{teacher_rules.strip()}" if teacher_rules.strip() else text
+    return text
 
 
 # 学生这句话里明确点名的模态（不管当前步骤，这些模态的工具一定给）。
@@ -164,36 +161,41 @@ _NAMED_CODE = re.compile(r"编程|代码|写一道|写个程序|写程序|写一
 _NAMED_CODE_EXERCISE = re.compile(r"(编程|代码)(练习|题)")
 _NAMED_QUIZ = re.compile(r"练习|出.{0,6}题|做.{0,4}题|刷题|测验|考")
 _NAMED_DEMO = re.compile(r"演示|动画")
+_NAMED_STORY = re.compile(r"故事|绘本")
+_NAMED_MATERIAL = re.compile(r"讲义|(?<!练)习题|课件|学习单|word|ppt|幻灯片", re.I)
 
 
 def requested_modalities(text: str | None) -> set[str]:
-    """学生这句话明确点名了哪些工作区模态（animation / game / codelab），没有就空集。
-    例："出几道练习" → {game}；"演示一下" → {animation}；"写一道编程练习" → {codelab}（不算练习）。"""
+    """学生这句话明确点名了哪些工作区模态（animation / game / codelab / storybook），没有就空集。
+    例："出几道练习" → {game}；"演示一下" → {animation}；"写一道编程练习" → {codelab}（不算练习）；"讲个故事" → {storybook}；
+    "做份讲义 / 出一份习题 / 做个 PPT" → {material}（"习题"算资料，不算练习）。"""
     if not text:
         return set()
     s = _NAMING_NOISE.sub("", text)
     out: set[str] = set()
     if _NAMED_CODE.search(s):
         out.add("codelab")
-    if _NAMED_QUIZ.search(_NAMED_CODE_EXERCISE.sub("", s)):
+    if _NAMED_QUIZ.search(_NAMED_MATERIAL.sub("", _NAMED_CODE_EXERCISE.sub("", s))):
         out.add("game")
     if _NAMED_DEMO.search(s):
         out.add("animation")
+    if _NAMED_STORY.search(s):
+        out.add("storybook")
+    if _NAMED_MATERIAL.search(s):
+        out.add("material")
     return out
 
 
 def lesson_generators(
-    profile: Profile, state: dict, summary_mode: bool = False, role: str | None = None,
-    user_text: str | None = None,
+    profile: Profile, state: dict, summary_mode: bool = False, user_text: str | None = None,
 ) -> list[generators.Generator]:
-    """上课会话这一轮给哪些工具：生成器步骤只给该模态；讲解 / 小结不给；等小结时只给练习（再练一次）；全部完成后全给
-    （"全给"也按角色：讲义 / 习题只有老师有）。
-    学生这句话明确点名的模态（requested_modalities）不管当前步骤一定加上；老师不受步骤门控，任何时候全给。"""
+    """上课会话这一轮给哪些工具：生成器步骤只给该模态；讲解 / 小结不给；等小结时只给练习（再练一次）；全部完成后全给。
+    学生这句话明确点名的模态（requested_modalities）不管当前步骤一定加上。"""
     if summary_mode:
         return []
-    gens = generators.generators_for(profile, role)
+    gens = generators.generators_for(profile)
     cur = state["current"]
-    if cur is None or role == "teacher":
+    if cur is None:
         return gens
     if cur["kind"] in GENERATOR_KINDS:
         want = {cur["kind"]}
@@ -273,32 +275,121 @@ DEMO_GENERATOR = "create_algo_demo"
 _ASKING = re.compile(r"[?？]|为什么|什么是|什么意思|怎么|不懂|没懂|不明白|没听懂|不理解|再讲")
 
 
-def default_demo(pack: Pack, topic_id: str | None) -> dict | None:
-    """本节 syllabus 里配的第一个演示 {algo, params, title}；没配返回 None。"""
+def default_demo(pack: Pack, topic_id: str | None, profile_id: str | None = None) -> dict | None:
+    """本节 syllabus 里配给这个学段的第一个演示：追踪器 {algo, params, title}，或预制动画 {prebuilt, title}；没配返回 None。"""
     topic = pack.topic(topic_id) if topic_id else None
-    demos = getattr(topic, "demos", None) or []
+    if topic is None:
+        return None
+    demos = pack.demos_for(topic, profile_id)
     if not demos:
         return None
     d = demos[0]
-    get = d.get if isinstance(d, dict) else (lambda k, _d=d: getattr(_d, k, None))
-    if not get("algo"):
+    if d.prebuilt:
+        return {"prebuilt": d.prebuilt, "title": d.title}
+    if not d.algo:
         return None
-    return {"algo": get("algo"), "params": dict(get("params") or {}), "title": get("title")}
+    return {"algo": d.algo, "params": dict(d.params or {}), "title": d.title}
 
 
 def _direct_demo(pack: Pack, profile: Profile, state: dict | None, summary_mode: bool, user_text: str | None):
-    """这一轮是否直出默认演示：返回 (生成器, demo 配置) 或 None。"""
+    """这一轮是否直出默认演示：返回 (生成器 | None, demo 配置) 或 None（预制动画不需要生成器，返回的生成器是 None）。"""
     if state is None or summary_mode or not state["current"] or state["current"]["kind"] != "animation":
         return None
     if user_text and _ASKING.search(user_text):
         return None
     if requested_modalities(user_text) - {"animation"}:
         return None  # 演示步骤上学生点名要练习 / 编程：走正常工具路径（点名的模态会进工具集）
+    spec = default_demo(pack, state["topic"]["id"], profile.id)
+    if spec is None or "animation" not in profile.modalities:
+        return None
+    if spec.get("prebuilt"):
+        return None, spec
     gen = generators.get(DEMO_GENERATOR)
-    spec = default_demo(pack, state["topic"]["id"])
-    if gen is None or spec is None or gen.modality not in profile.modalities:
+    if gen is None or gen.modality not in profile.modalities:
         return None
     return gen, spec
+
+
+def prebuilt_artifact(pack: Pack, spec: dict, topic_id: str | None) -> Artifact:
+    """预制动画（packs/<pack>/prebuilt/<相对路径>）→ html 产物。文件不在 / 读不了抛异常（由调用方降级成文字讲解）。"""
+    path = pack.prebuilt_path(spec["prebuilt"])
+    html = path.read_text(encoding="utf-8")
+    title = spec.get("title") or (pack.topic(topic_id).title if topic_id and pack.topic(topic_id) else path.stem)
+    return Artifact(
+        kind="html", title=title, html=html,
+        meta={"modality": "animation", "generator": "prebuilt", "prebuilt": spec["prebuilt"], "topic_id": topic_id,
+              "auto": True, "brief": animation_brief(html, title)},
+    )
+
+
+# ---------------------------------------------------------------- 教材位置与出处
+def session_lesson(
+    pack: Pack, session: ChatSession, topic_id: str | None = None,
+) -> tuple[Textbook, Unit | None, Lesson | None] | None:
+    """会话带 textbook_id 时：(教材, 单元, 课)。课优先取 session.lesson_id；没有就找教材里第一节映射到 topic_id
+    （上课会话 = 本节知识点；自由提问 = 检索命中的知识点）的课；都找不到时单元 / 课为 None。会话没带教材返回 None。"""
+    tb = pack.textbook(getattr(session, "textbook_id", None))
+    if tb is None:
+        return None
+    hit = tb.lesson(getattr(session, "lesson_id", None))
+    tid = session.topic_id or topic_id
+    if hit is None and tid:
+        found = tb.lessons_for_topic(tid)
+        hit = found[0] if found else None
+    if hit is None:
+        return tb, None, None
+    return tb, hit[0], hit[1]
+
+
+def _textbook_page(tb: Textbook, lesson: Lesson, hits: list) -> int | None:
+    """出处页码：RAG 命中的本教材块（教材 PDF 入了索引时）里落在本课页码范围内的优先，否则取课的起始页。"""
+    lo = lesson.first_page
+    hi = lesson.pages[1] if lesson.pages else None
+    for h in hits:
+        c = h.chunk
+        if getattr(c, "kind", "") != "textbook" or c.page is None:
+            continue
+        own = getattr(c, "textbook_id", None)
+        if own != tb.id and not (own is None and tb.auto):
+            continue
+        if lo is None or (c.page >= lo and (hi is None or c.page <= hi)):
+            return c.page
+    return lo
+
+
+def textbook_citation(tb: Textbook, unit: Unit | None, lesson: Lesson, page: int | None, topic_id: str | None) -> dict:
+    """教材出处（citation 事件的一条）：前端显示"出处：浙教版 选必 4 · 2.4 决策树 · 第 56 页"。
+    同时带上普通引用的字段（source / title / heading / snippet / score），老的渲染逻辑也能显示。"""
+    return {
+        "kind": "textbook",
+        "textbook": tb.label(),
+        "textbook_id": tb.id,
+        "lesson": lesson.label(),
+        "lesson_id": lesson.id,
+        "unit": f"{unit.number} {unit.title}".strip() if unit else "",
+        "page": page,
+        "source": f"textbook:{tb.id}",
+        "topic_id": topic_id or (lesson.topics[0] if lesson.topics else None),
+        "title": tb.label(),
+        "heading": lesson.label(),
+        "snippet": "",
+        "score": None,
+    }
+
+
+def textbook_position_text(tb: Textbook, unit: Unit | None, lesson: Lesson | None, page: int | None) -> str:
+    """系统提示里"本课在教材的位置"一段。"""
+    book = " ".join(x for x in (tb.short, tb.volume) if x) + (f"《{tb.title}》" if tb.title else "")
+    parts = [book.strip()]
+    if unit is not None:
+        parts.append(f"{unit.number} {unit.title}".strip())
+    if lesson is not None:
+        parts.append(lesson.label())
+    if page:
+        parts.append(f"第 {page} 页")
+    where = " · ".join(p for p in parts if p)
+    tail = ("回答里需要指到课本时，可以说“在课本第 {} 页”。".format(page) if page else "")
+    return f"\n\n## 本课在教材的位置\n学生正在用的教材：{where}。讲解的用词、例子与这本教材保持一致。{tail}"
 
 
 def _direct_demo_note(art_title: str | None, brief: str, state: dict, kickoff: bool) -> str:
@@ -309,7 +400,7 @@ def _direct_demo_note(art_title: str | None, brief: str, state: dict, kickoff: b
     head = "【系统消息，学生看不到】" + ("先按上面的要求开场（打招呼、说明这节课怎么上），然后" if kickoff else "")
     first = brief.splitlines()[:2]
     return (
-        f"{head}说明：本节的算法演示已经放在学生右侧的工作区（{' '.join(first)}）。这一轮不要调用任何工具。"
+        f"{head}说明：本节的算法演示已经放在学生的工作区（{' '.join(first)}）。这一轮不要调用任何工具。"
         "用两三句话告诉学生：可以点“播放”或“下一步”逐步看、拖动进度条回看，也可以点“换一个输入”自己改；"
         "再结合本节要点点出一处最值得盯着看的地方。不要把演示的每一步复述一遍。"
         + _tool_result_text(art_title, state, "animation").split("不要复述内容。", 1)[-1]  # 只取"引出下一步"那句
@@ -377,7 +468,7 @@ def _solution_for_lang(private: dict, lang_label: str) -> str | None:
 
 
 def workspace_text(session: ChatSession, workspace: dict | None, user_text: str | None = None) -> str:
-    """学生右侧工作区正显示的产物 + 实时状态 → 注入系统提示的一段文字；没有 / 找不到产物返回空串。
+    """学生工作区正显示的产物 + 实时状态 → 注入系统提示的一段文字；没有 / 找不到产物返回空串。
 
     workspace = {artifact_id, summary?, detail?}（前端随 /chat 带上，状态来自 iframe 的 WIDGET_STATE）。
     brief 与 detail 各自截断，总长不超过 WORKSPACE_LIMIT。
@@ -477,26 +568,50 @@ def _mix_textbook(hits: list, k: int, want: int = 2) -> list:
 
 async def _retrieve(pack: Pack, profile: Profile, session: ChatSession, user_text: str | None, is_lesson: bool) -> list:
     """自由提问：按问题检索（开场不检索）。上课：先限定本节知识点，问题在本节资料里找不到再全库找；
-    开场 / 小结没有问题，用本节标题 + 要点把本节资料取出来（不设分数下限）。"""
+    开场 / 小结没有问题，用本节标题 + 要点把本节资料取出来（不设分数下限）。会话带教材时按 textbook_id 过滤教材块。"""
+    tb = getattr(session, "textbook_id", None) or None
     try:
         if not is_lesson:
             if not user_text:
                 return []
-            return await retriever.retrieve(pack.id, retrieval_query(session, user_text), profile_id=profile.id)
+            return await retriever.retrieve(
+                pack.id, retrieval_query(session, user_text), profile_id=profile.id, textbook_id=tb,
+            )
         topic = pack.topic(session.topic_id)
         if user_text:
             q = retrieval_query(session, user_text)
-            hits = await retriever.retrieve(pack.id, q, profile_id=profile.id, topic_id=topic.id)
-            return hits or await retriever.retrieve(pack.id, q, profile_id=profile.id)
+            hits = await retriever.retrieve(pack.id, q, profile_id=profile.id, topic_id=topic.id, textbook_id=tb)
+            return hits or await retriever.retrieve(pack.id, q, profile_id=profile.id, textbook_id=tb)
         k = get_settings().rag.top_k
         hits = await retriever.retrieve(
             pack.id, f"{topic.title} {topic.summary}", profile_id=profile.id, topic_id=topic.id, min_score=0.0,
-            top_k=k * 3,
+            top_k=k * 3, textbook_id=tb,
         )
         return _mix_textbook(hits, k)
     except Exception as e:  # noqa: BLE001 —— 检索失败不应影响回答
         log.warning("检索失败：%s", e)
         return []
+
+
+def _record_interests(
+    db: Session, pack: Pack, profile: Profile, session: ChatSession, user_text: str, asked_topic: str | None,
+) -> None:
+    """自由提问命中的 top-1 知识点 → interest {topic_id, source: ask}；点名的学习方式 → interest {modality, source: request}。"""
+    try:
+        if asked_topic:
+            learner.record_event(
+                db, pack_id=pack.id, profile_id=profile.id, kind="interest", topic_id=asked_topic,
+                payload={"topic_id": asked_topic, "source": "ask"}, session_id=session.id, user_id=session.user_id,
+            )
+        for m in sorted(requested_modalities(user_text)):
+            if m in profile.modalities:
+                learner.record_event(
+                    db, pack_id=pack.id, profile_id=profile.id, kind="interest", topic_id=session.topic_id,
+                    payload={"modality": m, "source": "request"}, session_id=session.id, user_id=session.user_id,
+                )
+    except Exception:  # noqa: BLE001
+        db.rollback()
+        log.warning("记兴趣偏好失败", exc_info=True)
 
 
 # ---------------------------------------------------------------- 主入口
@@ -508,13 +623,10 @@ async def respond(
     voice: bool = False,
     intent: str = "chat",
     workspace: dict | None = None,
-    role: str | None = None,
 ) -> AsyncIterator[dict[str, Any]]:
     """user_text 为 None 表示由智能体主动开场。voice 表示这条用户消息是不是语音输入。
-    role = 当前登录用户的 users.role（None 按学生处理）：老师账号多一个讲义 / 习题工具（create_material），
-    系统提示追加课程包 prompts/teacher.md；学生不给、不加。
-    workspace = {artifact_id, summary?, detail?}：学生右侧工作区正显示的产物与实时状态，找得到产物就注入系统提示
-    （"学生右侧正在看的内容"一节），找不到忽略。
+    workspace = {artifact_id, summary?, detail?}：学生工作区正显示的产物与实时状态，找得到产物就注入系统提示
+    （"学生正在看的工作区内容"一节），找不到忽略。
     intent="summary" 只用于上课会话：练习结算后由前端发起，给本节做小结（user_text 忽略）。
     只有当前步骤 = 小结（练习已做、还没小结）时才真正小结；否则（没练习 / 已经小结过）不写标记、不调模型、
     不落库，只发一个 lesson（当前进度）+ done（message_id 为 None），所以重复发起或提前发起都是无操作。
@@ -571,10 +683,13 @@ async def respond(
     #     再让模型说两三句（检索要先调 embedding，放在后面免得演示晚到 1～2 s）
     if direct is not None:
         gen, spec = direct
-        status_base = {
-            "type": "status", "text": gen.status_text, "modality": gen.modality,
-            "expected_seconds": _expected_seconds(gen, settings), "stages": gen.stages,
-        }
+        if gen is not None:
+            status_base = {
+                "type": "status", "text": gen.status_text, "modality": gen.modality,
+                "expected_seconds": _expected_seconds(gen, settings), "stages": gen.stages,
+            }
+        else:  # 预制动画：读文件，秒出
+            status_base = {"type": "status", "text": "正在打开动画…", "modality": "animation", "expected_seconds": 1, "stages": []}
         if spec.get("title"):
             status_base["title"] = spec["title"]
         yield status_base
@@ -582,10 +697,14 @@ async def respond(
             pack=pack, profile=profile, topic=pack.topic(session.topic_id), references="", session_id=session.id,
         )
         try:
-            art = await gen.run(
-                {"topic_id": session.topic_id, "algo": spec["algo"], "params": spec["params"], "title": spec.get("title")}, ctx
-            )
-            art.meta.setdefault("modality", gen.modality)
+            if gen is None:
+                art = prebuilt_artifact(pack, spec, session.topic_id)
+            else:
+                art = await gen.run(
+                    {"topic_id": session.topic_id, "algo": spec["algo"], "params": spec["params"], "title": spec.get("title")},
+                    ctx,
+                )
+            art.meta.setdefault("modality", gen.modality if gen is not None else "animation")
             art.meta["auto"] = True  # 课程包默认演示，不是模型选的
             artifacts.append(art.to_dict())
             yield {"type": "artifact", "artifact": art.to_dict()}
@@ -607,6 +726,17 @@ async def respond(
             citations = [retriever.to_citation(h) for h in hits]
             for c in citations:
                 yield {"type": "citation", "citation": c}
+    top_topic = next((h.chunk.topic_id for h in hits if pack.has_topic(profile.id, h.chunk.topic_id)), None)
+    tb_text = ""
+    loc = session_lesson(pack, session, top_topic) if (user_text or is_lesson) else None
+    if loc is not None:
+        tb, unit, lesson_ = loc
+        page = _textbook_page(tb, lesson_, hits) if lesson_ is not None else None
+        tb_text = textbook_position_text(tb, unit, lesson_, page)
+        if lesson_ is not None and not summary_mode:
+            c = textbook_citation(tb, unit, lesson_, page, session.topic_id or top_topic)
+            citations.append(c)
+            yield {"type": "citation", "citation": c}
     if not is_lesson and user_text:
         for c in citations:
             hint = lessons.lesson_hint(db, pack, profile.id, c.get("topic_id") or "", session.user_id)
@@ -622,15 +752,14 @@ async def respond(
         learner_summary = ""
     history = _history(session, settings.chat.history_turns)
     ws_text = workspace_text(session, workspace, user_text)
-    t_rules = teacher_rules_for(pack, role)
     summary_data: dict | None = None
     if state is not None:
         # 直出演示的这一轮不给模型工具（演示已经由系统放好）
-        gens = [] if direct else lesson_generators(profile, state, summary_mode, role, user_text)
+        gens = [] if direct else lesson_generators(profile, state, summary_mode, user_text)
         names = [g.name for g in gens]
         instructions = build_lesson_prompt(
             pack, profile, state, learner_summary=learner_summary, references=references,
-            tool_names=names, summary_mode=summary_mode, workspace=ws_text, teacher_rules=t_rules,
+            tool_names=names, summary_mode=summary_mode, workspace=ws_text,
         )
         if summary_mode:
             summary_data = lessons.summary_payload(db, pack, session)
@@ -640,14 +769,15 @@ async def respond(
             history.append({"role": "user", "content": _lesson_kickoff(pack, profile, state, names)})
     else:
         # 自由提问的开场不给工具，避免一上来就生成产物
-        gens = generators.generators_for(profile, role) if user_text else []
+        gens = generators.generators_for(profile) if user_text else []
         instructions = build_system_prompt(
             pack, profile, learner_summary, references, [g.name for g in gens], workspace=ws_text,
-            teacher_rules=t_rules,
         )
         if user_text is None:
             kickoff = prompts.render(pack.prompt_snippet("kickoff"), {"max_answer_chars": profile.max_answer_chars})
             history.append({"role": "user", "content": kickoff})
+    if tb_text:
+        instructions += tb_text
     tools = [g.tool_spec() for g in gens]
     allowed = {g.name for g in gens}
 
@@ -766,6 +896,10 @@ async def respond(
         log.info("会话 %s 在回答过程中被删除，回复未保存", sid)
         yield {"type": "error", "message": "这个对话已经被删除，这次的回复没有保存。"}
         return
+
+    # 6b. 兴趣偏好（只记录，不改掌握度；失败不影响回答）
+    if user_text and session.user_id:
+        _record_interests(db, pack, profile, session, user_text, None if is_lesson else top_topic)
 
     # 7. 上课：小结写学习事件；发本节进度（步骤可能推进了）
     if summary_mode and summary_data is not None:

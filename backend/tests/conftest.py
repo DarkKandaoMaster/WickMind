@@ -18,8 +18,8 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.db import base as dbbase  # noqa: E402
 
-# 直接读 settings.active_pack 的代码（scripts/ingest 等）也指到小课程包
-get_settings().active_pack = TEST_PACK_ID
+# 直接读 settings.default_pack 的代码（scripts/ingest 等）也指到小课程包
+get_settings().default_pack = TEST_PACK_ID
 
 
 @pytest.fixture(autouse=True)
@@ -63,33 +63,13 @@ def anon_client(app_db):
 
 @pytest.fixture
 def client(app_db):
-    """已登录的测试客户端（阶段三强制登录）：库里先有老师 test_teacher 与他的班级"测试班"，
-    本客户端用该班学生码注册的学生 test_student（姓名"测试学生"）。
-    附加属性：c.user（注册回包的用户对象）、c.user_id、c.class_id、c.teacher_id。"""
-    from tests import authutil
-
-    teacher_id, class_id = authutil.bootstrap_class()
-    with TestClient(app_db) as c:
-        code = authutil.make_invite("student", class_id)
-        c.user = authutil.register_ok(c, "test_student", "测试学生", invite_code=code)
-        c.user_id = c.user["id"]
-        c.class_id = class_id
-        c.teacher_id = teacher_id
-        yield c
-
-
-@pytest.fixture
-def teacher_client(app_db, client):
-    """已登录的老师客户端：client 所在班级"测试班"的老师 test_teacher。附加属性同 client。"""
+    """已登录的测试客户端：直接注册的学生 test_student（姓名"测试学生"，不带学段）。
+    附加属性：c.user（注册回包的用户对象）、c.user_id。"""
     from tests import authutil
 
     with TestClient(app_db) as c:
-        r = authutil.login(c, "test_teacher")
-        assert r.status_code == 200, r.text
-        c.user = r.json()["user"]
+        c.user = authutil.register_ok(c, "test_student", "测试学生")
         c.user_id = c.user["id"]
-        c.class_id = client.class_id
-        c.teacher_id = client.teacher_id
         yield c
 
 

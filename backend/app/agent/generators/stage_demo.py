@@ -119,7 +119,7 @@ def _model_input(args: dict, ctx: GenContext, errors: list[str], warns: list[str
     if args.get("order"):
         parts.append(f"## 指定的遍历次序\n{args['order']}")
     if args.get("context"):
-        parts.append(f"## 上下文（老师当场的话 / 课件页）\n{str(args['context'])[:3000]}")
+        parts.append(f"## 上下文（前面的对话 / 学生正在看的内容）\n{str(args['context'])[:3000]}")
     tb = topic_brief(ctx)
     if tb:
         parts.append(f"## 当前知识点\n{tb}")
@@ -173,12 +173,12 @@ class StageDemoGenerator(Generator):
     parameters = {
         "type": "object",
         "properties": {
-            "request": {"type": "string", "description": "要演示什么，一句话（照抄老师 / 学生的原话最好），例如“后序遍历 AB#D##C##”“画一棵 8 个结点的树，把根、叶子、度和层次标出来”"},
+            "request": {"type": "string", "description": "要演示什么，一句话（照抄学生的原话最好），例如“后序遍历 AB#D##C##”“画一棵 8 个结点的树，把根、叶子、度和层次标出来”"},
             "tree": {"type": "string", "description": "可选：指定的树。二叉树用扩展先序串：按先序每个字符一个结点，空子树写 #，"
                                                      "n 个结点恰好 n+1 个 #（例如 \"AB#D##C##\" = 根 A、左孩子 B、B 的右孩子 D、右孩子 C）；"
                                                      "一般树用括号表示（如 A(B(E,F),C,D(G))）。拿不准就不填，在 request 里用文字描述"},
             "order": {"type": "string", "enum": ["pre", "in", "post", "level"], "description": "可选：遍历次序"},
-            "context": {"type": "string", "description": "可选：上下文，例如老师刚说的话、当前课件页的文字"},
+            "context": {"type": "string", "description": "可选：上下文，例如前面的对话、学生正在看的讲义文字"},
             "topic_id": {"type": "string", "description": "可选：知识点 id（用于记录学习）"},
         },
         "required": ["request"],

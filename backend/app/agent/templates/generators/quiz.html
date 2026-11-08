@@ -6,12 +6,12 @@
 <title>__TITLE__</title>
 <style>
   __THEME__
-  /* 练习：方格纸 token（与 docs/界面重设计-方格纸规范.md、stage.html 一致）。颜色一律从上面注入的主题变量取，hex 只是变量缺失时的兜底。
+  /* 练习（游戏化）：方格纸 token（与 docs/界面重设计-方格纸规范.md、stage.html 一致）。颜色一律从上面注入的主题变量取，hex 只是变量缺失时的兜底。
      只用系统字体栈：sandbox iframe 的 origin 是 null，取不到前端自托管字体，所以不写 @font-face。
-     红绿只用在作答反馈与结算（对 / 错），作答中的选中、高亮用墨色 / 琥珀。 */
+     红绿只用在判题那一刻与结算（对 / 错）；作答中的选中用墨色，进度、连击、星级、掌握度用琥珀。 */
   :root {
     --q-bg: var(--page, #F4F6F9); --q-panel: var(--paper, #FFFFFF); --q-line: var(--line, #D9DEE7); --q-line-soft: var(--line-soft, #EEF1F5);
-    --q-ink: var(--ink, #16213B); --q-ink-2: var(--ink-2, #5A6478); --q-btn-line: #C7CED9; --q-chip: var(--primary-soft, #F0F3F8);
+    --q-ink: var(--ink, #16213B); --q-ink-2: var(--ink-2, #5A6478); --q-btn-line: var(--btn-line, #C7CED9); --q-chip: var(--primary-soft, #F0F3F8);
     --q-amber: var(--accent, #D9962B); --q-amber-soft: var(--glow-soft, #FBEFD6); --q-amber-deep: var(--glow-deep, #7A4F0A);
     --q-ok: var(--success, #2F7D4F); --q-ok-soft: var(--success-soft, #E6F4EA); --q-bad: var(--danger, #B4453B); --q-bad-soft: var(--danger-soft, #FBE9E7);
     --sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
@@ -20,72 +20,84 @@
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body { font-family: var(--sans); color: var(--q-ink); background: var(--q-panel); -webkit-font-smoothing: antialiased; font-size: 14px; }
-  #card { min-height: 100%; display: flex; flex-direction: column; gap: 20px; padding: 8px 8px 8px; }
-  .tag { align-self: flex-start; font-size: 12px; color: var(--q-ink); background: var(--q-chip); padding: 2px 8px; border-radius: 4px; margin-bottom: -8px; }
-  .q { margin: 0; font-size: 24px; line-height: 1.5; font-weight: 700; color: var(--q-ink); white-space: pre-wrap; text-wrap: pretty; }
-  .opts { display: flex; flex-direction: column; gap: 8px; }
+  #card { min-height: 100%; display: flex; flex-direction: column; gap: 16px; padding: 8px 8px 0; }
   button { font: inherit; color: inherit; touch-action: manipulation; }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--q-amber); outline-offset: 1px; }
-  .opt { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 10px 18px 10px 12px; border-radius: 8px; border: 1px solid var(--q-line); background: var(--q-panel); color: var(--q-ink); font-family: inherit; font-size: 16px; line-height: 1.55; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
-  .opt:hover { border-color: var(--q-btn-line); background: var(--q-bg); }
-  .opt .badge { width: 30px; height: 30px; border-radius: 6px; background: var(--q-chip); color: var(--q-ink-2); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 14px; font-weight: 700; flex-shrink: 0; transition: background .15s, color .15s; }
+  .mono { font-family: var(--mono); }
+
+  /* ---- 顶部：进度条 + 计数 + 连击 */
+  .hud { display: flex; align-items: center; gap: 10px; min-height: 28px; }
+  .hud .bar { flex: 1; height: 6px; border-radius: 3px; background: var(--q-line-soft); overflow: hidden; }
+  .hud .bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--q-amber); transition: width .3s ease-out; }
+  .hud .cnt { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--q-ink-2); white-space: nowrap; }
+  .hud .mode { font-size: 12px; padding: 2px 8px; border-radius: 4px; background: var(--q-chip); color: var(--q-ink); white-space: nowrap; }
+  .combo { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 4px; border: 1px solid var(--q-amber); background: var(--q-amber-soft); color: var(--q-amber-deep); font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .combo b { font-family: var(--mono); font-size: 14px; }
+  .combo[hidden] { display: none; }
+  .combo.bump { animation: bump .3s ease-out; }
+  @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+  .tag { align-self: flex-start; font-size: 12px; color: var(--q-ink); background: var(--q-chip); padding: 2px 8px; border-radius: 4px; margin-bottom: -6px; }
+  .q { margin: 0; font-size: 20px; line-height: 1.55; font-weight: 700; color: var(--q-ink); white-space: pre-wrap; text-wrap: pretty; }
+
+  /* ---- 选项大卡片：悬停描边，选中墨色底白字；判题后对 = ok 浅底、错 = bad 浅底 */
+  .opts { display: flex; flex-direction: column; gap: 10px; }
+  .opt { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 12px 16px 12px 12px; border-radius: 8px; border: 1px solid var(--q-line); background: var(--q-panel); color: var(--q-ink); font-family: inherit; font-size: 16px; line-height: 1.55; text-align: left; cursor: pointer; transition: border-color .15s, background .15s, color .15s, box-shadow .15s; }
+  .opt:hover { border-color: var(--q-ink); box-shadow: inset 0 0 0 1px var(--q-ink); }
+  .opt .badge { width: 32px; height: 32px; border-radius: 6px; background: var(--q-chip); color: var(--q-ink-2); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 14px; font-weight: 700; flex-shrink: 0; transition: background .15s, color .15s; }
   .opt .txt { flex: 1; min-width: 0; }
-  .opt.sel { border: 2px solid var(--q-ink); padding: 9px 17px 9px 11px; background: var(--q-chip); }
-  .opt.sel .badge { background: var(--q-ink); color: var(--q-panel); }
-  .opt.right, .opt.locked { border: 2px solid var(--q-ok); padding: 9px 17px 9px 11px; background: var(--q-ok-soft); }
+  .opt.sel { border-color: var(--q-ink); background: var(--q-ink); color: var(--q-panel); box-shadow: none; }
+  .opt.sel .badge { background: var(--q-panel); color: var(--q-ink); }
+  .opt.right, .opt.locked { border-color: var(--q-ok); box-shadow: inset 0 0 0 1px var(--q-ok); background: var(--q-ok-soft); color: var(--q-ink); }
   .opt.right .badge, .opt.locked .badge { background: var(--q-ok); color: var(--q-panel); }
-  .opt.wrong { border: 2px solid var(--q-bad); padding: 9px 17px 9px 11px; background: var(--q-bad-soft); }
+  .opt.wrong { border-color: var(--q-bad); box-shadow: inset 0 0 0 1px var(--q-bad); background: var(--q-bad-soft); color: var(--q-ink); }
   .opt.wrong .badge { background: var(--q-bad); color: var(--q-panel); }
-  .opt.dim { opacity: .5; }
+  .opt.dim { opacity: .45; }
   .opts.done .opt { cursor: default; pointer-events: none; }
   .tf { flex-direction: row; }
-  .tf .opt { flex: 1; justify-content: center; font-size: 18px; }
+  .tf .opt { flex: 1; justify-content: center; font-size: 18px; min-height: 72px; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .cols .opt { font-size: 15px; min-height: 50px; padding: 8px 14px; }
-  .cols .opt.sel, .cols .opt.locked, .cols .opt.wrong { padding: 7px 13px; }
+  .cols .opt { font-size: 15px; min-height: 52px; padding: 8px 14px 8px 10px; }
   .cols .opt.locked { cursor: default; }
-  .seq { display: flex; flex-direction: column; gap: 8px; min-height: 58px; border: 1px dashed var(--q-btn-line); border-radius: 8px; padding: 8px; }
+  .seq { display: flex; flex-direction: column; gap: 8px; min-height: 60px; border: 1px dashed var(--q-btn-line); border-radius: 8px; padding: 8px; }
   .seq:empty::before { content: "按顺序点下面的步骤，排在这里"; color: var(--q-ink-2); font-size: 14px; padding: 12px 10px; }
   .seq .opt { min-height: 48px; font-size: 15px; background: var(--q-chip); border-color: var(--q-chip); }
   .seq .opt .badge { background: var(--q-ink); color: var(--q-panel); }
   .seq .opt.right { background: var(--q-ok-soft); }
   .seq .opt.wrong { background: var(--q-bad-soft); }
-  .fb { padding: 12px 14px; border-radius: 8px; border-left: 3px solid transparent; font-size: 14px; line-height: 1.7; color: var(--q-ink); display: none; }
-  .fb.ok { display: block; background: var(--q-ok-soft); border-left-color: var(--q-ok); }
-  .fb.no { display: block; background: var(--q-bad-soft); border-left-color: var(--q-bad); }
-  .fb b { font-weight: 700; }
+
+  /* ---- 判题那一刻：150 ms 缩放 */
+  .hit-ok { animation: hitOk .15s ease-out; }
+  .hit-bad { animation: hitBad .15s ease-out; }
+  @keyframes hitOk { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+  @keyframes hitBad { 0% { transform: scale(1); } 50% { transform: scale(.97); } 100% { transform: scale(1); } }
+
+  .fb { display: none; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 8px; border-left: 3px solid transparent; font-size: 14px; line-height: 1.7; color: var(--q-ink); }
+  .fb.ok { display: flex; background: var(--q-ok-soft); border-left-color: var(--q-ok); }
+  .fb.no { display: flex; background: var(--q-bad-soft); border-left-color: var(--q-bad); }
+  .fb .mk { width: 26px; height: 26px; border-radius: 999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--q-panel); margin-top: 1px; }
+  .fb.ok .mk { background: var(--q-ok); } .fb.no .mk { background: var(--q-bad); }
+  .fb .tx { flex: 1; min-width: 0; }
+  .fb b { font-weight: 700; margin-right: 4px; }
   .grow { flex: 1; }
-  .foot { display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--q-line-soft); }
-  .foot .note { flex: 1; font-size: 12px; color: var(--q-ink-2); }
+  /* 底栏贴底：题目长了也能一直看到按钮 */
+  .foot { position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--q-line-soft); background: var(--q-panel); z-index: 2; }
+  .foot .note { flex: 1 1 140px; font-size: 12px; color: var(--q-ink-2); }
   /* 按钮：主按钮墨色实心、次按钮白底描边，高 40 圆角 6（同 stage.html） */
   .btn { height: 40px; min-width: 104px; padding: 0 18px; border-radius: 6px; border: 1px solid var(--q-ink); background: var(--q-ink); color: var(--q-panel); font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity .15s, background .15s; }
   .btn:disabled { background: var(--q-bg); color: var(--q-ink-2); border-color: var(--q-line); cursor: not-allowed; }
   .btn.ghost { background: var(--q-panel); color: var(--q-ink); border-color: var(--q-btn-line); font-weight: 500; }
   .btn.ghost:hover:not(:disabled) { background: var(--q-bg); }
-  /* 结算 */
-  .score { display: flex; align-items: flex-end; gap: 14px; }
-  .score .n { font-family: var(--mono); font-size: 56px; font-weight: 700; line-height: 1; color: var(--q-ink); }
-  .score .n small { font-size: 26px; color: var(--q-ink-2); font-weight: 500; }
-  .score .s { font-size: 14px; color: var(--q-ink-2); padding-bottom: 6px; }
-  .review { display: flex; flex-direction: column; border-top: 1px solid var(--q-line-soft); }
-  .row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--q-line-soft); font-size: 14px; }
-  .row .i { font-family: var(--mono); font-size: 12px; color: var(--q-ink-2); width: 20px; flex-shrink: 0; }
-  .row .t { flex: 1; min-width: 0; color: var(--q-ink); line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mark { width: 22px; height: 22px; border-radius: 999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--q-panel); }
-  .mark.ok { background: var(--q-ok); } .mark.no { background: var(--q-bad); }
-  .why { margin: 10px 0 6px 32px; padding: 12px 14px; border-radius: 8px; border-left: 3px solid var(--q-bad); background: var(--q-bad-soft); color: var(--q-ink); font-size: 14px; line-height: 1.7; }
-  .why.ok { background: var(--q-bg); border-left-color: var(--q-line); color: var(--q-ink-2); }
-  .why div + div { margin-top: 2px; }
-  .why .pg { color: var(--q-ink-2); font-size: 12px; }
-  .q.sm { font-size: 20px; }
-  /* 题目附带的代码 / 树 / 数组 */
+  .btn.small { height: 32px; min-width: 0; padding: 0 12px; font-size: 13px; }
+
+  /* ---- 题目附带的代码 / 树 / 数组 */
   .fig { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
   .fig:empty { display: none; }
-  .code { margin: 0; padding: 12px 16px 12px 8px; border-radius: 8px; border: 1px solid var(--q-line); background: var(--q-bg); color: var(--q-ink); font-family: var(--mono); font-size: 13px; line-height: 1.7; overflow: auto; white-space: pre; tab-size: 4; max-height: 360px; }
+  .code { margin: 0; padding: 12px 16px 12px 8px; border-radius: 8px; border: 1px solid var(--q-line); background: var(--q-bg); color: var(--q-ink); font-family: var(--mono); font-size: 13px; line-height: 1.7; overflow: auto; white-space: pre; tab-size: 4; max-height: 300px; }
   .code .ln { display: inline-block; width: 2.6em; padding-right: .9em; text-align: right; color: var(--q-ink-2); opacity: .6; user-select: none; }
   .tree { display: block; margin: 0 auto; max-width: 100%; height: auto; }
-  .tree .edge { stroke: var(--q-btn-line); stroke-width: 2; }
-  .tree .nd circle { fill: var(--q-panel); stroke: var(--q-ink-2); stroke-width: 1.8; transition: fill .15s, stroke .15s; }
+  .tree .edge { stroke: var(--q-btn-line); stroke-width: 2.4; }
+  .tree .nd circle { fill: var(--q-panel); stroke: var(--q-ink); stroke-width: 2; transition: fill .15s, stroke .15s; }
   .tree .nd .lb { font-family: var(--mono); font-size: 16px; font-weight: 700; fill: var(--q-ink); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
   .tree .nd .no { font-family: var(--mono); font-size: 12px; font-weight: 700; fill: var(--q-amber-deep); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
   .tree.clickable .nd { cursor: pointer; }
@@ -99,28 +111,83 @@
   .arr .cell { min-width: 46px; border: 1px solid var(--q-line); margin-left: -1px; text-align: center; background: var(--q-panel); }
   .arr .cell .v { font-family: var(--mono); font-size: 16px; font-weight: 700; padding: 8px 6px; min-height: 38px; }
   .arr .cell .k { font-family: var(--mono); font-size: 11px; color: var(--q-ink-2); border-top: 1px solid var(--q-line-soft); padding: 2px; background: var(--q-bg); }
-  /* 填空 / 手工模拟 */
-  .inp { width: 100%; height: 48px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--q-btn-line); background: var(--q-panel); font-family: var(--mono); font-size: 17px; color: var(--q-ink); outline: none; }
-  .inp:focus { border: 2px solid var(--q-ink); padding: 0 13px; }
-  .inp.right { border: 2px solid var(--q-ok); background: var(--q-ok-soft); padding: 0 13px; }
-  .inp.wrong { border: 2px solid var(--q-bad); background: var(--q-bad-soft); padding: 0 13px; }
+  /* ---- 填空 / 手工模拟 */
+  .inp { width: 100%; height: 52px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--q-btn-line); background: var(--q-panel); font-family: var(--mono); font-size: 17px; color: var(--q-ink); outline: none; transition: border-color .15s, box-shadow .15s; }
+  .inp:focus { border-color: var(--q-ink); box-shadow: inset 0 0 0 1px var(--q-ink); }
+  .inp.right { border-color: var(--q-ok); box-shadow: inset 0 0 0 1px var(--q-ok); background: var(--q-ok-soft); }
+  .inp.wrong { border-color: var(--q-bad); box-shadow: inset 0 0 0 1px var(--q-bad); background: var(--q-bad-soft); }
   .hint { font-size: 12px; color: var(--q-ink-2); margin-top: 8px; }
   .stbl { width: 100%; border-collapse: collapse; }
   .stbl td { border-bottom: 1px solid var(--q-line-soft); padding: 8px 6px; vertical-align: middle; }
   .stbl td.lb { font-size: 15px; color: var(--q-ink); width: 44%; line-height: 1.5; }
-  .stbl .inp { height: 40px; font-size: 15px; }
+  .stbl .inp { height: 42px; font-size: 15px; }
   .stbl .ans { font-family: var(--mono); font-size: 13px; color: var(--q-ok); margin-top: 4px; }
-  /* 点结点 */
+  /* ---- 点结点 */
   .seqbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 48px; margin-top: 14px; padding: 8px 12px; border: 1px dashed var(--q-btn-line); border-radius: 8px; font-family: var(--mono); font-size: 16px; }
   .seqbar:empty::before { content: "按次序点上面的结点，序列会出现在这里"; color: var(--q-ink-2); font-family: var(--sans); font-size: 14px; }
   .seqbar .tok { padding: 2px 10px; border-radius: 4px; background: var(--q-chip); color: var(--q-ink); font-weight: 700; }
   .seqbar .tok.right { background: var(--q-ok-soft); color: var(--q-ok); }
   .seqbar .tok.wrong { background: var(--q-bad-soft); color: var(--q-bad); }
   .tools { display: flex; gap: 8px; margin-top: 10px; }
-  .btn.small { height: 32px; min-width: 0; padding: 0 12px; font-size: 13px; }
-  .pop { position: fixed; right: 18px; bottom: 64px; font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--q-amber-deep); background: var(--q-amber-soft); padding: 2px 10px; border-radius: 4px; pointer-events: none; animation: pop 1s ease-out forwards; }
-  @keyframes pop { 0% { opacity: 0; transform: translateY(8px); } 25% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-18px); } }
-  @media (max-width: 480px) { .q { font-size: 20px; } .opt { font-size: 15px; } .cols { grid-template-columns: 1fr; } }
+  /* 加分飘字（琥珀浅底深字） */
+  .pop { position: fixed; right: 12px; top: 40px; font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--q-amber-deep); background: var(--q-amber-soft); border: 1px solid var(--q-amber); padding: 2px 10px; border-radius: 4px; pointer-events: none; z-index: 5; animation: pop 1s ease-out forwards; }
+  @keyframes pop { 0% { opacity: 0; transform: translateY(8px); } 25% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-16px); } }
+
+  /* ---- 结算页 */
+  .res-top { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding-top: 4px; }
+  .ring { position: relative; width: 132px; height: 132px; flex-shrink: 0; }
+  .ring svg { display: block; width: 132px; height: 132px; transform: rotate(-90deg); }
+  .ring .trk { fill: none; stroke: var(--q-line-soft); stroke-width: 12; }
+  .ring .was { fill: none; stroke: var(--q-amber-soft); stroke-width: 12; }
+  .ring .arc { fill: none; stroke: var(--q-amber); stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 1s cubic-bezier(.3,.7,.3,1); }
+  .ring .mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .ring .pct { font-family: var(--mono); font-size: 30px; font-weight: 700; line-height: 1; color: var(--q-ink); }
+  .ring .pct small { font-size: 14px; font-weight: 600; color: var(--q-ink-2); }
+  .ring .lbl { font-size: 12px; color: var(--q-ink-2); }
+  .res-main { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .res-head { display: flex; align-items: center; gap: 10px; }
+  .res-head h2 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.4; }
+  .stars { display: flex; gap: 6px; }
+  .star { width: 38px; height: 38px; }
+  .star path { fill: var(--q-panel); stroke: var(--q-line); stroke-width: 1.8; stroke-linejoin: round; }
+  .star.on path { fill: var(--q-amber); stroke: var(--q-amber); }
+  .star.on { animation: starIn .4s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes starIn { 0% { transform: scale(.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .delta { font-size: 13px; color: var(--q-ink-2); }
+  .delta b { font-family: var(--mono); color: var(--q-ink); }
+  .delta .up { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: var(--q-amber-soft); color: var(--q-amber-deep); font-family: var(--mono); font-weight: 700; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .stat { border: 1px solid var(--q-line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .stat .v { font-family: var(--mono); font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--q-ink); white-space: nowrap; }
+  .stat .v small { font-size: 13px; color: var(--q-ink-2); font-weight: 500; }
+  .stat .k { font-size: 12px; color: var(--q-ink-2); }
+  .stat.hot { border-color: var(--q-amber); background: var(--q-amber-soft); }
+  .stat.hot .v, .stat.hot .k { color: var(--q-amber-deep); }
+  .sec { font-size: 14px; font-weight: 700; margin-top: 4px; }
+  .review { display: flex; flex-direction: column; border-top: 1px solid var(--q-line-soft); }
+  .row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--q-line-soft); font-size: 14px; }
+  .row .i { font-family: var(--mono); font-size: 12px; color: var(--q-ink-2); width: 20px; flex-shrink: 0; }
+  .row .t { flex: 1; min-width: 0; color: var(--q-ink); line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mark { width: 22px; height: 22px; border-radius: 999px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--q-panel); }
+  .mark.ok { background: var(--q-ok); } .mark.no { background: var(--q-bad); }
+  .why { margin: 10px 0 6px 32px; padding: 12px 14px; border-radius: 8px; border-left: 3px solid var(--q-bad); background: var(--q-bad-soft); color: var(--q-ink); font-size: 14px; line-height: 1.7; }
+  .why.ok { background: var(--q-bg); border-left-color: var(--q-line); color: var(--q-ink-2); }
+  .why div + div { margin-top: 2px; }
+  .why .pg { color: var(--q-ink-2); font-size: 12px; }
+
+  @media (max-width: 480px) {
+    .q, .res-head h2 { font-size: 18px; }
+    .opt { font-size: 15px; min-height: 54px; }
+    .tf .opt { min-height: 60px; }
+    .cols { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .res-top { gap: 14px; }
+    .ring, .ring svg { width: 112px; height: 112px; }
+    .ring .pct { font-size: 26px; }
+    .star { width: 32px; height: 32px; }
+    .why { margin-left: 0; }
+    .foot .btn { flex: 1 1 auto; min-width: 0; }
+  }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -135,15 +202,20 @@
   var items = cfg.items || [];
   var state;
   var NOTE = '结果会记进本节的掌握度';
+  var NOTE_RETRY = '错题再练只是巩固，不重复记分、不计入掌握度';
   var ICON_OK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
   var ICON_NO = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+  // 小灯：照 frontend/src/components/mascot.tsx 的造型，颜色换成主题变量（火苗琥珀、内焰琥珀浅、脸与底座墨色）
+  var LAMP = '<svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6C43 19 50 27 50 38a18 18 0 0 1-36 0C14 27 21 19 32 6Z" style="fill:var(--q-amber)"/><path d="M32 18c6 8 10 13 10 20a10 10 0 0 1-20 0c0-7 4-12 10-20Z" style="fill:var(--q-amber-soft)"/><circle cx="25.5" cy="37" r="2.5" style="fill:var(--q-ink)"/><circle cx="38.5" cy="37" r="2.5" style="fill:var(--q-ink)"/><path d="M26 43q6 5 12 0" style="stroke:var(--q-ink)" stroke-width="2.4" fill="none" stroke-linecap="round"/><rect x="25" y="53" width="14" height="5" rx="2.5" style="fill:var(--q-ink)"/><rect x="20" y="57" width="24" height="4" rx="2" style="fill:var(--q-ink-2)"/></svg>';
+  var STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
 
   function notify(event, extra) {
     try { window.parent.postMessage(Object.assign({ type: 'WIDGET_EVENT', widget: 'quiz', event: event }, extra || {}), '*'); } catch (e) {}
   }
-  // 纸面顶部右侧的计数由前端画，这里只报文字
+  // 纸面顶部右侧的计数由前端画，这里只报文字（模板自己也画进度条）
   function progress() {
-    var text = state.finished ? '已完成' : Math.min(state.i + 1, items.length) + ' / ' + items.length + ' · ' + state.score + ' 分';
+    var n = state.queue.length;
+    var text = state.finished ? '已完成' : (state.retry ? '错题再练 ' : '') + Math.min(state.pos + 1, n) + ' / ' + n + (state.retry ? '' : ' · ' + state.score + ' 分');
     try { window.parent.postMessage({ type: 'WIDGET_PROGRESS', widget: 'quiz', text: text }, '*'); } catch (e) {}
   }
   // 学生此刻的状态 → 父页面（小灯据此理解"这道题"；输入框上方小标签也用 summary）。
@@ -156,19 +228,21 @@
   var lastState = '';
   function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
   function emitState() {
-    var total = items.length, done = state.results.length;
+    var total = state.queue.length, done = state.results.length;
     var ok = state.results.filter(function (r) { return r.correct; }).length;
     var answered = state.results.map(function (r) {
       return '第' + (r.i + 1) + '题 ' + (r.correct ? '对' : '错' + (r.short ? '（' + r.short + '）' : ''));
     }).join('；');
     var summary, detail = {};
+    var mode = state.retry ? '错题再练，' : '';
     if (state.finished) {
-      summary = '已完成，答对 ' + ok + ' / ' + total;
-      detail['得分'] = state.score + ' 分';
+      summary = mode + '已完成，答对 ' + ok + ' / ' + total;
+      if (!state.retry) { detail['得分'] = state.score + ' 分'; detail['星级'] = state.stars + ' 星'; }
+      detail['最长连击'] = String(state.streakMax);
     } else {
       var it = items[state.i];
       var r = state.results.filter(function (x) { return x.i === state.i; })[0];
-      var head = '第 ' + (state.i + 1) + ' 题 / ' + total;
+      var head = mode + '第 ' + (state.pos + 1) + ' 题 / ' + total;
       if (r) summary = head + '，本题已答：' + r.brief + '，' + (r.correct ? '答对' : '答错');
       else summary = head + (done ? '，已答 ' + done + ' 题（对 ' + ok + ' 错 ' + (done - ok) + '）' : '') + '，本题' + (cur && cur.pending ? cur.pending : '还没作答');
       detail['本题'] = qtext(it) + '（' + (TYPE_NAME[it.type] || '单选') + '）';
@@ -197,6 +271,15 @@
   }
   function pop(text) { var p = el('div', 'pop', text); document.body.appendChild(p); setTimeout(function () { p.remove(); }, 1000); }
   function qtext(it) { return it.question || it.statement || it.prompt || ''; }
+  // 判题那一刻的 150 ms 缩放（对：放大一下；错：缩一下）
+  function hit(nodes, ok) {
+    Array.prototype.forEach.call(nodes, function (n) {
+      if (!n || !n.classList) return;
+      n.classList.remove('hit-ok', 'hit-bad');
+      void n.offsetWidth;
+      n.classList.add(ok ? 'hit-ok' : 'hit-bad');
+    });
+  }
 
   // ---- 答案归一化：与 backend/app/agent/quizbank.py 的 normalize_answer 一致，改一处要同步另一处
   function canonNum(v) { v = parseFloat(v.toPrecision(10)); return String(v); }
@@ -234,7 +317,7 @@
   function drawTree(str, clickable) {
     var root = parseTree(str), nodes = [], k = 0, maxd = 0;
     (function walk(n) { if (!n) return; walk(n.l); n.x = k++; maxd = Math.max(maxd, n.d); nodes.push(n); walk(n.r); })(root);
-    var DX = 50, DY = 66, R = 19, PAD = 14;
+    var DX = 50, DY = 64, R = 20, PAD = 14;
     var W = PAD * 2 + Math.max(0, nodes.length - 1) * DX + R * 2, H = PAD * 2 + maxd * DY + R * 2;
     var svg = document.createElementNS(SVGNS, 'svg');
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
@@ -300,57 +383,93 @@
     return [cat, text].filter(Boolean).join(' · ') || null;
   }
 
-  function reset() {
-    state = { i: 0, score: 0, streak: 0, results: [], finished: false };
+  // ---- 一轮练习的状态。queue = 这一轮要做的题（cfg.items 的下标）；retry = 错题再练（不记分、不计入掌握度）
+  function startRound(queue, retry) {
+    state = { queue: queue, pos: 0, i: queue[0], retry: !!retry, score: 0, streak: 0, streakMax: 0, results: [], finished: false, stars: 0, t0: Date.now() };
   }
+  function reset() { startRound(items.map(function (it, k) { return k; }), false); }
 
   function record(correct, detail) {
     var it = items[state.i];
     if (correct) {
       state.streak++;
-      var gain = 100 + Math.min(state.streak - 1, 4) * 25;
-      state.score += gain;
-      pop('+' + gain + (state.streak >= 3 ? ' · 连对 ' + state.streak : ''));
+      state.streakMax = Math.max(state.streakMax, state.streak);
+      if (!state.retry) {
+        var gain = 100 + Math.min(state.streak - 1, 4) * 25;
+        state.score += gain;
+        pop('+' + gain);
+      }
     } else {
       state.streak = 0;
-      // 手工模拟题按行给分：没全对也拿对的那几行的分
+      // 手工模拟题按行给分：没全对也拿对的那几行的分（错题再练不记分）
       var credit = detail && detail.credit;
-      if (credit > 0) { var part = Math.round(100 * credit); state.score += part; pop('+' + part); }
+      if (credit > 0 && !state.retry) { var part = Math.round(100 * credit); state.score += part; pop('+' + part); }
     }
     state.results.push(Object.assign({ i: state.i, type: it.type, correct: !!correct, mistakes: 0 }, detail || {}));
+    paintHud(true);
     progress();
     emitState();
   }
   function feedback(ok, text, head) {
     var fb = $('fb'); fb.className = 'fb ' + (ok ? 'ok' : 'no');
     fb.innerHTML = '';
-    fb.appendChild(el('b', null, head || (ok ? '答对了。' : '再想想。')));
-    if (text) fb.appendChild(document.createTextNode(text));
+    var mk = el('span', 'mk'); mk.innerHTML = ok ? ICON_OK : ICON_NO; fb.appendChild(mk);
+    var tx = el('div', 'tx');
+    var praise = ok && state.streak >= 2 ? '连对 ' + state.streak + ' 题！' : null;
+    tx.appendChild(el('b', null, head || praise || (ok ? '答对了。' : '再想想。')));
+    if (text) tx.appendChild(document.createTextNode(text));
+    fb.appendChild(tx);
+    hit([fb].concat(Array.prototype.slice.call(card.querySelectorAll('.opt.right, .opt.wrong, .inp.right, .inp.wrong, .seqbar'))), ok);
     $('submit-btn').style.display = 'none';
     var nb = $('next-btn'); nb.style.display = '';
-    nb.textContent = state.i + 1 < items.length ? '下一题' : '看结果';
-    nb.focus();
+    nb.textContent = state.pos + 1 < state.queue.length ? '下一题' : '看结果';
+    nb.focus({ preventScroll: true });
+    fb.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
-  // 每题的骨架：题干 → 作答区 → 解析 → 底栏（弱色说明 + 墨色按钮）
+  // 顶部：进度条（已答 / 本轮题数）+ 计数 + 连击（连续答对 ≥ 2 才出现）
+  function paintHud(bump) {
+    var n = state.queue.length, done = state.results.length;
+    var bar = $('hud-bar'); if (!bar) return;
+    bar.style.width = (n ? Math.round(100 * done / n) : 0) + '%';
+    $('hud-cnt').textContent = Math.min(state.pos + 1, n) + ' / ' + n;
+    var c = $('combo');
+    if (state.streak >= 2) {
+      c.hidden = false; c.lastChild.textContent = '×' + state.streak;
+      if (bump) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+    } else c.hidden = true;
+  }
+  // 每题的骨架：顶部进度 → 题型标签 → 题干 → 作答区 → 反馈 → 底栏（弱色说明 + 墨色按钮）
   function frame(it, tagText) {
     card.innerHTML = '';
+    var hud = el('div', 'hud');
+    if (state.retry) hud.appendChild(el('span', 'mode', '错题再练'));
+    var bar = el('div', 'bar'); bar.setAttribute('role', 'progressbar');
+    bar.setAttribute('aria-label', '已答 ' + state.results.length + ' / ' + state.queue.length);
+    var fill = el('i'); fill.id = 'hud-bar'; bar.appendChild(fill); hud.appendChild(bar);
+    var cnt = el('span', 'cnt'); cnt.id = 'hud-cnt'; hud.appendChild(cnt);
+    var combo = el('span', 'combo'); combo.id = 'combo'; combo.hidden = true;
+    combo.appendChild(el('span', null, '连击')); combo.appendChild(el('b'));
+    hud.appendChild(combo);
+    card.appendChild(hud);
     if (tagText) card.appendChild(el('div', 'tag', tagText));
-    card.appendChild(el('h2', (it.code || it.tree || it.rows || it.array || qtext(it).length > 40) ? 'q sm' : 'q', qtext(it)));
+    card.appendChild(el('h2', 'q', qtext(it)));
     var body = el('div'); body.id = 'body'; card.appendChild(body);
-    var fb = el('div', 'fb'); fb.id = 'fb'; card.appendChild(fb);
+    var fb = el('div', 'fb'); fb.id = 'fb'; fb.setAttribute('role', 'status'); card.appendChild(fb);
     card.appendChild(el('div', 'grow'));
     var foot = el('div', 'foot'); card.appendChild(foot);
-    foot.appendChild(el('span', 'note', NOTE));
+    foot.appendChild(el('span', 'note', state.retry ? NOTE_RETRY : NOTE));
     var sb = el('button', 'btn', '提交答案'); sb.id = 'submit-btn'; sb.type = 'button'; sb.disabled = true;
     var nb = el('button', 'btn', '下一题'); nb.id = 'next-btn'; nb.type = 'button'; nb.style.display = 'none';
-    nb.onclick = function () { state.i++; show(); };
+    nb.onclick = function () { state.pos++; state.i = state.queue[state.pos]; show(); };
     foot.appendChild(sb); foot.appendChild(nb);
+    paintHud(false);
     return { body: body, submit: sb };
   }
 
   function show() {
-    if (state.i >= items.length) return finish();
+    if (state.pos >= state.queue.length) return finish();
     progress();
+    window.scrollTo(0, 0);
     var it = items[state.i];
     cur = { options: '', pending: null };
     if (it.type === 'truefalse') renderTF(it);
@@ -370,7 +489,7 @@
       b.onclick = function () {
         if (opts.classList.contains('done')) return;
         chosen = idx;
-        Array.prototype.forEach.call(opts.children, function (c, k) { c.classList.toggle('sel', k === idx); });
+        Array.prototype.forEach.call(opts.children, function (c, k) { c.classList.toggle('sel', k === idx); c.setAttribute('aria-pressed', k === idx ? 'true' : 'false'); });
         f.submit.disabled = false;
         pending('选中了 ' + names[idx] + '，还没提交');
       };
@@ -443,6 +562,7 @@
         if (selected.dataset.i === b.dataset.i) {
           selected.classList.remove('sel'); selected.classList.add('locked'); b.classList.add('locked');
           selected.firstChild.innerHTML = ICON_OK; b.firstChild.innerHTML = ICON_OK;
+          hit([selected, b], true);
           selected = null; matched++;
           if (matched === pairs.length) {
             var ok = mistakes === 0, brief = '全部连完' + (mistakes ? '，中间连错 ' + mistakes + ' 次' : '');
@@ -453,6 +573,7 @@
           } else matchPending();
         } else {
           mistakes++; b.classList.add('wrong'); selected.classList.add('wrong');
+          hit([b, selected], false);
           var s = selected; setTimeout(function () { b.classList.remove('wrong'); s.classList.remove('wrong'); }, 500);
           matchPending();
         }
@@ -508,7 +629,7 @@
     var f = frame(it, tagLine(it, '填空'));
     figure(it, f.body);
     var inp = el('input', 'inp'); inp.id = 'fill-input'; inp.type = 'text';
-    inp.setAttribute('autocomplete', 'off'); inp.spellcheck = false; inp.placeholder = '在这里填写答案';
+    inp.setAttribute('autocomplete', 'off'); inp.spellcheck = false; inp.placeholder = '在这里填写答案，回车提交';
     f.body.appendChild(inp);
     if (FILL_HINT[it.normalize]) f.body.appendChild(el('div', 'hint', FILL_HINT[it.normalize]));
     var done = false;
@@ -627,22 +748,114 @@
     };
   }
 
+  // ---- 掌握度：before 来自配置 mastery_before（生成时的掌握度，0～1）或父页面 SET_WIDGET_STATE 推来的真实值；
+  //      after 按后端 learner/service 的指数平滑估算（before + α·(答对率 − before)，α = 配置 mastery_alpha），父页面推来真实值时以它为准。
+  var mastery = {
+    before: typeof cfg.mastery_before === 'number' ? cfg.mastery_before : null,
+    alpha: typeof cfg.mastery_alpha === 'number' ? cfg.mastery_alpha : 0.5,
+    after: null,       // 父页面推来的真实 after
+    now: null          // 第一轮结算后的估计值（错题再练时显示它，不再变化）
+  };
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function fmtTime(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  var RING_R = 54, RING_C = 2 * Math.PI * RING_R;
+  function ringSvg() {
+    var svg = '<svg viewBox="0 0 132 132" aria-hidden="true">'
+      + '<circle class="trk" cx="66" cy="66" r="' + RING_R + '"></circle>'
+      + '<circle class="was" cx="66" cy="66" r="' + RING_R + '" stroke-dasharray="' + RING_C + '" stroke-dashoffset="' + RING_C + '"></circle>'
+      + '<circle class="arc" cx="66" cy="66" r="' + RING_R + '" stroke-dasharray="' + RING_C + '" stroke-dashoffset="' + RING_C + '"></circle></svg>';
+    return svg;
+  }
+  // 画掌握度环：from → to（0～1，from 为 null 时从 0 起、不画"之前"那一段）；数字同步滚动
+  function animateRing(box, from, to, label) {
+    var was = box.querySelector('.was'), arc = box.querySelector('.arc'), pct = box.querySelector('.pct'), lbl = box.querySelector('.lbl');
+    lbl.textContent = label;
+    var a = from == null ? 0 : clamp01(from), b = clamp01(to);
+    was.setAttribute('stroke-dashoffset', String(RING_C * (1 - (from == null ? 0 : a))));
+    arc.style.transition = 'none';
+    arc.setAttribute('stroke-dashoffset', String(RING_C * (1 - a)));
+    void arc.getBoundingClientRect();
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(function () {
+      arc.style.transition = '';
+      arc.setAttribute('stroke-dashoffset', String(RING_C * (1 - b)));
+    });
+    var t0 = null, D = reduce ? 0 : 1000;
+    function tick(ts) {
+      if (t0 == null) t0 = ts;
+      var k = D ? Math.min(1, (ts - t0) / D) : 1, e = 1 - Math.pow(1 - k, 3);
+      pct.innerHTML = Math.round(100 * (a + (b - a) * e)) + '<small>%</small>';
+      if (k < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  function masteryLine(box, from, to) {
+    var d = box.querySelector('.delta'); if (!d) return;
+    d.innerHTML = '';
+    if (from == null) { d.appendChild(document.createTextNode('本节掌握度 ')); d.appendChild(el('b', null, Math.round(100 * to) + '%')); return; }
+    d.appendChild(document.createTextNode('本节掌握度 '));
+    d.appendChild(el('b', null, Math.round(100 * from) + '%'));
+    d.appendChild(document.createTextNode(' → '));
+    d.appendChild(el('b', null, Math.round(100 * to) + '%'));
+    var diff = Math.round(100 * to) - Math.round(100 * from);
+    if (diff > 0) d.appendChild(el('span', 'up', '+' + diff));
+  }
+
   function finish() {
     state.finished = true;
     var correct = state.results.filter(function (r) { return r.correct; }).length;
-    var total = items.length, ratio = total ? correct / total : 0;
-    var stars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : correct > 0 ? 1 : 0;
+    var total = state.queue.length, ratio = total ? correct / total : 0;
+    var stars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : 1;
+    var timeMs = Date.now() - state.t0;
+    state.stars = stars;
+    var wrong = state.results.filter(function (r) { return !r.correct; }).map(function (r) { return r.i; });
     card.innerHTML = '';
-    var sc = el('div', 'score');
-    var n = el('span', 'n', String(correct)); n.appendChild(el('small', null, ' / ' + total));
-    sc.appendChild(n);
-    sc.appendChild(el('span', 's', '答对，得 ' + state.score + ' 分'));
-    card.appendChild(sc);
+
+    // 上半：掌握度环 + 小灯 + 星级
+    var top = el('div', 'res-top');
+    var ring = el('div', 'ring'); ring.innerHTML = ringSvg();
+    var mid = el('div', 'mid'); mid.appendChild(el('span', 'pct')); mid.appendChild(el('span', 'lbl')); ring.appendChild(mid);
+    top.appendChild(ring);
+    var main = el('div', 'res-main');
+    var head = el('div', 'res-head');
+    var lamp = el('span'); lamp.innerHTML = LAMP; head.appendChild(lamp.firstChild);
+    var words = state.retry
+      ? (wrong.length ? '还剩 ' + wrong.length + ' 题没拿下，再看看解析。' : '错题全部拿下了！')
+      : stars === 3 ? (cfg.praise || '太棒了，全部掌握！') : stars === 2 ? '不错！再看看错的那几题。' : '没关系，让小灯再讲讲，然后再来一次。';
+    head.appendChild(el('h2', null, words));
+    main.appendChild(head);
+    var st = el('div', 'stars'); st.setAttribute('role', 'img'); st.setAttribute('aria-label', stars + ' 星（满 3 星）');
+    for (var s = 0; s < 3; s++) {
+      st.insertAdjacentHTML('beforeend', STAR);
+      var star = st.lastChild;
+      if (s < stars) { star.setAttribute('class', 'star on'); star.style.animationDelay = (0.15 + s * 0.18) + 's'; }
+    }
+    main.appendChild(st);
+    main.appendChild(el('div', 'delta'));
+    top.appendChild(main);
+    card.appendChild(top);
+
+    // 数据卡：正确率 / 用时 / 最长连击 / 得分
+    var stats = el('div', 'stats');
+    function stat(v, unit, k, hot) {
+      var c = el('div', 'stat' + (hot ? ' hot' : ''));
+      var vv = el('div', 'v', v); if (unit) vv.appendChild(el('small', null, unit));
+      c.appendChild(vv); c.appendChild(el('div', 'k', k)); stats.appendChild(c);
+    }
+    stat(String(Math.round(100 * ratio)), '%', '正确率 ' + correct + '/' + total);
+    stat(fmtTime(timeMs), null, '用时');
+    stat('×' + state.streakMax, null, '最长连击', state.streakMax >= 3);
+    if (state.retry) stat(String(wrong.length), ' 题', '还没拿下');
+    else stat(String(state.score), null, '得分');
+    card.appendChild(stats);
+
+    // 逐题回顾
+    card.appendChild(el('div', 'sec', state.retry ? '错题再练回顾' : '逐题回顾'));
     var list = el('div', 'review'); list.id = 'review';
     state.results.forEach(function (r, k) {
       var it = items[r.i];
       var row = el('div', 'row');
-      row.appendChild(el('span', 'i', String(k + 1)));
+      row.appendChild(el('span', 'i', String(r.i + 1)));
       var t = el('span', 't', qtext(it)); t.title = qtext(it); row.appendChild(t);
       var m = el('span', 'mark ' + (r.correct ? 'ok' : 'no')); m.innerHTML = r.correct ? ICON_OK : ICON_NO; row.appendChild(m);
       list.appendChild(row);
@@ -656,26 +869,71 @@
     });
     card.appendChild(list);
     card.appendChild(el('div', 'grow'));
+
+    // 底栏：错题再练（只重做这一轮错的题）+ 再来一组（交给小灯出新题）
     var foot = el('div', 'foot');
-    foot.appendChild(el('span', 'note', stars === 3 ? (cfg.praise || '全部掌握了。') : stars === 2 ? '不错，再看看错的那几题。' : '没关系，回到对话里让小灯再讲讲，然后再来一次。'));
-    var again = el('button', 'btn ghost', '再练一次'); again.id = 'again-btn'; again.type = 'button';
-    again.onclick = function () { reset(); show(); };
-    foot.appendChild(again);
+    foot.appendChild(el('span', 'note', state.retry ? NOTE_RETRY : NOTE));
+    var redo = el('button', 'btn ghost', wrong.length ? '错题再练（' + wrong.length + '）' : '没有错题'); redo.id = 'retry-btn'; redo.type = 'button';
+    redo.disabled = !wrong.length;
+    redo.onclick = function () { if (!wrong.length) return; startRound(wrong, true); show(); };
+    var more = el('button', 'btn', '再来一组'); more.id = 'more-btn'; more.type = 'button';
+    more.onclick = function () {
+      more.disabled = true; more.textContent = '已告诉小灯';
+      notify('quiz_more', { topicId: cfg.topicId || null, retry: state.retry, stars: stars, correct: correct, total: total,
+        item_ids: items.map(function (it) { return it.id || null; }).filter(Boolean),
+        wrong_item_ids: wrong.map(function (i) { return items[i].id || null; }).filter(Boolean) });
+    };
+    foot.appendChild(redo); foot.appendChild(more);
     card.appendChild(foot);
+
+    // 掌握度环：第一轮按 before → after 动画；错题再练不计入掌握度，只显示当前值
+    var before = mastery.before;
+    if (state.retry) {
+      var nowV = mastery.after != null ? mastery.after : mastery.now;
+      if (nowV != null) { animateRing(ring, nowV, nowV, '掌握度'); masteryLine(top, null, nowV); }
+      else { animateRing(ring, null, ratio, '本轮正确率'); top.querySelector('.delta').textContent = '错题再练不计入掌握度'; }
+    } else if (before != null) {
+      var est = clamp01(before + mastery.alpha * (ratio - before));
+      mastery.now = est;
+      animateRing(ring, before, est, '掌握度');
+      masteryLine(top, before, est);
+    } else {
+      // 拿不到 before：只画本次正确率；父页面推来真实掌握度后再换成掌握度环
+      animateRing(ring, null, ratio, '本次正确率');
+      top.querySelector('.delta').textContent = '掌握度会记进本节进度';
+    }
+    window.scrollTo(0, 0);
     progress();
     emitState();
-    notify('quiz_result', { topicId: cfg.topicId || null, score: state.score, correct: correct, total: total, stars: stars,
+    var payload = { topicId: cfg.topicId || null, score: state.retry ? 0 : state.score, correct: correct, total: total, stars: stars,
+      streak_max: state.streakMax, time_ms: timeMs, retry: state.retry,
       items: state.results.map(function (r) {
         var it = items[r.i], o = { i: r.i, item_id: it.id || null, type: r.type, tags: it.tags || [], correct: r.correct, mistakes: r.mistakes || 0 };
         if (typeof r.credit === 'number') o.credit = Math.round(r.credit * 1000) / 1000;
         return o;
-      }) });
+      }) };
+    notify('quiz_result', payload);
+  }
+
+  // 父页面推真实掌握度（可选）：SET_WIDGET_STATE {state: {mastery_before?, mastery_after?}}，0～1
+  function applyMastery(s) {
+    var b = typeof s.mastery_before === 'number' ? clamp01(s.mastery_before) : null;
+    var a = typeof s.mastery_after === 'number' ? clamp01(s.mastery_after) : null;
+    if (b == null && a == null) return;
+    if (!state.finished) { if (b != null) mastery.before = b; return; }
+    if (state.retry) return;
+    if (b != null) mastery.before = b;
+    if (a != null) { mastery.after = a; mastery.now = a; }
+    var ring = card.querySelector('.ring'), top = card.querySelector('.res-top');
+    if (ring && a != null) { animateRing(ring, mastery.before, a, '掌握度'); masteryLine(top, mastery.before, a); }
   }
 
   window.addEventListener('message', function (event) {
     var d = event.data || {};
-    if (d.type === 'SET_WIDGET_STATE' && d.state && d.state.restart) { reset(); show(); }
-    else if (d.type === 'HIGHLIGHT_ELEMENT' && d.target) {
+    if (d.type === 'SET_WIDGET_STATE' && d.state) {
+      if (d.state.restart) { reset(); show(); }
+      else applyMastery(d.state);
+    } else if (d.type === 'HIGHLIGHT_ELEMENT' && d.target) {
       var h = document.querySelector(d.target);
       if (h) { h.style.outline = '3px solid var(--q-amber)'; setTimeout(function () { h.style.outline = ''; }, 3000); }
     }

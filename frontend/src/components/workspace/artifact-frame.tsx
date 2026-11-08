@@ -4,9 +4,12 @@
 // 面板头 = 模态名（弱色）+ 产物名（粗）+ 右侧等宽计数（iframe 发 WIDGET_PROGRESS {text}），下面是产物本身：
 //   html 类 = sandbox iframe（srcDoc，没有 allow-same-origin，origin 是 "null"）；material 类 = 文件行 + 大纲。
 // iframe ↔ 父页面的 postMessage 约定与原来相同（只认当前 iframe 窗口发来的消息）：
-//   WIDGET_EVENT → onWidgetEvent（写学习记录）；WIDGET_PROGRESS → 计数；WIDGET_STATE → onState（随下一句话带给小灯）；
+//   父页面另发 WIDGET_VISIBILITY {visible} 告知 iframe 显示 / 隐藏（隐藏时绘本停止朗读）。
+//   WIDGET_EVENT → onWidgetEvent（写学习记录；第三个参数 reply(state) 回发 SET_WIDGET_STATE {state} 给这个 iframe，
+//   比如练习结算后把后端算的真实掌握度推回去）；WIDGET_PROGRESS → 计数；WIDGET_STATE → onState（随下一句话带给小灯）；
 //   CODE_RUN / CODE_SUBMIT → 父页面代发 /api/code/run|submit，再回 CODE_RESULT（code-bridge.ts），提交回包交给 onCodeSubmitted。
-// 节页 / 做作业页 / 课堂模式页都可以直接用；ChatArtifactFrame 是接好 chat store 的版本。
+// 节页 / 自由提问页都可以直接用；ChatArtifactFrame 是接好 chat store 的版本。
+// 页面切分段 / 切产物时不卸载 iframe（useKeptFrames + hidden），隐藏着的 frame 传 active=false，不往 workspaceState 上报。
 
 import { useEffect, useRef, useState } from "react";
 import { Download, FileText, Presentation } from "lucide-react";
@@ -41,7 +44,10 @@ export interface ArtifactFrameProps {
   /** 不画面板头（外面自己写了标题） */
   headless?: boolean;
   className?: string;
-  onWidgetEvent?: (artifact: Artifact, ev: WidgetEvent) => void;
+  /** 是否是页面上当前可见的产物（默认 true）。隐藏着保持挂载的 frame 传 false：WIDGET_STATE 先攒着最新一条，
+   *  变回可见时再交给 onState，免得隐藏的产物把摘要带给小灯；WIDGET_EVENT / 计数 / 代码运行照常 */
+  active?: boolean;
+  onWidgetEvent?: (artifact: Artifact, ev: WidgetEvent, reply: (state: Record<string, unknown>) => void) => void;
   onProgress?: (artifactId: string, text: string) => void;
   onState?: (artifactId: string, state: WorkspaceState) => void;
   onCodeSubmitted?: (res: JudgeResult) => void;
@@ -53,6 +59,7 @@ export function ArtifactFrame({
   height,
   headless,
   className,
+  active = true,
   onWidgetEvent,
   onProgress,
   onState,
@@ -64,6 +71,18 @@ export function ArtifactFrame({
   useEffect(() => {
     sessionRef.current = sessionId;
   }, [sessionId]);
+  // 隐藏期间收到的最新 WIDGET_STATE，变回可见时补交
+  const activeRef = useRef(active);
+  const pendingState = useRef<WorkspaceState | null>(null);
+  useEffect(() => {
+    activeRef.current = active;
+    if (active && pendingState.current && onState) {
+      onState(artifact.id, pendingState.current);
+      pendingState.current = null;
+    }
+    // 告诉 iframe 自己被藏起来 / 露出来了（绘本据此停掉朗读；其它模板可忽略）
+    iframeRef.current?.contentWindow?.postMessage({ type: "WIDGET_VISIBILITY", visible: active }, "*");
+  }, [active, artifact.id, onState]);
 
   useEffect(() => {
     setCounter(null);
@@ -84,13 +103,24 @@ export function ArtifactFrame({
             onSubmitted: onCodeSubmitted,
           });
         }
-      } else if (data.type === "WIDGET_EVENT") onWidgetEvent?.(artifact, data as WidgetEvent);
+      } else if (data.type === "WIDGET_EVENT") {
+        const target = e.source as Window;
+        onWidgetEvent?.(artifact, data as WidgetEvent, (state) => {
+          try {
+            target.postMessage({ type: "SET_WIDGET_STATE", state }, "*");
+          } catch {
+            /* iframe 已经换掉了 */
+          }
+        });
+      }
       else if (data.type === "WIDGET_PROGRESS" && typeof data.text === "string") {
         setCounter(data.text.slice(0, 40));
         onProgress?.(artifact.id, data.text);
       } else if (data.type === "WIDGET_STATE" && onState) {
         const state = parseWidgetState(data);
-        if (state) onState(artifact.id, state);
+        if (!state) return;
+        if (activeRef.current) onState(artifact.id, state);
+        else pendingState.current = state;
       }
     };
     window.addEventListener("message", handler);
@@ -99,7 +129,7 @@ export function ArtifactFrame({
 
   const modality = modalityOf(artifact);
   const meta = MODALITY_META[modality];
-  const h = height ?? (modality === "codelab" ? "680px" : "560px");
+  const h = height ?? (modality === "codelab" ? "680px" : modality === "animation" ? "640px" : "560px");
 
   return (
     <section aria-label={`${meta.label}：${artifact.title}`} className={cn("panel flex min-w-0 flex-col overflow-hidden", className)}>
@@ -148,6 +178,19 @@ export function ChatArtifactFrame(props: Omit<ArtifactFrameProps, "sessionId" | 
       onCodeSubmitted={reportCodeSubmit}
     />
   );
+}
+
+/** 同一页面里保持挂载的产物：看过的 html 产物 iframe 切走后不卸载（hidden 藏起来），回来时代码 / 做题进度 / 播放位置都还在。
+ *  只挂"露过面"的（没露过面的不在 display:none 里初始化，免得产物按 0 宽量尺寸），最多留最近 limit 个。
+ *  visibleId = 此刻可见的产物 id（所在分段没显示时传 null）；ids = 当前会话里还存在的产物 id。返回要挂载的 id 集合。 */
+export function useKeptFrames(visibleId: string | null, ids: readonly string[], limit = 8): Set<string> {
+  const [kept, setKept] = useState<string[]>([]);
+  useEffect(() => {
+    if (!visibleId) return;
+    setKept((k) => (k.at(-1) === visibleId ? k : [...k.filter((x) => x !== visibleId), visibleId].slice(-limit)));
+  }, [visibleId, limit]);
+  const all = visibleId && kept.at(-1) !== visibleId ? [...kept.filter((x) => x !== visibleId), visibleId].slice(-limit) : kept;
+  return new Set(all.filter((id) => ids.includes(id)));
 }
 
 function materialCounter(a: Artifact): string | null {

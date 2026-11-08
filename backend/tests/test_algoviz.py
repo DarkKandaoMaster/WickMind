@@ -490,3 +490,12 @@ def test_real_pack_demos_pass_validation():
     assert seen["string-bf"] == ["kmp_match"] and seen["string-kmp"] == ["kmp_match", "kmp_next", "kmp_next"]
     assert seen["bst"] == ["bst_insert", "bst_search", "bst_search", "bst_delete"] and seen["hash-collision"] == ["hash_linear"]
     assert pack.topic("string-bf").demos[0].params == {"mode": "bf"}
+
+
+def test_code_label_for_non_book_pack():
+    """K12 这类没有 book 的课程包：追踪器代码面板不叫"教材算法"（代码出自数据结构教材）。"""
+    cfg = ad.build_config("bubble_sort", {"arr": [3, 1, 2]})
+    assert "<span>教材算法</span>" in ad.render_html(cfg)
+    cfg["code_label"] = ad.CODE_LABEL_GENERIC
+    html = ad.render_html(cfg)
+    assert "<span>教材算法</span>" not in html and f"<span>{ad.CODE_LABEL_GENERIC}</span>" in html
