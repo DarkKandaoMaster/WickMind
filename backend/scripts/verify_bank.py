@@ -32,7 +32,7 @@ import yaml
 
 from app.agent import quizbank
 from app.packs.loader import default_pack_id
-from app.config import PACKS_DIR, get_settings
+from app.config import PACKS_DIR
 
 TAG_CN = {"concept": "概念", "trace": "追踪", "simulate": "模拟", "complexity": "复杂度"}
 

@@ -34,7 +34,7 @@ from app.agent import labbank
 from app.coderun import runner
 from app.coderun.precheck import precheck, precheck_python
 from app.packs.loader import default_pack_id
-from app.config import PACKS_DIR, get_settings
+from app.config import PACKS_DIR
 
 REQUIRED = ("id", "topic", "title", "mode", "lang", "goal", "starter", "solution", "tests")
 MODES = ("complete", "fix", "write")

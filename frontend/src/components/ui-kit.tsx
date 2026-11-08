@@ -1,6 +1,6 @@
 "use client";
 
-// 方格纸共用件（照 docs/归档/界面重设计-dc源文件/Main.dc.html 的写法）：进度条、环形进度、开关、页头、小灯卡片、对勾、步骤方块、
+// 方格纸共用件（照 docs/归档/界面重设计-dc源文件/Main.dc.html 的写法）：进度条、环形进度、页头、小灯卡片、对勾、步骤方块、
 // 头像、数据卡、空态（可带小灯插画）。
 // 按钮 / 芯片 / 面板 / 输入框是 globals.css 里的 .btn(.btn-lg) / .chip / .panel / .field(.field-lg) 类，这里不再包一层；
 // 可点卡片加 .card-hover，新出现的块加 .fade-in，字号用 fs-12 / 14 / 16 / 20 / 28 / 36。
@@ -22,40 +22,6 @@ export function ProgressBar({ value, className, label }: { value: number; classN
     >
       <div className="h-full bg-amber transition-[width] duration-500" style={{ width: `${Math.round(v * 100)}%` }} />
     </div>
-  );
-}
-
-/** 开关 38×22：开 = 琥珀底白钮在右；关 = btn-line 底白钮在左 */
-export function Toggle({
-  on,
-  onChange,
-  label,
-  disabled,
-}: {
-  on: boolean;
-  onChange: (next: boolean) => void;
-  label: string;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={() => onChange(!on)}
-      className={cn(
-        "relative inline-block h-[22px] w-[38px] shrink-0 cursor-pointer rounded-[11px] border-0 p-0 transition-colors disabled:cursor-default disabled:opacity-60",
-        on ? "bg-amber" : "bg-btn-line",
-      )}
-    >
-      <span
-        className="absolute top-[2px] size-[18px] rounded-full bg-white transition-[left] duration-150"
-        style={{ left: on ? 18 : 2 }}
-        aria-hidden
-      />
-    </button>
   );
 }
 
@@ -140,17 +106,6 @@ export function StepSquares({ done, total, size = 14 }: { done: number; total: n
           className={cn("box-border rounded-[3px]", i < done ? "bg-ink" : "border border-line bg-panel")}
           style={{ width: size, height: size }}
         />
-      ))}
-    </div>
-  );
-}
-
-/** 手机上的步骤短条（琥珀 = 完成） */
-export function StepBars({ done, total }: { done: number; total: number }) {
-  return (
-    <div role="img" aria-label={`已完成 ${done} 步，共 ${total} 步`} className="flex gap-1">
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={cn("h-1.5 w-[18px] rounded-[2px]", i < done ? "bg-amber" : "bg-track")} />
       ))}
     </div>
   );
@@ -292,19 +247,9 @@ export function ErrorLine({ children }: { children: ReactNode }) {
   return <p className="m-0 rounded-md bg-bad-soft px-3 py-2 text-[13px] text-bad">{children}</p>;
 }
 
-/** 未开放的节：小锁 */
-export function LockIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink-2)" strokeWidth="1.8" aria-hidden>
-      <rect x="5" y="11" width="14" height="10" rx="2" />
-      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-    </svg>
-  );
-}
-
 // ---------------------------------------------------------------- 学习数据小部件（进度页 / 报告页共用）
 
-// 报告接口比赛版新加的两个字段（lib/api.ts 的 LearnerReport 还没声明，按可选读；进度页与报告页共用）
+// 报告接口比赛版新加的两个字段的宽松写法（项可以是字符串或对象，按可选读；进度页与报告页共用）
 export type InterestItem = string | { id?: string; title?: string; label?: string; count?: number };
 export interface ReportExtras {
   interests?: { topics?: InterestItem[]; modalities?: InterestItem[] } | null;

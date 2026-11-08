@@ -222,7 +222,7 @@ export interface WorkspaceState {
   detail?: Record<string, string>;
 }
 
-/** POST /api/chat 的 workspace 字段：学生右侧正在看的产物 + 它的实时状态（没收到过状态的产物只带 id） */
+/** POST /api/chat 的 workspace 字段：学生在节页主栏正在看的产物 + 它的实时状态（没收到过状态的产物只带 id） */
 export interface WorkspaceContext extends WorkspaceState {
   artifact_id: string;
 }
@@ -697,10 +697,6 @@ let ctx: ApiContext = { packId: null, profileId: null, textbookId: null };
 /** store/learning.ts 每次学段 / 教材变了就调一次；api.* 没传 pack / profile / textbook 时用它 */
 export function setApiContext(next: ApiContext) {
   ctx = { ...next };
-}
-
-export function apiContext(): ApiContext {
-  return ctx;
 }
 
 /** 拼查询串：值为空的键不写 */

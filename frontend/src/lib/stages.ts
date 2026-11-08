@@ -3,8 +3,6 @@
 
 import type { Catalog, CatalogStage } from "@/lib/api";
 
-export type StageOption = Pick<CatalogStage, "id" | "name" | "grades">;
-
 const STAGES: CatalogStage[] = [
   { id: "primary-low", name: "小学低年级", grades: "1～3 年级", pack: "k12-ai", profile: "p1", textbooks: [] },
   { id: "primary-high", name: "小学高年级", grades: "4～6 年级", pack: "k12-ai", profile: "p2", textbooks: [] },

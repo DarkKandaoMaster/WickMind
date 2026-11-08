@@ -5,16 +5,17 @@
 - `shot.ps1 -Url ... -Out x.png [-Budget 20000 -W 1600 -H 1000]`：Edge 无头截图（`--virtual-time-budget`，注意 CDN 脚本在虚拟时间里可能不执行；`-Out` 路径别带中文，Edge 收不到）。
 - `shot_cdp.py --url ... --out x.png [--steps "..."]`：**能交互**的无头截图（Edge `--remote-debugging-port` + CDP）。支持 `wait/hover/click/xy/clickxy/frameclick/eval/scroll`，以及 `goto`（同一浏览器换页，cookie 保留）/ `type` / `key:Enter` / `shot:<中途截图>` / `until:<js 条件>` / `pdf:<path>`（`Page.printToPDF`，按页面 `@page` 尺寸出 PDF）/ `media:print`（模拟打印媒体）/ `frameeval:<js>`（在产物 iframe 里求值，独立进程的 sandbox iframe 也行，可按 `#widget-config` 的答案自动答题）；`--steps-file` 一行一步（JS 里可带分号），`--profile <dir>` 用固定浏览器目录跨次保留登录态；`click:text=学习记录` 按可见文本找元素，`clickxy:` 按绝对坐标点，可以点进 sandbox iframe 里的产物。它按真实时间跑。
 - `mock_server.py [--port 8000] [--fast] [--db data/xxx.db]`：离线 mock 后端——复用真实 app（路由 / 数据库 / 题库 / labs / C 运行器），只把模型调用换成假的，检索用 `data/index/<pack>/` 的真实分块做词面匹配（不调 embedding），数据默认在 `data/wickmind-mock-ds.db`。`/api/code/run|submit` 照样走真编译器（`config/settings.local.toml` 的 `gcc_dir`）。
-  - 自由提问的关键词：**"演示 / 动画"** → 这一轮给了 `create_stage_demo` 就走它（参数 `{request: 原话, context: 节标题}`，规则命中出确定性剧本，没命中走 mock 的预置剧本）；否则 `create_algo_demo`（按话里的知识点挑该节 syllabus 的 demos，话里点名"层次 / 非递归 / 哈夫曼……"就挑对应追踪器；该节没配 demos 就中序遍历教材树 `ABD##E##C#F##`，话里有"先序 / 后序"换次序）；**"出…题 / 练习 / 考"** → `create_quiz`（题库优先，题库不够时假模型补 2 道合法题）；**"编程 / 代码"** → `create_codelab`（labs 题库优先，没有题的节由假模型出一道"统计结点个数"）；**"讲义 / 习题 / PPT / 课件"** → `create_material`；其它 → 一段中序遍历讲解（带 C 代码块）。知识点按节标题的二字词重合度猜，猜不出用 5.5。
+  - 自由提问的关键词：**"演示 / 动画"** → 这一轮给了 `create_stage_demo` 就走它（参数 `{request: 原话, context: 节标题}`，规则命中出确定性剧本，没命中走 mock 的预置剧本）；否则 `create_algo_demo`（按话里的知识点挑该节 syllabus 的 demos，话里点名"层次 / 非递归 / 哈夫曼……"就挑对应追踪器；该节没配 demos 就中序遍历教材树 `ABD##E##C#F##`，话里有"先序 / 后序"换次序）；**"出…题 / 练习 / 考"** → `create_quiz`（题库优先，题库不够时假模型补 2 道合法题）；**"编程 / 代码"** → `create_codelab`（labs 题库优先，没有题的节由假模型出一道"统计结点个数"）；**"故事 / 绘本"** → `create_storybook`（离线占位绘本：不写故事、不生图、不配音）；**"讲义 / 习题 / PPT / 课件"** → `create_material`；其它 → 一段中序遍历讲解（带 C 代码块）。知识点按节标题的二字词重合度猜，猜不出用 5.5。
   - 上课会话按系统提示里的"当前步骤：X（kind）"走：讲解 → 数据结构口径的讲解；演示 / 练习 / 编程 → 一句话 + 调对应生成器（配了 demos 的演示步骤由编排器直出，假模型只说两三句）；小结 → 小结文字（含编程成绩）。带着工作区问"这题 / 第 n 题 / 答案 / 报错 / 我的代码 / 确认"时先引导、再给答案（编程题的参考代码只有编排器放进系统提示时才给得出）。
   - `/api/health` 返回 `{"ok": true, "mock": true}`。
   - 强制登录照真实后端（开放注册，不要邀请码）。启动时（`seed_demo_accounts`，幂等）按五个学段各建（或复用）一个演示账号 `demo-<stage_id> / demo123456`（`auth.service.ensure_demo_user`，课程包加载得了的学段顺带种一份演示学习记录），把账号密码打印到 stdout；前端"演示账号一键进入"走 `POST /api/auth/demo {stage_id}`。
 - `lesson_smoke.py (--login 用户名:密码 | --register 用户名:密码:姓名[:stage_id]) [--base http://127.0.0.1:8000] [--topic traversal-recursive] [--lang c|cpp|py] [--keep]`（后端强制登录，两个登录参数必须给一个，之后的请求都带 Cookie；第一次 `--register`（不要邀请码），以后 `--login`；也可以直接 `--login demo-university:demo123456`；`--lang` 提交对应语言版本的参考答案，题库没有该版本就提示并退回主语言）：直连后端走完一节课（讲 → 演 → 练 → 编 → 结）：演示直出 1 s 内到达且 `meta.auto`、`demo_done`、按 widget-config 作答并记 `quiz_result`、取 `packs/<pack>/labs/<topic>/<lab_id>.yaml` 的参考答案 `POST /api/code/submit` 全部通过、`intent=summary` 小结、`lesson_summary` 事件、自由提问的 `lesson_hint`、学习地图本节状态。按本节 steps 自动跳过没有的步骤；mock 与真实后端都能跑（真实后端会花模型费用）。
 - `chat.py (--login 用户名:密码 | --register 用户名:密码:姓名[:stage_id]) <session_id|new|new:<topic_id>> <文本|->`：先登录，再直连后端发消息、打印事件统计 / 引用 / 产物与全文（`-` = 让智能体开场；环境变量 `WICKMIND_BASE` 改后端地址，`WICKMIND_LOGIN=用户名:密码` 可代替 `--login`；会话属于登录的账号）。
-- `coderun_probe.py`：C 运行器选型验证（编译 / 运行 / 超时 / 内存 / 输出上限 / 黑名单）。
-- `algoviz_check.mjs`：`node tools/algoviz_check.mjs`，算法演示 JS 追踪器与 Python `ds/tree.py` 对拍。
+- `coderun_probe.py --gcc-dir <w64devkitin> [--repeat 5] [--json 结果.json]`：C 运行器机器验收（编译 / 运行 / 超时 / 内存 / 输出上限 / 黑名单）。
+- `algoviz_check.mjs`：`node tools/algoviz_check.mjs`，算法演示 JS 追踪器与 Python `ds/*.py` 对拍。
+- `stage_check.mjs`：`node tools/stage_check.mjs`，舞台动画 `stage/_core.js` 解释器与 `stage_scripts.simulate` / `ds/tree.py` 对拍（Python 默认 myenv，环境变量 `PY` 可覆盖）。
 
-比赛版的录屏 / 剪辑 / 预置动画工具（`record_demo.py`、`cut_demo.py`、`seed_demo.py`）已移到 `_待删除/tools-k12-20261025/`；要看用 `git checkout k12-competition-final`。
+初赛 K12 版的录屏 / 剪辑 / 预置动画工具（`record_demo.py`、`cut_demo.py`、`seed_demo.py`）已移到 `_待删除/tools-k12-20261025/`；要看用 `git checkout k12-competition-final`。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\dev-up.ps1 -Mock -Fast

@@ -8,6 +8,8 @@ start.bat
 提交材料/**/*.docx
 提交材料/**/*.pdf
 .pytest_cache/
+__pycache__/
+*.pyc
 
 # PPT v3 试排版中间产物
 提交材料/PPT/v3/build/sample.pptx

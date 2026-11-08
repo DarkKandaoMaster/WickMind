@@ -18,7 +18,6 @@ import re
 import time
 import uuid
 from collections.abc import AsyncIterator
-from pathlib import Path
 
 from ..agent import llm
 from ..config import DATA_DIR, get_settings

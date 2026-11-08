@@ -19,7 +19,7 @@ function origin(req: NextRequest): string {
 export function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   if (PUBLIC_PATHS.has(pathname)) return NextResponse.next();
-  // 课堂版：学习地图并进了"我的进度"
+  // 旧的学习地图 /map 并进了"我的进度"
   if (pathname === "/map" || pathname === "/map/") return NextResponse.redirect(new URL("/progress", origin(req)), 302);
   if (req.cookies.get(SESSION_COOKIE)?.value) return NextResponse.next();
 

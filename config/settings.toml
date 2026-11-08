@@ -39,10 +39,6 @@ tts_max_chars = 1500
 tts_chunk_chars = 80          # 按句切成 ≤80 字的段并行合成（3 路），边生成边播
 tts_fallback_seconds = 10     # 服务端合成超过这么久还没出声，前端自动改用浏览器朗读
 
-[server]
-host = "127.0.0.1"
-port = 8000
-
 [coderun]                     # C / C++ 运行器（方案 §6）。机器差异（gcc_dir）写在 config/settings.local.toml
 gcc_dir = ""                  # 空 = 用 PATH 上的 gcc / g++；本机 / 服务器在 settings.local.toml 里指向 w64devkit 的 bin
 compile_timeout_s = 15

@@ -2,7 +2,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* ---- 设计 token：方向 A「方格纸」（docs/界面重设计-方格纸规范.md）。唯一事实来源，课堂前端（D）与这里共用同一套名字。
+/* ---- 设计 token：方向 A「方格纸」（docs/界面重设计-方格纸规范.md）。唯一事实来源。
    后端 backend/app/agent/generators/base.py 的 THEME_COLORS / PAPER / GLOW 是 hex 副本，改这里要同步改那里。
    用色规则：墨色 = 主文字 / 主按钮 / 选中项底；琥珀 = 唯一彩色（开放状态、进度条、小灯标识、提醒），琥珀底上只放深字；
    正确 / 错误（ok / bad）只在练习结算时用。 */

@@ -5,7 +5,6 @@ import numpy as np
 from app.packs.loader import Pack, Profile, get_active_pack
 from app.rag import retriever
 from app.rag.chunker import _pptx_slide_text, chunk_file, chunk_markdown, chunk_pptx, iter_doc_files
-from app.rag.index import VectorIndex
 from app.rag.ingest import build_index
 
 

@@ -28,7 +28,6 @@ from .chunker import (
     Chunk,
     OutlineSection,
     _chunk_id,
-    _split_long,
     chapter_page_ranges,
     chunk_pdf_pages,
     chunk_pptx,

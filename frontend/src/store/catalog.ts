@@ -79,11 +79,6 @@ export function textbookOf(
   return null;
 }
 
-/** 某学段可选的教材（catalog 里的顺序就是展示顺序） */
-export function textbooksFor(stageId: string | null | undefined, catalog: Catalog | null = useCatalog.getState().catalog): CatalogTextbook[] {
-  return stageOf(stageId, catalog)?.textbooks ?? [];
-}
-
 /** 按版本短名分组（浙教版 / 人教版 …；义务教育只有"教学指南"一组），组内保持 catalog 顺序 */
 export function seriesGroups(textbooks: CatalogTextbook[]): { short: string; publisher: string; series: string; items: CatalogTextbook[] }[] {
   const out: { short: string; publisher: string; series: string; items: CatalogTextbook[] }[] = [];

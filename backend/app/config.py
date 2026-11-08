@@ -42,11 +42,6 @@ class RagConfig(BaseModel):
     min_score: float = 0.35
 
 
-class ServerConfig(BaseModel):
-    host: str = "127.0.0.1"
-    port: int = 8000
-
-
 class ExpectedSecondsConfig(BaseModel):
     """各生成器的预计耗时（秒），随 status 事件发给前端做等待态进度。
 
@@ -75,7 +70,7 @@ class SpeechConfig(BaseModel):
     asr_model: str = "iic/SenseVoiceSmall"
     asr_device: str = "auto"          # auto / cuda:0 / cpu
     asr_language: str = "auto"        # auto / zh / en
-    asr_preload: bool = False         # 服务启动时后台加载模型（首次要下载约 900 MB）；数据结构版不开语音
+    asr_preload: bool = False         # 服务启动时后台加载模型（首次要下载约 900 MB）；K12 四个学段开语音，大学不开
     tts_engine: str = "openai"        # openai：服务端合成（质量好但本机网络首字节 6～19 s）；browser：浏览器 speechSynthesis（即时）
     tts_voice: str = "nova"
     tts_instructions: str = "用亲切、清晰、稍慢的普通话朗读给学生听，语气温和自然，不要念出符号。"
@@ -107,7 +102,6 @@ class Settings(BaseModel):
     models: ModelsConfig = ModelsConfig()
     chat: ChatConfig = ChatConfig()
     rag: RagConfig = RagConfig()
-    server: ServerConfig = ServerConfig()
     expected_seconds: ExpectedSecondsConfig = ExpectedSecondsConfig()
     speech: SpeechConfig = SpeechConfig()
     coderun: CoderunConfig = CoderunConfig()

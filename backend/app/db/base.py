@@ -251,8 +251,8 @@ async def get_db() -> AsyncGenerator[Session, None]:
     """FastAPI 依赖（每个请求一个 Session，接口与全局依赖 enforce_login 共用）。
 
     写成 async 生成器是为了让收尾的 db.close()（归还连接）在事件循环里跑：同步生成器的收尾要排队等线程池（默认 40 个），
-    并发请求一多（课堂 80 个学生同时作答），40 个线程都卡在等连接、而占着连接的请求等不到线程去 close，
-    就会死锁到连接池超时（QueuePool timeout 30 s，2026-10-25 live_smoke --students 80 实测）。
+    并发请求一多（如 80 个学生同时作答），40 个线程都卡在等连接、而占着连接的请求等不到线程去 close，
+    就会死锁到连接池超时（QueuePool timeout 30 s，2026-10-25 课堂版压测 80 人实测）。
     Session 本身不绑线程，同步接口照常在线程池里用它。
     """
     db = get_session_factory()()

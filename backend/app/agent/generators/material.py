@@ -27,7 +27,6 @@ log = logging.getLogger("wickmind.material")
 _FENCE = re.compile(r"^\s*```(?:json)?\s*\n(.*?)\n```\s*$", re.S)
 MEDIA_DIR = DATA_DIR / "media"
 MEDIA_URL = "/api/media"
-FORMATS = {"pptx": "PPT 课件", "docx": "Word 讲义"}
 # kind → (文件格式, 显示名)
 KINDS: dict[str, tuple[str, str]] = {
     "handout": ("docx", "Word 讲义"),
