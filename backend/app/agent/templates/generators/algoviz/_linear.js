@@ -148,6 +148,8 @@ AV.L.MOD = function (a, b) { return ((a % b) + b) % b; };
     return e;
   }
   function clear(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+  function tr(x, y) { return 'translate(' + (+x).toFixed(2) + ' ' + (+y).toFixed(2) + ')'; }
+  // 带 data-k 的元素由 _render.js 经 WMPlayer.morph 在相邻两步之间补间：结点 / 格子 / 指针按 key 平移，样式变化渐变
 
   // 失配 / 删除 / 断开的链用 --av-rej（灰色虚线，定义在 algoviz.html）：红绿只留给练习结算
   var css = [
@@ -213,19 +215,19 @@ AV.L.MOD = function (a, b) { return ((a % b) + b) % b; };
       svg.appendChild(gL); svg.appendChild(gN);
       // 结点
       Object.keys(pos).forEach(function (id) {
-        var p = pos[id], nd = nodes[id] || {}, g = sv('g', { 'class': 'ln ' + (nd.head ? 'head ' : '') + (nd.c || '') });
-        g.appendChild(sv('rect', { 'class': 'bx', x: p.x, y: p.y, width: BW, height: BH, rx: 4 }));
-        g.appendChild(sv('rect', { 'class': 'nx', x: p.x + BW, y: p.y, width: NW, height: BH, rx: 4 }));
+        var p = pos[id], nd = nodes[id] || {}, g = sv('g', { 'class': 'ln ' + (nd.head ? 'head ' : '') + (nd.c || ''), transform: tr(p.x, p.y), 'data-k': 'L-n-' + id, 'data-arc': 0, 'data-enter': '0,16', 'data-exit': '0,16' });
+        g.appendChild(sv('rect', { 'class': 'bx', x: 0, y: 0, width: BW, height: BH, rx: 4 }));
+        g.appendChild(sv('rect', { 'class': 'nx', x: BW, y: 0, width: NW, height: BH, rx: 4 }));
         var t = nd.head ? 'H' : String(nd.t == null ? '' : nd.t);
-        g.appendChild(sv('text', { 'class': 't' + (t.length > 2 ? ' small' : ''), x: p.x + BW / 2, y: p.y + BH / 2 + 0.5 }, t));
-        if (nd.head) g.appendChild(sv('text', { 'class': 'lcap', x: p.x + (BW + NW) / 2, y: p.y + BH + 14 }, '头结点'));
+        g.appendChild(sv('text', { 'class': 't' + (t.length > 2 ? ' small' : ''), x: BW / 2, y: BH / 2 + 0.5 }, t));
+        if (nd.head) g.appendChild(sv('text', { 'class': 'lcap', x: (BW + NW) / 2, y: BH + 14 }, '头结点'));
         gN.appendChild(g);
       });
       // 指针（结点 next 域）
       (m.links || []).forEach(function (lk) {
         var a = pos[lk[0]]; if (!a) return;
         var cls = lk[2] || '', cx = a.x + BW + NW / 2, cy = a.y + BH / 2;
-        if (lk[1] == null) { gN.appendChild(sv('text', { 'class': 'nil', x: cx, y: cy + 3 }, '∧')); return; }
+        if (lk[1] == null) { gN.appendChild(sv('text', { 'class': 'nil', x: 0, y: 0, transform: tr(cx, cy + 3), 'data-k': 'L-nil-' + lk[0], 'data-arc': 0 }, '∧')); return; }
         var b = pos[lk[1]]; if (!b) return;
         var d;
         if (a.lvl === b.lvl && b.k > a.k && b.k - a.k <= 1) d = 'M' + cx + ' ' + cy + ' L' + (b.x - 1) + ' ' + (b.y + BH / 2);
@@ -235,8 +237,8 @@ AV.L.MOD = function (a, b) { return ((a % b) + b) % b; };
         } else if (b.lvl > a.lvl) d = 'M' + cx + ' ' + (a.y + BH) + ' L' + (b.x + BW / 2) + ' ' + (b.y - 1);   // 往下指
         else if (b.lvl < a.lvl) d = 'M' + cx + ' ' + a.y + ' L' + (b.x + BW / 2 + 6) + ' ' + (b.y + BH + 1);   // 往上指
         else d = 'M' + cx + ' ' + cy + ' L' + (b.x - 1) + ' ' + (b.y + BH / 2);
-        gN.appendChild(sv('circle', { cx: cx, cy: cy, r: 2.6, 'class': 'lkm ' + cls }));
-        gL.appendChild(sv('path', { d: d, 'class': 'lk ' + cls, 'marker-end': 'url(#llm' + cls + ')' }));
+        gN.appendChild(sv('circle', { cx: 0, cy: 0, r: 2.6, 'class': 'lkm ' + cls, transform: tr(cx, cy), 'data-k': 'L-dot-' + lk[0], 'data-arc': 0 }));
+        gL.appendChild(sv('path', { d: d, 'class': 'lk ' + cls, 'marker-end': 'url(#llm' + cls + ')', 'data-k': 'L-lk-' + lk[0], 'data-late': '' }));
       });
       // 指针变量（L、p、q、s）
       var at = {};
@@ -244,10 +246,12 @@ AV.L.MOD = function (a, b) { return ((a % b) + b) % b; };
       Object.keys(at).forEach(function (id) {
         var p = pos[id], names = at[id].join(',');
         if (p.lvl === 0) {
-          gN.appendChild(sv('text', { 'class': 'lp' + (names === 'L' ? ' L' : ''), x: p.x + BW / 2, y: p.y - 22 }, names));
-          gN.appendChild(sv('text', { 'class': 'lp' + (names === 'L' ? ' L' : ''), x: p.x + BW / 2, y: p.y - 7 }, '↓'));
+          var pg = sv('g', { transform: tr(p.x + BW / 2, p.y), 'data-k': 'L-p-' + names, 'data-arc': 0, 'data-enter': '0,-10' });
+          pg.appendChild(sv('text', { 'class': 'lp' + (names === 'L' ? ' L' : ''), x: 0, y: -22 }, names));
+          pg.appendChild(sv('text', { 'class': 'lp' + (names === 'L' ? ' L' : ''), x: 0, y: -7 }, '↓'));
+          gN.appendChild(pg);
         } else {
-          gN.appendChild(sv('text', { 'class': 'lp', x: p.x - 16, y: p.y + BH / 2 + 4 }, names + '→'));
+          gN.appendChild(sv('text', { 'class': 'lp', x: 0, y: 0, transform: tr(p.x - 16, p.y + BH / 2 + 4), 'data-k': 'L-p-' + names, 'data-arc': 0 }, names + '→'));
         }
       });
     },
@@ -272,19 +276,20 @@ AV.L.MOD = function (a, b) { return ((a % b) + b) % b; };
       var rows = m.rows || [], y = 4, maxCol = 1;
       rows.forEach(function (r) { maxCol = Math.max(maxCol, (r.off || 0) + r.cells.length); });
       var W = LW + maxCol * SW + 8;
-      rows.forEach(function (r) {
+      rows.forEach(function (r, ri) {
         var hasPtr = r.cells.some(function (c) { return c.p; });
         if (hasPtr && !r.under) y += 18;
         if (r.idx != null) y += 13;
         var cy = y;
         if (r.label) svg.appendChild(sv('text', { 'class': 'slab', x: LW - 8, y: cy + SH / 2 }, r.label));
         r.cells.forEach(function (c, k) {
-          var x = LW + ((r.off || 0) + k) * SW, g = sv('g', { 'class': 'sc ' + (c.c || '') });
-          g.appendChild(sv('rect', { 'class': 'box', x: x + 1.5, y: cy, width: SW - 3, height: SH, rx: 5 }));
-          g.appendChild(sv('text', { 'class': 'v', x: x + SW / 2, y: cy + SH / 2 + 0.5 }, String(c.t)));
+          // 模式串整行右移（off 变了）时格子按 key 平移过去
+          var x = LW + ((r.off || 0) + k) * SW, g = sv('g', { 'class': 'sc ' + (c.c || ''), transform: tr(x, cy), 'data-k': 'S-c-' + ri + '-' + k, 'data-arc': 0 });
+          g.appendChild(sv('rect', { 'class': 'box', x: 1.5, y: 0, width: SW - 3, height: SH, rx: 5 }));
+          g.appendChild(sv('text', { 'class': 'v', x: SW / 2, y: SH / 2 + 0.5 }, String(c.t)));
           svg.appendChild(g);
-          if (r.idx != null) svg.appendChild(sv('text', { 'class': 'sidx', x: x + SW / 2, y: cy - 4 }, String(r.idx + k)));
-          if (c.p) svg.appendChild(sv('text', { 'class': 'sptr', x: x + SW / 2, y: r.under ? cy + SH + 15 : cy - (r.idx != null ? 17 : 5) }, r.under ? '↑' + c.p : c.p + '↓'));
+          if (r.idx != null) svg.appendChild(sv('text', { 'class': 'sidx', x: 0, y: 0, transform: tr(x + SW / 2, cy - 4), 'data-k': 'S-i-' + ri + '-' + k, 'data-arc': 0 }, String(r.idx + k)));
+          if (c.p) svg.appendChild(sv('text', { 'class': 'sptr', x: 0, y: 0, transform: tr(x + SW / 2, r.under ? cy + SH + 15 : cy - (r.idx != null ? 17 : 5)), 'data-k': 'S-p-' + ri + '-' + c.p, 'data-arc': 0 }, r.under ? '↑' + c.p : c.p + '↓'));
         });
         y = cy + SH + (hasPtr && r.under ? 20 : 0) + 10;
       });

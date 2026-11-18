@@ -138,9 +138,36 @@ def test_prebuilt_demo_is_sent_without_model_tools(anon_client, fake_llm):
     assert a["kind"] == "html" and a["title"] == "冒泡排序动画" and "widget-config" in a["html"]
     assert a["meta"]["auto"] is True and a["meta"]["prebuilt"] == "animations/sorting.html" and a["meta"]["modality"] == "animation"
     assert "冒泡排序" in a["meta"]["brief"]
+    # 共享播放器 WMPlayer 内联到占位处（自动讲解、控件条、字幕都交给它），没有旧的"开始"按钮
+    assert a["html"].count('data-wm-player="1"') == 1 and "<!--WM_PLAYER-->" not in a["html"]
+    assert 'id="main-btn"' not in a["html"] and ">开始<" not in a["html"]
     assert fake_llm[-1].get("tools") is None  # 直出这一轮不给模型工具
     lesson = [e for e in evs if e["type"] == "lesson"][-1]
     assert lesson["current"]["kind"] == "game"  # 演示步骤已完成
+
+
+def test_k12_prebuilt_animations_use_player():
+    """真实课程包 k12-ai 的 4 段预制动画：WMPlayer 占位、无旧播放控件、播完发 animation_finished；内联后播放器只一份。"""
+    import json
+    import re
+    from pathlib import Path
+
+    from app.agent.generators.player import PLACEHOLDER, inject_player
+
+    files = sorted((Path(__file__).resolve().parents[2] / "packs" / "k12-ai" / "prebuilt" / "animations").glob("*.html"))
+    assert len(files) == 4
+    for f in files:
+        src = f.read_text(encoding="utf-8")
+        cfg = json.loads(re.search(r'id="widget-config">(.*?)</script>', src, re.S).group(1))
+        assert cfg["modality"] == "animation" and cfg["topic_id"] and cfg["profile_id"] and cfg["steps"], f.name
+        assert src.count(PLACEHOLDER) == 1 and "WM.create(" in src and "doneEvent:'animation_finished'" in src, f.name
+        for old in ('id="main-btn"', 'id="step-btn"', 'id="reset-btn"', "animation_started", "requestAnimationFrame"):
+            assert old not in src, (f.name, old)
+        assert 'id="cap"' in src and src.index('id="cap"') < src.index('id="stage"') < src.index('id="bar"'), f.name
+        html = inject_player(src)
+        assert html.count('data-wm-player="1"') == 1 and PLACEHOLDER not in html
+        assert html.index("window.WMPlayer = W") < html.rindex("WM.create(")   # 播放器在页面脚本之前
+        assert "src=" not in html and "https://" not in html
 
 
 def test_animation_finished_completes_demo_step(anon_client, fake_llm):

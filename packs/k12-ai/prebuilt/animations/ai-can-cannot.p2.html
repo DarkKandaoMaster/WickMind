@@ -4,94 +4,75 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI 擅长什么、不擅长什么</title>
-<script type="application/json" id="widget-config">{"topic_id": "ai-can-cannot", "title": "AI 擅长什么、不擅长什么", "modality": "animation", "profile_id": "p2", "type": "animation", "description": "AI 认见过的东西又快又准；没见过的、要常识的就拿不准。", "steps": ["看 1000 张带答案的照片", "见过的东西认得又快又准", "没见过的、要常识的拿不准", "三句话总结"]}</script>
+<script type="application/json" id="widget-config">{"topic_id": "ai-can-cannot", "title": "AI 擅长什么、不擅长什么", "modality": "animation", "profile_id": "p2", "type": "animation", "description": "四幕：AI 先看 1000 张带答案的照片；认见过的车牌（98%）和猫（96%）又快又准；没见过的刺猬、要常识的“墙上画的猫要不要喂”就拿不准、把握忽高忽低；最后三句话总结。打开自动讲解，共 12 拍。", "steps": ["第一幕：看 1000 张带答案的照片，记住规律", "第二幕：见过的车牌和猫认得又快又准", "第三幕：没见过的刺猬、要常识的问题拿不准", "第四幕：三句话总结——擅长找规律，不懂常识，重要判断靠人把关"]}</script>
 <style>
-:root{--sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:ui-monospace,Consolas,"Cascadia Mono",monospace}
+:root{--panel:#FFFFFF;--bg:#F4F6F9;--ink:#16213B;--ink-2:#5A6478;--line:#D9DEE7;--line-soft:#EEF1F5;--btn-line:#C7CED9;--chip:#F0F3F8;--track:#E6EAF1;--amber:#D9962B;--amber-soft:#FBEFD6;--amber-deep:#7A4F0A;
+--sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:ui-monospace,Consolas,"Cascadia Mono",monospace}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:#FFFFFF;color:#16213B;font-family:var(--sans);display:flex;flex-direction:column;gap:10px;padding:4px 2px 8px;overflow-x:hidden}
-.kicker{font-family:var(--sans);font-size:15px;line-height:1.6;color:#5A6478;margin:0}
-#stage{flex:1;min-height:280px;position:relative}
+body{background:var(--panel);color:var(--ink);font-family:var(--sans);display:flex;flex-direction:column;gap:6px;padding:8px 8px 0;overflow-x:hidden}
+#cap{flex:none}
+#stage{flex:1;min-height:180px;position:relative}
 #stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-#caption{font-family:var(--sans);font-size:16px;line-height:1.7;color:#16213B;background:#F4F6F9;border:1px solid #D9DEE7;border-radius:8px;padding:10px 16px;min-height:78px;transition:opacity .18s}
-#caption.fade{opacity:0}
-#caption b{color:#16213B}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button{font:600 14px/1 var(--sans);height:40px;min-width:40px;padding:0 16px;border-radius:6px;border:1px solid transparent;cursor:pointer;transition:background .15s}
-button:active{transform:translateY(1px)}
-.glow{background:#16213B;color:#FFFFFF;border-color:#16213B}
-.ink{background:#FFFFFF;color:#16213B;border-color:#16213B}
-.ink:hover{background:#F4F6F9}
-.ghost{background:#FFFFFF;color:#16213B;border-color:#C7CED9;font-weight:500}
-.ghost:hover{background:#F4F6F9}
-button:disabled{opacity:.4;cursor:default}
-.meta{margin-left:auto;font:13px var(--mono);color:#5A6478}
+#bar{flex:none}
 svg text{font-family:var(--sans)}
-svg .serif{font-family:var(--sans)}
 svg .mono{font-family:var(--mono)}
 </style>
 </head>
 <body>
-<p class="kicker">看过很多照片的 AI，什么时候靠得住、什么时候会“犯迷糊”？分四幕看。</p>
+<div id="cap"></div>
 <div id="stage"><svg id="svg" viewBox="0 0 640 390" preserveAspectRatio="xMidYMid meet" role="img" aria-label="AI 的长处与短处"></svg></div>
-<div id="caption"></div>
-<div class="ctl">
-<button id="main-btn" class="glow">开始</button>
-<button id="step-btn" class="ink">下一幕</button>
-<button id="reset-btn" class="ghost">重置</button>
-<span class="meta" id="meta"></span>
-</div>
+<div id="bar"></div>
+<!--WM_PLAYER-->
 <script>
-var TOPIC='ai-can-cannot';
-var reported={started:false,finished:false};
-function report(event){if(reported[event])return;reported[event]=true;try{parent.postMessage({type:'WIDGET_EVENT',event:'animation_'+event,topicId:TOPIC},'*')}catch(e){}}
-function progress(t){document.getElementById('meta').textContent=t;try{parent.postMessage({type:'WIDGET_PROGRESS',widget:'animation',text:t},'*')}catch(e){}}
-
-var NS='http://www.w3.org/2000/svg',svg=document.getElementById('svg'),cap=document.getElementById('caption');
+/* AI 擅长 / 不擅长讲解动画（p2）：每拍 = 一句旁白 + 若干关键帧（状态 → 状态的补间）。播放 / 字幕 / 朗读 / 完成事件交给 WMPlayer。
+   旧版一幕里换两三次字幕（第一幕、第三幕的后一句要等动作做完才出来，第四幕的标题句一闪而过）；现在一句话一拍。
+   "把握忽高忽低"用确定的波动补间代替随机抖动，这样上一步 / 跳转画出来的静态快照每次都一样。 */
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+if(!window.WMPlayer){$('cap').textContent='这段动画要由 WickMind 加载播放器后才能播放（直接双击打开看不了）。';return}
+var WM=window.WMPlayer,TOPIC='ai-can-cannot',NS='http://www.w3.org/2000/svg',svg=$('svg');
 var AL={sw:'stroke-width',fs:'font-size',fw:'font-weight',ta:'text-anchor',lj:'stroke-linejoin',lc:'stroke-linecap'};
 function el(tag,a,p){var e=document.createElementNS(NS,tag);for(var k in a)e.setAttribute(AL[k]||k,a[k]);if(p)p.appendChild(e);return e}
 function tx(p,x,y,s,a){var t=el('text',Object.assign({x:x,y:y},a||{}),p);t.textContent=s;return t}
-function lerp(a,b,t){return a+(b-a)*t}
-function eio(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2}
-function eout(t){return 1-Math.pow(1-t,3)}
-var tw=[],amb=[],raf=0,ff=false,gen=0;
-function tween(dur,fn,ease){return new Promise(function(res){tw.push({t0:performance.now(),dur:dur,fn:fn,ease:ease||eio,res:res});kick()})}
-function wait(ms){return tween(ms,function(){})}
-function kick(){if(!raf)raf=requestAnimationFrame(loop)}
-function loop(now){raf=0;var l=tw.slice();for(var i=0;i<l.length;i++){var a=l[i],p=ff?1:Math.max(0,Math.min(1,(now-a.t0)/a.dur));a.fn(a.ease(p));if(p>=1){tw.splice(tw.indexOf(a),1);a.res()}}amb.forEach(function(f){f(now)});if(tw.length||amb.length)kick()}
-function say(h){cap.classList.add('fade');var g=gen;setTimeout(function(){if(g!==gen)return;cap.innerHTML=h;cap.classList.remove('fade')},170)}
+function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+var V={panel:cssv('--panel'),bg:cssv('--bg'),ink:cssv('--ink'),ink2:cssv('--ink-2'),line:cssv('--line'),soft:cssv('--line-soft'),faint:cssv('--btn-line'),chip:cssv('--chip'),amber:cssv('--amber'),amberSoft:cssv('--amber-soft'),deep:cssv('--amber-deep')};
+// 擅长 = 墨色，不擅长 / 拿不准 = 琥珀浅底 + 深字（红绿只留给练习结算）
+var C={ink:V.ink,ink2:V.ink2,line:V.line,page:V.bg,paper:V.panel,fur:V.chip,ear:V.faint,pri:V.ink,glow:V.amber,ok:V.ink,bad:V.deep,badSoft:V.amberSoft,plate:V.ink};
+var lerp=WM.lerp;
+function K2(x){return Object.assign({stroke:C.ink,sw:2.5},x)}
 function op(e,v){e.setAttribute('opacity',v)}
-function fadeIn(g,d){op(g,0);return tween(d||400,function(t){op(g,t)})}
+function clamp(v,lo,hi){return v<lo?lo:v>hi?hi:v}
+function post(m){try{if(window.parent!==window)window.parent.postMessage(m,'*')}catch(e){}}
 
-var C={ink:'#16213B',ink2:'#5A6478',muted:'#5A6478',line:'#D9DEE7',page:'#F4F6F9',paper:'#FFFFFF',fur:'#F0F3F8',ear:'#C7CED9',pri:'#16213B',deep:'#16213B',glow:'#D9962B',ok:'#16213B',bad:'#7A4F0A',badSoft:'#FBEFD6',plate:'#16213B'};
-var K={stroke:C.ink,sw:2.5};
-
+// ---------------------------------------------------------------- 图形
 function catHead(g,s){var h=el('g',{transform:'scale('+s+')'},g);
-  el('path',{d:'M-30,-14 L-30,-46 L-8,-30 Z M30,-14 L30,-46 L8,-30 Z',fill:C.fur,...K,lj:'round'},h);
-  el('ellipse',{rx:36,ry:32,fill:C.fur,...K},h);
+  el('path',K2({d:'M-30,-14 L-30,-46 L-8,-30 Z M30,-14 L30,-46 L8,-30 Z',fill:C.fur,lj:'round'}),h);
+  el('ellipse',K2({rx:36,ry:32,fill:C.fur}),h);
   el('circle',{cx:-12,cy:-6,r:4,fill:C.ink},h);el('circle',{cx:12,cy:-6,r:4,fill:C.ink},h);
   el('ellipse',{cx:0,cy:8,rx:4.5,ry:3,fill:C.ink},h);
   el('path',{d:'M-14,12 L-34,8 M-14,16 L-34,18 M14,12 L34,8 M14,16 L34,18',stroke:C.ink,sw:1.3,lc:'round'},h);return h}
 function dogHead(g,s){var h=el('g',{transform:'scale('+s+')'},g);
-  el('ellipse',{rx:36,ry:34,fill:C.fur,...K},h);
-  el('ellipse',{cx:-34,cy:2,rx:11,ry:24,fill:C.ear,...K,transform:'rotate(14 -34 2)'},h);
-  el('ellipse',{cx:34,cy:2,rx:11,ry:24,fill:C.ear,...K,transform:'rotate(-14 34 2)'},h);
+  el('ellipse',K2({rx:36,ry:34,fill:C.fur}),h);
+  el('ellipse',K2({cx:-34,cy:2,rx:11,ry:24,fill:C.ear,transform:'rotate(14 -34 2)'}),h);
+  el('ellipse',K2({cx:34,cy:2,rx:11,ry:24,fill:C.ear,transform:'rotate(-14 34 2)'}),h);
   el('circle',{cx:-12,cy:-8,r:4,fill:C.ink},h);el('circle',{cx:12,cy:-8,r:4,fill:C.ink},h);
   el('ellipse',{cx:0,cy:10,rx:7,ry:5,fill:C.ink},h);return h}
 function plate(g,x,y,w){var p=el('g',{transform:'translate('+x+','+y+')'},g);
   el('rect',{width:w,height:w*.36,rx:6,fill:C.plate,stroke:C.ink,sw:2},p);
-  el('rect',{x:4,y:4,width:w-8,height:w*.36-8,rx:4,fill:'none',stroke:'#fff',sw:1.5},p);
-  tx(p,w/2,w*.36/2+w*.06,'浙A·5J2K8',{ta:'middle',fs:w*.15,fw:700,fill:'#fff',class:'mono'});return p}
+  el('rect',{x:4,y:4,width:w-8,height:w*.36-8,rx:4,fill:'none',stroke:C.paper,sw:1.5},p);
+  tx(p,w/2,w*.36/2+w*.06,'浙A·5J2K8',{ta:'middle',fs:w*.15,fw:700,fill:C.paper,class:'mono'});return p}
 function hedgehog(g){var h=el('g',{},g),d='M-40,10';
   for(var k=0;k<=12;k++){var a=Math.PI+k/12*Math.PI,r=k%2?30:44;d+=' L'+(Math.cos(a)*r*1.1).toFixed(1)+','+(Math.sin(a)*r+10).toFixed(1)}
-  el('path',{d:d+' Z',fill:'#5A6478',...K,lj:'round'},h);
-  el('ellipse',{cx:26,cy:12,rx:20,ry:14,fill:C.fur,...K},h);
+  el('path',K2({d:d+' Z',fill:C.ink2,lj:'round'}),h);
+  el('ellipse',K2({cx:26,cy:12,rx:20,ry:14,fill:C.fur}),h);
   el('circle',{cx:30,cy:7,r:3,fill:C.ink},h);el('circle',{cx:45,cy:12,r:3.5,fill:C.ink},h);
-  el('path',{d:'M-28,10 L-29,20 M-8,10 L-8,20 M10,12 L11,21',...K,lc:'round'},h);return h}
+  el('path',K2({d:'M-28,10 L-29,20 M-8,10 L-8,20 M10,12 L11,21',lc:'round'}),h);return h}
 function wall(g){var w=el('g',{},g);
-  el('rect',{x:-48,y:-38,width:96,height:76,rx:4,fill:'#F0F3F8',stroke:C.ink,sw:2},w);
-  for(var r=0;r<5;r++){el('line',{x1:-48,y1:-38+r*15.2,x2:48,y2:-38+r*15.2,stroke:'#C7CED9',sw:1.2},w);
-    for(var c=0;c<4;c++)el('line',{x1:-48+c*28+(r%2)*14,y1:-38+r*15.2,x2:-48+c*28+(r%2)*14,y2:-38+(r+1)*15.2,stroke:'#C7CED9',sw:1.2},w)}
+  el('rect',{x:-48,y:-38,width:96,height:76,rx:4,fill:C.fur,stroke:C.ink,sw:2},w);
+  for(var r=0;r<5;r++){el('line',{x1:-48,y1:-38+r*15.2,x2:48,y2:-38+r*15.2,stroke:C.ear,sw:1.2},w);
+    for(var c=0;c<4;c++)el('line',{x1:-48+c*28+(r%2)*14,y1:-38+r*15.2,x2:-48+c*28+(r%2)*14,y2:-38+(r+1)*15.2,stroke:C.ear,sw:1.2},w)}
   var k=el('g',{transform:'translate(0,6)'},w);
   el('path',{d:'M-18,-8 L-18,-26 L-6,-16 M18,-8 L18,-26 L6,-16',fill:'none',stroke:C.ink,sw:2.2,lj:'round'},k);
   el('ellipse',{rx:21,ry:18,fill:'none',stroke:C.ink,sw:2.2},k);
@@ -102,188 +83,169 @@ function bar(g,x,y,w,label,col){
   var pc=tx(b,x+w,y-7,'0%',{ta:'end',fs:13,fw:700,fill:C.ink,class:'mono'});
   el('rect',{x:x,y:y,width:w,height:10,rx:5,fill:C.page},b);
   var f=el('rect',{x:x,y:y,width:0,height:10,rx:5,fill:col},b);
-  return {g:b,v:0,set:function(v){this.v=v;f.setAttribute('width',Math.max(0,w*v/100));pc.textContent=Math.round(v)+'%'}};
+  return {set:function(v){v=clamp(v,0,100);f.setAttribute('width',w*v/100);pc.textContent=Math.round(v)+'%'}};
 }
 function mark(g,x,y,ok){var m=el('g',{transform:'translate('+x+','+y+')'},g);
   el('circle',{r:13,fill:ok?C.ok:C.badSoft,stroke:ok?C.ok:C.bad,sw:ok?0:2},m);
-  if(ok)el('path',{d:'M-5.5,0 L-1.5,4.5 L6,-4.5',fill:'none',stroke:'#fff',sw:2.8,lc:'round',lj:'round'},m);
+  if(ok)el('path',{d:'M-5.5,0 L-1.5,4.5 L6,-4.5',fill:'none',stroke:C.paper,sw:2.8,lc:'round',lj:'round'},m);
   else tx(m,0,6,'?',{ta:'middle',fs:18,fw:800,fill:C.bad});return m}
 
-var S,R={};
+var R={};
 function build(){
   svg.innerHTML='';
   R.ai=el('g',{},svg);
   R.aiRing=el('rect',{x:196,y:10,width:248,height:64,rx:18,fill:'none',stroke:C.glow,sw:6,opacity:0},R.ai);
   el('rect',{x:200,y:14,width:240,height:56,rx:15,fill:C.paper,stroke:C.ink,sw:2},R.ai);
   el('circle',{cx:232,cy:42,r:15,fill:C.ink},R.ai);R.eye=el('circle',{cx:232,cy:42,r:6,fill:C.glow},R.ai);
-  tx(R.ai,258,50,'AI',{fs:22,fw:700,fill:C.ink,class:'serif'});
-  var ct=tx(R.ai,426,48,'',{ta:'end',fs:13,fill:C.muted});
+  tx(R.ai,258,50,'AI',{fs:22,fw:700,fill:C.ink});
+  var ct=tx(R.ai,426,48,'',{ta:'end',fs:13,fill:C.ink2});
   el('tspan',{},ct).textContent='看过 ';R.count=el('tspan',{class:'mono',fs:16,fw:700,fill:C.ink},ct);R.count.textContent='0';el('tspan',{},ct).textContent=' 张照片';
   R.pL=el('g',{},svg);R.pR=el('g',{},svg);
-  [[R.pL,16,'它擅长的',C.pri],[R.pR,324,'它不擅长的',C.bad]].forEach(function(p){
+  [[R.pL,16,'它擅长的',C.pri,'fL'],[R.pR,324,'它不擅长的',C.bad,'fR']].forEach(function(p){
     el('rect',{x:p[1],y:92,width:300,height:290,rx:14,fill:C.paper,stroke:C.line,sw:1.5},p[0]);
+    R[p[4]]=el('rect',{x:p[1]-2,y:90,width:304,height:294,rx:15,fill:'none',stroke:C.glow,sw:3,opacity:0},p[0]);
     el('circle',{cx:p[1]+22,cy:117,r:5,fill:p[3]},p[0]);
-    tx(p[0],p[1]+34,123,p[2],{fs:16,fw:700,fill:C.ink,class:'serif'});
-    el('line',{x1:p[1]+16,y1:138,x2:p[1]+284,y2:138,stroke:'#EEF1F5'},p[0]);
+    tx(p[0],p[1]+34,123,p[2],{fs:16,fw:700,fill:C.ink});
+    el('line',{x1:p[1]+16,y1:138,x2:p[1]+284,y2:138,stroke:V.soft},p[0]);
   });
   R.l1=el('g',{opacity:0},svg);R.l2=el('g',{opacity:0},svg);R.r1=el('g',{opacity:0},svg);R.r2=el('g',{opacity:0},svg);
   plate(R.l1,30,168,110);
   R.b1=bar(R.l1,158,196,140,'车牌号',C.pri);
   R.scan=el('rect',{x:26,y:160,width:118,height:4,rx:2,fill:C.glow,opacity:0},R.l1);
+  R.t1=tx(R.l1,158,236,'浙A·5J2K8',{fs:14,fw:700,fill:C.ink,class:'mono',opacity:0});R.m1=mark(R.l1,284,232,true);
   var c=el('g',{transform:'translate(84,300)'},R.l2);catHead(c,.72);
   R.b2=bar(R.l2,158,300,140,'猫',C.pri);
+  R.t2=tx(R.l2,158,340,'是猫',{fs:14,fw:700,fill:C.ink,opacity:0});R.m2=mark(R.l2,284,336,true);
   var hh=el('g',{transform:'translate(382,192) scale(.78)'},R.r1);hedgehog(hh);
-  tx(R.r1,440,164,'没见过的：刺猬',{fs:13,fill:C.muted});
+  tx(R.r1,440,164,'没见过的：刺猬',{fs:13,fill:C.ink2});
   R.b3=bar(R.r1,440,196,110,'猫？',C.glow);R.b4=bar(R.r1,440,228,110,'狗？',C.glow);
+  R.q1=mark(el('g',{},R.r1),0,0,false);
   var wl=el('g',{transform:'translate(384,300) scale(.84)'},R.r2);wall(wl);
-  tx(R.r2,440,272,'墙上画的猫，要喂吗？',{fs:13,fill:C.muted});
+  tx(R.r2,440,272,'墙上画的猫，要喂吗？',{fs:13,fill:C.ink2});
   R.b5=bar(R.r2,440,302,110,'要喂',C.glow);R.b6=bar(R.r2,440,334,110,'不用',C.glow);
+  R.q2=mark(el('g',{},R.r2),0,0,false);
   R.fx=el('g',{},svg);
   R.sum=el('g',{opacity:0},svg);
-}
-function jitter(bars,marks){
-  var t0=performance.now(),tg=bars.map(function(){return 40});
-  amb.push(function(now){
-    var k=Math.floor((now-t0)/260);
-    bars.forEach(function(b,i){if(b.k!==k){b.k=k;tg[i]=18+Math.random()*48}b.set(lerp(b.v,tg[i],.12))});
-    marks.forEach(function(m){var s=1+Math.sin((now-t0)/180)*.12;m.g.setAttribute('transform','translate('+m.x+','+m.y+') scale('+s+')')});
+  el('rect',{x:56,y:104,width:528,height:266,rx:16,fill:C.paper,stroke:C.line,sw:1.5},R.sum);
+  tx(R.sum,320,140,'三句话记住',{ta:'middle',fs:18,fw:700,fill:C.ink});
+  var L=[['AI 擅长','从大量例子里找规律：认车牌、认猫狗，又快又准。',C.pri],['AI 不擅长','没见过的新东西、需要常识的问题，它会乱猜。',C.bad],['所以','让 AI 当好帮手，重要的判断还得人来把关。',C.ink]];
+  R.lines=L.map(function(l,i){
+    var y=186+i*62,g=el('g',{opacity:0},R.sum),dotg=el('g',{transform:'translate(98,'+y+')'},g);
+    el('circle',{r:14,fill:l[2]},dotg);tx(dotg,0,5,String(i+1),{ta:'middle',fs:14,fw:700,fill:C.paper});
+    tx(g,126,y-4,l[0],{fs:16,fw:700,fill:C.ink});
+    tx(g,126,y+19,l[1],{fs:14.5,fill:C.ink2});
+    return {g:g,dot:dotg,y:y};
   });
 }
-var ACTS=[
- async function(){var g0=gen;
-  say('第一幕：AI 先<b>看了 1000 张照片</b>，每张都带着答案——“这是猫”“这是狗”“这是车牌”。');
+// 拿不准时的把握：确定的波动（t = 0..1），最后落在 v1
+function wobble(v0,v1,t,ph){return v0+(v1-v0)*t+Math.sin(Math.PI*t)*26*Math.sin(t*26+ph)}
+// 从状态 a 补间到状态 b（t = 0..1）；draw(s, s, 1) = 静态画出状态 s
+function draw(a,b,t){
+  function L(k){return lerp(a[k],b[k],t)}
+  var counting=a.count!==b.count&&t<1;
+  R.count.textContent=Math.round(L('count'));
+  R.eye.setAttribute('r',counting?6+Math.sin(t*40)*2:6);
+  op(R.aiRing,L('ring'));
+  var dim=L('dim');
+  op(R.pL,1-dim*.75);op(R.pR,1-dim*.75);
+  op(R.l1,L('l1')*(1-dim*.92));op(R.l2,L('l2')*(1-dim*.92));op(R.r1,L('r1')*(1-dim*.92));op(R.r2,L('r2')*(1-dim*.92));
+  op(R.fL,L('flash'));
+  // 车牌扫描线：这一段补间里从上扫到下
+  if(a.scan!==b.scan&&t>0&&t<1){op(R.scan,1);R.scan.setAttribute('y',160+t*36)}else op(R.scan,0);
+  R.b1.set(L('b1'));R.b2.set(L('b2'));
+  op(R.t1,L('ok1'));op(R.m1,L('ok1'));op(R.t2,L('ok2'));op(R.m2,L('ok2'));
+  // 刺猬 / 墙上的猫：把握忽高忽低
+  var j1=b.jit1&&!a.jit1&&t<1,j2=b.jit2&&!a.jit2&&t<1;
+  R.b3.set(j1?wobble(a.b3,b.b3,t,0):L('b3'));R.b4.set(j1?wobble(a.b4,b.b4,t,2.1):L('b4'));
+  R.b5.set(j2?wobble(a.b5,b.b5,t,1):L('b5'));R.b6.set(j2?wobble(a.b6,b.b6,t,3.3):L('b6'));
+  R.q1.setAttribute('transform','translate(584,212) scale('+(j1?1+Math.sin(t*30)*.12:1).toFixed(3)+')');
+  R.q2.setAttribute('transform','translate(584,318) scale('+(j2?1+Math.sin(t*30)*.12:1).toFixed(3)+')');
+  // 三句话
+  op(R.sum,L('sum'));
+  var ln=L('lines');
+  R.lines.forEach(function(x,i){
+    var v=clamp(ln-i,0,1),ease=1-Math.pow(1-v,3);
+    op(x.g,ease);x.g.setAttribute('transform','translate('+((1-ease)*14).toFixed(1)+',0)');
+    var pu=b.pulse&&!a.pulse&&t<1?Math.sin(Math.PI*clamp(t*1.6-i*.3,0,1))*.25:0;
+    x.dot.setAttribute('transform','translate(98,'+x.y+') scale('+(1+pu).toFixed(3)+')');
+  });
+}
+// 第一幕：一张张带答案的照片飞进 AI 的眼睛（装饰，不进状态）
+function cards(ctx){
   var kinds=[0,1,2,0,1,2,1,0,2,0,1,2,0,2,1,0,1,2,0,1,2,0,1,2];
-  for(var i=0;i<kinds.length;i++){(function(i){
-    var sx=44+(i*97)%552,sy=170+(i*53)%190,card=el('g',{},R.fx);
-    el('rect',{x:-26,y:-22,width:52,height:44,rx:5,fill:C.paper,stroke:C.line,sw:1.5},card);
-    var k=kinds[i];if(k===0)catHead(el('g',{transform:'translate(0,-3)'},card),.3);else if(k===1)dogHead(el('g',{transform:'translate(0,-3)'},card),.3);else plate(card,-20,-11,40);
-    el('rect',{x:-12,y:12,width:24,height:13,rx:4,fill:C.pri},card);tx(card,0,22,['猫','狗','车牌'][k],{ta:'middle',fs:k===2?7.5:9,fill:'#fff',fw:700});
-    op(card,0);
-    setTimeout(function(){if(g0-gen)return;tween(900,function(t){var x=lerp(sx,232,t),y=lerp(sy,42,t)-Math.sin(t*Math.PI)*40;card.setAttribute('transform','translate('+x+','+y+') scale('+lerp(1.25,.2,t)+')');op(card,t<.15?t/.15:1-Math.max(0,t-.8)/.2)}).then(function(){card.remove()})},ff?0:i*105);
-  })(i)}
-  tween(300,function(t){op(R.aiRing,t*.5)});
-  await tween(3000,function(t){R.count.textContent=Math.round(t*1000);R.eye.setAttribute('r',6+Math.sin(t*40)*2)},function(t){return t});
-  if(g0-gen)return;R.fx.innerHTML='';op(R.aiRing,0);
-  say('看多了，它就记住了规律：尖耳朵带胡子的多半是猫，蓝底白字的长方块是车牌。');
- },
- async function(){var g0=gen;
-  say('第二幕：拿<b>见过的东西</b>考它——一块车牌、一只猫。');
-  fadeIn(R.l1);await wait(300);if(g0-gen)return;
-  op(R.scan,1);
-  await tween(700,function(t){R.scan.setAttribute('y',160+t*36)});op(R.scan,0);if(g0-gen)return;
-  await tween(700,function(t){R.b1.set(t*98)},eout);if(g0-gen)return;
-  tx(R.l1,158,236,'浙A·5J2K8',{fs:14,fw:700,fill:C.deep,class:'mono'});mark(R.l1,284,232,true);
-  await fadeIn(R.l2);if(g0-gen)return;
-  await tween(700,function(t){R.b2.set(t*96)},eout);if(g0-gen)return;
-  tx(R.l2,158,340,'是猫',{fs:14,fw:700,fill:C.deep});mark(R.l2,284,336,true);
-  say('都是见过很多次的：<b>98%</b>、<b>96%</b>，又快又准。这是 AI 最拿手的——<b>从大量例子里找规律</b>。');
- },
- async function(){var g0=gen;
-  say('第三幕：换个它<b>没见过</b>的——刺猬。它只学过猫和狗，只好硬猜，把握忽高忽低。');
-  await fadeIn(R.r1);if(g0-gen)return;
-  var m1={g:mark(R.r1,0,0,false),x:584,y:212};jitter([R.b3,R.b4],[m1]);
-  await wait(2600);if(g0-gen)return;
-  say('再问个<b>需要常识</b>的：墙上画的猫，要不要喂？你一眼就知道不用——AI 却拿不准，它没有生活常识。');
-  await fadeIn(R.r2);if(g0-gen)return;
-  var m2={g:mark(R.r2,0,0,false),x:584,y:318};jitter([R.b5,R.b6],[m2]);
-  await wait(2600);
- },
- async function(){var g0=gen;
-  amb=[];
-  await tween(500,function(t){op(R.pL,1-t*.75);op(R.pR,1-t*.75);[R.l1,R.l2,R.r1,R.r2].forEach(function(g){op(g,1-t*.92)})});
-  if(g0-gen)return;
-  var s=R.sum;op(s,1);
-  el('rect',{x:56,y:104,width:528,height:266,rx:16,fill:C.paper,stroke:C.line,sw:1.5},s);
-  tx(s,320,140,'三句话记住',{ta:'middle',fs:18,fw:700,fill:C.ink,class:'serif'});
-  var L=[['AI 擅长','从大量例子里找规律：认车牌、认猫狗，又快又准。',C.pri],['AI 不擅长','没见过的新东西、需要常识的问题，它会乱猜。',C.bad],['所以','让 AI 当好帮手，重要的判断还得人来把关。',C.ink]];
-  say('最后一幕：记住这<b>三句话</b>。');
-  for(var i=0;i<3;i++){
-    var y=186+i*62,g=el('g',{opacity:0},s);
-    el('circle',{cx:98,cy:y,r:14,fill:L[i][2]},g);tx(g,98,y+5,String(i+1),{ta:'middle',fs:14,fw:700,fill:'#fff'});
-    tx(g,126,y-4,L[i][0],{fs:16,fw:700,fill:C.ink,class:'serif'});
-    tx(g,126,y+19,L[i][1],{fs:14.5,fill:C.ink2,class:'serif'});
-    await tween(450,function(t){op(g,t);g.setAttribute('transform','translate('+(1-t)*14+',0)')},eout);if(g0-gen)return;
-    await wait(500);if(g0-gen)return;
-  }
-  say('AI 很会<b>找规律</b>，却不懂<b>常识</b>、没见过的就会乱猜。用它的时候，记得自己再想一想。');
- }
-];
-var N=ACTS.length;
+  kinds.forEach(function(k,i){
+    WM.wait(300+i*105).then(function(){
+      if(!ctx.alive())return;
+      var sx=44+(i*97)%552,sy=170+(i*53)%190,card=el('g',{opacity:0},R.fx);
+      el('rect',{x:-26,y:-22,width:52,height:44,rx:5,fill:C.paper,stroke:C.line,sw:1.5},card);
+      if(k===0)catHead(el('g',{transform:'translate(0,-3)'},card),.3);else if(k===1)dogHead(el('g',{transform:'translate(0,-3)'},card),.3);else plate(card,-20,-11,40);
+      el('rect',{x:-12,y:12,width:24,height:13,rx:4,fill:C.pri},card);tx(card,0,22,['猫','狗','车牌'][k],{ta:'middle',fs:k===2?7.5:9,fill:C.paper,fw:700});
+      return WM.tween(900,function(t){
+        var x=lerp(sx,232,t),y=lerp(sy,42,t)-Math.sin(t*Math.PI)*40;
+        card.setAttribute('transform','translate('+x.toFixed(1)+','+y.toFixed(1)+') scale('+lerp(1.25,.2,t).toFixed(3)+')');
+        op(card,t<.15?t/.15:1-Math.max(0,t-.8)/.2);
+      }).then(function(){if(card.parentNode)card.parentNode.removeChild(card)});
+    });
+  });
+}
 
-var mainBtn=document.getElementById('main-btn'),stepBtn=document.getElementById('step-btn'),plTok=0;
-function updBtn(){
-  if(S.running){mainBtn.textContent='暂停';mainBtn.className='ink'}
-  else{mainBtn.textContent=S.ended?'重新开始':(S.k>0?'继续':'开始');mainBtn.className='glow'}
-  stepBtn.disabled=S.ended;
+// ---------------------------------------------------------------- 讲解脚本
+function plan(){
+  var st={count:0,ring:0,l1:0,scan:0,b1:0,ok1:0,l2:0,b2:0,ok2:0,flash:0,r1:0,b3:0,b4:0,jit1:false,r2:0,b5:0,b6:0,jit2:false,dim:0,sum:0,lines:0,pulse:false},B=[];
+  function set(x){for(var k in x)st[k]=x[k];var s={};for(k in st)s[k]=st[k];return s}
+  function K(x,ms,o){o=o||{};return {st:set(x),ms:ms,wait:o.wait||0,ease:o.ease,fx:o.fx}}
+  B.push({say:'AI 有特别拿手的事，也有一碰就犯迷糊的事。我们分四幕来看。',keys:[K({},0)]});
+  B.push({say:'第一幕：AI 先看了 1000 张照片，每张都带着答案：这是猫，这是狗，这是车牌。',
+          keys:[K({ring:.5},300,{fx:cards}),K({count:1000},3000,{ease:WM.ease.linear}),K({ring:0},300)]});
+  B.push({say:'看多了，它就记住了规律：尖耳朵带胡子的多半是猫，写着字母和数字的长方块是车牌。',keys:[K({ring:.6},450),K({ring:0},450)]});
+  B.push({say:'第二幕：拿见过的东西考它。先来一块车牌，它一下子就认出来了。',
+          keys:[K({l1:1},400),K({scan:1},700),K({b1:98},700,{ease:WM.ease.out}),K({ok1:1},300)]});
+  B.push({say:'再来一只猫，也认出来了。这两样它都见过很多次。',keys:[K({l2:1},400),K({b2:96},700,{ease:WM.ease.out}),K({ok2:1},300)]});
+  B.push({say:'车牌 98%，猫 96%，又快又准。这是 AI 最拿手的：从大量例子里找规律。',keys:[K({flash:1},400,{wait:300}),K({flash:0},500)]});
+  B.push({say:'第三幕：换一个它没见过的，刺猬。它只学过猫和狗，只好硬猜，把握忽高忽低。',
+          keys:[K({r1:1},400),K({jit1:true,b3:46,b4:38},2600,{ease:WM.ease.linear})]});
+  B.push({say:'再问一个要常识的问题：墙上画的猫，要不要喂？你一眼就知道不用，AI 却拿不准，因为它没有生活常识。',
+          keys:[K({r2:1},400),K({jit2:true,b5:44,b6:52},2600,{ease:WM.ease.linear})]});
+  B.push({say:'最后一幕，记住三句话。第一句：AI 擅长从大量例子里找规律，认车牌、认猫狗又快又准。',
+          keys:[K({dim:1},500),K({sum:1},400),K({lines:1},450)]});
+  B.push({say:'第二句：没见过的新东西、需要常识的问题，它会乱猜。',keys:[K({lines:2},450)]});
+  B.push({say:'第三句：让 AI 当好帮手，重要的判断还得人来把关。',keys:[K({lines:3},450)]});
+  B.push({say:'AI 很会找规律，却不懂常识，没见过的就会乱猜。用它的时候，记得自己再想一想。',keys:[K({pulse:true},1000)]});
+  B.forEach(function(x){x.st=x.keys[x.keys.length-1].st});
+  return B;
 }
-async function doStep(){
-  if(S.busy){ff=true;return}
-  if(S.k>=N)return;
-  S.busy=true;var g=gen;
-  await ACTS[S.k]();
-  if(g!==gen)return;
-  ff=false;S.busy=false;S.k++;progress('第 '+S.k+' / '+N+' 幕');
-  if(S.k>=N){S.ended=true;S.running=false;report('finished');updBtn()}
+
+// ---------------------------------------------------------------- 接播放器
+var BEATS=plan();
+function render(i,ctx){
+  var b=BEATS[i];
+  R.fx.innerHTML='';
+  if(!ctx.animate||i===0||ctx.from!==i-1){draw(b.st,b.st,1);return}
+  var prev=BEATS[i-1].st,p=Promise.resolve();
+  draw(prev,prev,1);
+  b.keys.forEach(function(k,j){
+    var from=j?b.keys[j-1].st:prev;
+    p=p.then(function(){if(!ctx.alive())return;if(k.fx)k.fx(ctx);return WM.tween(k.ms,function(t){if(ctx.alive())draw(from,k.st,t)},k.ease)})
+       .then(function(){if(ctx.alive()&&k.wait)return WM.wait(k.wait)});
+  });
+  return p;
 }
-async function play(){
-  var me=++plTok,g=gen;
-  while(S.running&&me===plTok&&g===gen&&S.k<N){
-    await doStep();
-    if(!S.running||me!==plTok||g!==gen||S.k>=N)break;
-    await wait(1800);
-  }
-}
-function reset(){
-  gen++;tw=[];amb=[];ff=false;plTok++;reported.finished=false;
-  S={running:false,ended:false,busy:false,k:0};
-  build();cap.classList.remove('fade');
-  cap.innerHTML='AI 有特别拿手的事，也有一碰就犯迷糊的事。点「开始」自动播放，或点「下一幕」一幕一幕看。';
-  progress('第 0 / '+N+' 幕');updBtn();
-}
-mainBtn.onclick=function(){
-  if(S.ended)reset();
-  if(S.running){S.running=false;updBtn();return}
-  report('started');S.running=true;updBtn();play();
-};
-stepBtn.onclick=function(){
-  report('started');
-  if(S.running){S.running=false;plTok++}
-  if(S.ended){updBtn();return}
-  doStep().then(updBtn);updBtn();
-};
-document.getElementById('reset-btn').onclick=reset;
-document.addEventListener('keydown',function(e){if(e.code==='Space'){e.preventDefault();mainBtn.click()}else if(e.key==='r'||e.key==='R'){reset()}});
-reset();
-</script>
-<script>
-// 学生此刻看到哪一步 → 父页面 WIDGET_STATE（小灯据此理解"这一步 / 那根柱子"；输入框上方小标签也用 summary）
-(function(){
-var cap=document.getElementById('caption'),btn=document.getElementById('main-btn'),meta=document.getElementById('meta'),prog='',last='',timer=0;
-var STATUS={'开始':'未开始','暂停':'播放中','继续':'已暂停','重新开始':'已结束'};
+function motion(i){return BEATS[i].keys.reduce(function(s,k){return s+k.ms+k.wait},0)}
 function clip(s,n){s=String(s);return s.length>n?s.slice(0,n-1)+'…':s}
-function emit(){
-  var st=STATUS[(btn.textContent||'').trim()]||'';
-  var text=(cap.textContent||'').replace(/\s+/g,' ').trim();
-  var step=prog||(meta?meta.textContent.trim():'');
-  var head=step?step+'：':'',tail=st?' · '+st:'';
-  var summary=head+clip(text||'（还没有说明）',Math.max(12,60-head.length-tail.length))+tail;
-  var detail={};
-  if(text)detail['当前说明']=text;
-  if(step)detail['进度']=step;
-  if(st)detail['播放状态']=st;
-  var ps=[].map.call(document.querySelectorAll('input[type=range]'),function(el){return (el.id||el.name||'参数').replace(/-slider$/,'')+'='+el.value});
-  if(ps.length)detail['参数']=ps.join(', ');
-  var msg={type:'WIDGET_STATE',widget:'animation',summary:summary,detail:detail},key=JSON.stringify(msg);
-  if(key===last)return;last=key;
-  try{parent.postMessage(msg,'*')}catch(e){}
+var ACT=['开场','第一幕','第一幕','第二幕','第二幕','第二幕','第三幕','第三幕','第四幕','第四幕','第四幕','第四幕'];
+var lastState='';
+function emitState(i){
+  var b=BEATS[i];if(!b)return;var n=BEATS.length;
+  var detail={'当前说明':b.say,'进度':(i+1)+' / '+n+(i===n-1?'（最后一步）':''),'幕':ACT[i]||''};
+  var msg={type:'WIDGET_STATE',widget:'animation',summary:clip('第 '+(i+1)+' / '+n+' 步：'+b.say,60),detail:detail},key=JSON.stringify(msg);
+  if(key===lastState)return;lastState=key;post(msg);
 }
-function soon(){clearTimeout(timer);timer=setTimeout(emit,60)}
-if(typeof progress==='function'){var _p=progress;progress=function(t){prog=String(t);_p(t);soon()}}
-var mo=new MutationObserver(soon);
-mo.observe(cap,{childList:true,characterData:true,subtree:true});
-mo.observe(btn,{childList:true,characterData:true,subtree:true});
-document.addEventListener('input',soon);
-emit();
+build();
+WM.create({
+  count:BEATS.length,caption:function(i){return BEATS[i].say},render:render,motionMs:motion,
+  captionHost:$('cap'),controlsHost:$('bar'),
+  widget:'animation',doneEvent:'animation_finished',donePayload:{topicId:TOPIC},onStep:emitState
+});
 })();
 </script>
 <script>

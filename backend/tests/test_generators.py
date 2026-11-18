@@ -167,9 +167,30 @@ def test_animation_prompt_has_widget_event_contract(monkeypatch):
         )
     )
     ins = seen["instructions"]
-    assert "parent.postMessage({ type: 'WIDGET_EVENT', event: 'animation_' + event, topicId: 'binary-search' }, '*')" in ins
-    assert "animation_started" in ins and "animation_finished" in ins and "{{topic_id}}" not in ins
+    # 新规范：讲解交给共享播放器 WMPlayer，完成事件由播放器发（donePayload 带本节 topicId）
+    assert "WMPlayer.create" in ins and "doneEvent: 'animation_finished'" in ins
+    assert "donePayload: { topicId: 'binary-search' }" in ins and "{{topic_id}}" not in ins
+    assert "WMPlayer.tween" in ins and "ctx.animate" in ins and 'id="cap"' in ins and 'id="bar"' in ins
+    assert "{{" not in ins and "main-btn" not in ins
     assert art.meta["topic_id"] == "binary-search"
+    # 产出的 HTML 内联了播放器与方格纸颜色变量
+    assert art.html.count('data-wm-player="1"') == 1 and "window.WMPlayer = W" in art.html
+    assert 'id="wm-theme"' in art.html and "--amber:#D9962B" in art.html
+    assert art.html.index('id="wm-theme"') < art.html.index('data-wm-player="1"') < art.html.index("</head>")
+
+
+def test_animation_finish_html_variants():
+    """模型的 HTML 没有 <head> / 自己写了占位 / 已经注入过：颜色变量与播放器都只出现一次。"""
+    from app.agent.generators import animation
+
+    pack = get_active_pack()
+    prof = pack.profiles[0]
+    bare = animation.finish_html("<!DOCTYPE html><html><body><div id='cap'></div></body></html>", prof)
+    assert bare.count('id="wm-theme"') == 1 and bare.count('data-wm-player="1"') == 1
+    assert bare.index('id="wm-theme"') < bare.index("<body>")
+    ph = animation.finish_html("<html><head><title>x</title></head><body><!--WM_PLAYER--><script>go()</script></body></html>", prof)
+    assert "<!--WM_PLAYER-->" not in ph and ph.index('data-wm-player="1"') < ph.index("go()")
+    assert animation.finish_html(ph, prof) == ph
 
 
 def test_animation_run_handles_missing_topic_id(monkeypatch, caplog):

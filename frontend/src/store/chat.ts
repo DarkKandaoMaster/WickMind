@@ -15,6 +15,7 @@ import {
   type WorkspaceContext,
   type WorkspaceState,
 } from "@/lib/api";
+import { modalityOf } from "@/lib/theme";
 import { expectedSeconds, recordDuration } from "@/lib/waiting";
 import { useSpeech } from "@/lib/speech";
 import { useLearning } from "@/store/learning";
@@ -60,8 +61,8 @@ export interface WaitingStatus {
 export interface SendOptions {
   /** 这句是语音输入的，回答完自动读出来 */
   voice?: boolean;
-  /** summary = 上课小结（text 为 null） */
-  intent?: "chat" | "summary";
+  /** summary = 上课小结；demo_review = 演示第一次播完后小灯接一句点评（都是 text 为 null，上课会话才有） */
+  intent?: "chat" | "summary" | "demo_review";
   /** 随这句话额外带给小灯的工作区信息（并进 workspace.detail；artifactId 缺省 = 当前正在看的产物） */
   workspaceExtra?: { artifactId?: string; detail: Record<string, string> };
 }
@@ -104,6 +105,9 @@ interface ChatState {
 
 let abort: AbortController | null = null;
 let tmpCounter = 0;
+/** 已经（或正在）自动点评过的演示产物 id：同一个产物只点评一次，重播再播完不再点评。
+ *  刷新页面后由会话详情的 demo_reviews 补回（后端也按产物判重，重复发起是无操作） */
+const reviewedDemos = new Set<string>();
 /** 正在 load 的会话 id：effect 被 StrictMode 调两次时，第二次不能把刚发出的消息覆盖掉 */
 let loadingId: string | null = null;
 
@@ -218,6 +222,7 @@ export const useChat = create<ChatState>((set, get) => ({
       // 旧会话的 profile_id 不在包里时退回默认 profile
       const profile = pack.profiles.find((p) => p.id === session.profile_id) ?? pack.profiles.find((p) => p.id === pack.default_profile) ?? null;
       const artifacts = session.messages.flatMap((m) => m.artifacts ?? []);
+      for (const id of session.demo_reviews ?? []) reviewedDemos.add(id);
       set({
         pack,
         profile,
@@ -445,6 +450,16 @@ export const useChat = create<ChatState>((set, get) => ({
       .then((res) => {
         if (get().session?.id !== session.id) return;
         if (res.lesson) set({ lesson: res.lesson });
+        if (kind === "demo_done" || kind === "animation_finished") {
+          // 上课会话里演示第一次播完：让小灯接一句点评、引到下一步（等小灯说完当前这句再发，不打断）
+          if (session.topic_id && modalityOf(artifact) === "animation" && !reviewedDemos.has(artifact.id)) {
+            reviewedDemos.add(artifact.id);
+            void sendWhenIdle(session.id, () =>
+              get().send(null, { intent: "demo_review", workspaceExtra: { artifactId: artifact.id, detail: {} } }),
+            );
+          }
+          return;
+        }
         if (kind !== "quiz_result") return;
         // 错题再练（retry）：事件照常上报（后端只记事件、不改掌握度），不插"练习完成"行、不触发小结、不回推掌握度
         if (ev.retry === true) return;

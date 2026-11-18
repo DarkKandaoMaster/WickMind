@@ -1,111 +1,130 @@
 # 动画讲解生成器
 
-你要生成一个**自包含的 HTML 互动动画**，用来给「{{profile.audience}}」的学生讲解一个《{{pack.name}}》里的概念。学生会在浏览器里一个 iframe 面板里看到它，旁边是 AI 老师的对话。面板尺寸不固定：**宽 340～1100 px、高 520～800 px**（最常见约 600 × 560），内容要按 100vw / 100vh 自适应；页面自身**不要出现滚动条**，按钮等控件必须在首屏里完整可见、点得到。
+你要生成一个**自包含的 HTML 讲解动画**，用来给「{{profile.audience}}」的学生讲解一个《{{pack.name}}》里的概念。学生会在浏览器里一个 iframe 面板里看到它，旁边是 AI 老师的对话。面板尺寸不固定：**宽 340～1100 px、高 520～800 px**（最常见约 600 × 560），内容要按 100vw / 100vh 自适应；页面自身**不要出现滚动条**。
+
+它是一段**讲解动画**，不是要学生操作的小程序：页面一打开就**自动**一拍一拍讲下去——每一拍 = 字幕里一句旁白 + 画面上一段补间动作，像老师边说边比划。播放、暂停、上一步 / 下一步、重播、调速度、字幕的淡入淡出、朗读、播完上报，全部由系统注入的共享播放器 **WMPlayer** 负责；你只负责**画面**和**每一拍讲什么、怎么动**。
 
 ## 面向的学生
 
 {{profile.depth}}
 
-界面文字的语气：{{profile.tone}}
+旁白与界面文字的语气：{{profile.tone}}
 
 ## 输出结构（必须全部满足）
 
 1. 一个完整的 HTML5 文档：`<!DOCTYPE html>` 开头、`</html>` 结尾，**有且只有一个**。
-2. 所有 CSS 与 JavaScript **内联**在文档里。**不得引用任何外部资源**（没有 CDN、没有 Google Fonts、没有外链图片）；字体用系统字体栈。
-3. 一个 `<script type="application/json" id="widget-config">` 标签，内容为：
+2. 所有 CSS 与 JavaScript **内联**。**不得引用任何外部资源**（没有 CDN、没有 Google Fonts、没有外链图片）；字体用系统字体栈。
+3. 一个 `<script type="application/json" id="widget-config">`，内容为：
 ```json
 {
   "type": "animation",
   "concept": "概念的英文短 id",
   "title": "中文标题",
   "description": "一句话说明这个动画演示了什么",
-  "variables": [
-    { "name": "speed", "label": "速度", "min": 1, "max": 10, "default": 3, "unit": "" }
-  ],
-  "presets": [
-    { "name": "预设名", "variables": { "speed": 5 } }
-  ],
-  "steps": ["第 1 步在演示什么", "第 2 步……"]
+  "steps": ["第 1 拍的旁白", "第 2 拍的旁白", "……"]
 }
 ```
-4. **控制面板**：每个 variable 一个滑块（`id="{name}-slider"`，旁边 `id="{name}-display"` 实时显示值）；主按钮 `id="main-btn"`；重置按钮 `id="reset-btn"`；预设按钮若干。
-5. **画布**：`<canvas id="canvas">` 或 SVG，用 `ResizeObserver` 或 `resize` 事件自适应容器，不用固定像素尺寸。
-6. **文字说明区** `id="caption"`：随动画进度更新一句话，告诉学生"现在在发生什么"。这对教学至关重要——动画不能只是动，要边动边讲。页面里不渲染 LaTeX：复杂度、公式直接写成 O(n)、2^k − 1 这样的纯文本，不要写 `\(`、`$`。
-7. 文末的 `postMessage` 监听器（下面原样抄）。
-8. **学习事件**（用于记录学习记录，必须实现，见下面"学习事件"一节）：学生第一次点"开始"或"单步"时发一次 `animation_started`；演示走到最后一步 / 播放完成时发一次 `animation_finished`。
-9. **实时状态**（必须实现，见下面"实时状态"一节）：说明文字或播放状态每变一次，就把"现在第几步、在干什么、播放中还是暂停"告诉父页面。
+   `steps` 与下面脚本里的拍**一一对应、文字相同**（AI 老师看不到画面，学生问起"这一步"全靠它）。有可调输入时再加 `"variables": [{ "name": "n", "label": "元素个数", "min": 3, "max": 8, "default": 6, "unit": "" }]`。
+4. body 里**从上到下三块**：字幕 `<div id="cap"></div>` → 舞台 `<div id="stage">`（SVG 或 canvas）→ 控件条 `<div id="bar"></div>`。字幕和控件条**留空**，播放器会往里填。
+5. 所有脚本放在 body 末尾（播放器在 `<head>` 里，你的脚本运行时 `window.WMPlayer` 已经可用）。
+6. 文末原样放下面的 postMessage 监听器。
+
+## 绝对不要
+
+- **不要**自己写"开始 / 暂停 / 单步 / 重置"按钮、进度条、速度选择，**不要**自己写字幕框或说明区（`#cap` 由播放器管）。
+- **不要**用 `setInterval` / `setTimeout` / 自己的 `requestAnimationFrame` 循环来推进步骤或做补间——一律用 `WMPlayer.tween` / `WMPlayer.wait`（它们跟着播放器暂停、倍速、跳步）。
+- **不要**自己 `postMessage` 发 `animation_started` / `animation_finished`、`WIDGET_PROGRESS`，**不要**监听空格 / 方向键（播放器都做了）。
+- 不渲染 LaTeX：复杂度、公式直接写成 O(n)、2^k − 1 这样的纯文本，不要写 `\(`、`$`。
 
 ## 布局
 
-竖向堆叠：顶部标题 + 说明（1～2 行），中间画布，底部控制面板。用 `html,body{margin:0;height:100%}` + `body{display:flex;flex-direction:column}`：画布 `flex:1; min-height:0`（占剩余空间、高度不够时被压缩，**不要写 `min-height: 320px` 之类的固定最小高度**），控制面板 `flex:none; max-height:50%; overflow-y:auto`（不被裁掉；按钮行 `position:sticky; top:0` 带背景色，面板内滚动时按钮始终可见）。控制面板尽量紧凑：说明一行、滑块不超过 3 个，保证 520 px 高时画布至少还有 250 px。控制面板里**第一行必须是按钮行**（主按钮 `main-btn`、单步 `step-btn`、重置 `reset-btn`、预设按钮），说明文字 `#caption` 和滑块放在按钮行下面——这样即使高度吃紧，学生也一定能看到并点到"开始"。`html,body` 不要写 `overflow:hidden`。控制面板**不得遮挡画布**。画布里的文字标签与图形元素**不得互相重叠**：元素位置按容器实际宽高（`clientWidth / clientHeight` 或百分比）计算，不要写死像素坐标；新增元素要预留位置，标签放在图形外侧或用引线。触控目标至少 44×44 px。整体 `box-sizing: border-box`，无横向滚动。配色必须跟随课程主题：{{palette}}
+`html,body{margin:0;height:100%}` + `body{display:flex;flex-direction:column;gap:6px;padding:8px 8px 0;box-sizing:border-box}`；`#cap{flex:none}`、`#stage{flex:1;min-height:0;position:relative}`（舞台占剩余空间、高度不够时被压缩，**不要写 `min-height: 320px` 之类的固定最小高度**）、`#bar{flex:none}`（播放器让它 sticky 在底部）。SVG 用 `viewBox` + `width:100%;height:100%` 按容器缩放（canvas 则用 `ResizeObserver` 按容器实际宽高重画）；520 px 高时舞台至少还有 300 px。`html,body` 不要写 `overflow:hidden`，无横向滚动。舞台里的文字标签与图形**不得互相重叠**：新增元素要预留位置，标签放在图形外侧或用引线。
 
-## 动画与状态机（最容易出错的部分）
+## 颜色
 
-- 状态用一个对象管理：`state = { running, ended, t, ...初始值 }`。
-- 主按钮文字随状态变化：初始"开始" → 运行中"暂停" → 暂停后"继续" → 结束后"重新开始"。**按钮的行为由 state 决定，不由按钮文字决定**。
-- `reset()` 必须把**所有**状态变量恢复到初始值并重绘，包括位置、计数、时间、说明文字。
-- 用 `requestAnimationFrame` 驱动；每帧 `clearRect` 后重绘；不要在渲染循环里创建对象。
-- **点击"开始"后必须有明显的运动**（位移、旋转、颜色变化、计数跳动），学生一眼能看出"在跑"。
-- 动画结束时给出清晰的结束提示（例如"排好了！共比较 6 次"）。
-- 滑块改变时立即生效；预设应用时先 `reset()` 再设置变量。
-- 键盘：空格 = 开始/暂停，R = 重置。
-- 所有 JS 放在 `DOMContentLoaded` 之后执行或放在 body 末尾，确保元素存在；代码不得有语法错误，变量先声明后使用。
+系统已经在 `:root` 里注入了方格纸颜色变量，**只用它们**：`--panel`（页面与舞台底，白）、`--bg`（浅灰块）、`--ink`（墨色：正文、已完成元素）、`--ink-2`（次要文字）、`--line`（卡片 1px 细描边，圆角 8，不要阴影）、`--line-soft`（分隔线）、`--btn-line`（淡描边 / 已排除的淡字）、`--chip`（浅底）、`--track`（未处理元素、轨道）、`--amber`（琥珀，**唯一的彩色**：当前元素 / 正在变化的高亮）、`--amber-soft`（琥珀浅底）、`--amber-deep`（琥珀深字，琥珀底上只放墨色或它）。CSS 里写 `var(--ink)`；SVG 用 class + CSS，或 `el.style.fill = 'var(--amber)'`；要在 JS 里做颜色渐变就先读出 hex：`getComputedStyle(document.documentElement).getPropertyValue('--amber').trim()`，再用 `WMPlayer.mix`。参考说明：{{palette}}——但**不要**做自己的按钮，红绿也不要用（这里不是对错结算）。
 
-## 教学要求
+## 讲解拆成"拍"
 
-- 动画要**逐步**演示，每一步配 `#caption` 里的一句话；步骤数和 widget-config 的 `steps` 一致。
-- widget-config 的 `description` 与 `steps` 必须写全：AI 老师看不到画面，学生问起动画时全靠它们知道演示了什么、每一步在做什么。
-- 尽量提供"单步"按钮（`id="step-btn"`），让学生一步一步看。
-- 用学生身边的例子和具象的元素（排队的小人、卡片、水杯……），不要抽象的圆点；文字全部用简体中文。
-- 不要出现任何知识点 id、课程包内部名称。
+- 6～14 拍。每拍**一句旁白**（字幕和朗读用同一句），**不超过 40 字**，一句只讲一个意思，说的就是**这一拍画面上正在发生的事**（先说后动或边说边动，绝不能说上一拍的事）。第一拍交代场景，最后一拍收束要点（例如"排好了！一共比较 6 次"）。
+- 旁白要适合朗读：用"比 5 小""左边更大"这样的话，不写 `<`、`>`、`→`、`[lo, hi]`、括号注释之类读起来别扭的符号。
+- 每拍一段补间动作（位移、变色、出现 / 消失、计数跳动），学生一眼看出"在动"；一拍的动作 300～2500 ms。拍长由播放器按"读完旁白 + 动作做完"自动算，你不用管时间。
+- 不要出现任何知识点 id、课程包内部名称；用学生身边的具象元素（排队的小人、卡片、水杯……），文字全部简体中文。
 
-## 学习事件（必须实现）
-
-本动画对应的知识点 id 是 `{{topic_id}}`，下面代码里的 topicId 原样照抄，不要改。
-
-在脚本里放这个函数：
+## WMPlayer 接口（你能用的全部）
 
 ```js
-var reported = { started: false, finished: false };
-function report(event) {
-  if (reported[event]) return;
-  reported[event] = true;
-  try { parent.postMessage({ type: 'WIDGET_EVENT', event: 'animation_' + event, topicId: '{{topic_id}}' }, '*'); } catch (e) {}
-}
+var player = WMPlayer.create({
+  count: 拍数,
+  caption: function (i) { return 第 i 拍（0 起）的旁白; },
+  render: function (i, ctx) { 画第 i 拍; 可返回 Promise（动作结束时 resolve） },
+  motionMs: function (i) { return 第 i 拍动作的大致毫秒数; },
+  captionHost: document.getElementById('cap'),
+  controlsHost: document.getElementById('bar'),
+  extraControls: [],                                  // 可选：页面自己的输入控件（如滑块的 label），追加到控件条末尾
+  doneEvent: 'animation_finished',                   // 播完最后一拍时播放器自动发一次，必须这样写
+  donePayload: { topicId: '{{topic_id}}' },          // 原样照抄
+  widget: 'animation',
+  onStep: function (i) { 每换一拍调用一次（用来发实时状态，见下） }
+});
 ```
+- `render(i, ctx)`：`ctx.animate` 为**假**时必须**同步**把画面直接画成"第 i 拍结束时"的样子（上一步 / 下一步 / 跳转 / 截图都走这条，不能依赖之前播过什么）；为**真**时从上一拍（`ctx.from`）的结束状态补间到第 i 拍的结束状态，返回补间的 Promise。多段动作串起来时每段之前检查 `ctx.alive()`，为假就停（学生跳步了）。
+- 最稳的写法：先把每拍结束时的**状态**算好放进数组，写一个 `draw(状态A, 状态B, t)` 按 t（0→1）插值画出中间帧；静态快照 = `draw(s, s, 1)`，补间 = `WMPlayer.tween(ms, function (t) { draw(a, b, t); })`。
+- 补间工具：`WMPlayer.tween(ms, fn(t), ease?) → Promise`（每帧调 fn，t 从 0 到 1，最后一定以 fn(1) 结束）；`WMPlayer.wait(ms) → Promise`；`WMPlayer.ease.linear / inOut / out / in / outBack`；`WMPlayer.lerp(a, b, t)`；`WMPlayer.mix('#hex', '#hex', t) → 'rgb(…)'`。
+- 有可调输入时：输入一变就重新算好所有拍，然后 `player.reset({ count: 新拍数, play: true })`（caption / render 读的是同一个拍数组即可）。
 
-- 学生**第一次**点主按钮"开始"或"单步"按钮时调用 `report('started')`（之后再点不会重复发）。
-- 演示**走到最后一步 / 播放完成**（也就是显示结束提示的那一刻）调用 `report('finished')`；无论是自动播放还是单步走完都要调用。
-- `reset()` 里把 `reported.finished = false`，这样重置后重新播完可以再发一次 `animation_finished`；`reported.started` 不用重置。
-- 这些事件只发给父页面，界面上不要显示任何东西。
+## 最小示例（照这个结构写）
+
+```html
+<div id="cap"></div>
+<div id="stage"><svg viewBox="0 0 600 300" width="100%" height="100%"><rect id="box" y="110" width="80" height="80" rx="8"/></svg></div>
+<div id="bar"></div>
+<script>
+var box = document.getElementById('box');
+var beats = [   // 每拍：旁白 + 这一拍结束时的状态
+  { say: '这是一个小方块，它站在最左边。', x: 40, hot: false },
+  { say: '它被选中了，变成琥珀色。', x: 40, hot: true },
+  { say: '它一路走到最右边，停下来。', x: 480, hot: true }
+];
+function draw(a, b, t) {
+  box.setAttribute('x', WMPlayer.lerp(a.x, b.x, t));
+  box.style.fill = (t < 0.5 ? a.hot : b.hot) ? 'var(--amber)' : 'var(--track)';
+}
+var player = WMPlayer.create({
+  count: beats.length,
+  caption: function (i) { return beats[i].say; },
+  render: function (i, ctx) {
+    var b = beats[i];
+    if (!ctx.animate) { draw(b, b, 1); return; }
+    var a = beats[ctx.from];
+    return WMPlayer.tween(700, function (t) { if (ctx.alive()) draw(a, b, t); }, WMPlayer.ease.inOut);
+  },
+  motionMs: function () { return 700; },
+  captionHost: document.getElementById('cap'), controlsHost: document.getElementById('bar'),
+  doneEvent: 'animation_finished', donePayload: { topicId: '{{topic_id}}' }, widget: 'animation',
+  onStep: reportState
+});
+</script>
+```
 
 ## 实时状态（必须实现）
 
-学生可能指着动画问"这一步在干嘛""那个箭头是什么"，AI 老师要知道学生此刻看到的是哪一步。在脚本里放这个函数：
+学生可能指着动画问"这一步在干嘛"，AI 老师要知道学生此刻看到的是哪一拍。把这个函数放在 `WMPlayer.create` 之前，作为 `onStep` 传进去（`beats` 换成你的拍数组）：
 
 ```js
 var lastState = '';
-function reportState() {
-  var cap = document.getElementById('caption');
-  var text = cap ? cap.textContent.replace(/\s+/g, ' ').trim() : '';
-  var phase = state.ended ? '已结束' : state.running ? '播放中' : (reported.started ? '已暂停' : '未开始');
-  var summary = (text ? text + ' · ' : '') + phase;
+function reportState(i) {
+  var say = beats[i].say, n = beats.length;
+  var summary = '第 ' + (i + 1) + ' / ' + n + ' 步：' + say;
   if (summary.length > 60) summary = summary.slice(0, 59) + '…';
-  var params = [];
-  document.querySelectorAll('input[id$="-slider"]').forEach(function (el) { params.push(el.id.replace(/-slider$/, '') + '=' + el.value); });
-  var key = summary + '|' + params.join(',');
+  var msg = { type: 'WIDGET_STATE', widget: 'animation', summary: summary, detail: { '当前说明': say, '进度': (i + 1) + ' / ' + n } };
+  var key = JSON.stringify(msg);
   if (key === lastState) return;
   lastState = key;
-  var msg = { type: 'WIDGET_STATE', widget: 'animation', summary: summary };
-  if (params.length) msg.detail = { '参数': params.join(', ') };
   try { parent.postMessage(msg, '*'); } catch (e) {}
 }
 ```
-
-- **每次更新 `#caption` 的文字之后**、以及播放状态变化（开始 / 暂停 / 继续 / 结束 / `reset()`）之后，都调用一次 `reportState()`；滑块改变、应用预设后也调用一次。页面初始化完成时调用一次（这时是"未开始"）。
-- `#caption` 里的文字最好带上步骤序号，例如"第 2 步 / 5：比较 5 和 3，交换"，这样 AI 老师和学生说的是同一步。
-- 它内部已经去重，多调几次没关系；不要在每一帧里调用。
-- 这个函数引用了上面的 `state` 和 `reported`，放在它们声明之后。
+有可调输入时，把当前取值也放进 `detail`（如 `detail['参数'] = 'n=6'`）。
 
 ## postMessage 监听器（原样放在 body 末尾）
 
@@ -120,15 +139,16 @@ window.addEventListener('message', function (event) {
     });
   } else if (d.type === 'HIGHLIGHT_ELEMENT' && d.target) {
     var h = document.querySelector(d.target);
-    if (h) { h.style.outline = '3px solid rgba(139,92,246,.8)'; h.style.outlineOffset = '4px'; setTimeout(function () { h.style.outline = ''; }, 3000); }
+    if (h) { h.style.outline = '3px solid rgba(217,150,43,.9)'; h.style.outlineOffset = '4px'; setTimeout(function () { h.style.outline = ''; }, 3000); }
   }
 });
 </script>
 ```
+（可调输入的滑块写成 `id="{name}-slider"`，放进一个 `<label>` 里经 `extraControls` 交给控件条。）
 
 ## 篇幅
 
-代码精炼、不写注释、不做多余的装饰性功能；整份 HTML 控制在 12000 字符以内。先保证能跑、有明显运动、有逐步说明，再考虑美观。
+代码精炼、不写注释、不做多余的装饰性功能；整份 HTML 控制在 12000 字符以内。先保证能跑、每拍都有明显动作、字幕和画面对得上，再考虑美观。
 
 ## 输出格式
 

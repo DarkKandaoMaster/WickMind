@@ -8,11 +8,11 @@
 //   生成中：没有产物时画骨架，已有产物时等待条放上方、产物不动。看过的产物 iframe 切走后保持挂载（hidden），状态不丢。
 // - TopicResources："资料"分段：预制资料（syllabus 的 resources[]）→ 教材出处（当前教材里映射到本知识点的课）→ 让小灯生成讲义 / 习题 / 课件。
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BookOpen, FileText, Globe, Link2, Presentation, Video, type LucideIcon } from "lucide-react";
 import { api, type Artifact, type Topic, type TopicResource } from "@/lib/api";
 import { Markdown } from "@/components/chat/markdown";
-import { ChatArtifactFrame, useKeptFrames } from "@/components/workspace/artifact-frame";
+import { ChatArtifactFrame, useKeptFrames, useRevealOnce } from "@/components/workspace/artifact-frame";
 import { LampCard, SectionHead } from "@/components/ui-kit";
 import { MODALITY_META, modalityOf, type WorkspaceModality } from "@/lib/theme";
 import { useChat } from "@/store/chat";
@@ -97,7 +97,7 @@ export interface SectionCta {
 }
 
 const EMPTY_COPY: Record<WorkspaceModality, string> = {
-  animation: "一步步看过程怎么走：可以播放、单步、拖进度条回看，有的还能换成自己的输入。",
+  animation: "打开就自动一步步讲，字幕跟着画面走；可以暂停、上一步 / 下一步、点进度条回看，有的还能换成自己的输入。",
   storybook: "小灯把这一节编成一本带插图的小绘本，一页一页翻着看，还能读给你听。",
   game: "闯关练习：一题一屏，答完马上看对错和解析，结算有星级，错题可以再练，结果记进学习记录。",
   codelab: "写一段代码，服务端编译运行、按测试用例判题；出错的行会标出来。",
@@ -135,6 +135,10 @@ export function ModalitySection({
   const making = !!status && !status.done && !status.failed && status.modality === modality;
   const meta = MODALITY_META[modality];
   const canAsk = ready && !streaming;
+  // 讲解动画打开就自动播、控件条在 iframe 底部：它第一次在主栏露面时把整个面板滚进视口（每个产物只滚一次）
+  const activeFrameRef = useRef<HTMLDivElement>(null);
+  const revealId = modality === "animation" && visible && !making && active && kept.has(active.id) ? active.id : null;
+  useRevealOnce(activeFrameRef, revealId);
   const statusLine = making && (
     <div className="flex min-w-0 items-center gap-2.5 text-[14px]">
       <span className="lamp-dots inline-flex shrink-0" aria-hidden>
@@ -192,7 +196,7 @@ export function ModalitySection({
       {mine
         .filter((a) => kept.has(a.id))
         .map((a) => (
-          <div key={a.id} hidden={a.id !== active?.id}>
+          <div key={a.id} hidden={a.id !== active?.id} ref={a.id === active?.id ? activeFrameRef : undefined}>
             <ChatArtifactFrame artifact={a} height={frameHeight} active={visible && a.id === active?.id} />
           </div>
         ))}

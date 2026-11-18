@@ -6,7 +6,8 @@
 <title>__TITLE__</title>
 <style>
   __THEME__
-  /* 舞台动画：方格纸 token（与 docs/界面重设计-方格纸规范.md 一致），主色 / 琥珀可由上面注入的主题变量覆盖；系统字体栈，不引外链 */
+  /* 舞台动画：方格纸 token（与 docs/界面重设计-方格纸规范.md 一致），颜色一律从上面注入的主题变量取，后面的 hex 只是变量缺失时的兜底；
+     系统字体栈，不引外链。--k = 投影模式的放大倍数。播放（自动讲、字幕、控件条）由共享播放器 WMPlayer 负责，动效走它的补间。 */
   :root {
     --s-bg: var(--page, #F4F6F9); --s-panel: var(--paper, #FFFFFF); --s-line: var(--line, #D9DEE7); --s-line-soft: var(--line-soft, #EEF1F5);
     --s-ink: var(--ink, #16213B); --s-ink-2: var(--ink-2, #5A6478); --s-btn-line: var(--btn-line, #C7CED9); --s-chip: var(--primary-soft, #F0F3F8); --s-track: var(--track, #E6EAF1);
@@ -21,7 +22,7 @@
   html, body { margin: 0; }
   body { font-family: var(--sans); color: var(--s-ink); background: var(--s-panel); -webkit-font-smoothing: antialiased; font-size: 14px; }
   button, select, input { font: inherit; color: inherit; }
-  #app { display: flex; flex-direction: column; gap: calc(12px * var(--k)); padding: 8px 8px 0; min-height: 100vh; }
+  #app { display: flex; flex-direction: column; gap: calc(10px * var(--k)); padding: 8px 8px 0; min-height: 100vh; }
   .hd h1 { margin: 0; font-size: calc(20px * var(--k)); line-height: 1.35; font-weight: 700; }
   .hd .intro { margin: 6px 0 0; font-size: 14px; line-height: 1.7; color: var(--s-ink-2); }
   body.proj .hd .intro { display: none; }
@@ -30,41 +31,40 @@
   body.embedded .hd .intro { margin-top: 0; }
   body.proj.embedded .hd h1 { display: block; }
   body.embedded:not(.proj) .hd.bare { display: none; }
-  .stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(12px * var(--k)); align-items: start; }
-  .stage.two { grid-template-columns: minmax(0, 1.7fr) minmax(200px, 1fr); }
-  .col { display: flex; flex-direction: column; gap: calc(12px * var(--k)); min-width: 0; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(10px * var(--k)); align-items: start; }
+  .stage.two { grid-template-columns: minmax(0, 1.7fr) minmax(170px, 1fr); }
+  .stage[hidden], .col[hidden] { display: none; }
+  .col { display: flex; flex-direction: column; gap: calc(10px * var(--k)); min-width: 0; }
   .col:empty { display: none; }
   .card { border: 1px solid var(--s-line); border-radius: 8px; background: var(--s-panel); padding: calc(8px * var(--k)) calc(10px * var(--k)); min-width: 0; }
   .card > .cap { display: flex; justify-content: space-between; gap: 8px; font-size: calc(12px * var(--k)); font-weight: 500; color: var(--s-ink-2); margin-bottom: calc(6px * var(--k)); }
   .card > .cap .hint { font-family: var(--mono); }
+  .card .body { position: relative; }
   .card.tree svg, .card.array svg, .card.list svg { display: block; max-width: 100%; height: auto; margin: 0 auto; overflow: visible; }
-  /* 树限高（参考 algoviz 的 340）并随 iframe 高度收：扣掉 解说 + 卡片头 / 图例 + 粘底控制条 约 260px，保底 160px。
+  /* 树限高（参考 algoviz 的 340）并随 iframe 高度收：扣掉 字幕 + 卡片头 / 图例 + 粘底控件条 约 250px，保底 150px。
      svg 带 viewBox，超宽 / 超高时按比例缩小居中；小树不放大 */
-  .card.tree svg { max-height: max(160px, min(calc(340px * var(--k)), calc(100vh - 260px))); }
+  .card.tree svg { max-height: max(150px, min(calc(340px * var(--k)), calc(100vh - 250px))); }
+  /* 主栏里树上面还有数组 / 链表卡片（如按先序建树）：再让出这张卡片的高度 */
+  .card.array ~ .card.tree svg, .card.list ~ .card.tree svg { max-height: max(140px, min(calc(300px * var(--k)), calc(100vh - 370px))); }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; padding-top: 4px; font-size: calc(12px * var(--k)); color: var(--s-ink-2); }
   .legend i { display: inline-block; width: calc(12px * var(--k)); height: calc(12px * var(--k)); border-radius: 999px; vertical-align: -1px; margin-right: 5px; border: 1.5px solid var(--s-ink-2); background: var(--s-panel); }
   .legend i.cur { background: var(--s-amber); border-color: var(--s-amber-deep); }
   .legend i.vis { background: var(--s-amber-soft); border-color: var(--s-ink); }
   .legend i.done { background: var(--s-ink); border-color: var(--s-ink); }
 
-  /* SVG：树 / 数组 / 链表 */
+  /* SVG：树 / 数组 / 链表（换色 / 平移都由 _render.js 走播放器补间，这里不写 CSS 过渡） */
   .ed { stroke: var(--s-btn-line); stroke-width: 2; }
-  .eh { fill: none; stroke-width: 0; stroke-linecap: round; transition: stroke-dashoffset .32s ease-out; }
+  .eh { fill: none; stroke-width: 0; stroke-linecap: round; }
   .eh.cur { stroke: var(--s-amber); stroke-width: 4; }
   .eh.visited { stroke: var(--s-ink); stroke-width: 3; }
   .eh.done { stroke: var(--s-ink-2); stroke-width: 3; }
-  .nd .bg { fill: var(--s-panel); stroke: var(--s-ink-2); stroke-width: 1.8; transition: fill .16s, stroke .16s; }
-  .nd .tx { font-family: var(--mono); font-weight: 700; fill: var(--s-ink); text-anchor: middle; dominant-baseline: central; transition: fill .16s; }
-  .nd .in { transform-box: fill-box; transform-origin: center; }
+  .nd .bg { fill: var(--s-panel); stroke: var(--s-ink-2); stroke-width: 1.8; }
+  .nd .tx { font-family: var(--mono); font-weight: 700; fill: var(--s-ink); text-anchor: middle; dominant-baseline: central; }
   .nd.vis .bg { fill: var(--s-amber-soft); stroke: var(--s-ink); stroke-width: 2.2; }
   .nd.done .bg { fill: var(--s-ink); stroke: var(--s-ink); }
   .nd.done .tx { fill: var(--s-panel); }
   .nd.cur .bg { fill: var(--s-amber); stroke: var(--s-amber-deep); stroke-width: 2.6; }
   .nd.cur .tx { fill: var(--s-ink); }
-  .nd.pop .in { animation: pop .16s ease-out; }
-  @keyframes pop { 0% { transform: scale(1); } 60% { transform: scale(1.16); } 100% { transform: scale(1); } }
-  .nd.fresh { animation: fadein .26s ease-out; }
-  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
   .chip rect { fill: var(--s-chip); stroke: var(--s-line); stroke-width: 1; }
   .chip text { font-size: 13px; fill: var(--s-ink); text-anchor: middle; dominant-baseline: central; }
   .chip.new rect { fill: var(--s-amber-soft); stroke: var(--s-amber); }
@@ -78,8 +78,8 @@
   .arwh { fill: var(--s-ink-2); }
   .nul { font-family: var(--mono); fill: var(--s-ink-2); text-anchor: middle; dominant-baseline: central; }
 
-  /* 栈 / 队列 / 序列 */
-  .stack { display: flex; flex-direction: column; gap: calc(4px * var(--k)); }
+  /* 栈（栈底在下）/ 队列 / 序列 */
+  .stack { display: flex; flex-direction: column; justify-content: flex-end; gap: calc(4px * var(--k)); }
   .row { display: flex; flex-wrap: wrap; gap: calc(6px * var(--k)); align-items: center; }
   .it { font-family: var(--mono); font-size: calc(15px * var(--k)); padding: calc(5px * var(--k)) calc(10px * var(--k)); border-radius: 6px; background: var(--s-bg); border: 1px solid var(--s-line); color: var(--s-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
   .row .it { min-width: calc(34px * var(--k)); }
@@ -87,52 +87,29 @@
   .row .it.new { background: var(--s-amber-soft); border-color: var(--s-amber); color: var(--s-amber-deep); font-weight: 700; }
   .tag { font-size: calc(12px * var(--k)); color: var(--s-ink-2); }
   .none { font-size: calc(13px * var(--k)); color: var(--s-ink-2); padding: 2px 0; }
-  .it.in-r { animation: inr .26s ease-out; }
-  .it.out-r { animation: outr .26s ease-in forwards; }
-  .it.out-l { animation: outl .26s ease-in forwards; }
-  .it.fly { animation: fly .32s ease-out; }
-  @keyframes inr { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
-  @keyframes outr { to { transform: translateX(40px); opacity: 0; } }
-  @keyframes outl { to { transform: translateX(-40px); opacity: 0; } }
-  @keyframes fly { from { transform: translateY(-22px) scale(1.25); opacity: 0; } to { transform: none; opacity: 1; } }
   .notebox { font-size: calc(15px * var(--k)); line-height: 1.6; color: var(--s-ink); }
-  .notebox.chg { animation: fadein .3s ease-out; }
 
-  /* 代码 */
+  /* 代码：卡片限高（投影 ×1.4，矮窗口再收），超出在卡片内部滚；高亮条由 _render.js 补间平移 */
   .card.code { background: var(--s-bg); padding: calc(8px * var(--k)) 0; }
   .card.code > .cap { padding: 0 12px; }
-  /* 代码卡片限高 220（投影 ×1.4），超出在卡片内部滚；每步由 _render.js 把高亮行滚进卡片可视范围（不滚整页） */
-  .codewrap { position: relative; overflow: auto; max-height: calc(220px * var(--k)); overscroll-behavior: contain; }
-  .hlbar { position: absolute; left: 0; right: 0; top: 0; background: var(--s-amber-soft); border-left: 3px solid var(--s-amber); transition: transform .2s ease-out, height .2s; pointer-events: none; }
+  .codewrap { position: relative; overflow: auto; max-height: max(110px, min(calc(220px * var(--k)), calc(100vh - 330px))); overscroll-behavior: contain; }
+  .hlbar { position: absolute; left: 0; right: 0; top: 0; background: var(--s-amber-soft); border-left: 3px solid var(--s-amber); pointer-events: none; }
   .hlbar[hidden] { display: none; }
   .code { position: relative; margin: 0; padding: 0; list-style: none; counter-reset: ln; font-family: var(--mono); font-size: calc(13px * var(--k)); line-height: 1.7; }
   .code li { counter-increment: ln; white-space: pre; padding: 0 12px 0 0; color: var(--s-ink-2); }
   .code li::before { content: counter(ln); display: inline-block; width: 2.8em; padding-right: .9em; text-align: right; color: var(--s-ink-2); opacity: .6; }
   .code li.on { color: var(--s-ink); font-weight: 700; }
 
-  /* 解说 */
-  .say { margin: 0; font-size: calc(17px * var(--k)); line-height: 1.7; min-height: 3.4em; padding: 0 2px; text-wrap: pretty; }
-  body.proj .say { font-size: 24px; }
-  .say .no { font-family: var(--mono); font-size: calc(12px * var(--k)); color: var(--s-ink-2); margin-right: 8px; vertical-align: 2px; }
+  /* 解说字幕：舞台上方，样式与淡入淡出由 WMPlayer（.wm-caption）负责；投影模式放大 1.4 倍 */
+  .say { margin: 0; font-size: 17px; line-height: 1.6; color: var(--s-ink); padding: 0 2px; }
+  body.proj .say { --wm-k: 1.4; }
   .say.err { color: var(--s-bad); }
 
-  /* 控制条 */
-  .bar { position: sticky; bottom: 0; margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; background: var(--s-panel); border-top: 1px solid var(--s-line-soft); }
-  .btn { height: 40px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--s-ink); background: var(--s-ink); color: var(--s-panel); font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
-  .btn.ghost { background: var(--s-panel); color: var(--s-ink); border-color: var(--s-btn-line); font-weight: 500; }
-  .btn.ghost:hover { background: var(--s-bg); }
-  .btn.ghost[aria-pressed="true"] { background: var(--s-amber-soft); border-color: var(--s-amber); color: var(--s-amber-deep); }
-  .btn:disabled { opacity: .45; cursor: not-allowed; }
-  .btn.icon { width: 40px; padding: 0; }
-  .btn svg { width: 16px; height: 16px; }
-  .btn:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--s-amber); outline-offset: 1px; }
-  #play { min-width: 96px; }
-  #seek { flex: 1; min-width: 90px; accent-color: var(--s-amber); }
-  .count { font-family: var(--mono); font-size: 13px; color: var(--s-ink-2); min-width: 56px; text-align: right; }
-  #speed { height: 40px; border: 1px solid var(--s-btn-line); border-radius: 6px; background: var(--s-panel); padding: 0 6px; font-size: 13px; }
-  @media (max-width: 640px) {
+  /* 控件条：WMPlayer 的 .wm-bar（重播 / 上一步 / 暂停·继续 / 下一步 / 进度 / 倍速，粘底）+ 本页的「投影」 */
+  .bar { margin-top: auto; }
+  .bar[hidden] { display: none; }
+  @media (max-width: 520px) {
     .stage.two { grid-template-columns: minmax(0, 1fr); }
-    #seek { order: 10; flex-basis: 100%; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -145,24 +122,18 @@
     <h1 id="title"></h1>
     <p class="intro" id="intro" hidden></p>
   </header>
-  <!-- 解说放在舞台上方：最矮 520 高时也在首屏、不被粘底控制条盖住 -->
-  <p class="say" id="say" aria-live="polite"></p>
+  <!-- 字幕放在舞台上方：最矮 520 高时也在首屏、不被粘底控件条盖住 -->
+  <div class="say" id="say" aria-live="polite"></div>
   <section class="stage" id="stage">
     <div class="col" id="colMain"></div>
     <div class="col" id="colSide"></div>
   </section>
   <section class="col" id="colBottom"></section>
-  <footer class="bar">
-    <button type="button" class="btn ghost icon" id="reset" title="回到第一步（R）" aria-label="回到第一步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
-    <button type="button" class="btn ghost" id="prev" title="上一步（←）">‹ 上一步</button>
-    <button type="button" class="btn" id="play" title="播放 / 暂停（空格）"></button>
-    <button type="button" class="btn ghost" id="next" title="下一步（→）">下一步 ›</button>
-    <input type="range" id="seek" min="0" max="0" value="0" aria-label="跳到第几步">
-    <span class="count" id="count"></span>
-    <select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
-    <button type="button" class="btn ghost" id="proj" aria-pressed="false" title="投影模式：字号与结点放大 1.4 倍（P）">投影</button>
+  <footer class="bar" id="bar">
+    <button type="button" class="wm-btn" id="proj" aria-pressed="false" title="投影模式：字号与结点放大 1.4 倍（P）">投影</button>
   </footer>
 </main>
+<!--WM_PLAYER-->
 <script type="application/json" id="widget-config">__CONFIG__</script>
 __SCRIPTS__
 </body>

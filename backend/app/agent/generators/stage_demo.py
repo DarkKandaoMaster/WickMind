@@ -2,12 +2,14 @@
 
 产物 = 固定渲染器 stage.html + `stage/_core.js`（剧本解释器）+ `stage/_render.js`（SVG 布局与动效），
 widget-config = {title, intro, script, kind, source, topicId}，与 algo_demo 同一套契约（自包含 HTML、WIDGET_PROGRESS / WIDGET_STATE、
-播到最后一步 WIDGET_EVENT demo_done {algo: "stage"}）。
+播完最后一拍 WIDGET_EVENT demo_done {algo: "stage"}）。播放交给共享播放器 WMPlayer（`player.inject_player` 内联进 HTML）：
+产物一可见就自动讲（每步一句字幕 / 旁白，动效补间跟着节拍走），隐藏时暂停；底部控件条有 暂停·继续 / 重播 / 上一步 / 下一步 /
+进度 / 倍速 + 「投影」。地址 `#step=N` 停在第 N 拍、`#autoplay=0` 不自动播、`#proj` 投影模式，可组合。
 
 两条路：
 - 规则命中（`stage_scripts.match_request`：先序 / 中序 / 后序 / 层次 / 建树 / 术语 / 五种形态 / 顺序存储 / 性质……）→
   确定性剧本（答案由 ds/tree.py 算），不调模型，1 s 内出；
-- 否则让 `gpt-6-sol`（reasoning low）按 `templates/generators/stage.md` 写剧本 JSON，`stage_scripts.validate` 校验；
+- 否则让 `gpt-6.1-sol`（reasoning low）按 `templates/generators/stage.md` 写剧本 JSON，`stage_scripts.validate` 校验；
   不过就把错误贴回去重试一次，再不过抛错（编排器会告诉模型生成失败、改用文字或别的演示工具）。
 """
 
@@ -21,6 +23,7 @@ from ...config import TEMPLATES_DIR, get_settings
 from .. import llm, prompts
 from .. import stage_scripts as ss
 from .base import BRIEF_LIMIT, Artifact, GenContext, Generator, theme_css, topic_brief, truncate
+from .player import inject_player
 
 log = logging.getLogger("wickmind.stage")
 
@@ -41,7 +44,8 @@ def render_html(cfg: dict, theme: str = "") -> str:
     html = _TEMPLATE.read_text(encoding="utf-8")
     html = html.replace("__THEME__", theme or theme_css()).replace("__TITLE__", escape(cfg.get("title") or "舞台演示"))
     html = html.replace("__CONFIG__", payload)
-    return html.replace("__SCRIPTS__", "\n".join(_script_tag(n) for n in _JS))
+    html = html.replace("__SCRIPTS__", "\n".join(_script_tag(n) for n in _JS))
+    return inject_player(html)   # 共享播放器内联在 widget-config 与渲染脚本之前（占位 <!--WM_PLAYER-->）
 
 
 def build_brief(cfg: dict) -> str:
@@ -57,8 +61,9 @@ def build_brief(cfg: dict) -> str:
             lines.append("播完时：" + "；".join(fin) + "。")
     except Exception:  # noqa: BLE001 —— brief 只求有东西可看
         pass
-    lines.append("页面：主区是树 / 数组（当前元素琥珀色、已访问浅琥珀底），旁边是栈、队列、序列，底部是代码（当前行高亮）；"
-                 "每一步下方一句大字解说；控制条可播放 / 暂停 / 上一步 / 下一步 / 重置 / 调速度，「投影」按钮把字号和结点放大 1.4 倍。")
+    lines.append("页面：打开就自动一步步讲（舞台上方一句大字字幕，可配音朗读），主区是树 / 数组（当前元素琥珀色、已访问浅琥珀底），"
+                 "旁边是栈、队列、序列，底部是代码（当前行高亮）；底部控件条可暂停 / 继续、重播、上一步 / 下一步、调速度，"
+                 "「投影」按钮把字号和结点放大 1.4 倍。")
     steps = script.get("steps") or []
     lines.append(f"共 {len(steps)} 步：")
     lines += [f"{i}. {st.get('say', '')}" for i, st in enumerate(steps, start=1)]
@@ -88,7 +93,7 @@ def make_artifact(cfg: dict, profile=None, generator_name: str = "create_stage_d
 
 
 def clean_args(args: dict) -> tuple[dict, list[str]]:
-    """模型给的 tree / order 先检查一遍：不合法的丢掉（不抛），原因记成 warning，后面写进给 gpt-6-sol 的提示。"""
+    """模型给的 tree / order 先检查一遍：不合法的丢掉（不抛），原因记成 warning，后面写进给 gpt-6.1-sol 的提示。"""
     out, warns = dict(args or {}), []
     tree = out.get("tree")
     if tree is not None and not (isinstance(tree, str) and tree.strip()):
@@ -162,7 +167,7 @@ class StageDemoGenerator(Generator):
     expected_seconds = None   # 规则路径 1 s、模型路径按 settings [expected_seconds] animation：见 estimate_seconds()
     description = (
         "在工作区放一段**舞台动画**（统一的投影级渲染器：树 / 数组 / 链表 / 栈 / 队列 / 序列 / 代码 / 说明框，"
-        "逐步播放、每步一句大字解说，可投影放大）。用一句话描述要演示什么即可（request），常见请求秒出、答案由程序计算："
+        "打开就自动一步步讲、每步一句大字字幕，底部有暂停 / 重播 / 上一步 / 下一步 / 速度，可投影放大）。用一句话描述要演示什么即可（request），常见请求秒出、答案由程序计算："
         "先序 / 中序 / 后序遍历（带递归工作栈和代码行）、层次遍历（带队列）、按先序次序建立二叉链表、"
         "树的术语（根、叶子、结点的度、树的度、层次、深度，可说“画一棵 8 个结点的树”）、二叉树的五种基本形态、"
         "二叉树的顺序存储、二叉树的性质（第 i 层至多 2^(i-1)、深度 k 至多 2^k−1、n0 = n2 + 1）；"

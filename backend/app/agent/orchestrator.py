@@ -9,6 +9,7 @@
 - 按路线上课（session.topic_id 非空）：系统提示 templates/lesson.md + 课程包 prompts/lesson.md，
   检索限定本节知识点，按 learner.lesson.lesson_state() 的当前步骤只给对应模态的工具；
   开场用 prompts/lesson_kickoff.md，小结（intent="summary"）用 prompts/lesson_summary.md；
+  演示第一次播完（intent="demo_review"，前端自动发起）让小灯接两三句点评并引到下一步（不给工具）；
   每轮 done 前发 lesson 事件。
 
 比赛版（多课程包 / 多教材，施工说明 §3、§4.5）：
@@ -35,7 +36,9 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import ObjectDeletedError, StaleDataError
 
 from ..config import get_settings
-from ..db.models import HIDDEN_MARKERS, KICKOFF_MARKER, SUMMARY_MARKER, ChatSession, LearnerEvent, Message, _now
+from ..db.models import (
+    DEMO_REVIEW_MARKER, HIDDEN_MARKERS, KICKOFF_MARKER, SUMMARY_MARKER, ChatSession, LearnerEvent, Message, _now,
+)
 from ..learner import lesson as lessons
 from ..learner import service as learner
 from ..packs.loader import GENERATOR_KINDS, Lesson, Pack, Profile, Textbook, Unit
@@ -47,8 +50,8 @@ log = logging.getLogger("wickmind.agent")
 
 # KICKOFF_MARKER / SUMMARY_MARKER 定义在 db.models（learner 也要用），这里再导出一次保持旧的 import 路径可用
 __all__ = [
-    "KICKOFF_MARKER", "SUMMARY_MARKER", "respond", "build_system_prompt", "build_lesson_prompt", "retrieval_query",
-    "workspace_text",
+    "KICKOFF_MARKER", "SUMMARY_MARKER", "DEMO_REVIEW_MARKER", "respond", "build_system_prompt", "build_lesson_prompt",
+    "retrieval_query", "workspace_text", "reviewed_demos",
 ]
 
 
@@ -101,8 +104,10 @@ def build_lesson_prompt(
     tool_names: list[str] | None = None,
     summary_mode: bool = False,
     workspace: str = "",
+    review_mode: bool = False,
 ) -> str:
-    """上课会话的系统提示。state = learner.lesson.lesson_state()。workspace = workspace_text() 的结果。"""
+    """上课会话的系统提示。state = learner.lesson.lesson_state()。workspace = workspace_text() 的结果。
+    review_mode = 演示播完后的自动点评轮（intent="demo_review"）：不走当前步骤的指示，按学生消息里的要求说两三句。"""
     steps = state["steps"]
     cur = state["current"]
     if summary_mode:
@@ -138,11 +143,12 @@ def build_lesson_prompt(
             "current_label": cur["label"] if cur else "全部完成",
             "current_kind": kind,
             "next_label": nxt["label"] if nxt else "",
-            "step_explain": kind == "explain",
-            "step_generator": kind in GENERATOR_KINDS,
-            "step_await_summary": kind == "summary" and not summary_mode,
+            "step_explain": kind == "explain" and not review_mode,
+            "step_generator": kind in GENERATOR_KINDS and not review_mode,
+            "step_await_summary": kind == "summary" and not summary_mode and not review_mode,
             "step_summary": summary_mode,
-            "step_done": step_done,
+            "step_demo_review": review_mode,
+            "step_done": step_done and not review_mode,
             "done_next_advice": advice,
             "learner_summary": learner_summary,
             "references": references,
@@ -255,14 +261,28 @@ def _lesson_summary_request(pack: Pack, profile: Profile, state: dict, payload: 
     )
 
 
-def _tool_result_text(art_title: str, lesson_state: dict | None, modality: str) -> str:
-    base = f"已生成并展示在工作区：《{art_title}》。请用一两句话告诉学生怎么操作、重点看什么，不要复述内容。"
+def demo_player_text(profile: Profile | None) -> str:
+    """演示（算法演示 / 舞台 / 预制动画 / 兜底动画）在学生那边是什么样子——给模型的说明，免得它提不存在的按钮。"""
+    voice = "，开了语音的同时会朗读" if profile is not None and "voice" in profile.modalities else ""
+    return (f"演示打开就自动从头播放，每一步都有字幕{voice}；底部有暂停 / 重播 / 上一步 / 下一步 / 速度。"
+            "不要让学生“点开始 / 点播放 / 单步”（演示已经在播了），也不要把演示的每一步复述一遍。")
+
+
+def _tool_result_text(art_title: str, lesson_state: dict | None, modality: str, profile: Profile | None = None) -> str:
+    if modality == "animation":
+        base = (f"已生成并展示在工作区：《{art_title}》。{demo_player_text(profile)}"
+                "请用一两句话告诉学生重点看什么、注意什么，不要复述内容。")
+    else:
+        base = f"已生成并展示在工作区：《{art_title}》。请用一两句话告诉学生怎么操作、重点看什么，不要复述内容。"
     if not lesson_state:
         return base
     step = next((s for s in lesson_state["steps"] if s["kind"] == modality), None)
     nxt = lessons.step_after(lesson_state["steps"], step)
     if nxt is None:
         return base
+    if modality == "animation":
+        # 上课会话里演示第一次播完，前端会自动发起 demo_review，小灯在那一轮点评并引到下一步
+        return base + f"这一轮不用引出下一步「{nxt['label']}」：演示播完后小灯会自动接着点评，再带学生进入下一步。"
     if nxt["kind"] == "summary":
         return base + "最后一句告诉学生：做完之后结果会自动记下来，小灯会给这节课做个小结。"
     return base + f"最后一句自然地引出下一步「{nxt['label']}」，比如“看完跟我说一声，我们就{nxt['label']}”。"
@@ -311,9 +331,12 @@ def _direct_demo(pack: Pack, profile: Profile, state: dict | None, summary_mode:
 
 
 def prebuilt_artifact(pack: Pack, spec: dict, topic_id: str | None) -> Artifact:
-    """预制动画（packs/<pack>/prebuilt/<相对路径>）→ html 产物。文件不在 / 读不了抛异常（由调用方降级成文字讲解）。"""
+    """预制动画（packs/<pack>/prebuilt/<相对路径>）→ html 产物。文件不在 / 读不了抛异常（由调用方降级成文字讲解）。
+    预制文件里只写 `<!--WM_PLAYER-->` 占位，这里把共享播放器 WMPlayer 内联进去（自动讲解、控件条、字幕、朗读、完成事件）。"""
+    from .generators.player import inject_player
+
     path = pack.prebuilt_path(spec["prebuilt"])
-    html = path.read_text(encoding="utf-8")
+    html = inject_player(path.read_text(encoding="utf-8"))
     title = spec.get("title") or (pack.topic(topic_id).title if topic_id and pack.topic(topic_id) else path.stem)
     return Artifact(
         kind="html", title=title, html=html,
@@ -392,18 +415,75 @@ def textbook_position_text(tb: Textbook, unit: Unit | None, lesson: Lesson | Non
     return f"\n\n## 本课在教材的位置\n学生正在用的教材：{where}。讲解的用词、例子与这本教材保持一致。{tail}"
 
 
-def _direct_demo_note(art_title: str | None, brief: str, state: dict, kickoff: bool) -> str:
-    """直出演示后补给模型的一条（学生看不到的）说明。art_title 为 None 表示演示没做出来。"""
+_DEMO_KIND_CN = {
+    "create_algo_demo": "算法演示", "create_stage_demo": "演示动画", "prebuilt": "讲解动画", "create_animation": "演示动画",
+}
+
+
+def _direct_demo_note(
+    art_title: str | None, brief: str, state: dict, kickoff: bool,
+    profile: Profile | None = None, generator: str | None = None,
+) -> str:
+    """直出演示后补给模型的一条（学生看不到的）说明。art_title 为 None 表示演示没做出来。
+    generator = 产物 meta.generator（create_algo_demo / prebuilt …），只用来给演示换个叫法。"""
     if art_title is None:
-        return ("【系统消息，学生看不到】本节的算法演示这次没做出来。这一轮不要调用工具；"
-                "请告诉学生演示暂时打不开，改用文字把这个算法的关键步骤讲清楚（可以手工模拟一个小例子）。")
+        return ("【系统消息，学生看不到】本节的演示这次没做出来。这一轮不要调用工具；"
+                "请告诉学生演示暂时打不开，改用文字把关键步骤讲清楚（可以手工模拟一个小例子）。")
     head = "【系统消息，学生看不到】" + ("先按上面的要求开场（打招呼、说明这节课怎么上），然后" if kickoff else "")
-    first = brief.splitlines()[:2]
+    kind = _DEMO_KIND_CN.get(generator or "", "演示")
+    first = " ".join(x.strip() for x in brief.splitlines()[:3] if x.strip())
+    tail = _tool_result_text(art_title, state, "animation", profile).split("不要复述内容。", 1)[-1]  # 只取"下一步"那句
     return (
-        f"{head}说明：本节的算法演示已经放在学生的工作区（{' '.join(first)}）。这一轮不要调用任何工具。"
-        "用两三句话告诉学生：可以点“播放”或“下一步”逐步看、拖动进度条回看，也可以点“换一个输入”自己改；"
-        "再结合本节要点点出一处最值得盯着看的地方。不要把演示的每一步复述一遍。"
-        + _tool_result_text(art_title, state, "animation").split("不要复述内容。", 1)[-1]  # 只取"引出下一步"那句
+        f"{head}说明：本节的{kind}《{art_title}》已经放在学生的工作区" + (f"（{truncate(first, 300)}）" if first else "")
+        + f"。这一轮不要调用任何工具。{demo_player_text(profile)}"
+        "用一两句话引导学生看：结合本节要点和上面的演示内容，点出最值得盯着看的一处（看什么、注意什么）。"
+        + tail
+    )
+
+
+# ---------------------------------------------------------------- 演示播完后的自动点评（intent="demo_review"）
+def reviewed_demos(session: ChatSession) -> list[str]:
+    """本会话里已经自动点评过的演示产物 id（演示点评的隐藏 user 消息的 citations 里记着 artifact_id）。"""
+    out: list[str] = []
+    for m in session.messages:
+        if m.role != "user" or m.content != DEMO_REVIEW_MARKER:
+            continue
+        for c in m.citations or []:
+            if isinstance(c, dict) and c.get("kind") == "demo_review" and c.get("artifact_id"):
+                out.append(str(c["artifact_id"]))
+    return out
+
+
+def _review_target(session: ChatSession, workspace: dict | None) -> dict | None:
+    """要点评的演示产物：workspace.artifact_id 指向本会话里的演示（animation 模态）产物，且还没点评过；否则 None。"""
+    aid = str((workspace or {}).get("artifact_id") or "")
+    if not aid or aid in reviewed_demos(session):
+        return None
+    art = find_artifact(session, aid)
+    if art is None or generators.artifact_modality(art) != "animation":
+        return None
+    return art
+
+
+def _demo_review_request(profile: Profile, state: dict, art: dict) -> str:
+    """演示点评轮补给模型的"学生消息"：点评刚播完的演示 + 按本节进度引到下一步。"""
+    steps, cur = state["steps"], state["current"]
+    nxt = lessons.step_after(steps, cur) if cur is not None and cur["kind"] == "animation" else cur
+    if nxt is None:
+        lead = "最后问一句学生还有没有哪里不清楚。"
+    elif nxt["kind"] == "summary":
+        lead = "最后一句告诉学生：有不清楚的地方随时问，本节马上就可以小结了。"
+    else:
+        lead = (f"最后一句自然地引到下一步「{nxt['label']}」，问学生准备好了没有"
+                f"（例如“接下来我们{nxt['label']}，准备好了跟我说一声”）。")
+    brief = truncate(generators.brief_of(art), 800)
+    return (
+        f"【演示点评】学生刚看完工作区里的演示《{art.get('title') or ''}》，演示播放结束，这一轮由系统自动发起，学生没有说话。\n"
+        + (f"演示内容说明：\n{brief}\n" if brief else "")
+        + f"请用 2～4 句话（不超过 {profile.max_answer_chars} 字）接一句点评：先就刚才的演示点出最关键的一两点"
+        "（说学生刚才在画面上看到的，结合本节要点，不要把每一步复述一遍，不要念“内容说明”）；"
+        + lead
+        + "这一轮不调用工具，不出题，不要提“点开始 / 单步”之类的按钮，也不要说“系统让我……”。"
     )
 
 
@@ -628,6 +708,9 @@ async def respond(
     workspace = {artifact_id, summary?, detail?}：学生工作区正显示的产物与实时状态，找得到产物就注入系统提示
     （"学生正在看的工作区内容"一节），找不到忽略。
     intent="summary" 只用于上课会话：练习结算后由前端发起，给本节做小结（user_text 忽略）。
+    intent="demo_review" 只用于上课会话：演示第一次播完时前端自动发起（workspace.artifact_id = 刚播完的演示），
+    小灯就这段演示接两三句点评并引到下一步，不给工具、不检索、不发引用；隐藏 user 消息 DEMO_REVIEW_MARKER 的
+    citations 记下 artifact_id 判重。产物找不到 / 不是演示 / 已经点评过 / 不是上课会话时和重复小结一样是无操作。
     只有当前步骤 = 小结（练习已做、还没小结）时才真正小结；否则（没练习 / 已经小结过）不写标记、不调模型、
     不落库，只发一个 lesson（当前进度）+ done（message_id 为 None），所以重复发起或提前发起都是无操作。
 
@@ -649,6 +732,18 @@ async def respond(
     profile = pack.profile(session.profile_id)
     is_lesson = bool(session.topic_id) and pack.topic(session.topic_id) is not None
     summary_mode = is_lesson and intent == "summary"
+    review_art = None
+    if intent == "demo_review":
+        user_text = None
+        review_art = _review_target(session, workspace) if is_lesson else None
+        state = lessons.lesson_state(db, pack, session) if is_lesson and review_art is None else None
+        if review_art is None:
+            if state is not None:
+                yield {"type": "lesson", **state}
+            yield {"type": "done", "message_id": None, "usage": None}
+            return
+    review_mode = review_art is not None
+    quiet = summary_mode or review_mode  # 不发引用（小结 / 演示点评都不是在回答问题）
     if summary_mode:
         user_text = None
         state = lessons.lesson_state(db, pack, session)
@@ -660,12 +755,18 @@ async def respond(
             return
 
     # 1. 记录用户消息
+    if user_text is not None:
+        content = user_text
+    else:
+        content = SUMMARY_MARKER if summary_mode else DEMO_REVIEW_MARKER if review_mode else KICKOFF_MARKER
     user_msg = Message(
         session_id=session.id,
         seq=_next_seq(session),
         role="user",
-        content=user_text if user_text is not None else (SUMMARY_MARKER if summary_mode else KICKOFF_MARKER),
+        content=content,
         voice=bool(voice) if user_text is not None else False,
+        # 演示点评：记下点评的是哪个产物（判重用；隐藏消息不出接口）
+        citations=[{"kind": "demo_review", "artifact_id": review_art.get("id")}] if review_mode else None,
     )
     db.add(user_msg)
     session.messages.append(user_msg)
@@ -678,7 +779,7 @@ async def respond(
 
     artifacts: list[dict] = []
     direct_note: str | None = None
-    direct = _direct_demo(pack, profile, state, summary_mode, user_text)
+    direct = _direct_demo(pack, profile, state, quiet, user_text)
     # 1b. 上课到"算法演示"且本节配了 demos：不经模型、在检索之前直接出演示（status → artifact → status""），
     #     再让模型说两三句（检索要先调 embedding，放在后面免得演示晚到 1～2 s）
     if direct is not None:
@@ -708,18 +809,21 @@ async def respond(
             art.meta["auto"] = True  # 课程包默认演示，不是模型选的
             artifacts.append(art.to_dict())
             yield {"type": "artifact", "artifact": art.to_dict()}
-            note = _direct_demo_note(art.title, art.meta.get("brief") or "", state, user_text is None)
+            note = _direct_demo_note(
+                art.title, art.meta.get("brief") or "", state, user_text is None, profile, art.meta.get("generator"),
+            )
         except Exception:  # noqa: BLE001
             log.exception("默认算法演示失败：%s", spec)
             yield {"type": "status", "text": "", "failed": True}
-            note = _direct_demo_note(None, "", state, user_text is None)
+            note = _direct_demo_note(None, "", state, user_text is None, profile)
         yield {"type": "status", "text": ""}
         direct_note = note
 
     # 2. 检索（自由提问的开场与上课小结不发引用）
     citations: list[dict] = []
     references = ""
-    hits = await _retrieve(pack, profile, session, user_text, is_lesson)
+    # 演示点评不检索：要说的是刚播完的演示（产物 brief 在工作区一节里），省一次 embedding、回得更快
+    hits = [] if review_mode else await _retrieve(pack, profile, session, user_text, is_lesson)
     if hits:
         references = retriever.format_references(hits)
         if not summary_mode:
@@ -733,7 +837,7 @@ async def respond(
         tb, unit, lesson_ = loc
         page = _textbook_page(tb, lesson_, hits) if lesson_ is not None else None
         tb_text = textbook_position_text(tb, unit, lesson_, page)
-        if lesson_ is not None and not summary_mode:
+        if lesson_ is not None and not quiet:
             c = textbook_citation(tb, unit, lesson_, page, session.topic_id or top_topic)
             citations.append(c)
             yield {"type": "citation", "citation": c}
@@ -755,13 +859,15 @@ async def respond(
     summary_data: dict | None = None
     if state is not None:
         # 直出演示的这一轮不给模型工具（演示已经由系统放好）
-        gens = [] if direct else lesson_generators(profile, state, summary_mode, user_text)
+        gens = [] if direct or review_mode else lesson_generators(profile, state, summary_mode, user_text)
         names = [g.name for g in gens]
         instructions = build_lesson_prompt(
             pack, profile, state, learner_summary=learner_summary, references=references,
-            tool_names=names, summary_mode=summary_mode, workspace=ws_text,
+            tool_names=names, summary_mode=summary_mode, workspace=ws_text, review_mode=review_mode,
         )
-        if summary_mode:
+        if review_mode:
+            history.append({"role": "user", "content": _demo_review_request(profile, state, review_art)})
+        elif summary_mode:
             summary_data = lessons.summary_payload(db, pack, session)
             request = _lesson_summary_request(pack, profile, state, summary_data, lessons.quiz_review(db, session))
             history.append({"role": "user", "content": request})
@@ -847,7 +953,7 @@ async def respond(
                 art.meta.setdefault("modality", gen.modality)  # 本节进度按产物模态判断步骤是否完成
                 artifacts.append(art.to_dict())
                 yield {"type": "artifact", "artifact": art.to_dict()}
-                result = _tool_result_text(art.title, state, gen.modality)
+                result = _tool_result_text(art.title, state, gen.modality, profile)
             except Exception as e:  # noqa: BLE001
                 log.exception("生成器 %s 失败", gen.name)
                 yield {"type": "status", "text": "", "failed": True}

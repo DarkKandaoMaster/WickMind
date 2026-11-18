@@ -16,10 +16,12 @@ from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Index, Intege
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
-# 消息内容约定：这两种 user 消息是系统触发的（开场 / 上课小结），不进模型历史、不在接口里输出
+# 消息内容约定：这几种 user 消息是系统触发的（开场 / 上课小结 / 演示播完后的点评），不进模型历史、不在接口里输出。
+# 演示点评那条的 citations 存 [{"kind": "demo_review", "artifact_id": …}]，用来判重（同一个演示产物只自动点评一次）。
 KICKOFF_MARKER = "__kickoff__"
 SUMMARY_MARKER = "__lesson_summary__"
-HIDDEN_MARKERS = (KICKOFF_MARKER, SUMMARY_MARKER)
+DEMO_REVIEW_MARKER = "__demo_review__"
+HIDDEN_MARKERS = (KICKOFF_MARKER, SUMMARY_MARKER, DEMO_REVIEW_MARKER)
 
 
 def _now() -> datetime:

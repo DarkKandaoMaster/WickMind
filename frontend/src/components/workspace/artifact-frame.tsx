@@ -4,18 +4,24 @@
 // 面板头 = 模态名（弱色）+ 产物名（粗）+ 右侧等宽计数（iframe 发 WIDGET_PROGRESS {text}），下面是产物本身：
 //   html 类 = sandbox iframe（srcDoc，没有 allow-same-origin，origin 是 "null"）；material 类 = 文件行 + 大纲。
 // iframe ↔ 父页面的 postMessage 约定与原来相同（只认当前 iframe 窗口发来的消息）：
-//   父页面另发 WIDGET_VISIBILITY {visible} 告知 iframe 显示 / 隐藏（隐藏时绘本停止朗读）。
+//   父页面另发 WIDGET_VISIBILITY 告知 iframe 显示 / 隐藏（隐藏时绘本停止朗读、讲解动画暂停；字段见下面"演示朗读桥"）。
 //   WIDGET_EVENT → onWidgetEvent（写学习记录；第三个参数 reply(state) 回发 SET_WIDGET_STATE {state} 给这个 iframe，
 //   比如练习结算后把后端算的真实掌握度推回去）；WIDGET_PROGRESS → 计数；WIDGET_STATE → onState（随下一句话带给小灯）；
 //   CODE_RUN / CODE_SUBMIT → 父页面代发 /api/code/run|submit，再回 CODE_RESULT（code-bridge.ts），提交回包交给 onCodeSubmitted。
 // 节页 / 自由提问页都可以直接用；ChatArtifactFrame 是接好 chat store 的版本。
 // 页面切分段 / 切产物时不卸载 iframe（useKeptFrames + hidden），隐藏着的 frame 传 active=false，不往 workspaceState 上报。
+// 演示朗读桥（lib/narration.ts）：iframe 加载完成（onLoad）与可见性 / 语音开关变化时发
+//   WIDGET_VISIBILITY {visible, narration:{voice}}（voice = 当前学段 profile.modalities 含 voice）；
+//   iframe 发 NARRATE {seq, text, rate?} → 父页面朗读、读完回 NARRATE_DONE {seq, ok}；NARRATE_STOP → 停读；
+//   NARRATE_PREFETCH {texts} → 预热后端 TTS。iframe 隐藏 / 卸载 / 换产物时停掉它的朗读；全页同一时刻只有一路朗读。
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { Download, FileText, Presentation } from "lucide-react";
 import type { Artifact, JudgeResult, MaterialData, WidgetEvent, WorkspaceState } from "@/lib/api";
 import { MODALITY_META, modalityOf } from "@/lib/theme";
 import { useChat } from "@/store/chat";
+import { useLearning } from "@/store/learning";
+import { narrate, prefetchNarration, stopNarration } from "@/lib/narration";
 import { handleCodeRequest, parseCodeRequest } from "./code-bridge";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +45,7 @@ export interface ArtifactFrameProps {
   artifact: Artifact;
   /** 编程题提交要用的会话 id（运行不需要） */
   sessionId?: string | null;
-  /** iframe 高度（CSS 长度）；默认按模态给：演示 / 练习 560、编程 680 */
+  /** iframe 高度（CSS 长度）；默认按模态给：演示 640、编程 680、其余 560 */
   height?: string;
   /** 不画面板头（外面自己写了标题） */
   headless?: boolean;
@@ -47,6 +53,8 @@ export interface ArtifactFrameProps {
   /** 是否是页面上当前可见的产物（默认 true）。隐藏着保持挂载的 frame 传 false：WIDGET_STATE 先攒着最新一条，
    *  变回可见时再交给 onState，免得隐藏的产物把摘要带给小灯；WIDGET_EVENT / 计数 / 代码运行照常 */
   active?: boolean;
+  /** 演示要不要朗读字幕（缺省 = 当前学段 profile 开了 voice 模态） */
+  voice?: boolean;
   onWidgetEvent?: (artifact: Artifact, ev: WidgetEvent, reply: (state: Record<string, unknown>) => void) => void;
   onProgress?: (artifactId: string, text: string) => void;
   onState?: (artifactId: string, state: WorkspaceState) => void;
@@ -60,6 +68,7 @@ export function ArtifactFrame({
   headless,
   className,
   active = true,
+  voice: voiceProp,
   onWidgetEvent,
   onProgress,
   onState,
@@ -67,6 +76,11 @@ export function ArtifactFrame({
 }: ArtifactFrameProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [counter, setCounter] = useState<string | null>(null);
+  const learnVoice = useLearning((s) => s.profile?.modalities.includes("voice") ?? false);
+  const voice = voiceProp ?? learnVoice;
+  const voiceRef = useRef(voice);
+  /** 这个产物 iframe 的窗口（卸载后 contentWindow 已经是 null，停朗读要用记下来的） */
+  const winRef = useRef<Window | null>(null);
   const sessionRef = useRef(sessionId);
   useEffect(() => {
     sessionRef.current = sessionId;
@@ -74,24 +88,58 @@ export function ArtifactFrame({
   // 隐藏期间收到的最新 WIDGET_STATE，变回可见时补交
   const activeRef = useRef(active);
   const pendingState = useRef<WorkspaceState | null>(null);
+  /** 告诉 iframe 自己被藏起来 / 露出来了、要不要朗读（绘本据此停朗读，讲解动画据此暂停 / 决定朗读；其它模板可忽略） */
+  const postVisibility = useCallback(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    winRef.current = win;
+    win.postMessage({ type: "WIDGET_VISIBILITY", visible: activeRef.current, narration: { voice: voiceRef.current } }, "*");
+  }, []);
+
   useEffect(() => {
     activeRef.current = active;
+    voiceRef.current = voice;
     if (active && pendingState.current && onState) {
       onState(artifact.id, pendingState.current);
       pendingState.current = null;
     }
-    // 告诉 iframe 自己被藏起来 / 露出来了（绘本据此停掉朗读；其它模板可忽略）
-    iframeRef.current?.contentWindow?.postMessage({ type: "WIDGET_VISIBILITY", visible: active }, "*");
-  }, [active, artifact.id, onState]);
+    // 藏起来了 / 关了语音：停掉这个 iframe 的朗读
+    const win = winRef.current ?? iframeRef.current?.contentWindow ?? null;
+    if (win && (!active || !voice)) stopNarration(win);
+    postVisibility();
+  }, [active, voice, artifact.id, onState, postVisibility]);
 
   useEffect(() => {
     setCounter(null);
+    // 换产物（iframe 跟着换）/ 卸载：停掉旧 iframe 的朗读
+    const ref = winRef;
+    return () => {
+      if (ref.current) stopNarration(ref.current);
+      ref.current = null;
+    };
   }, [artifact.id]);
 
   useEffect(() => {
     const handler = (e: MessageEvent) => {
-      const data = e.data as { type?: string; text?: unknown; summary?: unknown; detail?: unknown } | null;
-      if (!data || e.source !== iframeRef.current?.contentWindow) return;
+      const data = e.data as
+        | { type?: string; text?: unknown; summary?: unknown; detail?: unknown; seq?: unknown; rate?: unknown; texts?: unknown }
+        | null;
+      if (!data || !e.source || e.source !== iframeRef.current?.contentWindow) return;
+      if (data.type === "NARRATE") {
+        // 演示朗读：只给当前可见的 iframe 读（隐藏的直接回 ok:false）
+        const win = e.source as Window;
+        winRef.current = win;
+        narrate(win, data.seq, data.text, data.rate, voiceRef.current && activeRef.current);
+        return;
+      }
+      if (data.type === "NARRATE_STOP") {
+        stopNarration(e.source as Window);
+        return;
+      }
+      if (data.type === "NARRATE_PREFETCH") {
+        prefetchNarration(data.texts, voiceRef.current);
+        return;
+      }
       if (data.type === "CODE_RUN" || data.type === "CODE_SUBMIT") {
         // 编程题：iframe 不能直接请求后端（带不上 Cookie），父页面代发后把 CODE_RESULT 回发给这个 iframe
         const req = parseCodeRequest(data);
@@ -151,6 +199,7 @@ export function ArtifactFrame({
           sandbox="allow-scripts allow-forms allow-modals allow-popups"
           className="block w-full border-0 bg-panel"
           style={{ height: h }}
+          onLoad={postVisibility}
         />
       ) : artifact.kind === "material" && artifact.data ? (
         <MaterialView data={artifact.data as MaterialData} />
@@ -168,8 +217,11 @@ export function ChatArtifactFrame(props: Omit<ArtifactFrameProps, "sessionId" | 
   const setProgress = useChat((s) => s.setProgress);
   const setWorkspaceState = useChat((s) => s.setWorkspaceState);
   const reportCodeSubmit = useChat((s) => s.reportCodeSubmit);
+  // 朗读开关按会话自己的学段（会话还没加载完时退回账号当前学段）
+  const sessionVoice = useChat((s) => (s.profile ? s.profile.modalities.includes("voice") : undefined));
   return (
     <ArtifactFrame
+      voice={sessionVoice}
       {...props}
       sessionId={sessionId}
       onWidgetEvent={reportWidgetEvent}
@@ -191,6 +243,32 @@ export function useKeptFrames(visibleId: string | null, ids: readonly string[], 
   }, [visibleId, limit]);
   const all = visibleId && kept.at(-1) !== visibleId ? [...kept.filter((x) => x !== visibleId), visibleId].slice(-limit) : kept;
   return new Set(all.filter((id) => ids.includes(id)));
+}
+
+/** 顶栏 56 高 + 留一点缝：滚动后产物面板顶边落在这里 */
+const REVEAL_TOP = 56 + 12;
+
+/** 讲解动画的控件条在 iframe 底部：它第一次露面时如果没整个落在视口里，就把面板平滑滚到顶栏下面。
+ *  每个产物 id 只滚一次（之后学生自己滚了就不再抢）；元素藏着（0 高）时不算露面，等它真显示出来再做。
+ *  id 传 null = 此刻不需要（分段没显示 / 还在生成 / 不是演示）。 */
+export function useRevealOnce(ref: RefObject<HTMLElement | null>, id: string | null) {
+  const done = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!id || done.current.has(id)) return;
+    const raf = requestAnimationFrame(() => {
+      const el = ref.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.height === 0) return;
+      done.current.add(id);
+      // < 768 底部有 64 高的标签栏
+      const viewBottom = window.innerHeight - (window.innerWidth < 768 ? 64 : 0) - 8;
+      if (r.top >= REVEAL_TOP && r.bottom <= viewBottom) return;
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: Math.max(0, window.scrollY + r.top - REVEAL_TOP), behavior: reduce ? "auto" : "smooth" });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [id, ref]);
 }
 
 function materialCounter(a: Artifact): string | null {

@@ -5,16 +5,19 @@
 // - 自由提问：没有产物时整页一栏问小灯（居中 760）；有产物（演示 / 练习 / 编程 / 讲义）时左边主栏放产物、右边 380 问小灯
 //   （< 1024 改纵向：产物在上、问小灯在下）。看过的产物 iframe 切走不卸载（useKeptFrames + hidden），生成中等待条放产物上方。
 
-import { use, useEffect, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Artifact } from "@/lib/api";
 import { LampPanel } from "@/components/lamp/lamp-panel";
-import { ChatArtifactFrame, useKeptFrames } from "@/components/workspace/artifact-frame";
+import { ChatArtifactFrame, useKeptFrames, useRevealOnce } from "@/components/workspace/artifact-frame";
 import { ErrorLine, Skeleton } from "@/components/ui-kit";
 import { MODALITY_META, modalityOf } from "@/lib/theme";
 import { activeArtifactOf, useChat } from "@/store/chat";
 import { cn } from "@/lib/utils";
 import { useLearning } from "@/store/learning";
+
+/** 讲解动画 iframe 高度：至多 640、不超过可视区（扣掉顶栏 56、上下边距、产物面板头、可能有的产物切换行），至少 480 */
+const ANIMATION_HEIGHT = "max(480px, min(640px, calc(100dvh - 190px)))";
 
 export default function ChatPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = use(params);
@@ -45,6 +48,9 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
   const generating = !!status && !status.failed && !!status.text;
   const wide = ready && !topicId && (artifacts.length > 0 || generating);
   const kept = useKeptFrames(wide && shown ? shown.id : null, artifacts.map((a) => a.id));
+  // 讲解动画控件条在 iframe 底部：高度不超过可视区（ANIMATION_HEIGHT），第一次露面没整个落在视口里就滚过去（每个产物一次）
+  const shownFrameRef = useRef<HTMLDivElement>(null);
+  useRevealOnce(shownFrameRef, wide && shown && !generating && kept.has(shown.id) && modalityOf(shown) === "animation" ? shown.id : null);
   const st = shown ? workspaceState[shown.id] : null;
   const context = shown ? `《${shown.title}》${st?.summary ? ` · ${st.summary}` : ""}` : "自由提问";
 
@@ -106,8 +112,12 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
           {artifacts
             .filter((a) => kept.has(a.id))
             .map((a) => (
-              <div key={a.id} hidden={a.id !== shown?.id}>
-                <ChatArtifactFrame artifact={a} active={a.id === shown?.id} />
+              <div key={a.id} hidden={a.id !== shown?.id} ref={a.id === shown?.id ? shownFrameRef : undefined}>
+                <ChatArtifactFrame
+                  artifact={a}
+                  active={a.id === shown?.id}
+                  height={modalityOf(a) === "animation" ? ANIMATION_HEIGHT : undefined}
+                />
               </div>
             ))}
         </main>

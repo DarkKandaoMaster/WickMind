@@ -18,3 +18,6 @@ __pycache__/
 # 机器差异配置（gcc_dir 等）与 C 运行器工作目录
 config/settings.local.toml
 data/coderun/
+
+# 明达杯申报材料（含个人信息）
+提交材料/明达杯/

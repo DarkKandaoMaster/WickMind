@@ -111,6 +111,14 @@ interface SpeechState {
 let audio: HTMLAudioElement | null = null;
 let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
 let token = 0;
+/** "读给我听"此刻在用浏览器 speechSynthesis（停的时候才去 cancel，免得把演示朗读（lib/narration.ts）一起掐掉） */
+let lampSynth = false;
+/** "读给我听"开始时要先停掉的其它朗读（演示朗读桥在这里登记），保证全页同一时刻只有一路声音 */
+const interruptHooks = new Set<() => void>();
+export function onLampSpeak(fn: () => void): () => void {
+  interruptHooks.add(fn);
+  return () => interruptHooks.delete(fn);
+}
 
 function stopAll() {
   token++;
@@ -123,22 +131,24 @@ function stopAll() {
     audio.load();
     audio = null;
   }
-  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+  if (lampSynth && typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+  lampSynth = false;
 }
 
-/** 浏览器自带朗读：挑一个中文声音（优先在线的自然音），说完/失败都回调 */
-function speakInBrowser(text: string, onEnd: () => void): boolean {
+/** 浏览器自带朗读：挑一个中文声音（优先在线的自然音），说完回调 onEnd，出错回调 onError（缺省同 onEnd）。
+ *  会先 cancel 掉 speechSynthesis 里正在读的（全页只有一路）。浏览器不支持返回 false。 */
+export function speakInBrowser(text: string, onEnd: () => void, opts?: { rate?: number; onError?: () => void }): boolean {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
   const synth = window.speechSynthesis;
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "zh-CN";
-  u.rate = 0.95;
+  u.rate = opts?.rate ?? 0.95;
   const voices = synth.getVoices().filter((v) => v.lang.replace("_", "-").toLowerCase().startsWith("zh-cn"));
   const pick = voices.find((v) => !v.localService && /natural|online|xiaoxiao|google/i.test(v.name)) ?? voices.find((v) => /xiaoxiao|huihui|yaoyao/i.test(v.name)) ?? voices[0];
   if (pick) u.voice = pick;
   u.onend = onEnd;
-  u.onerror = onEnd;
+  u.onerror = opts?.onError ?? onEnd;
   synth.speak(u);
   return true;
 }
@@ -179,6 +189,7 @@ export const useSpeech = create<SpeechState>((set, get) => ({
 
   async speak(id, text, profileId) {
     stopAll();
+    interruptHooks.forEach((fn) => fn());
     const my = ++token;
     const status = get().status ?? (await get().fetchStatus());
     if (my !== token) return;
@@ -194,6 +205,7 @@ export const useSpeech = create<SpeechState>((set, get) => ({
         audio = null;
       }
       set({ fallback: true, loading: false });
+      lampSynth = true;
       if (!speakInBrowser(plainForSpeech(text), finish)) finish();
     };
 

@@ -147,6 +147,8 @@ export interface SessionSummary {
 export interface SessionDetail extends SessionSummary {
   messages: Message[];
   lesson?: LessonState | null;
+  /** 已经自动点评过的演示产物 id（intent=demo_review；前端据此不再发起） */
+  demo_reviews?: string[];
 }
 
 /** 后端 SSE 事件 */
@@ -843,14 +845,14 @@ export const api = {
 };
 
 /**
- * 发一条消息（text 为 null：普通会话 = 让智能体主动开场；intent="summary" = 上课小结），逐个 yield 后端 SSE 事件。
+ * 发一条消息（text 为 null：普通会话 = 让智能体主动开场；intent="summary" = 上课小结；intent="demo_review" = 演示播完后的点评），逐个 yield 后端 SSE 事件。
  * 后端格式固定为 `data: {json}\n\n`，用 fetch + ReadableStream 手工解析，不用 EventSource（它不支持 POST）。
  */
 export async function* streamChat(
   sessionId: string,
   text: string | null,
   signal?: AbortSignal,
-  opts?: { voice?: boolean; intent?: "chat" | "summary"; workspace?: WorkspaceContext | null },
+  opts?: { voice?: boolean; intent?: "chat" | "summary" | "demo_review"; workspace?: WorkspaceContext | null },
 ): AsyncGenerator<ChatEvent> {
   // 未登录后端直接回 401（不在流里发 error），http() 会跳登录页
   const res = await http("/api/chat", {

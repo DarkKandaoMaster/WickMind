@@ -1,38 +1,34 @@
 # 预生成的演示动画
 
-决赛现场演示不想等 40 秒的模型生成，所以这里放的是**手写**的动画讲解：纯 JS + SVG、自包含、不引任何外链。`tools/seed_demo.py` 会把它们当成 `create_animation` 的产物存进库（存成上课会话里的一条 assistant 消息），前端工作区和 `lesson_state` 的“看动画”步骤跟模型生成的产物一样认。
+决赛现场演示不想等 40 秒的模型生成，所以这里放的是**手写**的讲解动画：纯 JS + SVG、自包含、不引任何外链。syllabus 的 `demos[].prebuilt` 引用它们，上课走到"演示"步骤时编排器 `prebuilt_artifact()` 直接读文件出产物（不调模型），前端工作区和 `lesson_state` 的"看演示"步骤跟模型生成的产物一样认。
 
 | 文件 | 学段 | 知识点 | 内容 |
 | --- | --- | --- | --- |
-| `how-machines-learn.p2.html` | p2 | how-machines-learn | 6 个猫 / 狗例子逐个“喂”给机器，分界线猜错就挪；最后判断一张新照片 |
-| `sorting.p2.html` | p2 | sorting | 7 根柱子冒泡排序：相邻比较、交换、每轮锁定最大值、一轮没换就提前收工；可打乱 |
-| `searching.p4.html` | p4 | searching | 15 个有序数，顺序查找和二分查找（lo / mid / hi）同步比较次数；滑块或点数字换目标 |
-| `ai-can-cannot.p2.html` | p2 | ai-can-cannot | 四幕：看 1000 张照片 → 认车牌 / 猫 → 刺猬与“墙上画的猫”拿不准 → 三句话总结 |
+| `how-machines-learn.p2.html` | p2 | how-machines-learn | 6 个猫 / 狗例子逐个“喂”给机器，分界线猜错就挪；最后判断一张新照片；14 拍约 100 s |
+| `sorting.p2.html` | p2 | sorting | 7 根柱子冒泡排序：相邻比较、交换、每轮锁定最大值、一轮没换就提前收工；22 拍约 85 s，控件条上可"打乱" |
+| `searching.p4.html` | p4 | searching | 15 个有序数，顺序查找和二分查找（lo / mid / hi）一轮一拍同步比较；7 拍约 65 s，控件条上的滑块或点数字换目标 |
+| `ai-can-cannot.p2.html` | p2 | ai-can-cannot | 四幕：看 1000 张照片 → 认车牌 / 猫 → 刺猬与“墙上画的猫”拿不准 → 三句话总结；12 拍约 90 s |
 
-四段都已改成方格纸配色（2026-11-06），截图在 `docs/决赛/截图-比赛版/预制动画-<名>.png`。
+四段都是方格纸配色；2026-11-10 改到共享播放器 WMPlayer 上（打开自动讲、一拍一句旁白），截图在 `docs/决赛/截图-比赛版/预制动画-<名>.png`，旧版留底在仓库根 `_待删除/prebuilt-旧版/`。
 
-## 契约（和 `backend/app/agent/templates/generators/animation.md` 一致）
+## 契约（和 `backend/app/agent/templates/generators/animation.md` 的新规范一致）
 
-- 顶部 `<script type="application/json" id="widget-config">`：至少有 `topic_id`、`title`、`modality: "animation"`、`profile_id`；种子脚本只读这四个字段（`profile_id + topic_id` 决定种进哪个上课会话）。
-- 元素：`#caption`（逐步说明）、`#main-btn`（开始 / 暂停 / 继续 / 重新开始）、`#step-btn`（单步 / 下一幕）、`#reset-btn`；空格 = 开始/暂停，R = 重置。
-- 学习事件：第一次点开始或单步时 `parent.postMessage({type:'WIDGET_EVENT', event:'animation_started', topicId}, '*')`，播完发 `animation_finished`（重置后能再发一次）；另外发 `WIDGET_PROGRESS {text}` 给纸面右上角计数。
-- 文末保留 `SET_WIDGET_STATE / HIGHLIGHT_ELEMENT` 监听器（searching 的 `target` 变量可被设置）。
-- 配色**写死** hex（演示直出不经 `__THEME__` 注入），但只用方格纸 token（`frontend/src/app/globals.css`，与 `backend/app/agent/generators/base.py` 的 `THEME_COLORS / GLOW / PAPER` 一致），不发明新色：
-  - 页面底白 `#FFFFFF`（= `--panel`，与 algoviz 等模板一样，嵌在白色面板里）；浅灰块 / 说明框底 `#F4F6F9`（`--bg`）；卡片描边 `#D9DEE7`（`--line`）、分隔线 `#EEF1F5`（`--line-soft`）；浅底 `#F0F3F8`（`--chip`）、轨道 / 未处理柱子 `#E6EAF1`（`--track`）；次按钮边与“已排除”淡字 `#C7CED9`（`--btn-line`）。
-  - 墨色 `#16213B`（`--ink`）：正文、主按钮、“已排好 / 已找到 / 擅长”这类已完成元素；次文字 `#5A6478`（`--ink-2`）。
-  - 琥珀 `#D9962B`（`--amber`）是唯一彩色：正在比较 / 当前元素；琥珀浅底 `#FBEFD6` + 深字 `#7A4F0A`（`--amber-soft / --amber-deep`）用于二分的 mid、猜错提示、“不擅长 / 拿不准”。琥珀底上只放墨色或深字。
-  - **不用红绿**（这些不是练习结算）：原来的绿 = 墨色，原来的红 = 琥珀深字或次文字；猫 / 狗两类 = 墨色 / 琥珀；动物插画改成浅灰（`#F0F3F8` 毛色、`#C7CED9` 耳朵）。
-  - 按钮：高 40、圆角 6；`.glow`（开始）= 墨色实心白字，`.ink`（暂停 / 单步）= 白底墨色描边，`.ghost` = 白底 `#C7CED9` 描边。说明框圆角 8 + 1px 描边。
-  - 字体只用系统黑体栈 `"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif` + 等宽 `ui-monospace,Consolas,"Cascadia Mono",monospace`；不用衬线、不引 Google Fonts 等任何外链（SVG 里残留的 `class:'serif'` 现在也映射到黑体）。
-- 布局：SVG `viewBox` + `width:100%`，在 480～700 宽的纸面里不溢出；动画全部走 `requestAnimationFrame` 补间；动画进行中再点“单步”会把当前这一步快进到结束。
-- 篇幅：每个文件 11～16k 字符。
+- 顶部 `<script type="application/json" id="widget-config">`：至少有 `topic_id`、`title`、`modality: "animation"`、`profile_id`，`description` / `steps` 写全（小灯看不到画面，靠它们和实时状态知道演示了什么）。
+- body 从上到下：字幕 `#cap`（空）→ 舞台 `#stage`（SVG `viewBox`，`flex:1`）→ 控件条 `#bar`（空），然后一行占位 `<!--WM_PLAYER-->`，再是页面脚本。`prebuilt_artifact()` 用 `inject_player()` 把共享播放器 `backend/app/agent/templates/generators/_player/wm_player.js` 内联到占位处（接口见该文件顶部注释）。没有播放器时（直接双击打开）页面只显示一行"要由 WickMind 加载"的提示。
+- 讲解拆成"拍"：每拍 = 一句旁白（字幕 + 朗读，适合朗读、一句一个意思）+ 若干关键帧（状态 → 状态的补间，`WMPlayer.tween`）；`render(i, {animate:false})` 同步画出第 i 拍结束时的静态快照（上一步 / 跳转 / `#step=N` 截图都走这条），`animate` 时从上一拍补间过来。拍长交给播放器（读完旁白 + 动作做完）。不写开始 / 单步按钮、不写自己的字幕区和计时器。
+- `WM.create({… doneEvent:'animation_finished', donePayload:{topicId}, widget:'animation', onStep})`：播完最后一拍播放器发一次 `WIDGET_EVENT animation_finished`；每拍 `WIDGET_PROGRESS`（"3 / 22"）由播放器发，页面自己在 `onStep` 里发 `WIDGET_STATE {summary, detail}`。页面自己的控件（打乱、目标滑块）经 `extraControls` 挂到控件条末尾。
+- 文末保留 `SET_WIDGET_STATE / HIGHLIGHT_ELEMENT` 监听器（searching 的 `target` 可被设置）。
+- 配色：`:root` 里写方格纸 token（名字与 `frontend/src/app/globals.css` 一致：`--panel --bg --ink --ink-2 --line --line-soft --btn-line --chip --track --amber --amber-soft --amber-deep`），CSS 用 `var(--…)`，SVG 里的颜色由脚本 `getComputedStyle` 读这些变量（补间里要用 hex 做 `WMPlayer.mix`）。墨色 = 正文 / 已完成，琥珀是唯一彩色（当前 / 正在比较），琥珀浅底 + 深字 = 二分的 mid、猜错、“不擅长 / 拿不准”；**不用红绿**。字体只用系统黑体栈 + 等宽。
+- 首屏按 600 × 520 设计：字幕 2 行 + 舞台 + 控件条都能看全。
 
 ## 改动后
 
-1. 起个静态服务看效果（别占 8000 / 3000）：`python -m http.server 8123 --directory packs/k12-ai/prebuilt/animations`，
-   截图：`python tools/shot_cdp.py --url http://localhost:8123/sorting.p2.html --out data/shots/x.png --width 640 --height 620 --steps "wait:400;click:#main-btn;wait:3000"`。
-   也可以直接用无头 Edge 截静态首屏：`msedge --headless=new --user-data-dir=<临时目录> --screenshot=x.png --window-size=1200,800 file:///.../sorting.p2.html`（不带 `--user-data-dir` 时可能不出图；`--virtual-time-budget` 下 rAF 补间和按钮 transition 常停在半路，看播放中的状态以真浏览器为准）。
-2. `python tools/seed_demo.py --refresh [--user 用户名]` 把库里已经种过的产物换成新内容。
-3. `cd backend; python -m pytest -q tests/test_seed_demo.py`（检查契约字段、幂等与“看动画”步骤）。
+1. 生成可直接用浏览器打开的预览（播放器内联后写到别处，不改源文件）：
+   ```powershell
+   cd backend
+   & $PY -c "from pathlib import Path; from app.agent.generators.player import inject_player as f; o=Path(r'..\data\shots\prebuilt'); o.mkdir(parents=True, exist_ok=True); [(o/p.name).write_text(f(p.read_text(encoding='utf-8')), encoding='utf-8') for p in Path(r'..\packs\k12-ai\prebuilt\animations').glob('*.html')]"
+   ```
+   打开 `data/shots/prebuilt/<名>.html`，地址后加 `#step=5` 看第 5 拍的静态快照、`#autoplay=0` 不自动播。截图：`python tools/shot_cdp.py --url file:///…/sorting.p2.html#step=3 --out x.png --width 600 --height 520`（控制台报错会打成 `!!` 行）。
+2. `cd backend; python -m pytest -q tests/test_textbook.py`（契约字段、播放器内联、没有旧按钮）。
 
-新增一段动画：文件名随意（建议 `<topic_id>.<profile_id>.html`），`widget-config` 里写对 `profile_id / topic_id`（该学段必须有这个知识点），再跑种子脚本即可。
+新增一段动画：文件名随意（建议 `<topic_id>.<profile_id>.html`），`widget-config` 里写对 `profile_id / topic_id`（该学段必须有这个知识点），再在 `syllabus.yaml` 该知识点的 `demos` 里加 `{prebuilt: animations/<文件名>, profiles: [<学段>]}`。

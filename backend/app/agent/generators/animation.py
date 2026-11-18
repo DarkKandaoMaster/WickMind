@@ -1,7 +1,11 @@
-"""动画讲解生成器：编排器给出设计简报 → gpt-6-sol 写自包含 HTML 动画。
+"""动画讲解生成器：编排器给出设计简报 → gpt-6.1-sol 写自包含 HTML 动画。
 
 HTML 是流式收的（llm.stream_generate）：每收到约 1.6k 字符或每 1.5 s 经 ctx.report(stage="writing", …, partial=…)
 汇报一次真实进度（已写字符数 / 估计总量 / 正在写哪一段 / 最近写到的标题），前端据此画"纸面上的动画草稿"。
+
+讲解动画统一用共享播放器 WMPlayer（`templates/generators/_player/wm_player.js`）：模型只写画面与"拍"
+（每拍一句旁白 + 一段补间，交给 `WMPlayer.create`），产出前这里把方格纸颜色变量（`<style id="wm-theme">`）
+和播放器脚本内联进去——打开就自动讲、可见才播、控件条 / 字幕 / 朗读 / animation_finished 都由播放器负责。
 """
 
 from __future__ import annotations
@@ -14,7 +18,9 @@ from collections.abc import Callable
 
 from ...config import get_settings
 from .. import llm, prompts
-from .base import Artifact, GenContext, Generator, animation_brief, clean_html, palette_brief, topic_brief
+from ...packs.loader import Profile
+from .base import PAPER, Artifact, GenContext, Generator, animation_brief, clean_html, palette_brief, theme_colors, topic_brief
+from .player import inject_player
 
 log = logging.getLogger("wickmind.animation")
 
@@ -68,6 +74,37 @@ def latest_headline(text: str) -> str | None:
         if got and "{" not in got and "$" not in got:
             last = got
     return htmllib.unescape(last)[:40] if last else None
+
+
+_HEAD_OPEN = re.compile(r"<head\b[^>]*>", re.I)
+
+
+def theme_style(profile: Profile | None) -> str:
+    """方格纸颜色变量（名字与前端 globals.css 一致），给模型写的动画用 var(--ink) 这类写法取色。"""
+    c, p = theme_colors(profile), PAPER
+    names = {
+        "panel": p["paper"], "bg": p["page"], "ink": p["ink"], "ink-2": p["ink-2"], "line": p["line"],
+        "line-soft": p["line-soft"], "btn-line": p["btn-line"], "chip": c["soft"], "track": "#E6EAF1",
+        "amber": c["glow"], "amber-soft": c["glow_soft"], "amber-deep": c["glow_deep"],
+    }
+    return '<style id="wm-theme">:root{' + "".join(f"--{k}:{v};" for k, v in names.items()) + "}</style>"
+
+
+def finish_html(html: str, profile: Profile | None) -> str:
+    """模型写的动画 → 产物 HTML：在 <head> 最前面放颜色变量（模型自己的 :root 可以覆盖），再内联共享播放器。"""
+    if 'id="wm-theme"' not in html:
+        style = theme_style(profile)
+        m = _HEAD_OPEN.search(html)
+        if m:
+            html = html[: m.end()] + style + html[m.end():]
+        else:  # 模型没写 <head>：补一个（播放器也要插在 </head> 前，不能落到 <!DOCTYPE> 前面去）
+            low = html.lower()
+            i = low.find("<html")
+            if i < 0:
+                i = low.find("<!doctype")
+            j = html.find(">", i) + 1 if i >= 0 else 0
+            html = html[:j] + "<head>" + style + "</head>" + html[j:]
+    return inject_player(html)
 
 
 class WritingProgress:
@@ -126,10 +163,11 @@ class AnimationGenerator(Generator):
     modality = "animation"
     status_text = "正在制作动画……"
     description = (
-        "兜底：由模型现写一个自包含 HTML 互动动画（约 40 秒，结果不保证与教材逐步一致），显示在学生的工作区。"
+        "兜底：由模型现写一个自包含 HTML 讲解动画（约 40 秒，结果不保证与教材逐步一致），显示在学生的工作区。"
+        "动画打开就自动一拍一拍讲下去（每拍一句字幕旁白配一段动作），底部控件条可暂停、重播、上一步 / 下一步、调速度。"
         "只在 create_algo_demo 没有合适的算法追踪器时才用（例如概念示意、本章还没有追踪器的过程）；"
         "create_algo_demo 能演示的算法一律用它。"
-        "调用前先用一两句话告诉学生你要做什么动画；调用后不要再复述动画内容，只说怎么操作、看什么。"
+        "调用前先用一两句话告诉学生你要做什么动画；调用后不要再复述动画内容，只提示看哪里、想一想什么。"
     )
     parameters = {
         "type": "object",
@@ -147,11 +185,11 @@ class AnimationGenerator(Generator):
             "variables": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "让学生调节的变量（如 '元素个数 3~8'、'速度 1~5'），1～3 个",
+                "description": "可选：让学生调节的输入（如 '元素个数 3~8'、'要找的数 1~50'），改了就按新输入重新讲一遍；0～2 个，播放速度由播放器负责，不用写",
             },
             "design_idea": {
                 "type": "string",
-                "description": "画面设计：用什么具象元素、分几步演示、每步动什么。要具体。",
+                "description": "画面设计：用什么具象元素、分几拍讲（每拍一句旁白）、每拍画面怎么动。要具体。",
             },
         },
         "required": ["topic_id", "title", "concept_overview", "key_points", "design_idea"],
@@ -167,7 +205,7 @@ class AnimationGenerator(Generator):
             {"pack": ctx.pack, "profile": ctx.profile, "palette": palette_brief(ctx.profile), "topic_id": topic_id or ""},
         )
         key_points = "\n".join(f"- {k}" for k in args.get("key_points", []))
-        variables = "\n".join(f"- {v}" for v in args.get("variables", [])) or "- （由你决定 1～2 个最有教学价值的变量）"
+        variables = "\n".join(f"- {v}" for v in args.get("variables", [])) or "- （可以不设；确有教学价值再加 1 个）"
         brief = (
             f"请为「{args['title']}」做一个动画。\n\n"
             f"{topic_brief(ctx)}\n\n"
@@ -188,7 +226,7 @@ class AnimationGenerator(Generator):
             max_output_tokens=16000,
         ):
             writing.feed(delta)
-        html = clean_html(writing.text)
+        html = finish_html(clean_html(writing.text), ctx.profile)
         return Artifact(
             kind="html",
             title=args["title"],

@@ -131,6 +131,7 @@ class SessionOut(TimestampedOut):
 class SessionDetail(SessionOut):
     messages: list[MessageOut]
     lesson: dict | None = None  # learner.lesson.lesson_state()；自由提问为 null
+    demo_reviews: list[str] = []  # 已经自动点评过的演示产物 id（前端据此不再发起 demo_review）
 
 
 class SessionList(BaseModel):
@@ -161,7 +162,9 @@ class ChatIn(BaseModel):
     session_id: str
     text: str | None = None  # None = 让智能体主动开场
     voice: bool = False  # 这条消息是不是语音输入（用户按麦克风说出来的）
-    intent: Literal["chat", "summary"] = "chat"  # summary = 上课会话练习结算后请求小结（text 为 null）
+    # summary = 上课会话练习结算后请求小结；demo_review = 上课会话里演示第一次播完、请小灯接一句点评
+    # （workspace.artifact_id = 刚播完的演示）。两者 text 都忽略
+    intent: Literal["chat", "summary", "demo_review"] = "chat"
     workspace: WorkspaceIn | None = None  # 工作区正在看的产物；找不到对应产物时后端忽略
 
 

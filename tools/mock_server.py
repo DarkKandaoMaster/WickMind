@@ -15,7 +15,8 @@
   猜知识点 / 演示参数 / 讲解文案都按这个包；数据结构包用原来的数据结构口径文案，其它包用"知识点标题 + 要点"的通用文案。
 - 上课会话（系统提示里有"【上课】"）按"当前步骤：X（kind）"走：explain → 数据结构口径的讲解；
   animation / game / codelab → 一句话 + 调对应生成器（配了 demos 的演示步骤由编排器直出，假模型只说两三句）；
-  小结（学生消息以"【小结】"开头）→ 小结文字（含编程成绩那一句）。
+  小结（学生消息以"【小结】"开头）→ 小结文字（含编程成绩那一句）；
+  演示点评（intent=demo_review，学生消息以"【演示点评】"开头）→ 固定一段点评 + 引到下一步（"引到下一步「X」"里取 X）。
 - 带着工作区发消息（系统提示里有"学生正在看的工作区内容"）且话里有"这题 / 第 n 题 / 答案 / 报错 / 我的代码 / 这一步 / 确认"
   → 引用"学生此刻的状态"先引导，同一题第二次问或说"确认"就从内容说明里取答案（workspace_reply）。
 - 检索：用 data/index/<pack>/ 里的真实分块做词面匹配（不调 embedding），教材块优先，出处是真的教材小节 + 页码。
@@ -34,6 +35,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextvars
+import html as _html
 import json
 import os
 import re
@@ -192,11 +194,11 @@ def _replies(text: str, tools: set[str] | None = None):
     if re.search(r"演示|动画", text):
         tp = _pack().topic(tid)
         if not _is_ds() and tools is not None and "create_animation" in tools and not any(d.algo for d in (tp.demos if tp else [])):
-            return "create_animation", f"好，我做一个「{title}」的小动画，在工作区里可以播放、一步步看：", {
+            return "create_animation", f"好，我做一个「{title}」的小动画，打开就会自动一拍一拍讲：", {
                 "topic_id": tid, "title": f"{_short(title)}动画", "concept_overview": title, "key_points": [title], "design_idea": "逐步出现"}
         if tools is not None and "create_stage_demo" in tools and _is_ds():
-            return "create_stage_demo", f"好，我来演示。工作区里可以逐步播放、单步后退，也可以点「投影」放大。", {"request": text, "context": title}
-        return "create_algo_demo", f"好，我来演示「{title}」，工作区里可以逐步播放、单步后退，也可以换一个输入。", demo_args(tid, text)
+            return "create_stage_demo", f"好，我来演示。工作区里会自动一步步讲，可以暂停、上一步，也可以点「投影」放大。", {"request": text, "context": title}
+        return "create_algo_demo", f"好，我来演示「{title}」，工作区里会自动一步步讲，可以暂停、上一步，也可以换一个输入。", demo_args(tid, text)
     if re.search(r"出.{0,15}题|做.{0,6}题|练习|练一练|考", text) and not re.search(r"编程|代码", text):
         return "create_quiz", f"来做几道「{title}」的题：", {"topic_id": tid, "title": f"{_short(title)}练习", "count": 5}
     if re.search(r"编程|代码", text):
@@ -238,6 +240,7 @@ _TOPIC_ID = re.compile(r"知识点 id：([\w\-]+)")
 _TOPIC_TITLE = re.compile(r"- 本节：第 \d+ 章「.*?」· [\d.]+ (.+)")
 _SUMMARY = re.compile(r"- 内容要点：(.+)")
 _NEXT = re.compile(r"引出下一步「(.+?)」")
+_REVIEW_NEXT = re.compile(r"引到下一步「(.+?)」")
 
 
 def _lesson_title(instructions: str) -> str:
@@ -250,16 +253,16 @@ def _lesson_named(last: str, tools: set[str], topic_id: str, title: str):
     if re.search(r"演示|动画", last):
         spec = orchestrator.default_demo(_pack(), topic_id, CUR_PROFILE.get())  # 本学段的第一个演示（预制动画 / 追踪器）
         if spec and spec.get("algo") and "create_algo_demo" in tools:
-            return "好，我来演示，做好会出现在工作区 →", ("create_algo_demo", {"topic_id": topic_id, **spec})
+            return "好，我来演示，稍等一下。", ("create_algo_demo", {"topic_id": topic_id, **spec})
         if _is_ds() and "create_stage_demo" in tools:
-            return "好，我来演示，做好会出现在工作区 →", ("create_stage_demo", {"request": last, "context": title})
+            return "好，我来演示，稍等一下。", ("create_stage_demo", {"request": last, "context": title})
         if "create_animation" in tools:
-            return "好，我做一个小动画，做好会出现在工作区 →", ("create_animation", {
+            return "好，我做一个小动画，稍等一下。", ("create_animation", {
                 "topic_id": topic_id, "title": f"{_short(title)}动画", "concept_overview": title, "key_points": [title], "design_idea": "逐步出现"})
     if re.search(r"编程|代码", last) and "create_codelab" in tools:
-        return "好，来一道编程题，做好会出现在工作区 →", ("create_codelab", {"topic_id": topic_id, "title": f"{_short(title)}编程"})
+        return "好，来一道编程题，稍等一下。", ("create_codelab", {"topic_id": topic_id, "title": f"{_short(title)}编程"})
     if re.search(r"出.{0,15}题|练习|考考", last) and "create_quiz" in tools:
-        return "好，出几道题考考你，做好会出现在工作区 →", ("create_quiz", {"topic_id": topic_id, "title": f"{_short(title)}练习", "count": 5})
+        return "好，出几道题考考你，稍等一下。", ("create_quiz", {"topic_id": topic_id, "title": f"{_short(title)}练习", "count": 5})
     return None
 
 
@@ -295,18 +298,24 @@ def lesson_reply(instructions: str, last: str, tools: set[str]):
             + code_line + ending,
             None,
         )
+    if last.startswith("【演示点评】"):
+        nxt = _REVIEW_NEXT.search(last)
+        lead = f"接下来我们{nxt.group(1)}，准备好了跟我说一声“继续”。" if nxt else "还有哪里不清楚，随时问我。"
+        if not _is_ds():
+            return (f"看完了！刚才的动画里，「{title}」最关键的就是每一步发生了什么变化。"
+                    "记住它每一步在做什么，比记住结果更重要。" + lead), None
+        return (f"看完了。「{title}」这段演示里，关键不是最后的结果，而是**每一步为什么这样变**；"
+                "没看清的那一步可以点“上一步”退回去再看一遍。" + lead), None
     if last.startswith("【系统消息，学生看不到】"):
         if "没做出来" in last:
             return "工作区的演示这次没打开，我用文字手工模拟一遍：从根 A 出发，先一路向左走到 D，访问 D，再回到 B……", None
-        nxt = _NEXT.search(last)
         lead = f"今天这节学「{title}」，按步骤条一步步走。\n\n" if "开场" in last else ""
+        tail = "播完我们再聊两句。"
         if not _is_ds():
-            tail = f"看完跟我说一声“继续”，我们就开始「{nxt.group(1)}」。" if nxt else "看完有哪里不清楚随时问我。"
-            return lead + "工作区里是本节的动画：点“播放”从头看，也可以一步一步点着看。" + tail, None
-        tail = f"看完跟我说一声“继续”，我们就开始「{nxt.group(1)}」。" if nxt else "看完有哪里不清楚随时问我。"
+            return lead + "工作区里的动画已经开始播放了，画面上方是每一步的字幕，注意看每一步发生了什么变化。" + tail, None
         return (
-            lead + "工作区里是本节的算法演示：可以点“播放”或“下一步”逐步看，拖动进度条回看，也可以点“换一个输入”自己改。"
-            "重点盯住**访问根结点的时机**和递归返回的位置。" + tail,
+            lead + "工作区里的算法演示已经开始播放了，画面上方是每一步的字幕，想停下来细看可以暂停、用“上一步”回看。"
+            f"重点盯住「{title}」里每一步**为什么这样变**。" + tail,
             None,
         )
     # 学生点名要讲义 / 习题 / 课件或绘本（编排器已把对应工具放进这一轮）：不管当前在哪一步都先照办
@@ -314,7 +323,7 @@ def lesson_reply(instructions: str, last: str, tools: set[str]):
         tool, text, args = _material_reply(last, topic_id or guess_topic(last), title)
         return text, (tool, args)
     if "create_storybook" in tools and re.search(r"故事|绘本", last):
-        return f"好，我给你讲一个关于「{title}」的小故事，做好会出现在工作区 →", (
+        return f"好，我给你讲一个关于「{title}」的小故事，稍等一下。", (
             "create_storybook", {"topic": title, "topic_id": topic_id, "request": last, "title": f"{_short(title)}的故事"})
     named = _lesson_named(last, tools, topic_id, title)
     if named is not None:
@@ -362,7 +371,7 @@ def lesson_reply(instructions: str, last: str, tools: set[str]):
             args = {"request": f"演示{title}", "context": title}
         else:
             args = {"topic_id": topic_id, "title": f"{_short(title)}编程"}
-        return f"好，我们来{label}，做好会出现在工作区 →", (tool, args)
+        return f"好，我们来{label}，稍等一下。", (tool, args)
     if kind == "summary":
         return "前面的步骤都做完了，系统马上给这节课做小结；你有什么想问的也可以直接问。", None
     return None
@@ -447,7 +456,12 @@ async def fake_stream(**kw):
         text = "工作区里已经做好了，你先看看。**看完告诉我**哪里还不太懂。"
         out = kw["input"][0].get("output", "") if kw["input"] else ""
         nxt = _NEXT.search(out)
-        if nxt:
+        if "演示播完后小灯会自动" in out:  # 上课会话里的演示：播完会自动点评（intent=demo_review），这里不引下一步
+            text = "演示已经开始播放了，画面上方是每一步的字幕。播完我们再聊两句。"
+        elif "演示打开就自动从头播放" in out and "【上课】" in (kw.get("instructions") or ""):
+            # 上课会话里非演示步出的演示（如兜底动画）：播完同样会自动点评，别再让学生"看完告诉我"，免得问两遍
+            text = "演示已经开始播放了，画面上方是每一步的字幕，播完我再接着说。"
+        elif nxt:
             text = f"工作区里已经做好了，你先看看。看完跟我说一声“继续”，我们就开始「{nxt.group(1)}」。"
         elif "小结" in out:
             text = "做完之后结果会自动记下来，小灯会给这节课做个小结。"
@@ -461,7 +475,7 @@ async def fake_stream(**kw):
     last = kw["input"][-1]["content"] if kw["input"] else ""
     tools = {t["name"] for t in (kw.get("tools") or [])}
     # 小结请求里会带错题"正确答案"等字样，也可能带着工作区：小结优先，不当成"问工作区里的题"
-    ws = None if last.startswith("【小结】") else workspace_reply(kw.get("instructions") or "", last, kw.get("input") or [])
+    ws = None if last.startswith(("【小结】", "【演示点评】")) else workspace_reply(kw.get("instructions") or "", last, kw.get("input") or [])
     lesson = None if ws is not None else lesson_reply(kw.get("instructions") or "", last, tools)
     if ws is not None:
         text, call = ws, None
@@ -540,32 +554,66 @@ async def _respond(db, session, pack, *a, **kw):
 orchestrator.respond = _respond
 
 # ---------------------------------------------------------------- 生成器的假模型输出
-# 兜底动画（create_animation，只有没有合适追踪器时才用）：二叉树中序遍历，结点逐个高亮
+# 兜底动画（create_animation，只有没有合适追踪器时才用）：二叉树中序遍历，结点逐个高亮。
+# 按 templates/generators/animation.md 的规范写（#cap / #stage / #bar + WMPlayer.create，不自带开始 / 单步按钮），
+# 播放器与方格纸颜色变量由 animation.finish_html 注入。
 ANIMATION_HTML = """<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>中序遍历</title>
-<style>body{margin:0;font-family:"Microsoft YaHei",sans-serif;background:#fff;color:#1f1915;padding:16px}
-svg{display:block;margin:0 auto;border:1px solid #e4e1db;border-radius:12px}
-circle{fill:#fff;stroke:#0079b5;stroke-width:2}circle.on{fill:#0079b5}circle.done{fill:#e5f6ff}
-text{font:600 16px monospace;text-anchor:middle;dominant-baseline:central}
-#caption{margin:16px 0 12px;padding:12px 16px;background:#e5f6ff;color:#004d77;border-radius:10px;font-size:15px}
-button{height:34px;padding:0 14px;border-radius:10px;border:1px solid #e4e1db;background:#fff;cursor:pointer;font-size:14px;margin-right:6px}
-#main-btn{background:#0079b5;color:#fff;border-color:transparent}</style></head><body>
-<svg id="tree" width="420" height="230" viewBox="0 0 420 230"></svg>
-<div id="caption">点"开始"或"单步"，看中序遍历按什么次序访问结点。</div>
-<button id="main-btn">开始</button><button id="step-btn">单步</button><button id="reset-btn">重置</button>
-<script type="application/json" id="widget-config">{"topicId":"traversal-recursive"}</script>
+<style>html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;gap:6px;padding:8px 8px 0;box-sizing:border-box;font-family:system-ui,"Microsoft YaHei",sans-serif;background:var(--panel,#fff);color:var(--ink,#16213B)}
+#cap{flex:none}#stage{flex:1;min-height:0;position:relative}#bar{flex:none}
+#stage svg{display:block;width:100%;height:100%}
+.edge{stroke:var(--line,#E3E7EE);stroke-width:2}
+.node{stroke:var(--ink,#16213B);stroke-width:2}
+.lbl{font:600 16px ui-monospace,Consolas,monospace;text-anchor:middle;dominant-baseline:central}
+.slot{fill:var(--chip,#F4F6FA);stroke:var(--line,#E3E7EE)}
+.slbl{font:600 15px ui-monospace,Consolas,monospace;text-anchor:middle;dominant-baseline:central;fill:var(--ink,#16213B)}
+.hint{font:13px system-ui,"Microsoft YaHei",sans-serif;fill:var(--ink-2,#5B6478)}</style></head><body>
+<div id="cap"></div>
+<div id="stage"><svg id="tree" viewBox="0 0 420 300" preserveAspectRatio="xMidYMid meet"></svg></div>
+<div id="bar"></div>
+<script type="application/json" id="widget-config">{"type":"animation","concept":"inorder-traversal","title":"中序遍历","description":"一棵六个结点的二叉树，按左子树、根、右子树的次序逐个访问结点。","topicId":"traversal-recursive","steps":["这是一棵二叉树。中序遍历的规矩：先左子树，再根，最后右子树。","从 A 一路向左走到底，最先访问最左下的 D。","D 没有右孩子，退回到 B，访问 B。","接着走 B 的右子树，访问 E。","A 的左子树全部走完，这时访问根 A。","转到右子树，C 没有左孩子，直接访问 C。","最后访问 C 的右孩子 F。","中序序列是 D、B、E、A、C、F，每个结点恰好访问一次。"]}</script>
 <script>
-const N={A:[210,40],B:[120,110],C:[300,110],D:[70,180],E:[170,180],F:[350,180]},EDGES=[['A','B'],['A','C'],['B','D'],['B','E'],['C','F']];
-const ORDER=['D','B','E','A','C','F'];let k,timer;const reported={started:false,finished:false};
-function report(ev){if(reported[ev])return;reported[ev]=true;try{parent.postMessage({type:'WIDGET_EVENT',event:'animation_'+ev,topicId:'traversal-recursive'},'*')}catch(e){}}
-const svg=document.getElementById('tree'),cap=document.getElementById('caption');
-function draw(){let h='';EDGES.forEach(([a,b])=>{h+='<line x1="'+N[a][0]+'" y1="'+N[a][1]+'" x2="'+N[b][0]+'" y2="'+N[b][1]+'" stroke="#c9c2b6" stroke-width="2"/>'});
-Object.keys(N).forEach(n=>{const i=ORDER.indexOf(n),c=i===k-1?'on':(i<k-1?'done':'');h+='<circle class="'+c+'" cx="'+N[n][0]+'" cy="'+N[n][1]+'" r="18"/><text x="'+N[n][0]+'" y="'+N[n][1]+'">'+n+'</text>'});svg.innerHTML=h}
-function reset(){clearInterval(timer);timer=null;reported.finished=false;k=0;document.getElementById('main-btn').textContent='开始';draw();cap.textContent='点"开始"或"单步"，看中序遍历按什么次序访问结点。'}
-function step(){if(k>=ORDER.length){cap.textContent='中序序列：'+ORDER.join(' ');report('finished');clearInterval(timer);timer=null;document.getElementById('main-btn').textContent='开始';return}
-k++;draw();cap.textContent='访问 '+ORDER[k-1]+'：它的左子树已经遍历完。序列：'+ORDER.slice(0,k).join(' ')}
-document.getElementById('step-btn').onclick=function(){report('started');step()};document.getElementById('reset-btn').onclick=reset;
-document.getElementById('main-btn').onclick=function(){report('started');if(timer){clearInterval(timer);timer=null;this.textContent='开始'}else{timer=setInterval(step,700);this.textContent='暂停'}};
-reset();</script></body></html>"""
+var CFG=JSON.parse(document.getElementById('widget-config').textContent);
+var N={A:[210,40],B:[120,105],C:[300,105],D:[70,170],E:[170,170],F:[350,170]},EDGES=[['A','B'],['A','C'],['B','D'],['B','E'],['C','F']];
+var ORDER=['D','B','E','A','C','F'],NS='http://www.w3.org/2000/svg',svg=document.getElementById('tree');
+var beats=CFG.steps.map(function(say,i){return {say:say,k:Math.min(i,ORDER.length),fin:i===CFG.steps.length-1}});
+var cs=getComputedStyle(document.documentElement);
+function cv(n,d){return (cs.getPropertyValue(n)||'').trim()||d}
+var INK=cv('--ink','#16213B'),AMB=cv('--amber','#D9962B'),PANEL=cv('--panel','#FFFFFF');
+function mk(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);(parent||svg).appendChild(e);return e}
+EDGES.forEach(function(p){mk('line',{'class':'edge',x1:N[p[0]][0],y1:N[p[0]][1],x2:N[p[1]][0],y2:N[p[1]][1]})});
+var nodes={};Object.keys(N).forEach(function(n){var g=mk('g',{});nodes[n]={c:mk('circle',{'class':'node',cx:N[n][0],cy:N[n][1],r:18},g),t:mk('text',{'class':'lbl',x:N[n][0],y:N[n][1]},g)};nodes[n].t.textContent=n});
+mk('text',{'class':'hint',x:40,y:232}).textContent='访问序列';
+var slots=ORDER.map(function(n,j){var x=70+j*52,g=mk('g',{});mk('rect',{'class':'slot',x:x-20,y:248,width:40,height:36,rx:8},g);var t=mk('text',{'class':'slbl',x:x,y:266},g);t.textContent=n;return {g:g,t:t}});
+function col(s,i){if(s.fin||i<s.k-1)return INK;if(i===s.k-1)return AMB;return PANEL}
+function draw(a,b,t){
+  ORDER.forEach(function(n,i){var ca=col(a,i),cb=col(b,i),nd=nodes[n];
+    nd.c.style.fill=WMPlayer.mix(ca,cb,t);
+    var cur=!b.fin&&i===b.k-1&&a.k!==b.k;nd.c.setAttribute('r',18+(cur?5*Math.sin(Math.PI*t):0));
+    var dark=(t<0.5?ca:cb)===INK;nd.t.style.fill=dark?PANEL:INK;});
+  slots.forEach(function(s,j){var oa=a.k>j?1:0,ob=b.k>j?1:0,o=WMPlayer.lerp(oa,ob,t);
+    s.g.style.opacity=o;s.g.setAttribute('transform','translate(0 '+((1-o)*-14)+')');});
+}
+var lastState='';
+function reportState(i){var say=beats[i].say,n=beats.length;var summary='第 '+(i+1)+' / '+n+' 步：'+say;if(summary.length>60)summary=summary.slice(0,59)+'…';
+  var msg={type:'WIDGET_STATE',widget:'animation',summary:summary,detail:{'当前说明':say,'进度':(i+1)+' / '+n}};var key=JSON.stringify(msg);if(key===lastState)return;lastState=key;try{parent.postMessage(msg,'*')}catch(e){}}
+var player=WMPlayer.create({
+  count:beats.length,
+  caption:function(i){return beats[i].say},
+  render:function(i,ctx){var b=beats[i];if(!ctx.animate){draw(b,b,1);return}var a=beats[ctx.from];
+    return WMPlayer.tween(800,function(t){if(ctx.alive())draw(a,b,t)},WMPlayer.ease.inOut)},
+  motionMs:function(){return 800},
+  captionHost:document.getElementById('cap'),controlsHost:document.getElementById('bar'),
+  doneEvent:'animation_finished',donePayload:{topicId:CFG.topicId},widget:'animation',
+  onStep:reportState
+});
+</script>
+<script>
+window.addEventListener('message',function(event){var d=event.data||{};
+  if(d.type==='SET_WIDGET_STATE'&&d.state){Object.keys(d.state).forEach(function(k){var el=document.getElementById(k+'-slider')||document.querySelector('[data-var="'+k+'"]');if(el){el.value=d.state[k];el.dispatchEvent(new Event('input',{bubbles:true}))}})}
+  else if(d.type==='HIGHLIGHT_ELEMENT'&&d.target){var h=document.querySelector(d.target);if(h){h.style.outline='3px solid rgba(217,150,43,.9)';h.style.outlineOffset='4px';setTimeout(function(){h.style.outline=''},3000)}}
+});
+</script></body></html>"""
 
 # 练习补题：题库不够时假模型补的 2 道（fill 用 derive 由服务端算答案）
 QUIZ_FILL_JSON = json.dumps({
@@ -747,8 +795,56 @@ def _k12_exercises(args: dict) -> str:
     return json.dumps({"title": "", "subtitle": "课后练习", "items": items}, ensure_ascii=False)
 
 
+K12_ANIMATION_HTML = """<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>__TITLE__</title>
+<style>html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;gap:6px;padding:8px 8px 0;box-sizing:border-box;font-family:system-ui,"Microsoft YaHei",sans-serif;background:var(--panel,#fff);color:var(--ink,#16213B)}
+#cap{flex:none}#stage{flex:1;min-height:0;position:relative;overflow:auto;padding:4px 6px}#bar{flex:none}
+h2{margin:4px 0 12px;font-size:20px}
+.cards{display:flex;flex-direction:column;gap:10px}
+.card{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line,#E3E7EE);border-radius:8px;background:var(--panel,#fff);font-size:15px;line-height:1.6}
+.n{width:26px;height:26px;border-radius:6px;background:var(--ink,#16213B);color:var(--panel,#fff);display:flex;align-items:center;justify-content:center;font:700 13px ui-monospace,Consolas,monospace;flex-shrink:0}</style></head><body>
+<div id="cap"></div>
+<div id="stage"><h2 id="t"></h2><div class="cards" id="cards"></div></div>
+<div id="bar"></div>
+<script type="application/json" id="widget-config">__CFG__</script>
+<script>
+var CFG=JSON.parse(document.getElementById('widget-config').textContent);
+var pts=CFG.points,beats=CFG.steps.map(function(say,i){return {say:say,k:Math.min(i,pts.length),fin:i===CFG.steps.length-1}});
+var cs=getComputedStyle(document.documentElement);
+function cv(n,d){return (cs.getPropertyValue(n)||'').trim()||d}
+var LINE=cv('--line','#E3E7EE'),AMB=cv('--amber','#D9962B'),PANEL=cv('--panel','#FFFFFF'),SOFT=cv('--amber-soft','#FBF3E4');
+document.getElementById('t').textContent=CFG.title;
+var box=document.getElementById('cards'),cards=pts.map(function(s,i){var d=document.createElement('div');d.className='card';
+  d.innerHTML='<span class="n">'+(i+1)+'</span><span></span>';d.lastChild.textContent=s;box.appendChild(d);return d});
+function draw(a,b,t){cards.forEach(function(c,i){
+  var oa=a.k>i?1:0.18,ob=b.k>i?1:0.18,o=WMPlayer.lerp(oa,ob,t);c.style.opacity=o;
+  var dy=(a.k>i?0:12)*(1-t)+(b.k>i?0:12)*t;c.style.transform='translateY('+dy+'px)';
+  var ha=!a.fin&&i===a.k-1,hb=!b.fin&&i===b.k-1;
+  c.style.borderColor=WMPlayer.mix(ha?AMB:LINE,hb?AMB:LINE,t);c.style.background=WMPlayer.mix(ha?SOFT:PANEL,hb?SOFT:PANEL,t);})}
+var lastState='';
+function reportState(i){var say=beats[i].say,n=beats.length;var summary='第 '+(i+1)+' / '+n+' 步：'+say;if(summary.length>60)summary=summary.slice(0,59)+'…';
+  var msg={type:'WIDGET_STATE',widget:'animation',summary:summary,detail:{'当前说明':say,'进度':(i+1)+' / '+n}};var key=JSON.stringify(msg);if(key===lastState)return;lastState=key;try{parent.postMessage(msg,'*')}catch(e){}}
+var player=WMPlayer.create({
+  count:beats.length,
+  caption:function(i){return beats[i].say},
+  render:function(i,ctx){var b=beats[i];if(!ctx.animate){draw(b,b,1);return}var a=beats[ctx.from];
+    return WMPlayer.tween(700,function(t){if(ctx.alive())draw(a,b,t)},WMPlayer.ease.out)},
+  motionMs:function(){return 700},
+  captionHost:document.getElementById('cap'),controlsHost:document.getElementById('bar'),
+  doneEvent:'animation_finished',donePayload:{topicId:CFG.topicId},widget:'animation',
+  onStep:reportState
+});
+</script>
+<script>
+window.addEventListener('message',function(event){var d=event.data||{};
+  if(d.type==='SET_WIDGET_STATE'&&d.state){Object.keys(d.state).forEach(function(k){var el=document.getElementById(k+'-slider')||document.querySelector('[data-var="'+k+'"]');if(el){el.value=d.state[k];el.dispatchEvent(new Event('input',{bubbles:true}))}})}
+  else if(d.type==='HIGHLIGHT_ELEMENT'&&d.target){var h=document.querySelector(d.target);if(h){h.style.outline='3px solid rgba(217,150,43,.9)';h.style.outlineOffset='4px';setTimeout(function(){h.style.outline=''},3000)}}
+});
+</script></body></html>"""
+
+
 def _k12_animation(args: dict) -> str:
-    """K12 的兜底动画：本节配了预制动画就直接用它；否则把摘要按句子做成"逐步出现"的卡片。"""
+    """K12 的兜底动画：本节配了预制动画就直接用它；否则把摘要按句子做成"逐条出现"的要点卡片（WMPlayer 自动讲）。"""
     t = _cur_topic(args)
     if t is None:
         return ANIMATION_HTML
@@ -758,29 +854,13 @@ def _k12_animation(args: dict) -> str:
                 return _pack().prebuilt_path(d.prebuilt).read_text(encoding="utf-8")
             except OSError:
                 pass
-    sents = [x.strip() for x in _SENT_RE.split(t.summary) if x.strip()] or [t.title]
-    cfg = json.dumps({"topicId": t.id, "title": t.title, "steps": sents}, ensure_ascii=False).replace("</", "<\\/")
-    return (
-        '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>' + t.title + "</title>"
-        "<style>body{margin:0;padding:20px;font-family:system-ui,'Microsoft YaHei',sans-serif;background:#fff;color:#16213B}"
-        "h2{margin:0 0 14px;font-size:20px}.cards{display:flex;flex-direction:column;gap:10px;min-height:240px}"
-        ".card{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid #E3E7EE;border-radius:8px;opacity:.25;transition:opacity .4s,border-color .4s}"
-        ".card.on{opacity:1;border-color:#D9962B;background:#FBF3E4}.card.done{opacity:1}"
-        ".n{width:26px;height:26px;border-radius:6px;background:#16213B;color:#fff;display:flex;align-items:center;justify-content:center;font:700 13px monospace;flex-shrink:0}"
-        ".bar{display:flex;gap:8px;margin-top:16px}button{height:36px;padding:0 14px;border-radius:6px;border:1px solid #C7CED9;background:#fff;color:#16213B;font-size:14px;cursor:pointer}"
-        "#play{background:#16213B;color:#fff;border-color:#16213B}</style></head><body>"
-        '<script type="application/json" id="widget-config">' + cfg + "</script>"
-        '<h2 id="t"></h2><div class="cards" id="cards"></div><div class="bar"><button id="play">播放</button><button id="next">下一步</button><button id="reset">重来</button></div>'
-        "<script>const C=JSON.parse(document.getElementById('widget-config').textContent);let k=0,timer=null,sent={};"
-        "function rep(e){if(sent[e])return;sent[e]=1;try{parent.postMessage({type:'WIDGET_EVENT',event:'animation_'+e,topicId:C.topicId},'*')}catch(_){}}"
-        "document.getElementById('t').textContent=C.title;const box=document.getElementById('cards');"
-        "C.steps.forEach((s,i)=>{const d=document.createElement('div');d.className='card';d.innerHTML='<span class=n>'+(i+1)+'</span><span></span>';d.lastChild.textContent=s;box.appendChild(d)});"
-        "function draw(){[...box.children].forEach((c,i)=>c.className='card'+(i===k-1?' on':(i<k-1?' done':'')))}"
-        "function step(){if(k>=C.steps.length){clearInterval(timer);timer=null;rep('finished');return}k++;draw();if(k>=C.steps.length){rep('finished')}}"
-        "document.getElementById('next').onclick=()=>{rep('started');step()};"
-        "document.getElementById('play').onclick=()=>{rep('started');if(timer){clearInterval(timer);timer=null}else{timer=setInterval(step,900);step()}};"
-        "document.getElementById('reset').onclick=()=>{clearInterval(timer);timer=null;k=0;sent.finished=0;draw()};draw();</script></body></html>"
-    )
+    sents = [x.strip().rstrip("；;，,、") for x in _SENT_RE.split(t.summary) if x.strip()] or [t.title]
+    # 旁白要适合朗读（animation.md）：箭头读成"再到"，句末补句号；卡片上保留原文
+    said = [re.sub(r"\s*→\s*", "，再到", s).rstrip("。") + "。" for s in sents]
+    steps = [f"一起来看看「{t.title}」，一共 {len(sents)} 个要点。", *said, f"这就是「{t.title}」的要点，记住了吗？"]
+    cfg = json.dumps({"type": "animation", "concept": t.id, "title": t.title, "description": f"{t.title}的要点逐条出现",
+                      "topicId": t.id, "points": sents, "steps": steps}, ensure_ascii=False).replace("</", "<\\/")
+    return K12_ANIMATION_HTML.replace("__TITLE__", _html.escape(t.title)).replace("__CFG__", cfg)
 
 # 所有生成器共用同一个 llm 模块，所以用 contextvar 标记"当前是哪个生成器在跑"，generate_text / stream_generate 按它返回内置内容
 CURRENT: contextvars.ContextVar[tuple[str, float]] = contextvars.ContextVar("current_gen")

@@ -1,12 +1,14 @@
 """算法演示生成器（create_algo_demo）：固定渲染器 algoviz.html + JS 追踪器，不调模型、秒出、结果确定。
 
 产物仍是自包含 HTML + widget-config（{algo, params, title, intro?, focus?, topicId}），前端一个 iframe 渲染：
-渲染器把追踪器跑出的步骤画成 SVG 树 + 栈 / 队列 / 序列 / 表格面板 + 教材代码逐行高亮，学生可播放、单步、换输入。
-JS 全部在渲染时内联（iframe 没有 same-origin，不能 fetch、不能引 CDN）：`_core.js` + `<algo>.js` + `_render.js`。
+渲染器把追踪器跑出的步骤画成 SVG 树 + 栈 / 队列 / 序列 / 表格面板 + 教材代码逐行高亮；打开就自动一拍一拍讲，学生可暂停、上一步 / 下一步、调速、换输入重新演示。
+JS 全部在渲染时内联（iframe 没有 same-origin，不能 fetch、不能引 CDN）：共享播放器 `_player/wm_player.js`（WMPlayer：
+打开就自动讲、字幕在舞台上方、暂停 / 上一步 / 下一步 / 倍速、父页面朗读）+ `_core.js` + `<lib>.js` + `<algo>.js` + `_render.js`；
+`_render.js` 把相邻小步合并成"拍"（AV.beats），每拍内元素按 key 补间。
 
 参数在这里先用 `app/ds/tree.py` 校验一遍（树串能解析、权值 2～12 个正整数……），并算出结果序列 / HT 表 / 编码写进 brief；
 步骤序列只有 JS 追踪器会生成（Python 不重写追踪器），学生播到哪一步由 iframe 的 WIDGET_STATE 实时告诉小灯。
-播放到最后一步 iframe 发 WIDGET_EVENT event=demo_done → 学习事件 demo_done（只记录，不改掌握度）。
+播放完最后一拍 iframe 发 WIDGET_EVENT event=demo_done → 学习事件 demo_done（只记录，不改掌握度）。
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from ...ds import linear as dl
 from ...ds import sorting as dsort
 from ...ds import tree as ds
 from .base import BRIEF_LIMIT, Artifact, GenContext, Generator, theme_css, truncate
+from .player import inject_player
 
 _TEMPLATE = TEMPLATES_DIR / "generators" / "algoviz.html"
 _JS_DIR = TEMPLATES_DIR / "generators" / "algoviz"
@@ -397,7 +400,7 @@ def build_brief(cfg: dict) -> str:
         view = "左边是树（当前结点暖色、已访问主色），右边 / 下面是栈、队列、输出序列或表格"
         what = "树或权值"
     lines.append(f"页面：{view}，底部是教材代码（当前行高亮），"
-                 f"控制条可播放 / 暂停 / 上一步 / 下一步 / 重置 / 调速度，「换一个输入」可以改{what}重新演示。")
+                 f"打开就自动一步步讲（舞台上方一句字幕）；底部控件条可暂停 / 继续、重播、上一步 / 下一步、调速度，「换一个输入」可以改{what}重新演示。")
     if cfg.get("intro"):
         lines.append(f"开头说明：{cfg['intro']}")
     if cfg.get("focus"):
@@ -424,7 +427,8 @@ def render_html(cfg: dict, theme: str = "") -> str:
     html = html.replace("__CONFIG__", payload)
     if cfg.get("code_label"):
         html = html.replace("<span>教材算法</span>", f"<span>{escape(cfg['code_label'])}</span>", 1)
-    return html.replace("__SCRIPTS__", scripts)  # 最后替换：JS 里可能出现上面几个占位符字样
+    html = html.replace("__SCRIPTS__", scripts)  # 最后替换：JS 里可能出现上面几个占位符字样
+    return inject_player(html)  # 共享播放器 WMPlayer 内联到模板的 <!--WM_PLAYER--> 处（在追踪器脚本之前）
 
 
 def build_config(algo: str, params: dict | None, *, title: str | None = None, intro: str | None = None,
@@ -466,7 +470,7 @@ class AlgoDemoGenerator(Generator):
     description = (
         "在学生的工作区放一个**算法演示**（固定渲染器 + 确定性追踪器，秒出、步骤与结果保证正确、不花钱）："
         "SVG 画出树 / 森林，配栈、队列、输出序列或 HT 表面板，教材代码逐行高亮，每一步一句解说；"
-        "学生可以播放 / 单步 / 后退 / 调速，并能自己改输入重新演示。播放到最后一步会记入学习记录。"
+        "打开就自动一步步讲（字幕在舞台上方），学生可以暂停 / 重播 / 上一步 / 下一步 / 调速，并能自己改输入重新演示。播完最后一步会记入学习记录。"
         "讲到下面这些算法时**优先用它**，没有合适的追踪器才用 create_animation。可用算法：" + _algo_list_text() + "。"
         "扩展先序串里每个字符是一个结点，空子树写 #，例如 ABD##E##C#F##（最多 20 个结点）。"
         "排序的 arr 不填就用教材例子（{49,38,65,97,76,13,27,49*} 等）。"
@@ -475,7 +479,7 @@ class AlgoDemoGenerator(Generator):
         "不填 edges 就用教材的例图（DFS/BFS 用图 6.17 的 G4、Prim/Kruskal 用图 6.19 的 G5、Dijkstra 用图 6.22 的 G6、拓扑排序用图 6.27）。顶点最多 10 个。"
         "第 2、3、4、7 章的演示参数都可以不填（= 教材例子：链表 (a,b,c,d,e)、图 3.14 的循环队列、例 4.1 的 S/T、图 4.10 的 abaabcac、"
         "图 7.8 / 7.5(a) / 7.10 的二叉排序树、例 7.3 的散列表）；栈 / 队列的 ops 写成 [\"push 1\", \"pop\", \"top\"] / [\"enq A\", \"deq\"]。"
-        "调用前用一句话告诉学生要看演示；调用后说怎么操作、重点看哪一步，不要把每一步复述一遍。"
+        "调用前用一句话告诉学生要看演示；调用后只说重点看哪一步，不要把每一步复述一遍。"
     )
     parameters = {
         "type": "object",

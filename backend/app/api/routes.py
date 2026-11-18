@@ -349,6 +349,7 @@ def get_session(session_id: str, db: Session = Depends(get_db), uid: str = Depen
     data = _session_out(s, pack).model_dump()
     data["messages"] = [_message_out(m) for m in s.messages if m.content not in HIDDEN_MARKERS]
     data["lesson"] = lessons.lesson_state(db, pack, s)
+    data["demo_reviews"] = orchestrator.reviewed_demos(s)
     return data
 
 
@@ -652,9 +653,9 @@ async def chat(
     uid = user.id
     session = _owned_session(db, body.session_id, uid)
     pack = _session_pack(session)
-    if body.intent == "summary":
+    if body.intent in ("summary", "demo_review"):
         if not session.topic_id:
-            raise HTTPException(400, "只有上课会话可以做小结")
+            raise HTTPException(400, "只有上课会话可以做小结" if body.intent == "summary" else "只有上课会话会自动点评演示")
         text = None
     else:
         text = body.text.strip() if body.text else None

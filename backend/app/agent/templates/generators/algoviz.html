@@ -35,7 +35,7 @@
   .stage.has-side { grid-template-columns: minmax(0, 1fr) calc(216px * var(--k)); }
   .stage.has-side.wide-side { grid-template-columns: minmax(0, 1fr) calc(262px * var(--k)); }
   .treebox { border: 1px solid var(--av-line); border-radius: 8px; background: var(--av-panel); padding: 8px 8px 6px; min-width: 0; }
-  #tree { display: block; width: 100%; height: auto; max-height: max(160px, min(calc(340px * var(--k)), calc(100vh - 260px))); }
+  #tree { display: block; width: 100%; height: auto; max-height: max(160px, min(calc(340px * var(--k)), calc(100vh - 300px))); }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; padding: 4px 6px 0; font-size: calc(12px * var(--k)); color: var(--av-ink-2); }
   .legend i { display: inline-block; width: calc(12px * var(--k)); height: calc(12px * var(--k)); border-radius: 999px; vertical-align: -1px; margin-right: 5px; border: 1.5px solid var(--av-ink-2); background: var(--av-panel); }
   .legend i.cur { background: var(--av-amber); border-color: var(--av-amber-deep); }
@@ -89,10 +89,9 @@
   .tbl td.hc { background: var(--av-amber); color: var(--av-ink); font-weight: 700; }
   .tbl td.dim { color: var(--av-ink-2); opacity: .35; }
   .tbl.h td:first-child, .tbl.h th:first-child { color: var(--av-ink-2); text-align: left; }
-  /* 解说 */
-  .say { margin: 0; font-size: calc(17px * var(--k)); line-height: 1.7; color: var(--av-ink); min-height: 3.4em; padding: 0 2px; text-wrap: pretty; }
-  body.proj .say { font-size: 24px; }
-  .say .no { font-family: var(--mono); font-size: calc(12px * var(--k)); color: var(--av-ink-2); margin-right: 8px; vertical-align: 2px; }
+  /* 解说字幕：舞台上方，样式与淡入淡出由共享播放器 WMPlayer（.wm-caption）负责；投影模式放大 1.4 倍 */
+  .say { margin: 0; font-size: 17px; line-height: 1.6; color: var(--av-ink); min-height: 3.2em; padding: 0 2px; }
+  body.proj .say { --wm-k: 1.4; }
   .say.err { color: var(--av-bad); }
   /* 代码 */
   .codebox { border: 1px solid var(--av-line); border-radius: 8px; background: var(--av-bg); padding: calc(8px * var(--k)) 0; min-width: 0; }
@@ -109,23 +108,15 @@
   .form input:focus, .form select:focus { outline: 2px solid var(--av-amber); outline-offset: -1px; }
   .form .acts { display: flex; gap: 8px; align-items: center; }
   .form .msg { flex: 1; font-size: 13px; color: var(--av-bad); line-height: 1.5; }
-  /* 控制条：主按钮墨色实心、次按钮白底描边，高 40 圆角 6（同 stage.html） */
-  .bar { position: sticky; bottom: 0; margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; background: var(--av-panel); border-top: 1px solid var(--av-line-soft); }
+  /* 控制条：共享播放器的 .wm-bar（重播 / 上一步 / 暂停·继续 / 下一步 / 进度 / 倍速）+ 本页的「换一个输入」「投影」 */
+  .bar { margin-top: auto; }
+  /* 「换一个输入」表单里的按钮（重新演示 / 取消） */
   .btn { height: 40px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--av-ink); background: var(--av-ink); color: var(--av-panel); font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
   .btn.ghost { background: var(--av-panel); color: var(--av-ink); border-color: var(--av-btn-line); font-weight: 500; }
   .btn.ghost:hover { background: var(--av-bg); }
-  .btn.ghost[aria-pressed="true"] { background: var(--av-amber-soft); border-color: var(--av-amber); color: var(--av-amber-deep); }
-  .btn:disabled { opacity: .45; cursor: not-allowed; }
-  .btn.icon { width: 40px; padding: 0; }
-  .btn svg { width: 16px; height: 16px; }
   .btn:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--av-amber); outline-offset: 1px; }
-  #play { min-width: 96px; }
-  #seek { flex: 1; min-width: 80px; accent-color: var(--av-amber); }
-  .count { font-family: var(--mono); font-size: 13px; color: var(--av-ink-2); min-width: 56px; text-align: right; }
-  #speed { height: 40px; border: 1px solid var(--av-btn-line); border-radius: 6px; background: var(--av-panel); padding: 0 6px; font-size: 13px; }
   @media (max-width: 600px) {
     .stage.has-side, .stage.has-side.wide-side { grid-template-columns: minmax(0, 1fr); }
-    #seek { order: 10; flex-basis: 100%; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -139,6 +130,7 @@
     <div class="meta" id="meta"></div>
     <p class="intro" id="intro" hidden></p>
   </header>
+  <div class="say" id="say" aria-live="polite"></div>
   <section class="stage" id="stage">
     <div class="treebox">
       <svg id="tree" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="树的示意图"></svg>
@@ -146,25 +138,18 @@
     </div>
     <aside class="side" id="side"></aside>
   </section>
-  <p class="say" id="say" aria-live="polite"></p>
   <section class="bottom" id="bottom"></section>
   <section class="codebox" id="codebox">
     <div class="ph"><span>教材算法</span><span id="lineinfo"></span></div>
     <ol class="code" id="code"></ol>
   </section>
   <form class="form" id="form" hidden></form>
-  <footer class="bar">
-    <button type="button" class="btn ghost icon" id="reset" title="回到第一步（R）" aria-label="回到第一步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
-    <button type="button" class="btn ghost" id="prev" title="上一步（←）">‹ 上一步</button>
-    <button type="button" class="btn" id="play" title="播放 / 暂停（空格）"></button>
-    <button type="button" class="btn ghost" id="next" title="下一步（→）">下一步 ›</button>
-    <input type="range" id="seek" min="0" max="0" value="0" aria-label="跳到第几步">
-    <span class="count" id="count"></span>
-    <select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
-    <button type="button" class="btn ghost" id="edit">换一个输入</button>
-    <button type="button" class="btn ghost" id="proj" aria-pressed="false" title="投影模式：字号与结点放大 1.4 倍（P）">投影</button>
+  <footer class="bar" id="bar">
+    <button type="button" class="wm-btn" id="edit">换一个输入</button>
+    <button type="button" class="wm-btn" id="proj" aria-pressed="false" title="投影模式：字号与结点放大 1.4 倍（P）">投影</button>
   </footer>
 </main>
+<!--WM_PLAYER-->
 <script type="application/json" id="widget-config">__CONFIG__</script>
 __SCRIPTS__
 </body>
