@@ -21,3 +21,6 @@ data/coderun/
 
 # 明达杯申报材料（含个人信息）
 提交材料/明达杯/
+
+# 海报脚本的字体缓存（Noto Sans SC 静态实例，约 21 MB，可由 make_poster.py 重新生成）
+提交材料/海报/_build/
