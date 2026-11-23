@@ -24,6 +24,16 @@
   --ok-soft: #e6f4ea;
   --bad: #b4453b;
   --bad-soft: #fbe9e7;
+  /* 11-18 加色：品牌蓝 = 主操作（主按钮、导航选中、链接、焦点）；另三组点缀色只做图标底 / 单元色块，成对用（soft 底 + deep 字） */
+  --brand: #2563eb;
+  --brand-deep: #1d4ed8;
+  --brand-soft: #e8effe;
+  --violet-deep: #5b3fc4;
+  --violet-soft: #efeafd;
+  --rose-deep: #b4274f;
+  --rose-soft: #fde8ee;
+  --teal-deep: #0f6f66;
+  --teal-soft: #dff5f2;
   /* 深色底上的次文字（小灯卡片 / 顶栏选中项上的计数）与深色底上的描边按钮边 */
   --on-ink-2: #c9d1e0;
   --on-ink-line: #3b4760;
@@ -50,6 +60,15 @@
   --color-ok-soft: var(--ok-soft);
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-soft: var(--brand-soft);
+  --color-violet-deep: var(--violet-deep);
+  --color-violet-soft: var(--violet-soft);
+  --color-rose-deep: var(--rose-deep);
+  --color-rose-soft: var(--rose-soft);
+  --color-teal-deep: var(--teal-deep);
+  --color-teal-soft: var(--teal-soft);
   --color-on-ink-2: var(--on-ink-2);
   --color-on-ink-line: var(--on-ink-line);
   --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -75,7 +94,7 @@
     color: inherit;
   }
   a:hover {
-    color: #b87a14;
+    color: var(--brand-deep);
   }
   button,
   input,
@@ -84,7 +103,7 @@
     font-family: inherit;
   }
   :focus-visible {
-    outline: 2px solid var(--amber);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }
@@ -124,14 +143,16 @@
     cursor: default;
     opacity: 0.5;
   }
+  /* 主按钮（类名沿用 btn-ink）：品牌蓝实心白字 */
   .btn-ink {
-    border-color: var(--ink);
-    background: var(--ink);
+    border-color: var(--brand);
+    background: var(--brand);
     color: #fff;
     font-weight: 500;
   }
   .btn-ink:hover {
-    background: #0e1628;
+    border-color: var(--brand-deep);
+    background: var(--brand-deep);
   }
   .btn-sm {
     height: 32px;
@@ -208,7 +229,7 @@
     outline: none;
   }
   .field:focus {
-    border-color: var(--ink);
+    border-color: var(--brand);
   }
   .field-lg {
     height: 44px;
@@ -244,9 +265,9 @@
     transition: background-color 0.15s, border-color 0.15s;
   }
   .prompt-pill:hover {
-    background: var(--amber-soft);
-    border-color: var(--amber);
-    color: var(--amber-deep);
+    background: var(--brand-soft);
+    border-color: var(--brand);
+    color: var(--brand-deep);
   }
   .prompt-pill:disabled {
     cursor: default;
@@ -386,7 +407,7 @@
 .prose-chat th, .prose-chat td { border: 1px solid var(--line); padding: 0.3em 0.6em; }
 .prose-chat th { background: var(--bg); font-weight: 500; color: var(--ink-2); }
 .prose-chat a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
-.prose-chat a:hover { color: #b87a14; }
+.prose-chat a:hover { color: var(--brand-deep); }
 .prose-chat hr { margin: 0.8em 0; border-color: var(--line-soft); }
 .prose-chat .katex-display { margin: 0.6em 0; padding: 0.6em 1em; border-radius: 6px; background: var(--bg); overflow-x: auto; }
 /* 节页的讲义要点：15 / 1.8，### 小节标题 18 / 700，段间距大一些 */

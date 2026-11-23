@@ -1,25 +1,25 @@
 "use client";
 
-// 首页（比赛版）：对话智能体是主角。
-// 第一行：左约 2/3 "问小灯"（小灯 + 问候 + 两行大输入框 + 4 条示例句，提交 = 新建自由会话并把这句话带过去发出），
-//         右约 1/3 "继续学习"大卡（最近上过的那一课：课名 + 进度环 + 下一步；没有记录就"从第一课开始"）。
-// 第二行三卡：推荐下一课（/api/learner/recommend next[0]）/ 该复习了（review[0]）/ 成就（/api/learner/achievements）。
-// 第三行：本册单元横向卡片（store/course loadTextbook，单元号大字 + 单元名 + 课数 + 进度环，点去 /course）。
-// 推荐 / 成就接口拿不到（404 等）时各自退回引导文案，不影响别的卡。手机下全部纵向堆叠。
-// 示例句、输入框提示来自课程包 profile（examples / composer_hint）；学段 · 教材名来自 /api/catalog。
+// 首页（比赛版，11-18 精简）：三段，从上到下。
+// 1 问小灯：小灯 + 问候 + 一行成就小芯片（连续天数 / 星星 / 最近徽章，点去"我的进度"）+ 大输入框 + 示例句（提交 = 新建自由会话并把这句话带过去发出）。
+// 2 接着学：左"继续学习"（品牌蓝实心卡：最近上过的那一课 + 掌握度条；没有记录就"从第一课开始"），
+//           右"推荐下一课"（/api/learner/recommend next[0]，有该复习的知识点时底部带一行"该复习"）。
+// 3 本册单元：网格小卡（色块序号 + 单元名 + 课数 + 进度条），点去 /course?unit=。
+// 推荐 / 成就接口拿不到时各自退回引导文案或不显示，不影响别的部分。
+// 示例句、输入框提示来自课程包 profile（examples / composer_hint）。
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ArrowUp, Award, Flame, Mic, RotateCcw, Sparkles, Star } from "lucide-react";
+import { ArrowRight, ArrowUp, Award, BookOpen, Code2, Flame, PenLine, Play, RotateCcw, Sparkles, Star } from "lucide-react";
 import { api, errorText, type Chapter, type LearnerAchievements, type LearnerMap, type LearnerRecommend, type Textbook, type TextbookUnit } from "@/lib/api";
-import { EmptyNote, ErrorLine, Ring, Skeleton } from "@/components/ui-kit";
+import { EmptyNote, ErrorLine, Skeleton } from "@/components/ui-kit";
 import { Mascot, type MascotState } from "@/components/mascot";
 import { displayName } from "@/components/shell/account-menu";
 import { lessonHref, recentTime } from "@/lib/lesson";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/store/auth";
-import { shortVolume, stageOf, textbookOf, useCatalog } from "@/store/catalog";
+import { shortVolume } from "@/store/catalog";
 import { MASTERED, findLesson, lessonProgress, mapTopic, useCourse } from "@/store/course";
 import { learningKey, useLearning } from "@/store/learning";
 import { useSessions } from "@/store/sessions";
@@ -27,10 +27,6 @@ import { useSessions } from "@/store/sessions";
 function greet(d = new Date()) {
   const h = d.getHours();
   return h < 5 ? "晚上好" : h < 11 ? "早上好" : h < 13 ? "中午好" : h < 18 ? "下午好" : "晚上好";
-}
-
-function today(d = new Date()) {
-  return `${d.getMonth() + 1} 月 ${d.getDate()} 日 周${"日一二三四五六"[d.getDay()]}`;
 }
 
 /** 按当前学习上下文拉一份学习数据；上下文变了重拉；失败记 failed（页面退回引导文案） */
@@ -53,6 +49,27 @@ function useLearnerData<T>(load: () => Promise<T>): { data: T | null; failed: bo
 const loadRecommend = () => api.recommend();
 const loadAchievements = () => api.achievements();
 
+/** 点缀色（成对：浅底 + 深字 / 实心条）。单元色块按序号轮换，示例句图标按学习方式取。类名要写全，Tailwind 才扫得到。 */
+const HUES = {
+  blue: { tile: "bg-brand-soft text-brand-deep", bar: "bg-brand" },
+  green: { tile: "bg-ok-soft text-ok", bar: "bg-ok" },
+  amber: { tile: "bg-amber-soft text-amber-deep", bar: "bg-amber" },
+  violet: { tile: "bg-violet-soft text-violet-deep", bar: "bg-violet-deep" },
+  rose: { tile: "bg-rose-soft text-rose-deep", bar: "bg-rose-deep" },
+  teal: { tile: "bg-teal-soft text-teal-deep", bar: "bg-teal-deep" },
+} as const;
+type Hue = keyof typeof HUES;
+const HUE_ORDER: Hue[] = ["blue", "green", "amber", "violet", "rose", "teal"];
+
+/** 示例句点名了哪种学习方式，就配哪种图标与颜色（与后端 requested_modalities 的关键词一致） */
+function exampleLook(text: string): { hue: Hue; Icon: typeof Sparkles } {
+  if (/故事|绘本/.test(text)) return { hue: "rose", Icon: BookOpen };
+  if (/代码|编程|程序/.test(text)) return { hue: "violet", Icon: Code2 };
+  if (/动画|演示/.test(text)) return { hue: "blue", Icon: Play };
+  if (/考|练习|题/.test(text)) return { hue: "green", Icon: PenLine };
+  return { hue: "amber", Icon: Sparkles };
+}
+
 export default function Home() {
   const user = useAuth((s) => s.user);
   const map = useCourse((s) => s.map);
@@ -72,20 +89,22 @@ export default function Home() {
   }, [user, loadCourse, loadMap, loadTextbook]);
 
   return (
-    <div className="flex flex-1 justify-center p-4 md:p-6">
-      <main className="flex min-w-0 max-w-[1180px] flex-1 flex-col gap-5 md:gap-6">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
-          <AskLamp />
+    <div className="relative flex flex-1 justify-center px-4 pb-8 pt-6 md:px-6 md:pt-10">
+      {/* 页顶一抹品牌蓝，往下淡出 */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[360px]"
+        style={{ background: "linear-gradient(to bottom, var(--brand-soft), transparent)" }}
+      />
+      <main className="relative flex min-w-0 max-w-[1040px] flex-1 flex-col gap-8 md:gap-10">
+        <AskLamp achievements={achievements.data} />
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <ContinueCard map={map} textbook={textbook} chapters={chapters} />
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <RecommendCard data={recommend.data} failed={recommend.failed} textbook={textbook} />
-          <ReviewCard data={recommend.data} failed={recommend.failed} />
-          <AchievementCard data={achievements.data} failed={achievements.failed} />
         </div>
 
-        <UnitsRow textbook={textbook} />
+        <UnitsGrid textbook={textbook} />
       </main>
     </div>
   );
@@ -93,36 +112,22 @@ export default function Home() {
 
 // ---------------------------------------------------------------- 问小灯
 
-function AskLamp() {
+function AskLamp({ achievements }: { achievements: LearnerAchievements | null }) {
   const router = useRouter();
   const user = useAuth((s) => s.user);
   const profile = useLearning((s) => s.profile);
   const profileId = useLearning((s) => s.profileId);
-  const stageId = useLearning((s) => s.stageId);
-  const textbookId = useLearning((s) => s.textbookId);
-  const catalog = useCatalog((s) => s.catalog);
   const [hello, setHello] = useState("你好");
-  const [date, setDate] = useState("");
   const [text, setText] = useState("");
   const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setHello(greet());
-    setDate(today());
-    return () => {
-      if (noteTimer.current) clearTimeout(noteTimer.current);
-    };
   }, []);
 
-  const stage = stageOf(stageId, catalog);
-  const tb = textbookOf(textbookId, catalog);
-  const where = [tb?.short, tb ? shortVolume(tb.volume) : null, tb?.title].filter(Boolean).join(" ");
   const examples = (profile?.examples ?? []).slice(0, 4);
-  const voice = !!profile && (profile.modalities.includes("voice") || !!profile.voice_first);
   const name = displayName(user);
   const mood: MascotState = busy ? "thinking" : focused || text.trim() ? "listening" : "idle";
 
@@ -148,27 +153,19 @@ function AskLamp() {
     }
   };
 
-  const micHint = () => {
-    setNote("语音提问在节页右栏：按住麦克风说话，松开就发出");
-    if (noteTimer.current) clearTimeout(noteTimer.current);
-    noteTimer.current = setTimeout(() => setNote(null), 3500);
-  };
-
   return (
-    <section aria-labelledby="ask-title" className="panel flex min-w-0 flex-col gap-5 p-5 md:p-7">
-      <div className="flex items-center gap-4">
-        <Mascot size={52} state={mood} />
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 id="ask-title" className="fs-20 md:fs-28 m-0 font-bold" suppressHydrationWarning>
-            {hello}
-            {name ? `，${name}` : ""}
-          </h1>
-          <p className="fs-14 m-0 text-ink-2">我是小灯。想学什么、哪里没听懂，直接问我；也可以让我做动画、出练习、写代码。</p>
-        </div>
+    <section aria-labelledby="ask-title" className="mx-auto flex w-full max-w-[760px] min-w-0 flex-col items-center gap-5">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <Mascot size={64} state={mood} />
+        <h1 id="ask-title" className="fs-28 m-0 font-bold" suppressHydrationWarning>
+          {hello}
+          {name ? `，${name}` : ""}
+        </h1>
+        <StatChips data={achievements} />
       </div>
 
       <form
-        className="m-0 flex flex-col gap-2"
+        className="m-0 flex w-full flex-col gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           void ask(text);
@@ -179,8 +176,8 @@ function AskLamp() {
         </label>
         <div
           className={cn(
-            "flex flex-col gap-2 rounded-lg border bg-panel px-4 pb-3 pt-3.5 transition-[border-color,box-shadow]",
-            focused ? "border-ink shadow-[0_0_0_3px_var(--amber-soft)]" : "border-btn-line",
+            "flex items-end gap-3 rounded-2xl border bg-panel py-3 pl-5 pr-3 shadow-[0_8px_28px_rgba(37,99,235,0.10)] transition-[border-color,box-shadow]",
+            focused ? "border-brand shadow-[0_8px_28px_rgba(37,99,235,0.18)]" : "border-line",
           )}
         >
           <textarea
@@ -193,55 +190,73 @@ function AskLamp() {
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             placeholder={profile?.composer_hint || "想学什么、哪里没懂，直接问小灯"}
-            className="fs-16 m-0 min-h-[76px] w-full resize-none sm:min-h-[56px] border-0 bg-transparent p-0 text-ink outline-none placeholder:text-ink-2 disabled:opacity-60"
+            className="fs-16 m-0 min-h-[56px] w-full flex-1 resize-none border-0 bg-transparent p-0 py-1 text-ink outline-none placeholder:text-ink-2 disabled:opacity-60"
           />
-          <div className="flex items-center gap-2">
-            <span className="hidden min-w-0 flex-1 truncate text-[12px] text-ink-2 sm:block" suppressHydrationWarning>
-              {[date, stage?.name, where].filter(Boolean).join(" · ")}
-            </span>
-            <span className="flex-1 sm:hidden" />
-            {voice && (
-              <button type="button" className="btn size-9 rounded-full p-0" aria-label="语音提问" title="语音提问" onClick={micHint}>
-                <Mic className="size-[18px]" aria-hidden />
-              </button>
-            )}
-            <button
-              type="submit"
-              disabled={!text.trim() || busy || !profileId}
-              className="btn btn-amber h-9 gap-1.5 rounded-full px-4"
-              aria-label="发送"
-            >
-              {busy ? "正在打开…" : "发送"}
-              {!busy && <ArrowUp className="size-4" aria-hidden />}
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={!text.trim() || busy || !profileId}
+            className="btn btn-ink size-10 shrink-0 rounded-full p-0 disabled:border-line disabled:bg-chip disabled:text-ink-2 disabled:opacity-100"
+            aria-label={busy ? "正在打开" : "发送"}
+            title="发送"
+          >
+            <ArrowUp className="size-[18px]" aria-hidden />
+          </button>
         </div>
-        {note && (
-          <p role="status" className="fade-in m-0 text-[12px] text-ink-2">
-            {note}
-          </p>
-        )}
         {error && <ErrorLine>{error}</ErrorLine>}
       </form>
 
       {examples.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <span className="text-[12px] text-ink-2">试试这样问</span>
-          <div className="flex flex-wrap gap-2">
-            {examples.map((ex) => (
+        <div className="flex flex-wrap justify-center gap-2">
+          {examples.map((ex) => {
+            const { hue, Icon } = exampleLook(ex);
+            return (
               <button key={ex} type="button" className="prompt-pill" disabled={busy || !profileId} onClick={() => void ask(ex)}>
-                <Sparkles className="size-3.5 shrink-0 text-amber" aria-hidden />
+                <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full", HUES[hue].tile)} aria-hidden>
+                  <Icon className="size-3" />
+                </span>
                 {ex}
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
       )}
     </section>
   );
 }
 
+/** 问候下面的一行成就小芯片；没有数据（或还什么都没学）就不显示 */
+function StatChips({ data }: { data: LearnerAchievements | null }) {
+  if (!data) return null;
+  const badge = data.recent_badge ?? null;
+  if (!data.streak_days && !data.stars_total && !badge) return null;
+  return (
+    <Link href="/progress" className="flex flex-wrap items-center justify-center gap-2 no-underline" aria-label="查看我的进度">
+      {data.streak_days > 0 && (
+        <span className="chip bg-rose-soft text-rose-deep">
+          <Flame className="size-3.5" aria-hidden />
+          连续学习 {data.streak_days} 天
+        </span>
+      )}
+      {data.stars_total > 0 && (
+        <span className="chip chip-amber">
+          <Star className="size-3.5 fill-amber text-amber" aria-hidden />
+          {data.stars_total} 颗星星
+        </span>
+      )}
+      {badge && (
+        <span className="chip bg-violet-soft text-violet-deep">
+          <Award className="size-3.5" aria-hidden />
+          新徽章：{badge.title}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 // ---------------------------------------------------------------- 继续学习
+
+const BLUE_CARD = "flex min-h-[176px] flex-col gap-3 rounded-xl bg-brand p-5 text-white shadow-[0_10px_28px_rgba(37,99,235,0.22)] md:p-6";
+const BLUE_CARD_BTN = "btn btn-lg mt-auto self-start border-white bg-white font-medium text-brand-deep no-underline hover:bg-brand-soft hover:text-brand-deep";
 
 function ContinueCard({
   map,
@@ -266,27 +281,21 @@ function ContinueCard({
   }, [textbook, chapters]);
 
   if (!map && !textbook && !chapters) {
-    return <Skeleton className="min-h-[260px]" />;
+    return <Skeleton className="min-h-[176px]" />;
   }
 
   if (!recent?.topic) {
     return (
-      <section aria-labelledby="continue-title" className="panel flex flex-col gap-4 p-5 md:p-6">
-        <h2 id="continue-title" className="m-0 text-[14px] font-bold">
-          继续学习
+      <section aria-labelledby="continue-title" className={BLUE_CARD}>
+        <h2 id="continue-title" className="m-0 text-[13px] font-medium text-white/80">
+          从第一课开始
         </h2>
-        <EmptyNote mascot="cheer" mascotSize={52} title="从第一课开始" className="flex-1 px-2 py-3">
-          {first ? (
-            <>
-              {first.unit && <span className="block text-[12px]">{first.unit}</span>}
-              <span className="font-medium text-ink">{first.title}</span>
-            </>
-          ) : (
-            "课程目录加载好以后，这里会出现第一课。"
-          )}
-        </EmptyNote>
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="fs-20 line-clamp-2 font-bold">{first ? first.title : "课程目录加载好以后，这里会出现第一课"}</span>
+          {first?.unit && <span className="truncate text-[13px] text-white/80">{first.unit}</span>}
+        </div>
         {first && (
-          <Link href={lessonHref(first.topicId, { lessonId: first.lessonId })} className="btn btn-ink btn-lg w-full no-underline hover:text-white">
+          <Link href={lessonHref(first.topicId, { lessonId: first.lessonId })} className={BLUE_CARD_BTN}>
             开始第一课
             <ArrowRight className="size-4" aria-hidden />
           </Link>
@@ -296,185 +305,83 @@ function ContinueCard({
   }
 
   const topic = recent.topic;
-  const m = mapTopic(map, topic.id);
-  const mastery = m?.mastery ?? 0;
-  const mastered = mastery >= MASTERED;
+  const mastery = mapTopic(map, topic.id)?.mastery ?? 0;
+  const pct = Math.round(mastery * 100);
   const hit = findLesson(textbook, { topicId: topic.id });
   const title = hit ? `${hit.lesson.number} ${hit.lesson.title}`.trim() : `${topic.number} ${topic.title}`.trim();
   const sub = hit ? [hit.unit.number, hit.unit.title].filter(Boolean).join(" ") : topic.chapter_title;
-  const showTopic = hit && hit.lesson.title !== topic.title;
 
   return (
-    <section aria-labelledby="continue-title" className="panel flex flex-col gap-4 p-5 md:p-6">
-      <div className="flex items-center gap-2">
-        <h2 id="continue-title" className="m-0 text-[14px] font-bold">
+    <section aria-labelledby="continue-title" className={BLUE_CARD}>
+      <div className="flex items-center gap-2 text-[13px] text-white/80">
+        <h2 id="continue-title" className="m-0 text-[13px] font-medium">
           继续学习
         </h2>
-        <span className="ml-auto font-mono text-[12px] text-ink-2">{recentTime(recent.at)}</span>
+        <span className="ml-auto font-mono text-[12px]">{recentTime(recent.at)}</span>
       </div>
-      <div className="flex flex-1 items-center gap-4">
-        <Ring value={mastery} size={92} stroke={7} label={`掌握度 ${Math.round(mastery * 100)}%`}>
-          <span className="fs-20 font-mono font-bold text-ink">{Math.round(mastery * 100)}</span>
-          <span className="mt-0.5 text-[11px] text-ink-2">掌握度 %</span>
-        </Ring>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          {sub && <span className="truncate text-[12px] text-ink-2">{sub}</span>}
-          <span className="fs-20 line-clamp-2 font-bold text-ink">{title}</span>
-          {showTopic && <span className="truncate text-[12px] text-ink-2">知识点：{topic.title}</span>}
-          <span className="truncate text-[12px] text-ink-2">
-            上次：{recent.label}
-            {recent.detail ? ` · ${recent.detail}` : ""}
-          </span>
-        </div>
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="fs-20 line-clamp-2 font-bold">{title}</span>
+        {sub && <span className="truncate text-[13px] text-white/80">{sub}</span>}
       </div>
-      <Link
-        href={lessonHref(topic.id, { lessonId: hit?.lesson.id ?? null })}
-        className="btn btn-ink btn-lg w-full no-underline hover:text-white"
-      >
-        {mastered ? "再巩固一下" : "继续上课"}
+      <div className="flex items-center gap-3" role="img" aria-label={`掌握度 ${pct}%`}>
+        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/25">
+          <span className="block h-full rounded-full bg-white" style={{ width: `${pct}%` }} />
+        </span>
+        <span className="font-mono text-[12px] text-white/90">掌握度 {pct}%</span>
+      </div>
+      <Link href={lessonHref(topic.id, { lessonId: hit?.lesson.id ?? null })} className={BLUE_CARD_BTN}>
+        {mastery >= MASTERED ? "再巩固一下" : "继续上课"}
         <ArrowRight className="size-4" aria-hidden />
       </Link>
     </section>
   );
 }
 
-// ---------------------------------------------------------------- 推荐 / 复习 / 成就
-
-function MiniCard({ title, icon, children, footer }: { title: string; icon: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode }) {
-  return (
-    <section aria-label={title} className="panel flex min-w-0 flex-col gap-3 p-4 md:p-5">
-      <div className="flex items-center gap-2 text-[14px] font-bold">
-        <span className="flex size-7 items-center justify-center rounded-md bg-amber-soft text-amber-deep" aria-hidden>
-          {icon}
-        </span>
-        {title}
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">{children}</div>
-      {footer}
-    </section>
-  );
-}
+// ---------------------------------------------------------------- 推荐下一课（带一行"该复习"）
 
 function RecommendCard({ data, failed, textbook }: { data: LearnerRecommend | null; failed: boolean; textbook: Textbook | null }) {
   const item = data?.next[0] ?? null;
+  const review = data?.review[0] ?? null;
   const hit = item ? findLesson(textbook, { topicId: item.topic_id }) : null;
   return (
-    <MiniCard
-      title="推荐下一课"
-      icon={<Sparkles className="size-4" />}
-      footer={
-        item && (
-          <Link href={lessonHref(item.topic_id, { lessonId: hit?.lesson.id ?? null })} className="btn btn-sm self-start no-underline">
-            去学这一课
-            <ArrowRight className="size-3.5" aria-hidden />
-          </Link>
-        )
-      }
-    >
+    <section aria-labelledby="recommend-title" className="panel flex min-h-[176px] min-w-0 flex-col gap-3 rounded-xl p-5 md:p-6">
+      <h2 id="recommend-title" className="m-0 flex items-center gap-2 text-[13px] font-medium text-ink-2">
+        <span className={cn("flex size-6 items-center justify-center rounded-md", HUES.amber.tile)} aria-hidden>
+          <Sparkles className="size-3.5" />
+        </span>
+        小灯推荐下一课
+      </h2>
       {!data && !failed ? (
-        <Skeleton className="h-14" />
+        <Skeleton className="h-16" />
       ) : item ? (
         <>
-          <span className="fs-16 font-bold text-ink">{item.title}</span>
-          {hit && <span className="truncate text-[12px] text-ink-2">教材 {`${hit.lesson.number} ${hit.lesson.title}`.trim()}</span>}
-          <p className="m-0 line-clamp-2 text-[13px] leading-[1.6] text-ink-2">{item.reason}</p>
-        </>
-      ) : (
-        <p className="m-0 text-[13px] leading-[1.6] text-ink-2">学过一课、做过练习以后，小灯会按先修关系推荐下一课。</p>
-      )}
-    </MiniCard>
-  );
-}
-
-function ReviewCard({ data, failed }: { data: LearnerRecommend | null; failed: boolean }) {
-  const item = data?.review[0] ?? null;
-  return (
-    <MiniCard
-      title="该复习了"
-      icon={<RotateCcw className="size-4" />}
-      footer={
-        item && (
-          <Link href={lessonHref(item.topic_id)} className="btn btn-sm self-start no-underline">
-            去复习
-            <ArrowRight className="size-3.5" aria-hidden />
-          </Link>
-        )
-      }
-    >
-      {!data && !failed ? (
-        <Skeleton className="h-14" />
-      ) : item ? (
-        <>
-          <span className="fs-16 font-bold text-ink">{item.title}</span>
-          <p className="m-0 line-clamp-2 text-[13px] leading-[1.6] text-ink-2">{item.reason}</p>
-        </>
-      ) : (
-        <>
-          <span className="fs-16 font-bold text-ink-2">暂时没有</span>
-          <p className="m-0 text-[13px] leading-[1.6] text-ink-2">学过的知识点都还记得牢，需要复习时小灯会提醒你。</p>
-        </>
-      )}
-    </MiniCard>
-  );
-}
-
-function AchievementCard({ data, failed }: { data: LearnerAchievements | null; failed: boolean }) {
-  const badge = data?.recent_badge ?? data?.badges.find((b) => b.earned_at) ?? null;
-  return (
-    <MiniCard
-      title="成就"
-      icon={<Award className="size-4" />}
-      footer={
-        <Link href="/progress#badges" className="self-start text-[13px] text-ink-2 no-underline">
-          全部徽章在“我的进度” ›
-        </Link>
-      }
-    >
-      {!data && !failed ? (
-        <Skeleton className="h-14" />
-      ) : !data ? (
-        <p className="m-0 text-[13px] leading-[1.6] text-ink-2">做完第一次练习，这里会记下你的星星、连续学习天数和徽章。</p>
-      ) : (
-        <>
-          <div className="grid grid-cols-3 gap-2">
-            <MiniStat icon={<Flame className="size-3.5" />} value={data.streak_days} label="连续天数" />
-            <MiniStat icon={<Star className="size-3.5 fill-amber text-amber" />} value={data.stars_total} label="累计星星" />
-            <MiniStat value={data.quizzes_done} label="练习次数" />
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="fs-20 line-clamp-2 font-bold text-ink">{item.title}</span>
+            <p className="m-0 line-clamp-2 text-[13px] leading-[1.6] text-ink-2">{item.reason}</p>
           </div>
-          {badge ? (
-            <span className="chip chip-amber mt-1 self-start">
-              <Award className="size-3.5" aria-hidden />
-              {data.recent_badge ? "新徽章：" : "最近徽章："}
-              {badge.title}
-            </span>
-          ) : (
-            <span className="mt-1 text-[12px] text-ink-2">还没有徽章，做完一次练习就能拿到第一枚。</span>
-          )}
+          <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link href={lessonHref(item.topic_id, { lessonId: hit?.lesson.id ?? null })} className="btn btn-lg no-underline">
+              去学这一课
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+            {review && (
+              <Link href={lessonHref(review.topic_id)} className="flex min-w-0 items-center gap-1.5 text-[13px] text-ok no-underline" title={review.reason}>
+                <RotateCcw className="size-3.5 shrink-0" aria-hidden />
+                <span className="truncate">该复习：{review.title}</span>
+              </Link>
+            )}
+          </div>
         </>
+      ) : (
+        <p className="m-0 text-[14px] leading-[1.7] text-ink-2">学过一课、做过练习以后，小灯会按先修关系给你推荐下一课。</p>
       )}
-    </MiniCard>
-  );
-}
-
-function MiniStat({ value, label, icon }: { value: number; label: string; icon?: React.ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-md bg-bg px-2.5 py-2">
-      <span className="flex items-center gap-1 font-mono text-[20px] font-bold leading-tight text-ink">
-        {value}
-        {icon && (
-          <span className="text-ink-2" aria-hidden>
-            {icon}
-          </span>
-        )}
-      </span>
-      <span className="truncate text-[12px] text-ink-2">{label}</span>
-    </div>
+    </section>
   );
 }
 
 // ---------------------------------------------------------------- 本册单元
 
-function UnitsRow({ textbook }: { textbook: Textbook | null }) {
+function UnitsGrid({ textbook }: { textbook: Textbook | null }) {
   const map = useCourse((s) => s.map);
   const err = useCourse((s) => s.textbookError);
   const units = useMemo(
@@ -496,24 +403,24 @@ function UnitsRow({ textbook }: { textbook: Textbook | null }) {
           本册单元
         </h2>
         {name && <span className="truncate text-[12px] text-ink-2">{name}</span>}
-        <Link href="/course" className="ml-auto text-[13px] font-medium no-underline">
-          查看完整目录 ›
+        <Link href="/course" className="ml-auto text-[13px] font-medium text-brand-deep no-underline">
+          完整目录 ›
         </Link>
       </div>
       {!textbook ? (
         err ? (
           <EmptyNote className="panel">教材目录没加载出来，可以去“目录”页再试一次。</EmptyNote>
         ) : (
-          <div className="flex gap-3 overflow-hidden">
-            {Array.from({ length: 4 }, (_, i) => (
-              <Skeleton key={i} className="h-[148px] w-[224px] shrink-0" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }, (_, i) => (
+              <Skeleton key={i} className="h-[84px]" />
             ))}
           </div>
         )
       ) : units.length === 0 ? (
         <EmptyNote className="panel">这本教材还没有目录。</EmptyNote>
       ) : (
-        <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:-mx-1 md:px-1">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {units.map((u, i) => (
             <UnitCard key={u.unit.id} index={i} unit={u.unit} lessons={u.lessons} mastered={u.mastered} mastery={u.mastery} />
           ))}
@@ -524,18 +431,23 @@ function UnitsRow({ textbook }: { textbook: Textbook | null }) {
 }
 
 function UnitCard({ index, unit, lessons, mastered, mastery }: { index: number; unit: TextbookUnit; lessons: number; mastered: number; mastery: number }) {
+  const hue = HUES[HUE_ORDER[index % HUE_ORDER.length]];
+  const pct = Math.round(Math.max(0, Math.min(1, mastery)) * 100);
   return (
-    <Link
-      href={`/course?unit=${encodeURIComponent(unit.id)}`}
-      className="panel card-hover flex w-[224px] shrink-0 snap-start flex-col gap-2 p-4 no-underline hover:text-ink"
-    >
-      <div className="flex items-start gap-2">
-        <span className="fs-20 min-w-0 flex-1 truncate font-bold text-ink">{unit.number || `第 ${index + 1} 单元`}</span>
-        <Ring value={mastery} size={40} stroke={4} />
-      </div>
-      <span className="line-clamp-2 min-h-[44px] text-[14px] font-medium leading-[1.55] text-ink">{unit.title}</span>
-      <span className="mt-auto font-mono text-[12px] text-ink-2">
-        {lessons} 课{mastered > 0 ? ` · 学完 ${mastered}` : ""}
+    <Link href={`/course?unit=${encodeURIComponent(unit.id)}`} className="panel card-hover flex min-w-0 items-center gap-3.5 rounded-xl p-3.5 no-underline hover:text-ink">
+      <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-lg font-mono text-[20px] font-bold", hue.tile)} aria-hidden>
+        {index + 1}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="truncate text-[15px] font-bold text-ink">{unit.title || unit.number || `第 ${index + 1} 单元`}</span>
+        <span className="flex items-center gap-2.5">
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-track" role="img" aria-label={`掌握度 ${pct}%`}>
+            <span className={cn("block h-full rounded-full", hue.bar)} style={{ width: `${pct}%` }} />
+          </span>
+          <span className="shrink-0 font-mono text-[12px] text-ink-2">
+            {mastered > 0 ? `${mastered} / ${lessons} 课` : `${lessons} 课`}
+          </span>
+        </span>
       </span>
     </Link>
   );

@@ -429,7 +429,7 @@ function TopicView({ topicId }: { topicId: string }) {
         </main>
 
         {lampOpen && (
-          <div className="sticky top-[72px] hidden h-[calc(100dvh-96px)] min-h-[560px] w-[360px] shrink-0 lg:block">{lamp("aside")}</div>
+          <div className="sticky top-4 hidden h-[calc(100dvh-32px)] min-h-[560px] w-[360px] shrink-0 lg:block">{lamp("aside")}</div>
         )}
       </div>
 

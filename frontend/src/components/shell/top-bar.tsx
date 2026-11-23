@@ -1,8 +1,10 @@
 "use client";
 
-// 顶栏 56（方格纸）：品牌小灯 + WickMind ｜ "学段 · 教材"胶囊（点开选择面板，components/catalog/）｜ 主导航（选中 = 墨色底白字）｜ 右侧头像 + 名字。
+// 导航外壳（11-18 起桌面是左侧边栏）：同一个 <header> 按宽度换形态，里面的学段胶囊 / 账号菜单只挂一份。
+// ≥ 1280：侧边栏 224 宽——品牌、"学段 · 教材"卡（点开选择面板，components/catalog/）、主导航（图标 + 文字，选中 = 品牌蓝浅底深字）、底部头像 + 名字。
+// 768～1279：收成 64 宽的图标栏（节页 / 提问页是两栏，留宽度给内容）。
+// < 768：顶栏 56（小灯、学段胶囊、头像），主导航挪到底部 64 高的标签栏。
 // 导航：首页 / 目录 / 知识图谱 / 我的进度。
-// 窄屏（< 768）：顶栏留品牌（只剩小灯）、胶囊（只显示学段名）与头像，主导航挪到底部 64 高的标签栏（PhoneHome 设计稿）。
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -70,14 +72,18 @@ export function TopBar() {
   const nav = useNav();
 
   return (
-    <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-panel px-4 print:hidden md:gap-7 md:px-6">
-      <Link href="/" className="flex min-h-11 items-center gap-2.5 text-[16px] font-bold text-ink no-underline">
-        <Mascot size={22} />
-        <span className="hidden sm:inline">WickMind</span>
+    <header
+      className={cn(
+        "sticky top-0 z-40 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-panel px-4 print:hidden",
+        "md:h-dvh md:w-16 md:flex-col md:gap-4 md:self-start md:border-b-0 md:border-r md:px-3 md:py-4 xl:w-56 xl:items-stretch",
+      )}
+    >
+      <Link href="/" className="flex min-h-11 items-center gap-2.5 text-[16px] font-bold text-ink no-underline xl:px-2 xl:text-[17px]">
+        <Mascot size={26} />
+        <span className="hidden sm:inline md:hidden xl:inline">WickMind</span>
       </Link>
-      <span className="hidden h-[22px] w-px bg-line md:block" aria-hidden />
       <StageChip />
-      <nav aria-label="主导航" className="ml-2 hidden shrink-0 gap-1 md:flex">
+      <nav aria-label="主导航" className="hidden shrink-0 flex-col gap-1 md:flex">
         {nav.map((item) => {
           const on = item.match(path);
           return (
@@ -85,12 +91,14 @@ export function TopBar() {
               key={item.href}
               href={item.href}
               aria-current={on ? "page" : undefined}
+              title={item.label}
               className={cn(
-                "rounded-md px-3.5 py-1.5 text-[14px] no-underline transition-colors",
-                on ? "bg-ink font-medium text-white hover:text-white" : "text-ink hover:bg-chip",
+                "flex size-10 items-center justify-center gap-3 rounded-lg text-[14px] no-underline transition-colors xl:w-full xl:justify-start xl:px-3",
+                on ? "bg-brand-soft font-bold text-brand-deep hover:text-brand-deep" : "text-ink-2 hover:bg-chip hover:text-ink",
               )}
             >
-              {item.label}
+              {item.icon}
+              <span className="hidden xl:inline">{item.label}</span>
             </Link>
           );
         })}
@@ -118,7 +126,7 @@ export function BottomNav() {
             aria-current={on ? "page" : undefined}
             className={cn(
               "flex min-h-[52px] flex-1 flex-col items-center justify-center gap-[3px] text-[12px] no-underline",
-              on ? "font-bold text-ink" : "text-ink-2",
+              on ? "font-bold text-brand-deep" : "text-ink-2",
             )}
           >
             {item.icon}

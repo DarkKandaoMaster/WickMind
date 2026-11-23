@@ -1,6 +1,6 @@
 "use client";
 
-// 顶栏左侧的"学段 · 教材"胶囊（如"高中 · 浙教版 选必 4 ▾"；手机上只显示学段名），点开是选择面板弹层。
+// "学段 · 教材"入口，点开是选择面板弹层。手机：顶栏里的胶囊（只显示学段名）；768～1279 图标栏：一个方形图标钮；≥ 1280 侧边栏：两行小卡（学段名 / 教材）。弹层在桌面向右开。
 // 第一次进入（账号没有 stage_id、本机也没选过）全屏弹出选择面板；之后只在这里（或目录页"切换"、账号菜单）打开弹层。
 // 面板的开关状态在 store/catalog.ts（openPanel / closePanel），别的页面只调 openPanel()。
 
@@ -67,11 +67,11 @@ export function StageChip() {
   const full = st ? `${st.name}${tb ? ` · ${tb.short} ${shortVolume(tb.volume)}` : ""}` : "";
 
   if (!ready || !st) {
-    return <span className="h-8 w-28 shrink-0 rounded-full shimmer md:w-44" aria-label="正在加载学段" />;
+    return <span className="h-8 w-28 shrink-0 rounded-full shimmer md:size-10 md:rounded-lg xl:h-[52px] xl:w-full" aria-label="正在加载学段" />;
   }
 
   return (
-    <div ref={box} className="relative min-w-0">
+    <div ref={box} className="relative min-w-0 xl:w-full">
       <button
         ref={trigger}
         type="button"
@@ -81,13 +81,25 @@ export function StageChip() {
         aria-label={`当前：${full}。切换学段或教材`}
         className={cn(
           "flex h-8 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[13px] text-ink transition-colors",
-          panel === "popover" ? "border-ink bg-chip" : "border-btn-line bg-panel hover:bg-chip",
+          "md:size-10 md:justify-center md:rounded-lg md:px-0 xl:h-auto xl:w-full xl:justify-start xl:gap-2.5 xl:px-3 xl:py-2",
+          panel === "popover" ? "border-brand bg-brand-soft" : "border-btn-line bg-panel hover:bg-chip",
         )}
+        title={full}
       >
-        <span className="size-1.5 shrink-0 rounded-full bg-amber" aria-hidden />
+        <span className="size-1.5 shrink-0 rounded-full bg-amber md:hidden" aria-hidden />
         <span className="truncate md:hidden">{st.name}</span>
-        <span className="hidden max-w-[18em] truncate md:inline">{full}</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0 text-ink-2">
+        {/* 图标栏 / 侧边栏：书本图标（琥珀浅底） */}
+        <span className="hidden size-7 shrink-0 items-center justify-center rounded-md bg-amber-soft text-amber-deep md:flex" aria-hidden>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 7v14" />
+            <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+          </svg>
+        </span>
+        <span className="hidden min-w-0 flex-1 flex-col text-left xl:flex">
+          <span className="truncate text-[13px] font-bold leading-[1.4]">{st.name}</span>
+          {tb && <span className="truncate text-[12px] leading-[1.4] text-ink-2">{`${tb.short} ${shortVolume(tb.volume)}`}</span>}
+        </span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0 text-ink-2 md:hidden xl:block">
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
@@ -98,7 +110,7 @@ export function StageChip() {
           aria-label="切换学段与教材"
           className={cn(
             "panel fixed inset-x-2 top-[60px] z-50 flex max-h-[calc(100dvh-140px)] flex-col overflow-hidden shadow-[0_12px_32px_rgba(22,33,59,0.16)]",
-            "md:absolute md:inset-x-auto md:left-0 md:top-[calc(100%+8px)] md:max-h-[min(560px,calc(100dvh-96px))] md:w-[min(860px,calc(100vw-48px))]",
+            "md:absolute md:inset-x-auto md:left-[calc(100%+12px)] md:top-0 md:max-h-[min(560px,calc(100dvh-96px))] md:w-[min(860px,calc(100vw-100px))] xl:w-[min(860px,calc(100vw-260px))]",
           )}
         >
           <CatalogPanel mode="popover" onClose={closePanel} />

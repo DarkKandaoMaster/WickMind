@@ -64,7 +64,7 @@ export function NodeDrawer({
         className={cn(
           "fixed z-[46] flex flex-col bg-panel shadow-[0_12px_32px_rgba(22,33,59,0.16)] transition-transform duration-150",
           "inset-x-0 bottom-0 max-h-[78dvh] rounded-t-xl border-t border-line",
-          "md:inset-x-auto md:bottom-0 md:right-0 md:top-14 md:max-h-none md:w-[360px] md:rounded-none md:border-l md:border-t-0",
+          "md:inset-x-auto md:bottom-0 md:right-0 md:top-0 md:max-h-none md:w-[360px] md:rounded-none md:border-l md:border-t-0",
           entered ? "translate-y-0 md:translate-x-0" : "translate-y-full md:translate-x-full md:translate-y-0",
         )}
       >

@@ -191,7 +191,7 @@ export function Ring({
             cy={size / 2}
             r={r}
             fill="none"
-            stroke="var(--amber)"
+            stroke={v >= 0.6 ? "var(--ok)" : "var(--amber)"}
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${c * v} ${c}`}

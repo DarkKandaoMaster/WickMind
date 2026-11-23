@@ -125,14 +125,14 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
       <div
         className={cn(
           "w-full shrink-0",
-          wide ? "lg:sticky lg:top-[72px] lg:w-[380px]" : "max-w-[760px]",
+          wide ? "lg:sticky lg:top-4 lg:w-[380px]" : "max-w-[760px]",
         )}
       >
         <LampPanel
           variant={wide ? "aside" : "page"}
           context={context}
           hint="小灯的回答带教材出处；想系统学，点回答下面的“去上这一节”。"
-          className={wide ? "h-[520px] lg:h-[calc(100dvh-96px)]" : "h-[calc(100dvh-140px)] min-h-[480px] md:h-[calc(100dvh-104px)]"}
+          className={wide ? "h-[520px] lg:h-[calc(100dvh-32px)]" : "h-[calc(100dvh-140px)] min-h-[480px] md:h-[calc(100dvh-48px)]"}
           onOpenArtifact={(a) => setActiveArtifact(a.id)}
           emptyText={example ? `问点什么吧，比如“${example}”。` : "问点什么吧。"}
         />

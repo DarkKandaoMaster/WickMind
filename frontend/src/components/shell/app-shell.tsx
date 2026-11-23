@@ -1,6 +1,6 @@
 "use client";
 
-// 应用外壳（方格纸）：根上 24px 点阵 + 顶栏 56（components/shell/top-bar.tsx），没有左侧边栏、没有会话列表。
+// 应用外壳（方格纸）：根上 24px 点阵 + 导航（components/shell/top-bar.tsx：桌面是左侧边栏，手机是顶栏 + 底部标签栏），没有会话列表。
 // 不带外壳的页面：/login、/register（居中白面板）。
 // 登录跳转仍由 middleware（没有 Cookie）与 lib/api.ts 的 401 钩子（Cookie 失效）负责。
 // 学习上下文（学段 / 课程包 / 教材，store/learning.ts）在登录态确定后按账号定下来；没选过学段时顶栏弹全屏选择面板。
@@ -49,7 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="paper-grid flex min-h-dvh flex-col text-ink print:bg-white print:bg-none">
+    <div className="paper-grid flex min-h-dvh flex-col text-ink md:flex-row print:bg-white print:bg-none">
       <TopBar />
       <div key={pathname} className="fade-page flex min-w-0 flex-1 flex-col pb-16 md:pb-0 print:pb-0 print:animate-none">
         {children}
