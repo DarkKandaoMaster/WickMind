@@ -1,0 +1,805 @@
+{
+ "question": "语音助手是怎么听懂我说的话的？",
+ "stage_id": "primary-high",
+ "run": 1,
+ "time": "2026-11-24 14:38:59",
+ "seconds": 5.4,
+ "user": {
+  "id": "e852ea6a9bce4f42ad09c0bcedf0dd85",
+  "username": "demo-primary-high",
+  "display_name": "小学高年级演示",
+  "stage_id": "primary-high",
+  "pack_id": "k12-ai",
+  "profile_id": "p2",
+  "textbook_id": "ys-xxkj-g6"
+ },
+ "session": {
+  "id": "5d305c8d66cb436b84b1bc0c9942b4a5",
+  "pack_id": "k12-ai",
+  "profile_id": "p2",
+  "title": "",
+  "topic_id": null,
+  "topic": null,
+  "textbook_id": "ys-xxkj-g6",
+  "lesson_id": null,
+  "created_at": "2026-11-24T06:38:54.441389Z",
+  "updated_at": "2026-11-24T06:38:54.441389Z"
+ },
+ "citations": [
+  {
+   "source": "speech.md",
+   "topic_id": "speech",
+   "title": "语音识别与合成",
+   "heading": "语音助手的完整流程",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "你说话 → **语音识别**得到文字 → **理解意图**（\"设闹钟\"还是\"查天气\"）→ 执行 → 把回复文字 → **语音合成** → 播放。",
+   "score": 0.874
+  },
+  {
+   "source": "ai-around-us.md",
+   "topic_id": "ai-around-us",
+   "title": "身边的人工智能",
+   "heading": "语音助手",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "对手机说\"明天早上七点叫我起床\"，手机能听懂并设好闹钟。这背后是**语音识别**（把声音变成文字）和**语义理解**（弄清你想做什么）。",
+   "score": 0.828
+  },
+  {
+   "source": "speech.md",
+   "topic_id": "speech",
+   "title": "语音识别与合成",
+   "heading": "语音识别：声音 → 文字",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "1. **录音**：麦克风把声波变成一串数字（每秒记录 16000 次）。 2. **提取特征**：把声音切成很短的小段（几十毫秒），分析每段里各种音调的强弱，得到一张\"声音的图\"（频谱图）。 3. **识别**：AI 模型看这张图，判断每…",
+   "score": 0.644
+  },
+  {
+   "source": "speech.md",
+   "topic_id": "speech",
+   "title": "语音识别与合成",
+   "heading": "语音合成：文字 → 声音",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "1. 分析文字：多音字怎么读（\"重\"是 zhòng 还是 chóng）、哪里停顿。 2. 决定语调：疑问句尾音上扬。 3. 生成声波：现在的 AI 能生成非常自然的声音，甚至模仿某个人的嗓音。",
+   "score": 0.617
+  },
+  {
+   "kind": "textbook",
+   "textbook": "教学指南 六年级",
+   "textbook_id": "ys-xxkj-g6",
+   "lesson": "第31课 人与机器的感知",
+   "lesson_id": "u9-1",
+   "unit": "第九单元 人工智能再认识",
+   "page": 133,
+   "source": "textbook:ys-xxkj-g6",
+   "topic_id": "speech",
+   "title": "教学指南 六年级",
+   "heading": "第31课 人与机器的感知",
+   "snippet": "",
+   "score": null
+  }
+ ],
+ "answer": "语音助手大致经过这几步：\n\n1. **收声音**：麦克风把你的声音变成数字数据。\n2. **语音识别**：AI 分析声音，猜出你说了哪些字。\n3. **理解意图**：判断你想做什么，比如“设闹钟”或“查天气”。\n4. **执行并回答**：完成操作后，把回答的文字变成声音播给你听。\n\n它有时会听错，比如周围太吵、说得太快，或遇到发音相同的词。你可以试着清楚地说“明天早上七点叫我起床”，看看它能不能正确设闹钟。",
+ "events": [
+  {
+   "type": "citation",
+   "citation": {
+    "source": "speech.md",
+    "topic_id": "speech",
+    "title": "语音识别与合成",
+    "heading": "语音助手的完整流程",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "你说话 → **语音识别**得到文字 → **理解意图**（\"设闹钟\"还是\"查天气\"）→ 执行 → 把回复文字 → **语音合成** → 播放。",
+    "score": 0.874
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "ai-around-us.md",
+    "topic_id": "ai-around-us",
+    "title": "身边的人工智能",
+    "heading": "语音助手",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "对手机说\"明天早上七点叫我起床\"，手机能听懂并设好闹钟。这背后是**语音识别**（把声音变成文字）和**语义理解**（弄清你想做什么）。",
+    "score": 0.828
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "speech.md",
+    "topic_id": "speech",
+    "title": "语音识别与合成",
+    "heading": "语音识别：声音 → 文字",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "1. **录音**：麦克风把声波变成一串数字（每秒记录 16000 次）。 2. **提取特征**：把声音切成很短的小段（几十毫秒），分析每段里各种音调的强弱，得到一张\"声音的图\"（频谱图）。 3. **识别**：AI 模型看这张图，判断每…",
+    "score": 0.644
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "speech.md",
+    "topic_id": "speech",
+    "title": "语音识别与合成",
+    "heading": "语音合成：文字 → 声音",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "1. 分析文字：多音字怎么读（\"重\"是 zhòng 还是 chóng）、哪里停顿。 2. 决定语调：疑问句尾音上扬。 3. 生成声波：现在的 AI 能生成非常自然的声音，甚至模仿某个人的嗓音。",
+    "score": 0.617
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "kind": "textbook",
+    "textbook": "教学指南 六年级",
+    "textbook_id": "ys-xxkj-g6",
+    "lesson": "第31课 人与机器的感知",
+    "lesson_id": "u9-1",
+    "unit": "第九单元 人工智能再认识",
+    "page": 133,
+    "source": "textbook:ys-xxkj-g6",
+    "topic_id": "speech",
+    "title": "教学指南 六年级",
+    "heading": "第31课 人与机器的感知",
+    "snippet": "",
+    "score": null
+   }
+  },
+  {
+   "type": "lesson_hint",
+   "topic": {
+    "id": "speech",
+    "title": "语音识别与合成",
+    "number": "8.1",
+    "optional": false,
+    "chapter_index": 8,
+    "chapter_number": 8,
+    "chapter_title": "感知与交互"
+   },
+   "mastery": 0.0,
+   "steps_count": 4,
+   "session_id": null
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "助手"
+  },
+  {
+   "type": "delta",
+   "text": "大"
+  },
+  {
+   "type": "delta",
+   "text": "致"
+  },
+  {
+   "type": "delta",
+   "text": "经过"
+  },
+  {
+   "type": "delta",
+   "text": "这"
+  },
+  {
+   "type": "delta",
+   "text": "几"
+  },
+  {
+   "type": "delta",
+   "text": "步"
+  },
+  {
+   "type": "delta",
+   "text": "：\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "1"
+  },
+  {
+   "type": "delta",
+   "text": "."
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "收"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "麦"
+  },
+  {
+   "type": "delta",
+   "text": "克"
+  },
+  {
+   "type": "delta",
+   "text": "风"
+  },
+  {
+   "type": "delta",
+   "text": "把"
+  },
+  {
+   "type": "delta",
+   "text": "你的"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "变"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "数字"
+  },
+  {
+   "type": "delta",
+   "text": "数据"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "2"
+  },
+  {
+   "type": "delta",
+   "text": "."
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "AI"
+  },
+  {
+   "type": "delta",
+   "text": " 分"
+  },
+  {
+   "type": "delta",
+   "text": "析"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "猜"
+  },
+  {
+   "type": "delta",
+   "text": "出"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "说"
+  },
+  {
+   "type": "delta",
+   "text": "了"
+  },
+  {
+   "type": "delta",
+   "text": "哪些"
+  },
+  {
+   "type": "delta",
+   "text": "字"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "3"
+  },
+  {
+   "type": "delta",
+   "text": "."
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "理解"
+  },
+  {
+   "type": "delta",
+   "text": "意"
+  },
+  {
+   "type": "delta",
+   "text": "图"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "判断"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "想"
+  },
+  {
+   "type": "delta",
+   "text": "做"
+  },
+  {
+   "type": "delta",
+   "text": "什么"
+  },
+  {
+   "type": "delta",
+   "text": "，比如"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "设"
+  },
+  {
+   "type": "delta",
+   "text": "闹"
+  },
+  {
+   "type": "delta",
+   "text": "钟"
+  },
+  {
+   "type": "delta",
+   "text": "”"
+  },
+  {
+   "type": "delta",
+   "text": "或"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "查"
+  },
+  {
+   "type": "delta",
+   "text": "天气"
+  },
+  {
+   "type": "delta",
+   "text": "”"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "4"
+  },
+  {
+   "type": "delta",
+   "text": "."
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "执行"
+  },
+  {
+   "type": "delta",
+   "text": "并"
+  },
+  {
+   "type": "delta",
+   "text": "回答"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "完成"
+  },
+  {
+   "type": "delta",
+   "text": "操作"
+  },
+  {
+   "type": "delta",
+   "text": "后"
+  },
+  {
+   "type": "delta",
+   "text": "，把"
+  },
+  {
+   "type": "delta",
+   "text": "回答"
+  },
+  {
+   "type": "delta",
+   "text": "的"
+  },
+  {
+   "type": "delta",
+   "text": "文字"
+  },
+  {
+   "type": "delta",
+   "text": "变"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "播"
+  },
+  {
+   "type": "delta",
+   "text": "给"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "听"
+  },
+  {
+   "type": "delta",
+   "text": "。\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "它"
+  },
+  {
+   "type": "delta",
+   "text": "有"
+  },
+  {
+   "type": "delta",
+   "text": "时"
+  },
+  {
+   "type": "delta",
+   "text": "会"
+  },
+  {
+   "type": "delta",
+   "text": "听"
+  },
+  {
+   "type": "delta",
+   "text": "错"
+  },
+  {
+   "type": "delta",
+   "text": "，比如"
+  },
+  {
+   "type": "delta",
+   "text": "周"
+  },
+  {
+   "type": "delta",
+   "text": "围"
+  },
+  {
+   "type": "delta",
+   "text": "太"
+  },
+  {
+   "type": "delta",
+   "text": "吵"
+  },
+  {
+   "type": "delta",
+   "text": "、"
+  },
+  {
+   "type": "delta",
+   "text": "说"
+  },
+  {
+   "type": "delta",
+   "text": "得"
+  },
+  {
+   "type": "delta",
+   "text": "太"
+  },
+  {
+   "type": "delta",
+   "text": "快"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "或"
+  },
+  {
+   "type": "delta",
+   "text": "遇"
+  },
+  {
+   "type": "delta",
+   "text": "到"
+  },
+  {
+   "type": "delta",
+   "text": "发"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "相"
+  },
+  {
+   "type": "delta",
+   "text": "同"
+  },
+  {
+   "type": "delta",
+   "text": "的"
+  },
+  {
+   "type": "delta",
+   "text": "词"
+  },
+  {
+   "type": "delta",
+   "text": "。"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "可以"
+  },
+  {
+   "type": "delta",
+   "text": "试"
+  },
+  {
+   "type": "delta",
+   "text": "着"
+  },
+  {
+   "type": "delta",
+   "text": "清"
+  },
+  {
+   "type": "delta",
+   "text": "楚"
+  },
+  {
+   "type": "delta",
+   "text": "地"
+  },
+  {
+   "type": "delta",
+   "text": "说"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "明"
+  },
+  {
+   "type": "delta",
+   "text": "天"
+  },
+  {
+   "type": "delta",
+   "text": "早"
+  },
+  {
+   "type": "delta",
+   "text": "上"
+  },
+  {
+   "type": "delta",
+   "text": "七"
+  },
+  {
+   "type": "delta",
+   "text": "点"
+  },
+  {
+   "type": "delta",
+   "text": "叫"
+  },
+  {
+   "type": "delta",
+   "text": "我"
+  },
+  {
+   "type": "delta",
+   "text": "起"
+  },
+  {
+   "type": "delta",
+   "text": "床"
+  },
+  {
+   "type": "delta",
+   "text": "”，"
+  },
+  {
+   "type": "delta",
+   "text": "看看"
+  },
+  {
+   "type": "delta",
+   "text": "它"
+  },
+  {
+   "type": "delta",
+   "text": "能"
+  },
+  {
+   "type": "delta",
+   "text": "不能"
+  },
+  {
+   "type": "delta",
+   "text": "正确"
+  },
+  {
+   "type": "delta",
+   "text": "设"
+  },
+  {
+   "type": "delta",
+   "text": "闹"
+  },
+  {
+   "type": "delta",
+   "text": "钟"
+  },
+  {
+   "type": "delta",
+   "text": "。"
+  },
+  {
+   "type": "done",
+   "message_id": "7b84ebc97f024c549d01f160686fd839",
+   "usage": {
+    "input": 8322,
+    "output": 161
+   }
+  }
+ ]
+}

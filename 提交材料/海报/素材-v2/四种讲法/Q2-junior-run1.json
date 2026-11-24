@@ -1,0 +1,1141 @@
+{
+ "question": "语音助手是怎么听懂我说的话的？",
+ "stage_id": "junior",
+ "run": 1,
+ "time": "2026-11-24 14:39:07",
+ "seconds": 7.2,
+ "user": {
+  "id": "7308f421359a46df8ee527a1840f3dc3",
+  "username": "demo-junior",
+  "display_name": "初中演示",
+  "stage_id": "junior",
+  "pack_id": "k12-ai",
+  "profile_id": "p3",
+  "textbook_id": "ys-xxkj-ai"
+ },
+ "session": {
+  "id": "7cc93e7c8d924c438de2fa2694b8e451",
+  "pack_id": "k12-ai",
+  "profile_id": "p3",
+  "title": "",
+  "topic_id": null,
+  "topic": null,
+  "textbook_id": "ys-xxkj-ai",
+  "lesson_id": null,
+  "created_at": "2026-11-24T06:38:59.901846Z",
+  "updated_at": "2026-11-24T06:38:59.901846Z"
+ },
+ "citations": [
+  {
+   "source": "speech.md",
+   "topic_id": "speech",
+   "title": "语音识别与合成",
+   "heading": "完整的语音交互流程",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "麦克风 → 语音活动检测（判断有没有人在说话）→ ASR → 自然语言理解 → 对话管理 / 执行 → 文本回复 → TTS → 扬声器。",
+   "score": 0.657
+  },
+  {
+   "source": "reference/K12教材/01-义务教育信息科技-教学指南/人工智能专册-人工智能与智慧社会.pdf",
+   "topic_id": "ai-platform",
+   "title": "教学指南 人工智能专册 第27课 智能环境播报助手",
+   "heading": "第27课 智能环境播报助手",
+   "page": 149,
+   "kind": "textbook",
+   "textbook_id": "ys-xxkj-ai",
+   "snippet": "# 设置输入信息 inputs = { 'image': Image.open(image_path).convert('RGB'), 'text': \"<image> 描述这张图片。\", 'tokenizer': tokenizer } …",
+   "score": 0.619
+  },
+  {
+   "source": "speech.md",
+   "topic_id": "speech",
+   "title": "语音识别与合成",
+   "heading": "语音合成（TTS）",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "1. **文本分析**：分词、多音字消歧、韵律预测（停顿、重音）。 2. **声学模型**：把文本（音素序列）变成梅尔频谱。 3. **声码器**：把频谱还原为波形。  现代神经 TTS 能生成接近真人的语音，**声音克隆**只需几秒样本就…",
+   "score": 0.618
+  },
+  {
+   "source": "ai-platform.md",
+   "topic_id": "ai-platform",
+   "title": "AI 开放平台与应用开发",
+   "heading": "搭一个智能小助手",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "以\"智能环境播报助手\"为例：  1. **采集**：用温湿度传感器读出室温 31℃、湿度 70%； 2. **调用模型**：把数据和要求（\"用一句话提醒同学\"）发给大模型接口； 3. **得到结果**：模型回复\"今天又热又闷，记得多喝水、开…",
+   "score": 0.605
+  },
+  {
+   "kind": "textbook",
+   "textbook": "教学指南 人工智能专册",
+   "textbook_id": "ys-xxkj-ai",
+   "lesson": "第14课 声音的智能生成",
+   "lesson_id": "u3-5",
+   "unit": "第三单元 图像、声音与视频的智能生成",
+   "page": 80,
+   "source": "textbook:ys-xxkj-ai",
+   "topic_id": "speech",
+   "title": "教学指南 人工智能专册",
+   "heading": "第14课 声音的智能生成",
+   "snippet": "",
+   "score": null
+  }
+ ],
+ "answer": "语音助手通常分几步处理你的话：\n\n1. **接收声音**：麦克风把声波转换成数字信号。\n2. **判断你是否在说话**：系统先识别声音中哪一段是语音，哪一段是安静或背景噪声。\n3. **语音识别**：语音识别模型（ASR）根据声音特征，推测最可能的文字。例如把一段声音转成“明天几点下雨？”\n4. **理解意图并执行**：系统判断你是在询问天气，再调用天气服务查信息。\n5. **回答你**：它生成文字回复，再用语音合成（TTS）念出来。\n\n所以，语音助手不是像人一样直接“听懂”声音，而是把声音转成文字，再分析文字和上下文。口音、噪声、说得太快或句子有歧义，都可能让识别出错。\n\n小检验：如果助手把“播放周杰伦”听成“播放周结论”，最可能是哪一步出了问题？",
+ "events": [
+  {
+   "type": "citation",
+   "citation": {
+    "source": "speech.md",
+    "topic_id": "speech",
+    "title": "语音识别与合成",
+    "heading": "完整的语音交互流程",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "麦克风 → 语音活动检测（判断有没有人在说话）→ ASR → 自然语言理解 → 对话管理 / 执行 → 文本回复 → TTS → 扬声器。",
+    "score": 0.657
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "reference/K12教材/01-义务教育信息科技-教学指南/人工智能专册-人工智能与智慧社会.pdf",
+    "topic_id": "ai-platform",
+    "title": "教学指南 人工智能专册 第27课 智能环境播报助手",
+    "heading": "第27课 智能环境播报助手",
+    "page": 149,
+    "kind": "textbook",
+    "textbook_id": "ys-xxkj-ai",
+    "snippet": "# 设置输入信息 inputs = { 'image': Image.open(image_path).convert('RGB'), 'text': \"<image> 描述这张图片。\", 'tokenizer': tokenizer } …",
+    "score": 0.619
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "speech.md",
+    "topic_id": "speech",
+    "title": "语音识别与合成",
+    "heading": "语音合成（TTS）",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "1. **文本分析**：分词、多音字消歧、韵律预测（停顿、重音）。 2. **声学模型**：把文本（音素序列）变成梅尔频谱。 3. **声码器**：把频谱还原为波形。  现代神经 TTS 能生成接近真人的语音，**声音克隆**只需几秒样本就…",
+    "score": 0.618
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "ai-platform.md",
+    "topic_id": "ai-platform",
+    "title": "AI 开放平台与应用开发",
+    "heading": "搭一个智能小助手",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "以\"智能环境播报助手\"为例：  1. **采集**：用温湿度传感器读出室温 31℃、湿度 70%； 2. **调用模型**：把数据和要求（\"用一句话提醒同学\"）发给大模型接口； 3. **得到结果**：模型回复\"今天又热又闷，记得多喝水、开…",
+    "score": 0.605
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "kind": "textbook",
+    "textbook": "教学指南 人工智能专册",
+    "textbook_id": "ys-xxkj-ai",
+    "lesson": "第14课 声音的智能生成",
+    "lesson_id": "u3-5",
+    "unit": "第三单元 图像、声音与视频的智能生成",
+    "page": 80,
+    "source": "textbook:ys-xxkj-ai",
+    "topic_id": "speech",
+    "title": "教学指南 人工智能专册",
+    "heading": "第14课 声音的智能生成",
+    "snippet": "",
+    "score": null
+   }
+  },
+  {
+   "type": "lesson_hint",
+   "topic": {
+    "id": "speech",
+    "title": "语音识别与合成",
+    "number": "8.1",
+    "optional": false,
+    "chapter_index": 8,
+    "chapter_number": 8,
+    "chapter_title": "感知与交互"
+   },
+   "mastery": 0.0,
+   "steps_count": 4,
+   "session_id": null
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "助手"
+  },
+  {
+   "type": "delta",
+   "text": "通常"
+  },
+  {
+   "type": "delta",
+   "text": "分"
+  },
+  {
+   "type": "delta",
+   "text": "几"
+  },
+  {
+   "type": "delta",
+   "text": "步"
+  },
+  {
+   "type": "delta",
+   "text": "处理"
+  },
+  {
+   "type": "delta",
+   "text": "你的"
+  },
+  {
+   "type": "delta",
+   "text": "话"
+  },
+  {
+   "type": "delta",
+   "text": "：\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "1"
+  },
+  {
+   "type": "delta",
+   "text": "."
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "接"
+  },
+  {
+   "type": "delta",
+   "text": "收"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "麦"
+  },
+  {
+   "type": "delta",
+   "text": "克"
+  },
+  {
+   "type": "delta",
+   "text": "风"
+  },
+  {
+   "type": "delta",
+   "text": "把"
+  },
+  {
+   "type": "delta",
+   "text": "声"
+  },
+  {
+   "type": "delta",
+   "text": "波"
+  },
+  {
+   "type": "delta",
+   "text": "转换"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "数字"
+  },
+  {
+   "type": "delta",
+   "text": "信"
+  },
+  {
+   "type": "delta",
+   "text": "号"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "2"
+  },
+  {
+   "type": "delta",
+   "text": "."
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "判断"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "是否"
+  },
+  {
+   "type": "delta",
+   "text": "在"
+  },
+  {
+   "type": "delta",
+   "text": "说"
+  },
+  {
+   "type": "delta",
+   "text": "话"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "系统"
+  },
+  {
+   "type": "delta",
+   "text": "先"
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "中"
+  },
+  {
+   "type": "delta",
+   "text": "哪"
+  },
+  {
+   "type": "delta",
+   "text": "一"
+  },
+  {
+   "type": "delta",
+   "text": "段"
+  },
+  {
+   "type": "delta",
+   "text": "是"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "哪"
+  },
+  {
+   "type": "delta",
+   "text": "一"
+  },
+  {
+   "type": "delta",
+   "text": "段"
+  },
+  {
+   "type": "delta",
+   "text": "是"
+  },
+  {
+   "type": "delta",
+   "text": "安"
+  },
+  {
+   "type": "delta",
+   "text": "静"
+  },
+  {
+   "type": "delta",
+   "text": "或"
+  },
+  {
+   "type": "delta",
+   "text": "背景"
+  },
+  {
+   "type": "delta",
+   "text": "噪"
+  },
+  {
+   "type": "delta",
+   "text": "声"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "3"
+  },
+  {
+   "type": "delta",
+   "text": "."
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别"
+  },
+  {
+   "type": "delta",
+   "text": "模型"
+  },
+  {
+   "type": "delta",
+   "text": "（"
+  },
+  {
+   "type": "delta",
+   "text": "AS"
+  },
+  {
+   "type": "delta",
+   "text": "R"
+  },
+  {
+   "type": "delta",
+   "text": "）"
+  },
+  {
+   "type": "delta",
+   "text": "根据"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "特"
+  },
+  {
+   "type": "delta",
+   "text": "征"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "推"
+  },
+  {
+   "type": "delta",
+   "text": "测"
+  },
+  {
+   "type": "delta",
+   "text": "最"
+  },
+  {
+   "type": "delta",
+   "text": "可能"
+  },
+  {
+   "type": "delta",
+   "text": "的"
+  },
+  {
+   "type": "delta",
+   "text": "文字"
+  },
+  {
+   "type": "delta",
+   "text": "。例如"
+  },
+  {
+   "type": "delta",
+   "text": "把"
+  },
+  {
+   "type": "delta",
+   "text": "一"
+  },
+  {
+   "type": "delta",
+   "text": "段"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "转"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "明"
+  },
+  {
+   "type": "delta",
+   "text": "天"
+  },
+  {
+   "type": "delta",
+   "text": "几点"
+  },
+  {
+   "type": "delta",
+   "text": "下"
+  },
+  {
+   "type": "delta",
+   "text": "雨"
+  },
+  {
+   "type": "delta",
+   "text": "？”\n"
+  },
+  {
+   "type": "delta",
+   "text": "4"
+  },
+  {
+   "type": "delta",
+   "text": "."
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "理解"
+  },
+  {
+   "type": "delta",
+   "text": "意"
+  },
+  {
+   "type": "delta",
+   "text": "图"
+  },
+  {
+   "type": "delta",
+   "text": "并"
+  },
+  {
+   "type": "delta",
+   "text": "执行"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "系统"
+  },
+  {
+   "type": "delta",
+   "text": "判断"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "是在"
+  },
+  {
+   "type": "delta",
+   "text": "询"
+  },
+  {
+   "type": "delta",
+   "text": "问"
+  },
+  {
+   "type": "delta",
+   "text": "天气"
+  },
+  {
+   "type": "delta",
+   "text": "，再"
+  },
+  {
+   "type": "delta",
+   "text": "调用"
+  },
+  {
+   "type": "delta",
+   "text": "天气"
+  },
+  {
+   "type": "delta",
+   "text": "服务"
+  },
+  {
+   "type": "delta",
+   "text": "查"
+  },
+  {
+   "type": "delta",
+   "text": "信息"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "5"
+  },
+  {
+   "type": "delta",
+   "text": "."
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "回答"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "它"
+  },
+  {
+   "type": "delta",
+   "text": "生成"
+  },
+  {
+   "type": "delta",
+   "text": "文字"
+  },
+  {
+   "type": "delta",
+   "text": "回复"
+  },
+  {
+   "type": "delta",
+   "text": "，再"
+  },
+  {
+   "type": "delta",
+   "text": "用"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "合"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "（"
+  },
+  {
+   "type": "delta",
+   "text": "T"
+  },
+  {
+   "type": "delta",
+   "text": "TS"
+  },
+  {
+   "type": "delta",
+   "text": "）"
+  },
+  {
+   "type": "delta",
+   "text": "念"
+  },
+  {
+   "type": "delta",
+   "text": "出来"
+  },
+  {
+   "type": "delta",
+   "text": "。\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "所以"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "助手"
+  },
+  {
+   "type": "delta",
+   "text": "不是"
+  },
+  {
+   "type": "delta",
+   "text": "像"
+  },
+  {
+   "type": "delta",
+   "text": "人"
+  },
+  {
+   "type": "delta",
+   "text": "一样"
+  },
+  {
+   "type": "delta",
+   "text": "直接"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "听"
+  },
+  {
+   "type": "delta",
+   "text": "懂"
+  },
+  {
+   "type": "delta",
+   "text": "”"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "，而"
+  },
+  {
+   "type": "delta",
+   "text": "是"
+  },
+  {
+   "type": "delta",
+   "text": "把"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "转"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "文字"
+  },
+  {
+   "type": "delta",
+   "text": "，再"
+  },
+  {
+   "type": "delta",
+   "text": "分析"
+  },
+  {
+   "type": "delta",
+   "text": "文字"
+  },
+  {
+   "type": "delta",
+   "text": "和"
+  },
+  {
+   "type": "delta",
+   "text": "上下"
+  },
+  {
+   "type": "delta",
+   "text": "文"
+  },
+  {
+   "type": "delta",
+   "text": "。"
+  },
+  {
+   "type": "delta",
+   "text": "口"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "、"
+  },
+  {
+   "type": "delta",
+   "text": "噪"
+  },
+  {
+   "type": "delta",
+   "text": "声"
+  },
+  {
+   "type": "delta",
+   "text": "、"
+  },
+  {
+   "type": "delta",
+   "text": "说"
+  },
+  {
+   "type": "delta",
+   "text": "得"
+  },
+  {
+   "type": "delta",
+   "text": "太"
+  },
+  {
+   "type": "delta",
+   "text": "快"
+  },
+  {
+   "type": "delta",
+   "text": "或"
+  },
+  {
+   "type": "delta",
+   "text": "句"
+  },
+  {
+   "type": "delta",
+   "text": "子"
+  },
+  {
+   "type": "delta",
+   "text": "有"
+  },
+  {
+   "type": "delta",
+   "text": "歧"
+  },
+  {
+   "type": "delta",
+   "text": "义"
+  },
+  {
+   "type": "delta",
+   "text": "，都"
+  },
+  {
+   "type": "delta",
+   "text": "可能"
+  },
+  {
+   "type": "delta",
+   "text": "让"
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别"
+  },
+  {
+   "type": "delta",
+   "text": "出"
+  },
+  {
+   "type": "delta",
+   "text": "错"
+  },
+  {
+   "type": "delta",
+   "text": "。\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "小"
+  },
+  {
+   "type": "delta",
+   "text": "检"
+  },
+  {
+   "type": "delta",
+   "text": "验"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "如果"
+  },
+  {
+   "type": "delta",
+   "text": "助手"
+  },
+  {
+   "type": "delta",
+   "text": "把"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "播放"
+  },
+  {
+   "type": "delta",
+   "text": "周"
+  },
+  {
+   "type": "delta",
+   "text": "杰"
+  },
+  {
+   "type": "delta",
+   "text": "伦"
+  },
+  {
+   "type": "delta",
+   "text": "”"
+  },
+  {
+   "type": "delta",
+   "text": "听"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "播放"
+  },
+  {
+   "type": "delta",
+   "text": "周"
+  },
+  {
+   "type": "delta",
+   "text": "结"
+  },
+  {
+   "type": "delta",
+   "text": "论"
+  },
+  {
+   "type": "delta",
+   "text": "”，"
+  },
+  {
+   "type": "delta",
+   "text": "最"
+  },
+  {
+   "type": "delta",
+   "text": "可能"
+  },
+  {
+   "type": "delta",
+   "text": "是哪"
+  },
+  {
+   "type": "delta",
+   "text": "一步"
+  },
+  {
+   "type": "delta",
+   "text": "出了"
+  },
+  {
+   "type": "delta",
+   "text": "问题"
+  },
+  {
+   "type": "delta",
+   "text": "？"
+  },
+  {
+   "type": "done",
+   "message_id": "3379ced438e542afae77eeed86c4c116",
+   "usage": {
+    "input": 9606,
+    "output": 287
+   }
+  }
+ ]
+}

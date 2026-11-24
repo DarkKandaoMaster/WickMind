@@ -1,0 +1,788 @@
+{
+ "question": "生活中哪些地方用到了人工智能？",
+ "stage_id": "primary-high",
+ "run": 1,
+ "time": "2026-11-24 14:37:56",
+ "seconds": 5.6,
+ "user": {
+  "id": "e852ea6a9bce4f42ad09c0bcedf0dd85",
+  "username": "demo-primary-high",
+  "display_name": "小学高年级演示",
+  "stage_id": "primary-high",
+  "pack_id": "k12-ai",
+  "profile_id": "p2",
+  "textbook_id": "ys-xxkj-g5"
+ },
+ "session": {
+  "id": "c6187d6c2b40493dac34f9c80e1fef20",
+  "pack_id": "k12-ai",
+  "profile_id": "p2",
+  "title": "",
+  "topic_id": null,
+  "topic": null,
+  "textbook_id": "ys-xxkj-g5",
+  "lesson_id": null,
+  "created_at": "2026-11-24T06:37:50.471435Z",
+  "updated_at": "2026-11-24T06:37:50.471435Z"
+ },
+ "citations": [
+  {
+   "source": "what-is-ai.md",
+   "topic_id": "what-is-ai",
+   "title": "什么是人工智能",
+   "heading": "定义",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "**人工智能**（AI，Artificial Intelligence）是让计算机去完成原本需要人类智能才能完成的任务，比如看图识物、听懂语音、下棋、翻译、回答问题。",
+   "score": 0.924
+  },
+  {
+   "source": "what-is-ai.md",
+   "topic_id": "what-is-ai",
+   "title": "什么是人工智能",
+   "heading": "身边的例子",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "语音助手、人脸解锁、短视频推荐、导航软件预估到达时间、拍照翻译菜单。",
+   "score": 0.918
+  },
+  {
+   "source": "what-is-ai.md",
+   "topic_id": "what-is-ai",
+   "title": "什么是人工智能",
+   "heading": "三件事：感知、思考、行动",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "可以把 AI 做的事分成三类： 1. **感知**：像眼睛和耳朵一样接收信息——摄像头拍到的画面、麦克风录到的声音。 2. **思考/判断**：根据信息做决定——这张图是猫还是狗？这句话是在问路还是在点歌？ 3. **行动**：给出结果——…",
+   "score": 0.877
+  },
+  {
+   "source": "ai-around-us.md",
+   "topic_id": "ai-around-us",
+   "title": "身边的人工智能",
+   "heading": "智能家居",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "空调根据房间人数自动调温、灯光根据天色自动亮起，这些都是\"传感器感知 + 程序决策\"。",
+   "score": 0.846
+  }
+ ],
+ "answer": "生活中有不少地方会用到**人工智能**：\n\n- **语音助手**：把你说的话变成文字，再判断你想做什么。\n- **人脸解锁**：识别画面中的人脸，判断是不是你。\n- **短视频推荐**：根据你看过的内容，推荐你可能喜欢的视频。\n- **导航软件**：根据路况帮你估计到达时间、规划路线。\n- **拍照翻译**：识别照片里的文字，再翻译出来。\n\n这些例子里，AI 常常会先**感知信息**，再**判断**，最后给出结果或行动。你来找找看：今天你用过的哪一样最像人工智能？",
+ "events": [
+  {
+   "type": "citation",
+   "citation": {
+    "source": "what-is-ai.md",
+    "topic_id": "what-is-ai",
+    "title": "什么是人工智能",
+    "heading": "定义",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "**人工智能**（AI，Artificial Intelligence）是让计算机去完成原本需要人类智能才能完成的任务，比如看图识物、听懂语音、下棋、翻译、回答问题。",
+    "score": 0.924
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "what-is-ai.md",
+    "topic_id": "what-is-ai",
+    "title": "什么是人工智能",
+    "heading": "身边的例子",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "语音助手、人脸解锁、短视频推荐、导航软件预估到达时间、拍照翻译菜单。",
+    "score": 0.918
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "what-is-ai.md",
+    "topic_id": "what-is-ai",
+    "title": "什么是人工智能",
+    "heading": "三件事：感知、思考、行动",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "可以把 AI 做的事分成三类： 1. **感知**：像眼睛和耳朵一样接收信息——摄像头拍到的画面、麦克风录到的声音。 2. **思考/判断**：根据信息做决定——这张图是猫还是狗？这句话是在问路还是在点歌？ 3. **行动**：给出结果——…",
+    "score": 0.877
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "ai-around-us.md",
+    "topic_id": "ai-around-us",
+    "title": "身边的人工智能",
+    "heading": "智能家居",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "空调根据房间人数自动调温、灯光根据天色自动亮起，这些都是\"传感器感知 + 程序决策\"。",
+    "score": 0.846
+   }
+  },
+  {
+   "type": "lesson_hint",
+   "topic": {
+    "id": "what-is-ai",
+    "title": "什么是人工智能",
+    "number": "1.1",
+    "optional": false,
+    "chapter_index": 1,
+    "chapter_number": 1,
+    "chapter_title": "认识人工智能"
+   },
+   "mastery": 0.85,
+   "steps_count": 4,
+   "session_id": "53ab8bbfb5f44bc1852e6921cd2b5049"
+  },
+  {
+   "type": "delta",
+   "text": "生活"
+  },
+  {
+   "type": "delta",
+   "text": "中"
+  },
+  {
+   "type": "delta",
+   "text": "有"
+  },
+  {
+   "type": "delta",
+   "text": "不少"
+  },
+  {
+   "type": "delta",
+   "text": "地方"
+  },
+  {
+   "type": "delta",
+   "text": "会"
+  },
+  {
+   "type": "delta",
+   "text": "用"
+  },
+  {
+   "type": "delta",
+   "text": "到"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "人工"
+  },
+  {
+   "type": "delta",
+   "text": "智能"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "：\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "助手"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "把"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "说"
+  },
+  {
+   "type": "delta",
+   "text": "的话"
+  },
+  {
+   "type": "delta",
+   "text": "变"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "文字"
+  },
+  {
+   "type": "delta",
+   "text": "，再"
+  },
+  {
+   "type": "delta",
+   "text": "判断"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "想"
+  },
+  {
+   "type": "delta",
+   "text": "做"
+  },
+  {
+   "type": "delta",
+   "text": "什么"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "人"
+  },
+  {
+   "type": "delta",
+   "text": "脸"
+  },
+  {
+   "type": "delta",
+   "text": "解"
+  },
+  {
+   "type": "delta",
+   "text": "锁"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别"
+  },
+  {
+   "type": "delta",
+   "text": "画"
+  },
+  {
+   "type": "delta",
+   "text": "面"
+  },
+  {
+   "type": "delta",
+   "text": "中的"
+  },
+  {
+   "type": "delta",
+   "text": "人"
+  },
+  {
+   "type": "delta",
+   "text": "脸"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "判断"
+  },
+  {
+   "type": "delta",
+   "text": "是不是"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "短"
+  },
+  {
+   "type": "delta",
+   "text": "视频"
+  },
+  {
+   "type": "delta",
+   "text": "推荐"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "根据"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "看"
+  },
+  {
+   "type": "delta",
+   "text": "过"
+  },
+  {
+   "type": "delta",
+   "text": "的"
+  },
+  {
+   "type": "delta",
+   "text": "内容"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "推荐"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "可能"
+  },
+  {
+   "type": "delta",
+   "text": "喜欢"
+  },
+  {
+   "type": "delta",
+   "text": "的视频"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "导航"
+  },
+  {
+   "type": "delta",
+   "text": "软件"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "根据"
+  },
+  {
+   "type": "delta",
+   "text": "路"
+  },
+  {
+   "type": "delta",
+   "text": "况"
+  },
+  {
+   "type": "delta",
+   "text": "帮"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "估"
+  },
+  {
+   "type": "delta",
+   "text": "计"
+  },
+  {
+   "type": "delta",
+   "text": "到"
+  },
+  {
+   "type": "delta",
+   "text": "达"
+  },
+  {
+   "type": "delta",
+   "text": "时间"
+  },
+  {
+   "type": "delta",
+   "text": "、"
+  },
+  {
+   "type": "delta",
+   "text": "规划"
+  },
+  {
+   "type": "delta",
+   "text": "路线"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "拍"
+  },
+  {
+   "type": "delta",
+   "text": "照"
+  },
+  {
+   "type": "delta",
+   "text": "翻"
+  },
+  {
+   "type": "delta",
+   "text": "译"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别"
+  },
+  {
+   "type": "delta",
+   "text": "照片"
+  },
+  {
+   "type": "delta",
+   "text": "里的"
+  },
+  {
+   "type": "delta",
+   "text": "文字"
+  },
+  {
+   "type": "delta",
+   "text": "，再"
+  },
+  {
+   "type": "delta",
+   "text": "翻"
+  },
+  {
+   "type": "delta",
+   "text": "译"
+  },
+  {
+   "type": "delta",
+   "text": "出来"
+  },
+  {
+   "type": "delta",
+   "text": "。\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "这些"
+  },
+  {
+   "type": "delta",
+   "text": "例"
+  },
+  {
+   "type": "delta",
+   "text": "子"
+  },
+  {
+   "type": "delta",
+   "text": "里"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "AI"
+  },
+  {
+   "type": "delta",
+   "text": " 常"
+  },
+  {
+   "type": "delta",
+   "text": "常"
+  },
+  {
+   "type": "delta",
+   "text": "会"
+  },
+  {
+   "type": "delta",
+   "text": "先"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "感"
+  },
+  {
+   "type": "delta",
+   "text": "知"
+  },
+  {
+   "type": "delta",
+   "text": "信息"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "再"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "判断"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "最后"
+  },
+  {
+   "type": "delta",
+   "text": "给"
+  },
+  {
+   "type": "delta",
+   "text": "出"
+  },
+  {
+   "type": "delta",
+   "text": "结果"
+  },
+  {
+   "type": "delta",
+   "text": "或"
+  },
+  {
+   "type": "delta",
+   "text": "行动"
+  },
+  {
+   "type": "delta",
+   "text": "。"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "来"
+  },
+  {
+   "type": "delta",
+   "text": "找"
+  },
+  {
+   "type": "delta",
+   "text": "找"
+  },
+  {
+   "type": "delta",
+   "text": "看"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "今天"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "用"
+  },
+  {
+   "type": "delta",
+   "text": "过"
+  },
+  {
+   "type": "delta",
+   "text": "的"
+  },
+  {
+   "type": "delta",
+   "text": "哪"
+  },
+  {
+   "type": "delta",
+   "text": "一样"
+  },
+  {
+   "type": "delta",
+   "text": "最"
+  },
+  {
+   "type": "delta",
+   "text": "像"
+  },
+  {
+   "type": "delta",
+   "text": "人工"
+  },
+  {
+   "type": "delta",
+   "text": "智能"
+  },
+  {
+   "type": "delta",
+   "text": "？"
+  },
+  {
+   "type": "done",
+   "message_id": "c03fa42828e8452ba31cfdb035a36ca7",
+   "usage": {
+    "input": 8120,
+    "output": 162
+   }
+  }
+ ]
+}

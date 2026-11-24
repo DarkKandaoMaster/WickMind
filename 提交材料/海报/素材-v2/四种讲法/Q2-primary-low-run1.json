@@ -1,0 +1,557 @@
+{
+ "question": "语音助手是怎么听懂我说的话的？",
+ "stage_id": "primary-low",
+ "run": 1,
+ "time": "2026-11-24 14:38:54",
+ "seconds": 10.5,
+ "user": {
+  "id": "0d0d633eb18d4ebda1ee0a66353094cc",
+  "username": "demo-primary-low",
+  "display_name": "小学低年级演示",
+  "stage_id": "primary-low",
+  "pack_id": "k12-ai",
+  "profile_id": "p1",
+  "textbook_id": "ys-xxkj-g3"
+ },
+ "session": {
+  "id": "c7ef9bb2bddb4f0899c7639452f29f11",
+  "pack_id": "k12-ai",
+  "profile_id": "p1",
+  "title": "",
+  "topic_id": null,
+  "topic": null,
+  "textbook_id": "ys-xxkj-g3",
+  "lesson_id": null,
+  "created_at": "2026-11-24T06:38:43.911942Z",
+  "updated_at": "2026-11-24T06:38:43.911942Z"
+ },
+ "citations": [
+  {
+   "source": "speech.md",
+   "topic_id": "speech",
+   "title": "语音识别与合成",
+   "heading": "小提醒",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "说话清楚一点、慢一点，机器就更容易听懂。太吵的地方它也会听错哦。",
+   "score": 0.669
+  },
+  {
+   "source": "speech.md",
+   "topic_id": "speech",
+   "title": "语音识别与合成",
+   "heading": "机器的\"耳朵\"和\"嘴巴\"",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "- **语音识别**：你说\"我要听儿歌\"，机器把声音变成文字\"我要听儿歌\"。这是机器在\"听\"。 - **语音合成**：机器把文字\"你好呀\"变成声音念出来。这是机器在\"说\"。",
+   "score": 0.668
+  },
+  {
+   "source": "speech.md",
+   "topic_id": "speech",
+   "title": "语音识别与合成",
+   "heading": "身边的例子",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "- 智能音箱听你点歌。 - 导航\"前方右转\"是机器在念字。 - 有的绘本 App 会把故事读给你听。",
+   "score": 0.625
+  },
+  {
+   "source": "speech.md",
+   "topic_id": "speech",
+   "title": "语音识别与合成",
+   "heading": "声音是什么",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "你说话时，喉咙一震一震的，空气跟着抖动，传到麦克风里。机器把这种抖动记成一长串数字。",
+   "score": 0.584
+  },
+  {
+   "kind": "textbook",
+   "textbook": "教学指南 三年级",
+   "textbook_id": "ys-xxkj-g3",
+   "lesson": "第3课 体验人机交互",
+   "lesson_id": "u1-3",
+   "unit": "第一单元 开启信息生活",
+   "page": 17,
+   "source": "textbook:ys-xxkj-g3",
+   "topic_id": "speech",
+   "title": "教学指南 三年级",
+   "heading": "第3课 体验人机交互",
+   "snippet": "",
+   "score": null
+  }
+ ],
+ "answer": "语音助手会先把你的声音变成文字，再根据文字猜猜你想做什么。比如你说“放儿歌”，它会听成这几个字，再去播放。\n\n这个过程叫**语音识别**，就是把声音变成文字。说慢一点、周围安静些，它更容易听清哦。\n\n你想想：导航说“前方右转”，是在听，还是在“说”？",
+ "events": [
+  {
+   "type": "citation",
+   "citation": {
+    "source": "speech.md",
+    "topic_id": "speech",
+    "title": "语音识别与合成",
+    "heading": "小提醒",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "说话清楚一点、慢一点，机器就更容易听懂。太吵的地方它也会听错哦。",
+    "score": 0.669
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "speech.md",
+    "topic_id": "speech",
+    "title": "语音识别与合成",
+    "heading": "机器的\"耳朵\"和\"嘴巴\"",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "- **语音识别**：你说\"我要听儿歌\"，机器把声音变成文字\"我要听儿歌\"。这是机器在\"听\"。 - **语音合成**：机器把文字\"你好呀\"变成声音念出来。这是机器在\"说\"。",
+    "score": 0.668
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "speech.md",
+    "topic_id": "speech",
+    "title": "语音识别与合成",
+    "heading": "身边的例子",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "- 智能音箱听你点歌。 - 导航\"前方右转\"是机器在念字。 - 有的绘本 App 会把故事读给你听。",
+    "score": 0.625
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "speech.md",
+    "topic_id": "speech",
+    "title": "语音识别与合成",
+    "heading": "声音是什么",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "你说话时，喉咙一震一震的，空气跟着抖动，传到麦克风里。机器把这种抖动记成一长串数字。",
+    "score": 0.584
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "kind": "textbook",
+    "textbook": "教学指南 三年级",
+    "textbook_id": "ys-xxkj-g3",
+    "lesson": "第3课 体验人机交互",
+    "lesson_id": "u1-3",
+    "unit": "第一单元 开启信息生活",
+    "page": 17,
+    "source": "textbook:ys-xxkj-g3",
+    "topic_id": "speech",
+    "title": "教学指南 三年级",
+    "heading": "第3课 体验人机交互",
+    "snippet": "",
+    "score": null
+   }
+  },
+  {
+   "type": "lesson_hint",
+   "topic": {
+    "id": "speech",
+    "title": "语音识别与合成",
+    "number": "8.1",
+    "optional": false,
+    "chapter_index": 8,
+    "chapter_number": 8,
+    "chapter_title": "感知与交互"
+   },
+   "mastery": 0.0,
+   "steps_count": 3,
+   "session_id": null
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "助手"
+  },
+  {
+   "type": "delta",
+   "text": "会"
+  },
+  {
+   "type": "delta",
+   "text": "先"
+  },
+  {
+   "type": "delta",
+   "text": "把"
+  },
+  {
+   "type": "delta",
+   "text": "你的"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "变"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "文字"
+  },
+  {
+   "type": "delta",
+   "text": "，再"
+  },
+  {
+   "type": "delta",
+   "text": "根据"
+  },
+  {
+   "type": "delta",
+   "text": "文字"
+  },
+  {
+   "type": "delta",
+   "text": "猜"
+  },
+  {
+   "type": "delta",
+   "text": "猜你"
+  },
+  {
+   "type": "delta",
+   "text": "想"
+  },
+  {
+   "type": "delta",
+   "text": "做"
+  },
+  {
+   "type": "delta",
+   "text": "什么"
+  },
+  {
+   "type": "delta",
+   "text": "。"
+  },
+  {
+   "type": "delta",
+   "text": "比如"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "说"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "放"
+  },
+  {
+   "type": "delta",
+   "text": "儿"
+  },
+  {
+   "type": "delta",
+   "text": "歌"
+  },
+  {
+   "type": "delta",
+   "text": "”，"
+  },
+  {
+   "type": "delta",
+   "text": "它"
+  },
+  {
+   "type": "delta",
+   "text": "会"
+  },
+  {
+   "type": "delta",
+   "text": "听"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "这"
+  },
+  {
+   "type": "delta",
+   "text": "几个"
+  },
+  {
+   "type": "delta",
+   "text": "字"
+  },
+  {
+   "type": "delta",
+   "text": "，再"
+  },
+  {
+   "type": "delta",
+   "text": "去"
+  },
+  {
+   "type": "delta",
+   "text": "播放"
+  },
+  {
+   "type": "delta",
+   "text": "。\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "这个"
+  },
+  {
+   "type": "delta",
+   "text": "过程"
+  },
+  {
+   "type": "delta",
+   "text": "叫"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "就是"
+  },
+  {
+   "type": "delta",
+   "text": "把"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "变"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "文字"
+  },
+  {
+   "type": "delta",
+   "text": "。"
+  },
+  {
+   "type": "delta",
+   "text": "说"
+  },
+  {
+   "type": "delta",
+   "text": "慢"
+  },
+  {
+   "type": "delta",
+   "text": "一点"
+  },
+  {
+   "type": "delta",
+   "text": "、"
+  },
+  {
+   "type": "delta",
+   "text": "周"
+  },
+  {
+   "type": "delta",
+   "text": "围"
+  },
+  {
+   "type": "delta",
+   "text": "安"
+  },
+  {
+   "type": "delta",
+   "text": "静"
+  },
+  {
+   "type": "delta",
+   "text": "些"
+  },
+  {
+   "type": "delta",
+   "text": "，它"
+  },
+  {
+   "type": "delta",
+   "text": "更"
+  },
+  {
+   "type": "delta",
+   "text": "容易"
+  },
+  {
+   "type": "delta",
+   "text": "听"
+  },
+  {
+   "type": "delta",
+   "text": "清"
+  },
+  {
+   "type": "delta",
+   "text": "哦"
+  },
+  {
+   "type": "delta",
+   "text": "。\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "想"
+  },
+  {
+   "type": "delta",
+   "text": "想"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "导航"
+  },
+  {
+   "type": "delta",
+   "text": "说"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "前"
+  },
+  {
+   "type": "delta",
+   "text": "方"
+  },
+  {
+   "type": "delta",
+   "text": "右"
+  },
+  {
+   "type": "delta",
+   "text": "转"
+  },
+  {
+   "type": "delta",
+   "text": "”，"
+  },
+  {
+   "type": "delta",
+   "text": "是在"
+  },
+  {
+   "type": "delta",
+   "text": "听"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "还是"
+  },
+  {
+   "type": "delta",
+   "text": "在"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "说"
+  },
+  {
+   "type": "delta",
+   "text": "”？"
+  },
+  {
+   "type": "done",
+   "message_id": "8ee9865b34c242059104ec3a10dcb9c7",
+   "usage": {
+    "input": 6894,
+    "output": 96
+   }
+  }
+ ]
+}

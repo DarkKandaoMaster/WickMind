@@ -1,0 +1,957 @@
+{
+ "question": "生活中哪些地方用到了人工智能？",
+ "stage_id": "junior",
+ "run": 1,
+ "time": "2026-11-24 14:38:00",
+ "seconds": 4.8,
+ "user": {
+  "id": "7308f421359a46df8ee527a1840f3dc3",
+  "username": "demo-junior",
+  "display_name": "初中演示",
+  "stage_id": "junior",
+  "pack_id": "k12-ai",
+  "profile_id": "p3",
+  "textbook_id": "ys-xxkj-ai"
+ },
+ "session": {
+  "id": "664ff5a2e1fc41f6ac7de1d3ff98dd67",
+  "pack_id": "k12-ai",
+  "profile_id": "p3",
+  "title": "",
+  "topic_id": null,
+  "topic": null,
+  "textbook_id": "ys-xxkj-ai",
+  "lesson_id": null,
+  "created_at": "2026-11-24T06:37:56.191444Z",
+  "updated_at": "2026-11-24T06:37:56.191444Z"
+ },
+ "citations": [
+  {
+   "source": "reference/K12教材/01-义务教育信息科技-教学指南/人工智能专册-人工智能与智慧社会.pdf",
+   "topic_id": "ai-around-us",
+   "title": "教学指南 人工智能专册 第1课 身边的人工智能",
+   "heading": "第1课 身边的人工智能",
+   "page": 15,
+   "kind": "textbook",
+   "textbook_id": "ys-xxkj-ai",
+   "snippet": "拓展与提升 近年来，我国在人工智能领域取得了许多重要成就，智慧城市、智能 医疗、智能交通等已广泛应用于社会生活。请通过网络搜索和人工智能辅助 等方式，收集我国在人工智能领域取得的成果，并完成以下任务： ·选择一项我国在人工智能领域的代表性成…",
+   "score": 0.999
+  },
+  {
+   "source": "reference/K12教材/01-义务教育信息科技-教学指南/人工智能专册-人工智能与智慧社会.pdf",
+   "topic_id": "ai-around-us",
+   "title": "教学指南 人工智能专册 第1课 身边的人工智能",
+   "heading": "第1课 身边的人工智能",
+   "page": 13,
+   "kind": "textbook",
+   "textbook_id": "ys-xxkj-ai",
+   "snippet": "2. 除了上面罗列的条目，你还在什么场景中接触过人工智能？请简要 记录下来。 其他：__________________________________________________  1.2 人工智能对社会的影响 人工智能的应用广泛渗透…",
+   "score": 0.993
+  },
+  {
+   "source": "reference/K12教材/01-义务教育信息科技-教学指南/人工智能专册-人工智能与智慧社会.pdf",
+   "topic_id": "ai-around-us",
+   "title": "教学指南 人工智能专册 第1课 身边的人工智能",
+   "heading": "第1课 身边的人工智能",
+   "page": 8,
+   "kind": "textbook",
+   "textbook_id": "ys-xxkj-ai",
+   "snippet": "第一 单元 走进人工智能 【引言】  人工智能正以前所未有的速度发展，并逐渐融入社会生活。它不仅改变  算和深度学习等技术的不断进步，人工智能呈现出更强大的智能性和更广泛 展动态，重新认识人工智能的核心概念，探索其实现方式及技术基础。  【…",
+   "score": 0.986
+  },
+  {
+   "source": "reference/K12教材/01-义务教育信息科技-教学指南/人工智能专册-人工智能与智慧社会.pdf",
+   "topic_id": "what-is-ai",
+   "title": "教学指南 人工智能专册 第3课 人工智能的实现方式",
+   "heading": "第3课 人工智能的实现方式",
+   "page": 27,
+   "kind": "textbook",
+   "textbook_id": "ys-xxkj-ai",
+   "snippet": "随着人工智能的发展，人们逐渐意识到单一的实现方式有其局限性。 于是，符号主义、连接主义和行为主义等实现方式正在逐步融合，从而形成 更加强大、更加智能的人工智能系统。  拓展与提升 为缓解城市交通拥堵，科研人员正在研究一种新的智能调度系统。该…",
+   "score": 0.984
+  },
+  {
+   "kind": "textbook",
+   "textbook": "教学指南 人工智能专册",
+   "textbook_id": "ys-xxkj-ai",
+   "lesson": "第1课 身边的人工智能",
+   "lesson_id": "u1-1",
+   "unit": "第一单元 走进人工智能",
+   "page": 15,
+   "source": "textbook:ys-xxkj-ai",
+   "topic_id": "ai-around-us",
+   "title": "教学指南 人工智能专册",
+   "heading": "第1课 身边的人工智能",
+   "snippet": "",
+   "score": null
+  }
+ ],
+ "answer": "生活中很多地方都能见到人工智能，例如：\n\n- **语音助手**：把你说的话识别成文字，再理解指令并回答。\n- **手机人脸解锁**：识别人脸特征，与已登记的信息进行比对。\n- **导航软件**：分析道路和交通数据，推荐路线并估计到达时间。\n- **短视频和购物平台**：根据你的浏览、搜索等行为推荐内容或商品。\n- **智能家居**：根据语音指令或传感器信息控制灯光、空调等设备。\n- **医疗、农业和工业**：辅助检查影像、监测作物、发现生产中的异常。\n\n这些系统通常利用数据寻找规律并作出判断或推荐，但也可能出错，重要决定仍需要人来核实。你最常接触哪一种？它帮你完成了什么事？",
+ "events": [
+  {
+   "type": "citation",
+   "citation": {
+    "source": "reference/K12教材/01-义务教育信息科技-教学指南/人工智能专册-人工智能与智慧社会.pdf",
+    "topic_id": "ai-around-us",
+    "title": "教学指南 人工智能专册 第1课 身边的人工智能",
+    "heading": "第1课 身边的人工智能",
+    "page": 15,
+    "kind": "textbook",
+    "textbook_id": "ys-xxkj-ai",
+    "snippet": "拓展与提升 近年来，我国在人工智能领域取得了许多重要成就，智慧城市、智能 医疗、智能交通等已广泛应用于社会生活。请通过网络搜索和人工智能辅助 等方式，收集我国在人工智能领域取得的成果，并完成以下任务： ·选择一项我国在人工智能领域的代表性成…",
+    "score": 0.999
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "reference/K12教材/01-义务教育信息科技-教学指南/人工智能专册-人工智能与智慧社会.pdf",
+    "topic_id": "ai-around-us",
+    "title": "教学指南 人工智能专册 第1课 身边的人工智能",
+    "heading": "第1课 身边的人工智能",
+    "page": 13,
+    "kind": "textbook",
+    "textbook_id": "ys-xxkj-ai",
+    "snippet": "2. 除了上面罗列的条目，你还在什么场景中接触过人工智能？请简要 记录下来。 其他：__________________________________________________  1.2 人工智能对社会的影响 人工智能的应用广泛渗透…",
+    "score": 0.993
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "reference/K12教材/01-义务教育信息科技-教学指南/人工智能专册-人工智能与智慧社会.pdf",
+    "topic_id": "ai-around-us",
+    "title": "教学指南 人工智能专册 第1课 身边的人工智能",
+    "heading": "第1课 身边的人工智能",
+    "page": 8,
+    "kind": "textbook",
+    "textbook_id": "ys-xxkj-ai",
+    "snippet": "第一 单元 走进人工智能 【引言】  人工智能正以前所未有的速度发展，并逐渐融入社会生活。它不仅改变  算和深度学习等技术的不断进步，人工智能呈现出更强大的智能性和更广泛 展动态，重新认识人工智能的核心概念，探索其实现方式及技术基础。  【…",
+    "score": 0.986
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "reference/K12教材/01-义务教育信息科技-教学指南/人工智能专册-人工智能与智慧社会.pdf",
+    "topic_id": "what-is-ai",
+    "title": "教学指南 人工智能专册 第3课 人工智能的实现方式",
+    "heading": "第3课 人工智能的实现方式",
+    "page": 27,
+    "kind": "textbook",
+    "textbook_id": "ys-xxkj-ai",
+    "snippet": "随着人工智能的发展，人们逐渐意识到单一的实现方式有其局限性。 于是，符号主义、连接主义和行为主义等实现方式正在逐步融合，从而形成 更加强大、更加智能的人工智能系统。  拓展与提升 为缓解城市交通拥堵，科研人员正在研究一种新的智能调度系统。该…",
+    "score": 0.984
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "kind": "textbook",
+    "textbook": "教学指南 人工智能专册",
+    "textbook_id": "ys-xxkj-ai",
+    "lesson": "第1课 身边的人工智能",
+    "lesson_id": "u1-1",
+    "unit": "第一单元 走进人工智能",
+    "page": 15,
+    "source": "textbook:ys-xxkj-ai",
+    "topic_id": "ai-around-us",
+    "title": "教学指南 人工智能专册",
+    "heading": "第1课 身边的人工智能",
+    "snippet": "",
+    "score": null
+   }
+  },
+  {
+   "type": "lesson_hint",
+   "topic": {
+    "id": "ai-around-us",
+    "title": "身边的人工智能",
+    "number": "1.2",
+    "optional": false,
+    "chapter_index": 1,
+    "chapter_number": 1,
+    "chapter_title": "认识人工智能"
+   },
+   "mastery": 0.775,
+   "steps_count": 4,
+   "session_id": "7d83112bf5fc49daae648e6223fc4ccb"
+  },
+  {
+   "type": "delta",
+   "text": "生活"
+  },
+  {
+   "type": "delta",
+   "text": "中"
+  },
+  {
+   "type": "delta",
+   "text": "很多"
+  },
+  {
+   "type": "delta",
+   "text": "地方"
+  },
+  {
+   "type": "delta",
+   "text": "都"
+  },
+  {
+   "type": "delta",
+   "text": "能"
+  },
+  {
+   "type": "delta",
+   "text": "见"
+  },
+  {
+   "type": "delta",
+   "text": "到"
+  },
+  {
+   "type": "delta",
+   "text": "人工"
+  },
+  {
+   "type": "delta",
+   "text": "智能"
+  },
+  {
+   "type": "delta",
+   "text": "，例如"
+  },
+  {
+   "type": "delta",
+   "text": "：\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "助手"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "把"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "说"
+  },
+  {
+   "type": "delta",
+   "text": "的话"
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "文字"
+  },
+  {
+   "type": "delta",
+   "text": "，再"
+  },
+  {
+   "type": "delta",
+   "text": "理解"
+  },
+  {
+   "type": "delta",
+   "text": "指"
+  },
+  {
+   "type": "delta",
+   "text": "令"
+  },
+  {
+   "type": "delta",
+   "text": "并"
+  },
+  {
+   "type": "delta",
+   "text": "回答"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "手机"
+  },
+  {
+   "type": "delta",
+   "text": "人"
+  },
+  {
+   "type": "delta",
+   "text": "脸"
+  },
+  {
+   "type": "delta",
+   "text": "解"
+  },
+  {
+   "type": "delta",
+   "text": "锁"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别人"
+  },
+  {
+   "type": "delta",
+   "text": "脸"
+  },
+  {
+   "type": "delta",
+   "text": "特"
+  },
+  {
+   "type": "delta",
+   "text": "征"
+  },
+  {
+   "type": "delta",
+   "text": "，与"
+  },
+  {
+   "type": "delta",
+   "text": "已"
+  },
+  {
+   "type": "delta",
+   "text": "登记"
+  },
+  {
+   "type": "delta",
+   "text": "的信息"
+  },
+  {
+   "type": "delta",
+   "text": "进行"
+  },
+  {
+   "type": "delta",
+   "text": "比"
+  },
+  {
+   "type": "delta",
+   "text": "对"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "导航"
+  },
+  {
+   "type": "delta",
+   "text": "软件"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "分析"
+  },
+  {
+   "type": "delta",
+   "text": "道路"
+  },
+  {
+   "type": "delta",
+   "text": "和"
+  },
+  {
+   "type": "delta",
+   "text": "交通"
+  },
+  {
+   "type": "delta",
+   "text": "数据"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "推荐"
+  },
+  {
+   "type": "delta",
+   "text": "路线"
+  },
+  {
+   "type": "delta",
+   "text": "并"
+  },
+  {
+   "type": "delta",
+   "text": "估"
+  },
+  {
+   "type": "delta",
+   "text": "计"
+  },
+  {
+   "type": "delta",
+   "text": "到"
+  },
+  {
+   "type": "delta",
+   "text": "达"
+  },
+  {
+   "type": "delta",
+   "text": "时间"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "短"
+  },
+  {
+   "type": "delta",
+   "text": "视频"
+  },
+  {
+   "type": "delta",
+   "text": "和"
+  },
+  {
+   "type": "delta",
+   "text": "购物"
+  },
+  {
+   "type": "delta",
+   "text": "平台"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "根据"
+  },
+  {
+   "type": "delta",
+   "text": "你的"
+  },
+  {
+   "type": "delta",
+   "text": "浏览"
+  },
+  {
+   "type": "delta",
+   "text": "、"
+  },
+  {
+   "type": "delta",
+   "text": "搜索"
+  },
+  {
+   "type": "delta",
+   "text": "等"
+  },
+  {
+   "type": "delta",
+   "text": "行为"
+  },
+  {
+   "type": "delta",
+   "text": "推荐"
+  },
+  {
+   "type": "delta",
+   "text": "内容"
+  },
+  {
+   "type": "delta",
+   "text": "或"
+  },
+  {
+   "type": "delta",
+   "text": "商品"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "智能"
+  },
+  {
+   "type": "delta",
+   "text": "家"
+  },
+  {
+   "type": "delta",
+   "text": "居"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "根据"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "指"
+  },
+  {
+   "type": "delta",
+   "text": "令"
+  },
+  {
+   "type": "delta",
+   "text": "或"
+  },
+  {
+   "type": "delta",
+   "text": "传"
+  },
+  {
+   "type": "delta",
+   "text": "感"
+  },
+  {
+   "type": "delta",
+   "text": "器"
+  },
+  {
+   "type": "delta",
+   "text": "信息"
+  },
+  {
+   "type": "delta",
+   "text": "控制"
+  },
+  {
+   "type": "delta",
+   "text": "灯"
+  },
+  {
+   "type": "delta",
+   "text": "光"
+  },
+  {
+   "type": "delta",
+   "text": "、"
+  },
+  {
+   "type": "delta",
+   "text": "空"
+  },
+  {
+   "type": "delta",
+   "text": "调"
+  },
+  {
+   "type": "delta",
+   "text": "等"
+  },
+  {
+   "type": "delta",
+   "text": "设备"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "医疗"
+  },
+  {
+   "type": "delta",
+   "text": "、"
+  },
+  {
+   "type": "delta",
+   "text": "农业"
+  },
+  {
+   "type": "delta",
+   "text": "和"
+  },
+  {
+   "type": "delta",
+   "text": "工业"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "辅助"
+  },
+  {
+   "type": "delta",
+   "text": "检查"
+  },
+  {
+   "type": "delta",
+   "text": "影"
+  },
+  {
+   "type": "delta",
+   "text": "像"
+  },
+  {
+   "type": "delta",
+   "text": "、"
+  },
+  {
+   "type": "delta",
+   "text": "监"
+  },
+  {
+   "type": "delta",
+   "text": "测"
+  },
+  {
+   "type": "delta",
+   "text": "作"
+  },
+  {
+   "type": "delta",
+   "text": "物"
+  },
+  {
+   "type": "delta",
+   "text": "、"
+  },
+  {
+   "type": "delta",
+   "text": "发现"
+  },
+  {
+   "type": "delta",
+   "text": "生产"
+  },
+  {
+   "type": "delta",
+   "text": "中的"
+  },
+  {
+   "type": "delta",
+   "text": "异常"
+  },
+  {
+   "type": "delta",
+   "text": "。\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "这些"
+  },
+  {
+   "type": "delta",
+   "text": "系统"
+  },
+  {
+   "type": "delta",
+   "text": "通常"
+  },
+  {
+   "type": "delta",
+   "text": "利用"
+  },
+  {
+   "type": "delta",
+   "text": "数据"
+  },
+  {
+   "type": "delta",
+   "text": "寻找"
+  },
+  {
+   "type": "delta",
+   "text": "规律"
+  },
+  {
+   "type": "delta",
+   "text": "并"
+  },
+  {
+   "type": "delta",
+   "text": "作"
+  },
+  {
+   "type": "delta",
+   "text": "出"
+  },
+  {
+   "type": "delta",
+   "text": "判断"
+  },
+  {
+   "type": "delta",
+   "text": "或"
+  },
+  {
+   "type": "delta",
+   "text": "推荐"
+  },
+  {
+   "type": "delta",
+   "text": "，但"
+  },
+  {
+   "type": "delta",
+   "text": "也"
+  },
+  {
+   "type": "delta",
+   "text": "可能"
+  },
+  {
+   "type": "delta",
+   "text": "出"
+  },
+  {
+   "type": "delta",
+   "text": "错"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "重要"
+  },
+  {
+   "type": "delta",
+   "text": "决定"
+  },
+  {
+   "type": "delta",
+   "text": "仍"
+  },
+  {
+   "type": "delta",
+   "text": "需要"
+  },
+  {
+   "type": "delta",
+   "text": "人"
+  },
+  {
+   "type": "delta",
+   "text": "来"
+  },
+  {
+   "type": "delta",
+   "text": "核"
+  },
+  {
+   "type": "delta",
+   "text": "实"
+  },
+  {
+   "type": "delta",
+   "text": "。"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "最"
+  },
+  {
+   "type": "delta",
+   "text": "常"
+  },
+  {
+   "type": "delta",
+   "text": "接"
+  },
+  {
+   "type": "delta",
+   "text": "触"
+  },
+  {
+   "type": "delta",
+   "text": "哪"
+  },
+  {
+   "type": "delta",
+   "text": "一种"
+  },
+  {
+   "type": "delta",
+   "text": "？"
+  },
+  {
+   "type": "delta",
+   "text": "它"
+  },
+  {
+   "type": "delta",
+   "text": "帮"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "完成"
+  },
+  {
+   "type": "delta",
+   "text": "了"
+  },
+  {
+   "type": "delta",
+   "text": "什么"
+  },
+  {
+   "type": "delta",
+   "text": "事"
+  },
+  {
+   "type": "delta",
+   "text": "？"
+  },
+  {
+   "type": "done",
+   "message_id": "b238fb999d4749ba99a69078fe0c7206",
+   "usage": {
+    "input": 10312,
+    "output": 196
+   }
+  }
+ ]
+}

@@ -1,0 +1,539 @@
+{
+ "pack_id": "k12-ai",
+ "profile_id": "p2",
+ "textbook_id": "ys-xxkj-g6",
+ "nodes": [
+  {
+   "id": "what-is-ai",
+   "title": "什么是人工智能",
+   "number": "1.1",
+   "module": "ai-intro",
+   "module_title": "认识人工智能",
+   "mastery": 0.85,
+   "status": "mastered",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 0,
+   "optional": false
+  },
+  {
+   "id": "ai-around-us",
+   "title": "身边的人工智能",
+   "number": "1.2",
+   "module": "ai-intro",
+   "module_title": "认识人工智能",
+   "mastery": 0.775,
+   "status": "mastered",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 1,
+   "optional": false
+  },
+  {
+   "id": "ai-can-cannot",
+   "title": "AI 能做什么、不能做什么",
+   "number": "1.3",
+   "module": "ai-intro",
+   "module_title": "认识人工智能",
+   "mastery": 0.55,
+   "status": "learning",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 1,
+   "optional": false
+  },
+  {
+   "id": "info-and-data",
+   "title": "信息与数据",
+   "number": "2.1",
+   "module": "data",
+   "module_title": "数据与编码",
+   "mastery": 0.4,
+   "status": "learning",
+   "in_textbook": false,
+   "depth": "认识",
+   "layer": 0,
+   "optional": false
+  },
+  {
+   "id": "pixels",
+   "title": "图片是由数字组成的",
+   "number": "2.2",
+   "module": "data",
+   "module_title": "数据与编码",
+   "mastery": 0.2,
+   "status": "learning",
+   "in_textbook": false,
+   "depth": "认识",
+   "layer": 1,
+   "optional": false
+  },
+  {
+   "id": "binary",
+   "title": "二进制与编码",
+   "number": "2.3",
+   "module": "data",
+   "module_title": "数据与编码",
+   "mastery": 0.0,
+   "status": "learning",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 1,
+   "optional": false
+  },
+  {
+   "id": "encryption",
+   "title": "加密与解密",
+   "number": "2.4",
+   "module": "data",
+   "module_title": "数据与编码",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 2,
+   "optional": false
+  },
+  {
+   "id": "data-collection",
+   "title": "数据从哪里来",
+   "number": "2.5",
+   "module": "data",
+   "module_title": "数据与编码",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": true,
+   "depth": "体验",
+   "layer": 1,
+   "optional": false
+  },
+  {
+   "id": "data-analysis",
+   "title": "数据分析与可视化",
+   "number": "2.6",
+   "module": "data",
+   "module_title": "数据与编码",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 2,
+   "optional": false
+  },
+  {
+   "id": "what-is-algorithm",
+   "title": "什么是算法",
+   "number": "3.1",
+   "module": "algo",
+   "module_title": "算法与编程",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": false,
+   "depth": "认识",
+   "layer": 0,
+   "optional": false
+  },
+  {
+   "id": "computational-thinking",
+   "title": "计算思维与问题分解",
+   "number": "3.2",
+   "module": "algo",
+   "module_title": "算法与编程",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": true,
+   "depth": "体验",
+   "layer": 1,
+   "optional": false
+  },
+  {
+   "id": "control-flow",
+   "title": "顺序、分支与循环",
+   "number": "3.3",
+   "module": "algo",
+   "module_title": "算法与编程",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": true,
+   "depth": "体验",
+   "layer": 1,
+   "optional": false
+  },
+  {
+   "id": "sorting",
+   "title": "排序算法",
+   "number": "3.4",
+   "module": "algo",
+   "module_title": "算法与编程",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 2,
+   "optional": false
+  },
+  {
+   "id": "searching",
+   "title": "查找算法",
+   "number": "3.5",
+   "module": "algo",
+   "module_title": "算法与编程",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 3,
+   "optional": false
+  },
+  {
+   "id": "complexity",
+   "title": "算法效率",
+   "number": "3.6",
+   "module": "algo",
+   "module_title": "算法与编程",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 4,
+   "optional": false
+  },
+  {
+   "id": "shortest-path",
+   "title": "图与最短路径",
+   "number": "4.1",
+   "module": "search",
+   "module_title": "搜索与问题求解",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 2,
+   "optional": false
+  },
+  {
+   "id": "heuristic-search",
+   "title": "搜索与启发式搜索",
+   "number": "4.2",
+   "module": "search",
+   "module_title": "搜索与问题求解",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 3,
+   "optional": false
+  },
+  {
+   "id": "knowledge-graph",
+   "title": "知识图谱",
+   "number": "5.1",
+   "module": "knowledge",
+   "module_title": "知识表示与推理",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 2,
+   "optional": false
+  },
+  {
+   "id": "how-machines-learn",
+   "title": "机器是怎么学习的",
+   "number": "6.1",
+   "module": "ml",
+   "module_title": "机器学习",
+   "mastery": 0.075,
+   "status": "learning",
+   "in_textbook": true,
+   "depth": "体验",
+   "layer": 2,
+   "optional": false
+  },
+  {
+   "id": "ml-workflow",
+   "title": "机器学习的流程",
+   "number": "6.2",
+   "module": "ml",
+   "module_title": "机器学习",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": true,
+   "depth": "体验",
+   "layer": 3,
+   "optional": false
+  },
+  {
+   "id": "decision-tree",
+   "title": "决策树",
+   "number": "6.3",
+   "module": "ml",
+   "module_title": "机器学习",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 3,
+   "optional": false
+  },
+  {
+   "id": "speech",
+   "title": "语音识别与合成",
+   "number": "8.1",
+   "module": "perception",
+   "module_title": "感知与交互",
+   "mastery": 0.0,
+   "status": "learning",
+   "in_textbook": true,
+   "depth": "体验",
+   "layer": 2,
+   "optional": false
+  },
+  {
+   "id": "vision",
+   "title": "计算机视觉",
+   "number": "8.2",
+   "module": "perception",
+   "module_title": "感知与交互",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": true,
+   "depth": "体验",
+   "layer": 2,
+   "optional": false
+  },
+  {
+   "id": "sensors-control",
+   "title": "传感器、过程与控制",
+   "number": "8.3",
+   "module": "perception",
+   "module_title": "感知与交互",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": true,
+   "depth": "体验",
+   "layer": 2,
+   "optional": false
+  },
+  {
+   "id": "tokenization",
+   "title": "分词与词表",
+   "number": "9.1",
+   "module": "genai",
+   "module_title": "生成式人工智能",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 1,
+   "optional": false
+  },
+  {
+   "id": "llm",
+   "title": "大语言模型是怎么\"说话\"的",
+   "number": "9.2",
+   "module": "genai",
+   "module_title": "生成式人工智能",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": false,
+   "depth": "体验",
+   "layer": 3,
+   "optional": false
+  },
+  {
+   "id": "privacy",
+   "title": "信息隐私与安全",
+   "number": "11.1",
+   "module": "ethics",
+   "module_title": "人工智能伦理与安全",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": true,
+   "depth": "体验",
+   "layer": 1,
+   "optional": false
+  },
+  {
+   "id": "ai-generated-content",
+   "title": "辨别 AI 生成的内容",
+   "number": "11.2",
+   "module": "ethics",
+   "module_title": "人工智能伦理与安全",
+   "mastery": 0.0,
+   "status": "new",
+   "in_textbook": true,
+   "depth": "体验",
+   "layer": 2,
+   "optional": false
+  }
+ ],
+ "edges": [
+  {
+   "from": "what-is-ai",
+   "to": "ai-around-us"
+  },
+  {
+   "from": "what-is-ai",
+   "to": "ai-can-cannot"
+  },
+  {
+   "from": "info-and-data",
+   "to": "pixels"
+  },
+  {
+   "from": "info-and-data",
+   "to": "binary"
+  },
+  {
+   "from": "binary",
+   "to": "encryption"
+  },
+  {
+   "from": "info-and-data",
+   "to": "data-collection"
+  },
+  {
+   "from": "data-collection",
+   "to": "data-analysis"
+  },
+  {
+   "from": "what-is-algorithm",
+   "to": "computational-thinking"
+  },
+  {
+   "from": "what-is-algorithm",
+   "to": "control-flow"
+  },
+  {
+   "from": "control-flow",
+   "to": "sorting"
+  },
+  {
+   "from": "sorting",
+   "to": "searching"
+  },
+  {
+   "from": "sorting",
+   "to": "complexity"
+  },
+  {
+   "from": "searching",
+   "to": "complexity"
+  },
+  {
+   "from": "computational-thinking",
+   "to": "shortest-path"
+  },
+  {
+   "from": "control-flow",
+   "to": "shortest-path"
+  },
+  {
+   "from": "computational-thinking",
+   "to": "heuristic-search"
+  },
+  {
+   "from": "shortest-path",
+   "to": "heuristic-search"
+  },
+  {
+   "from": "info-and-data",
+   "to": "knowledge-graph"
+  },
+  {
+   "from": "control-flow",
+   "to": "knowledge-graph"
+  },
+  {
+   "from": "what-is-ai",
+   "to": "knowledge-graph"
+  },
+  {
+   "from": "data-collection",
+   "to": "how-machines-learn"
+  },
+  {
+   "from": "how-machines-learn",
+   "to": "ml-workflow"
+  },
+  {
+   "from": "how-machines-learn",
+   "to": "decision-tree"
+  },
+  {
+   "from": "ai-around-us",
+   "to": "speech"
+  },
+  {
+   "from": "pixels",
+   "to": "vision"
+  },
+  {
+   "from": "control-flow",
+   "to": "sensors-control"
+  },
+  {
+   "from": "info-and-data",
+   "to": "tokenization"
+  },
+  {
+   "from": "how-machines-learn",
+   "to": "llm"
+  },
+  {
+   "from": "tokenization",
+   "to": "llm"
+  },
+  {
+   "from": "info-and-data",
+   "to": "privacy"
+  },
+  {
+   "from": "ai-can-cannot",
+   "to": "ai-generated-content"
+  }
+ ],
+ "path": [
+  "speech",
+  "info-and-data",
+  "data-collection",
+  "how-machines-learn",
+  "privacy",
+  "ml-workflow"
+ ],
+ "reasons": {
+  "speech": "已经学了一部分（掌握度 0%），接着学完，也是你常问的方向",
+  "info-and-data": "2.2 的先修 2.1 只有 40%，先补 2.1",
+  "data-collection": "6.1 的先修 2.5 只有 0%，先补 2.5",
+  "how-machines-learn": "已经学了一部分（掌握度 8%），接着学完，也是你常问的方向",
+  "privacy": "学完 2.1 之后接着学",
+  "ml-workflow": "学完 6.1 之后接着学"
+ },
+ "interests": {
+  "topics": [
+   {
+    "id": "what-is-ai",
+    "title": "什么是人工智能",
+    "count": 2
+   },
+   {
+    "id": "speech",
+    "title": "语音识别与合成",
+    "count": 1
+   },
+   {
+    "id": "how-machines-learn",
+    "title": "机器是怎么学习的",
+    "count": 1
+   }
+  ],
+  "modalities": [
+   {
+    "id": "animation",
+    "label": "演示",
+    "count": 1
+   }
+  ]
+ }
+}

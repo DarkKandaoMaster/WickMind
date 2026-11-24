@@ -1,0 +1,1393 @@
+{
+ "question": "语音助手是怎么听懂我说的话的？",
+ "stage_id": "senior",
+ "run": 1,
+ "time": "2026-11-24 14:39:16",
+ "seconds": 9.0,
+ "user": {
+  "id": "b7b296b5003d4557b4155bdc793c4119",
+  "username": "demo-senior",
+  "display_name": "高中演示",
+  "stage_id": "senior",
+  "pack_id": "k12-ai",
+  "profile_id": "p4",
+  "textbook_id": "gz-jky-xb4"
+ },
+ "session": {
+  "id": "df14fd20d54f45a9a523033a770af0b2",
+  "pack_id": "k12-ai",
+  "profile_id": "p4",
+  "title": "",
+  "topic_id": null,
+  "topic": null,
+  "textbook_id": "gz-jky-xb4",
+  "lesson_id": null,
+  "created_at": "2026-11-24T06:39:07.187827Z",
+  "updated_at": "2026-11-24T06:39:07.187827Z"
+ },
+ "citations": [
+  {
+   "source": "reference/K12教材/02-高中信息技术/教科版/选必4-人工智能初步.pdf",
+   "topic_id": "speech",
+   "title": "教科版 选必 4 4.5 语音识别及其应用",
+   "heading": "任务 实现语音识别并探讨其可能的创新应用",
+   "page": 111,
+   "kind": "textbook",
+   "textbook_id": "gz-jky-xb4",
+   "snippet": "4.5 语音识别及其应用  经说完一句话，把用户开始说话到停止说话之间的语音数据进行运算分 析后，给出识别结果。 对于第一种情况，可以理解为设定了一段定时录音（比如为5 秒），芯片在5秒后会停止把声音送入识别引擎，并且根据已送入引擎 的语音…",
+   "score": 0.7
+  },
+  {
+   "source": "reference/K12教材/02-高中信息技术/教科版/选必4-人工智能初步.pdf",
+   "topic_id": "what-is-ai",
+   "title": "教科版 选必 4 1.1 人工智能的概念",
+   "heading": "任务 通过体验图灵测试及人工智能的典型应用了解人工智能",
+   "page": 6,
+   "kind": "textbook",
+   "textbook_id": "gz-jky-xb4",
+   "snippet": "第 1 单元  初识人工智能  ● 人 工 智 能 开 放平台  目前常见的人工智能开放平台有百度AI开放平台、腾讯AI 开放平 台、阿里人工智能、网易人工智能、亚马逊人工智能服务、英特尔人工智 能服务等。 腾讯AI 开放平台提供了OCR、…",
+   "score": 0.679
+  },
+  {
+   "source": "reference/K12教材/02-高中信息技术/教科版/选必4-人工智能初步.pdf",
+   "topic_id": "speech",
+   "title": "教科版 选必 4 4.5 语音识别及其应用",
+   "heading": "任务 实现语音识别并探讨其可能的创新应用",
+   "page": 109,
+   "kind": "textbook",
+   "textbook_id": "gz-jky-xb4",
+   "snippet": "4.5 语音识别及其应用  直接的关系。 语音识别系统整体上包括两大部分，即训练和识别。训练通常是 离线完成的，对预先收集好的海量语音进行信号处理和知识挖掘，获取 语音识别系统所需要的“声学模型”和“语言模型”；而识别过程通常 是在线完成的…",
+   "score": 0.664
+  },
+  {
+   "source": "speech.md",
+   "topic_id": "speech",
+   "title": "语音识别与合成",
+   "heading": "说话人识别与其他任务",
+   "page": null,
+   "kind": "notes",
+   "textbook_id": null,
+   "snippet": "- 说话人验证（声纹）：把语音映射为固定维度嵌入（x-vector），比较余弦相似度。 - 语音活动检测、关键词唤醒（\"小爱同学\"）、情感识别、语音翻译。",
+   "score": 0.641
+  },
+  {
+   "kind": "textbook",
+   "textbook": "教科版 选必 4",
+   "textbook_id": "gz-jky-xb4",
+   "lesson": "4.5 语音识别及其应用",
+   "lesson_id": "u4-5",
+   "unit": "第4单元 体验人工智能应用",
+   "page": 111,
+   "source": "textbook:gz-jky-xb4",
+   "topic_id": "speech",
+   "title": "教科版 选必 4",
+   "heading": "4.5 语音识别及其应用",
+   "snippet": "",
+   "score": null
+  }
+ ],
+ "answer": "语音助手不是像人一样直接“听懂”声音，而是把声音逐步转换成文字和指令。大致分为四步：\n\n1. **检测说话**：麦克风采集声音，端点检测（如 VAD）判断人声从哪里开始、何时结束，并尽量去除静音和噪声。\n2. **提取声音特征**：系统把声音转成便于计算的特征数据。\n3. **语音识别**：识别模型结合**声学模型**（声音特征与语音的对应规律）和**语言模型**（词语、句子出现的规律），推测最可能的文字。例如，发音相近时，句子上下文能帮助区分候选词。\n4. **理解并执行**：系统再分析文字的意图，例如把“明天早上七点叫我”解析成设置闹钟的指令，执行后还可能用语音合成回答你。\n\n因此，语音识别主要解决“说了什么”，语义理解和指令处理解决“想做什么”。如果环境嘈杂、口音特殊或表达含糊，识别结果就可能出错。\n\n小检验：如果系统把“打开台灯”听成“打开太冷”，问题更可能出在声音识别，还是后续的指令执行？",
+ "events": [
+  {
+   "type": "citation",
+   "citation": {
+    "source": "reference/K12教材/02-高中信息技术/教科版/选必4-人工智能初步.pdf",
+    "topic_id": "speech",
+    "title": "教科版 选必 4 4.5 语音识别及其应用",
+    "heading": "任务 实现语音识别并探讨其可能的创新应用",
+    "page": 111,
+    "kind": "textbook",
+    "textbook_id": "gz-jky-xb4",
+    "snippet": "4.5 语音识别及其应用  经说完一句话，把用户开始说话到停止说话之间的语音数据进行运算分 析后，给出识别结果。 对于第一种情况，可以理解为设定了一段定时录音（比如为5 秒），芯片在5秒后会停止把声音送入识别引擎，并且根据已送入引擎 的语音…",
+    "score": 0.7
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "reference/K12教材/02-高中信息技术/教科版/选必4-人工智能初步.pdf",
+    "topic_id": "what-is-ai",
+    "title": "教科版 选必 4 1.1 人工智能的概念",
+    "heading": "任务 通过体验图灵测试及人工智能的典型应用了解人工智能",
+    "page": 6,
+    "kind": "textbook",
+    "textbook_id": "gz-jky-xb4",
+    "snippet": "第 1 单元  初识人工智能  ● 人 工 智 能 开 放平台  目前常见的人工智能开放平台有百度AI开放平台、腾讯AI 开放平 台、阿里人工智能、网易人工智能、亚马逊人工智能服务、英特尔人工智 能服务等。 腾讯AI 开放平台提供了OCR、…",
+    "score": 0.679
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "reference/K12教材/02-高中信息技术/教科版/选必4-人工智能初步.pdf",
+    "topic_id": "speech",
+    "title": "教科版 选必 4 4.5 语音识别及其应用",
+    "heading": "任务 实现语音识别并探讨其可能的创新应用",
+    "page": 109,
+    "kind": "textbook",
+    "textbook_id": "gz-jky-xb4",
+    "snippet": "4.5 语音识别及其应用  直接的关系。 语音识别系统整体上包括两大部分，即训练和识别。训练通常是 离线完成的，对预先收集好的海量语音进行信号处理和知识挖掘，获取 语音识别系统所需要的“声学模型”和“语言模型”；而识别过程通常 是在线完成的…",
+    "score": 0.664
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "speech.md",
+    "topic_id": "speech",
+    "title": "语音识别与合成",
+    "heading": "说话人识别与其他任务",
+    "page": null,
+    "kind": "notes",
+    "textbook_id": null,
+    "snippet": "- 说话人验证（声纹）：把语音映射为固定维度嵌入（x-vector），比较余弦相似度。 - 语音活动检测、关键词唤醒（\"小爱同学\"）、情感识别、语音翻译。",
+    "score": 0.641
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "kind": "textbook",
+    "textbook": "教科版 选必 4",
+    "textbook_id": "gz-jky-xb4",
+    "lesson": "4.5 语音识别及其应用",
+    "lesson_id": "u4-5",
+    "unit": "第4单元 体验人工智能应用",
+    "page": 111,
+    "source": "textbook:gz-jky-xb4",
+    "topic_id": "speech",
+    "title": "教科版 选必 4",
+    "heading": "4.5 语音识别及其应用",
+    "snippet": "",
+    "score": null
+   }
+  },
+  {
+   "type": "lesson_hint",
+   "topic": {
+    "id": "speech",
+    "title": "语音识别与合成",
+    "number": "8.1",
+    "optional": false,
+    "chapter_index": 8,
+    "chapter_number": 8,
+    "chapter_title": "感知与交互"
+   },
+   "mastery": 0.0,
+   "steps_count": 4,
+   "session_id": null
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "助手"
+  },
+  {
+   "type": "delta",
+   "text": "不是"
+  },
+  {
+   "type": "delta",
+   "text": "像"
+  },
+  {
+   "type": "delta",
+   "text": "人"
+  },
+  {
+   "type": "delta",
+   "text": "一样"
+  },
+  {
+   "type": "delta",
+   "text": "直接"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "听"
+  },
+  {
+   "type": "delta",
+   "text": "懂"
+  },
+  {
+   "type": "delta",
+   "text": "”"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "，而"
+  },
+  {
+   "type": "delta",
+   "text": "是"
+  },
+  {
+   "type": "delta",
+   "text": "把"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "逐"
+  },
+  {
+   "type": "delta",
+   "text": "步"
+  },
+  {
+   "type": "delta",
+   "text": "转换"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "文字"
+  },
+  {
+   "type": "delta",
+   "text": "和"
+  },
+  {
+   "type": "delta",
+   "text": "指"
+  },
+  {
+   "type": "delta",
+   "text": "令"
+  },
+  {
+   "type": "delta",
+   "text": "。"
+  },
+  {
+   "type": "delta",
+   "text": "大"
+  },
+  {
+   "type": "delta",
+   "text": "致"
+  },
+  {
+   "type": "delta",
+   "text": "分"
+  },
+  {
+   "type": "delta",
+   "text": "为"
+  },
+  {
+   "type": "delta",
+   "text": "四"
+  },
+  {
+   "type": "delta",
+   "text": "步"
+  },
+  {
+   "type": "delta",
+   "text": "：\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "1"
+  },
+  {
+   "type": "delta",
+   "text": "."
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "检测"
+  },
+  {
+   "type": "delta",
+   "text": "说"
+  },
+  {
+   "type": "delta",
+   "text": "话"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "麦"
+  },
+  {
+   "type": "delta",
+   "text": "克"
+  },
+  {
+   "type": "delta",
+   "text": "风"
+  },
+  {
+   "type": "delta",
+   "text": "采"
+  },
+  {
+   "type": "delta",
+   "text": "集"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "端"
+  },
+  {
+   "type": "delta",
+   "text": "点"
+  },
+  {
+   "type": "delta",
+   "text": "检测"
+  },
+  {
+   "type": "delta",
+   "text": "（"
+  },
+  {
+   "type": "delta",
+   "text": "如"
+  },
+  {
+   "type": "delta",
+   "text": " V"
+  },
+  {
+   "type": "delta",
+   "text": "AD"
+  },
+  {
+   "type": "delta",
+   "text": "）"
+  },
+  {
+   "type": "delta",
+   "text": "判断"
+  },
+  {
+   "type": "delta",
+   "text": "人"
+  },
+  {
+   "type": "delta",
+   "text": "声"
+  },
+  {
+   "type": "delta",
+   "text": "从"
+  },
+  {
+   "type": "delta",
+   "text": "哪里"
+  },
+  {
+   "type": "delta",
+   "text": "开始"
+  },
+  {
+   "type": "delta",
+   "text": "、"
+  },
+  {
+   "type": "delta",
+   "text": "何"
+  },
+  {
+   "type": "delta",
+   "text": "时"
+  },
+  {
+   "type": "delta",
+   "text": "结束"
+  },
+  {
+   "type": "delta",
+   "text": "，并"
+  },
+  {
+   "type": "delta",
+   "text": "尽"
+  },
+  {
+   "type": "delta",
+   "text": "量"
+  },
+  {
+   "type": "delta",
+   "text": "去"
+  },
+  {
+   "type": "delta",
+   "text": "除"
+  },
+  {
+   "type": "delta",
+   "text": "静"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "和"
+  },
+  {
+   "type": "delta",
+   "text": "噪"
+  },
+  {
+   "type": "delta",
+   "text": "声"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "2"
+  },
+  {
+   "type": "delta",
+   "text": "."
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "提"
+  },
+  {
+   "type": "delta",
+   "text": "取"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "特"
+  },
+  {
+   "type": "delta",
+   "text": "征"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "系统"
+  },
+  {
+   "type": "delta",
+   "text": "把"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "转"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "便"
+  },
+  {
+   "type": "delta",
+   "text": "于"
+  },
+  {
+   "type": "delta",
+   "text": "计算"
+  },
+  {
+   "type": "delta",
+   "text": "的"
+  },
+  {
+   "type": "delta",
+   "text": "特"
+  },
+  {
+   "type": "delta",
+   "text": "征"
+  },
+  {
+   "type": "delta",
+   "text": "数据"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "3"
+  },
+  {
+   "type": "delta",
+   "text": "."
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别"
+  },
+  {
+   "type": "delta",
+   "text": "模型"
+  },
+  {
+   "type": "delta",
+   "text": "结合"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "声"
+  },
+  {
+   "type": "delta",
+   "text": "学"
+  },
+  {
+   "type": "delta",
+   "text": "模型"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "（"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "特"
+  },
+  {
+   "type": "delta",
+   "text": "征"
+  },
+  {
+   "type": "delta",
+   "text": "与"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "的"
+  },
+  {
+   "type": "delta",
+   "text": "对应"
+  },
+  {
+   "type": "delta",
+   "text": "规律"
+  },
+  {
+   "type": "delta",
+   "text": "）"
+  },
+  {
+   "type": "delta",
+   "text": "和"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "语言"
+  },
+  {
+   "type": "delta",
+   "text": "模型"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "（"
+  },
+  {
+   "type": "delta",
+   "text": "词"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "、"
+  },
+  {
+   "type": "delta",
+   "text": "句"
+  },
+  {
+   "type": "delta",
+   "text": "子"
+  },
+  {
+   "type": "delta",
+   "text": "出现"
+  },
+  {
+   "type": "delta",
+   "text": "的"
+  },
+  {
+   "type": "delta",
+   "text": "规律"
+  },
+  {
+   "type": "delta",
+   "text": "），"
+  },
+  {
+   "type": "delta",
+   "text": "推"
+  },
+  {
+   "type": "delta",
+   "text": "测"
+  },
+  {
+   "type": "delta",
+   "text": "最"
+  },
+  {
+   "type": "delta",
+   "text": "可能"
+  },
+  {
+   "type": "delta",
+   "text": "的"
+  },
+  {
+   "type": "delta",
+   "text": "文字"
+  },
+  {
+   "type": "delta",
+   "text": "。例如"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "发"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "相"
+  },
+  {
+   "type": "delta",
+   "text": "近"
+  },
+  {
+   "type": "delta",
+   "text": "时"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "句"
+  },
+  {
+   "type": "delta",
+   "text": "子"
+  },
+  {
+   "type": "delta",
+   "text": "上下"
+  },
+  {
+   "type": "delta",
+   "text": "文"
+  },
+  {
+   "type": "delta",
+   "text": "能"
+  },
+  {
+   "type": "delta",
+   "text": "帮助"
+  },
+  {
+   "type": "delta",
+   "text": "区"
+  },
+  {
+   "type": "delta",
+   "text": "分"
+  },
+  {
+   "type": "delta",
+   "text": "候"
+  },
+  {
+   "type": "delta",
+   "text": "选"
+  },
+  {
+   "type": "delta",
+   "text": "词"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "4"
+  },
+  {
+   "type": "delta",
+   "text": "."
+  },
+  {
+   "type": "delta",
+   "text": " **"
+  },
+  {
+   "type": "delta",
+   "text": "理解"
+  },
+  {
+   "type": "delta",
+   "text": "并"
+  },
+  {
+   "type": "delta",
+   "text": "执行"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "系统"
+  },
+  {
+   "type": "delta",
+   "text": "再"
+  },
+  {
+   "type": "delta",
+   "text": "分析"
+  },
+  {
+   "type": "delta",
+   "text": "文字"
+  },
+  {
+   "type": "delta",
+   "text": "的"
+  },
+  {
+   "type": "delta",
+   "text": "意"
+  },
+  {
+   "type": "delta",
+   "text": "图"
+  },
+  {
+   "type": "delta",
+   "text": "，例如"
+  },
+  {
+   "type": "delta",
+   "text": "把"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "明"
+  },
+  {
+   "type": "delta",
+   "text": "天"
+  },
+  {
+   "type": "delta",
+   "text": "早"
+  },
+  {
+   "type": "delta",
+   "text": "上"
+  },
+  {
+   "type": "delta",
+   "text": "七"
+  },
+  {
+   "type": "delta",
+   "text": "点"
+  },
+  {
+   "type": "delta",
+   "text": "叫"
+  },
+  {
+   "type": "delta",
+   "text": "我"
+  },
+  {
+   "type": "delta",
+   "text": "”"
+  },
+  {
+   "type": "delta",
+   "text": "解析"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "设置"
+  },
+  {
+   "type": "delta",
+   "text": "闹"
+  },
+  {
+   "type": "delta",
+   "text": "钟"
+  },
+  {
+   "type": "delta",
+   "text": "的"
+  },
+  {
+   "type": "delta",
+   "text": "指"
+  },
+  {
+   "type": "delta",
+   "text": "令"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "执行"
+  },
+  {
+   "type": "delta",
+   "text": "后"
+  },
+  {
+   "type": "delta",
+   "text": "还"
+  },
+  {
+   "type": "delta",
+   "text": "可能"
+  },
+  {
+   "type": "delta",
+   "text": "用"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "合"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "回答"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "。\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "因此"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别"
+  },
+  {
+   "type": "delta",
+   "text": "主要"
+  },
+  {
+   "type": "delta",
+   "text": "解决"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "说"
+  },
+  {
+   "type": "delta",
+   "text": "了"
+  },
+  {
+   "type": "delta",
+   "text": "什么"
+  },
+  {
+   "type": "delta",
+   "text": "”，"
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "义"
+  },
+  {
+   "type": "delta",
+   "text": "理解"
+  },
+  {
+   "type": "delta",
+   "text": "和"
+  },
+  {
+   "type": "delta",
+   "text": "指"
+  },
+  {
+   "type": "delta",
+   "text": "令"
+  },
+  {
+   "type": "delta",
+   "text": "处理"
+  },
+  {
+   "type": "delta",
+   "text": "解决"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "想"
+  },
+  {
+   "type": "delta",
+   "text": "做"
+  },
+  {
+   "type": "delta",
+   "text": "什么"
+  },
+  {
+   "type": "delta",
+   "text": "”。"
+  },
+  {
+   "type": "delta",
+   "text": "如果"
+  },
+  {
+   "type": "delta",
+   "text": "环境"
+  },
+  {
+   "type": "delta",
+   "text": "嘈"
+  },
+  {
+   "type": "delta",
+   "text": "杂"
+  },
+  {
+   "type": "delta",
+   "text": "、"
+  },
+  {
+   "type": "delta",
+   "text": "口"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "特殊"
+  },
+  {
+   "type": "delta",
+   "text": "或"
+  },
+  {
+   "type": "delta",
+   "text": "表达"
+  },
+  {
+   "type": "delta",
+   "text": "含"
+  },
+  {
+   "type": "delta",
+   "text": "糊"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别"
+  },
+  {
+   "type": "delta",
+   "text": "结果"
+  },
+  {
+   "type": "delta",
+   "text": "就"
+  },
+  {
+   "type": "delta",
+   "text": "可能"
+  },
+  {
+   "type": "delta",
+   "text": "出"
+  },
+  {
+   "type": "delta",
+   "text": "错"
+  },
+  {
+   "type": "delta",
+   "text": "。\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "小"
+  },
+  {
+   "type": "delta",
+   "text": "检"
+  },
+  {
+   "type": "delta",
+   "text": "验"
+  },
+  {
+   "type": "delta",
+   "text": "："
+  },
+  {
+   "type": "delta",
+   "text": "如果"
+  },
+  {
+   "type": "delta",
+   "text": "系统"
+  },
+  {
+   "type": "delta",
+   "text": "把"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "打开"
+  },
+  {
+   "type": "delta",
+   "text": "台"
+  },
+  {
+   "type": "delta",
+   "text": "灯"
+  },
+  {
+   "type": "delta",
+   "text": "”"
+  },
+  {
+   "type": "delta",
+   "text": "听"
+  },
+  {
+   "type": "delta",
+   "text": "成"
+  },
+  {
+   "type": "delta",
+   "text": "“"
+  },
+  {
+   "type": "delta",
+   "text": "打开"
+  },
+  {
+   "type": "delta",
+   "text": "太"
+  },
+  {
+   "type": "delta",
+   "text": "冷"
+  },
+  {
+   "type": "delta",
+   "text": "”，"
+  },
+  {
+   "type": "delta",
+   "text": "问题"
+  },
+  {
+   "type": "delta",
+   "text": "更"
+  },
+  {
+   "type": "delta",
+   "text": "可能"
+  },
+  {
+   "type": "delta",
+   "text": "出"
+  },
+  {
+   "type": "delta",
+   "text": "在"
+  },
+  {
+   "type": "delta",
+   "text": "声音"
+  },
+  {
+   "type": "delta",
+   "text": "识"
+  },
+  {
+   "type": "delta",
+   "text": "别"
+  },
+  {
+   "type": "delta",
+   "text": "，"
+  },
+  {
+   "type": "delta",
+   "text": "还是"
+  },
+  {
+   "type": "delta",
+   "text": "后"
+  },
+  {
+   "type": "delta",
+   "text": "续"
+  },
+  {
+   "type": "delta",
+   "text": "的"
+  },
+  {
+   "type": "delta",
+   "text": "指"
+  },
+  {
+   "type": "delta",
+   "text": "令"
+  },
+  {
+   "type": "delta",
+   "text": "执行"
+  },
+  {
+   "type": "delta",
+   "text": "？"
+  },
+  {
+   "type": "done",
+   "message_id": "46f1139c65f64eb1b1c69e6fe0267017",
+   "usage": {
+    "input": 10596,
+    "output": 355
+   }
+  }
+ ]
+}

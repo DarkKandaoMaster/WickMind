@@ -1,0 +1,485 @@
+{
+ "question": "生活中哪些地方用到了人工智能？",
+ "stage_id": "primary-low",
+ "run": 1,
+ "time": "2026-11-24 14:37:50",
+ "seconds": 5.4,
+ "user": {
+  "id": "0d0d633eb18d4ebda1ee0a66353094cc",
+  "username": "demo-primary-low",
+  "display_name": "小学低年级演示",
+  "stage_id": "primary-low",
+  "pack_id": "k12-ai",
+  "profile_id": "p1",
+  "textbook_id": "ys-xxkj-g3"
+ },
+ "session": {
+  "id": "0657714be8a04320ab646f70ca20f043",
+  "pack_id": "k12-ai",
+  "profile_id": "p1",
+  "title": "",
+  "topic_id": null,
+  "topic": null,
+  "textbook_id": "ys-xxkj-g3",
+  "lesson_id": null,
+  "created_at": "2026-11-24T06:37:44.910834Z",
+  "updated_at": "2026-11-24T06:37:44.910834Z"
+ },
+ "citations": [
+  {
+   "source": "reference/K12教材/01-义务教育信息科技-教学指南/3年级-在线学习与生活.pdf",
+   "topic_id": "what-is-ai",
+   "title": "教学指南 三年级 第28课 初识人工智能",
+   "heading": "第28课 初识人工智能",
+   "page": 114,
+   "kind": "textbook",
+   "textbook_id": "ys-xxkj-g3",
+   "snippet": "第 28 课 学习目标  初识人工智能  1. 了解人工智能在社会各领域的应用，以及给人们 带来的便利。 2. 初步体验生成式人工智能。 3. 了解人工智能带来的安全风险。 随着信息科技的发展，农业、医疗、航空航天等领域都在积极应用人工 智…",
+   "score": 0.991
+  },
+  {
+   "source": "reference/K12教材/01-义务教育信息科技-教学指南/3年级-在线学习与生活.pdf",
+   "topic_id": "what-is-ai",
+   "title": "教学指南 三年级 第28课 初识人工智能",
+   "heading": "第28课 初识人工智能",
+   "page": 115,
+   "kind": "textbook",
+   "textbook_id": "ys-xxkj-g3",
+   "snippet": "智能交通监控系统管理交通  智慧港口自动装卸货物  智慧医疗辅助诊疗  智能快递分拣  2. 你体验过下面的人工智能应用吗？你在生活和学习中都接触过什么 样的人工智能应用？  扫地机器人根据智能算法扫地  机器人陪伴学习  因为三年级学生的…",
+   "score": 0.987
+  },
+  {
+   "source": "reference/K12教材/01-义务教育信息科技-教学指南/3年级-在线学习与生活.pdf",
+   "topic_id": "what-is-ai",
+   "title": "教学指南 三年级 第28课 初识人工智能",
+   "heading": "第28课 初识人工智能",
+   "page": 116,
+   "kind": "textbook",
+   "textbook_id": "ys-xxkj-g3",
+   "snippet": "学习活动 2 体验生成式人工智能 1. 搜索关于生成式人工智能的视频，了解这种人工智能应用。  2. 你使用过人工智能画图吗？ 选择一款生成式人工智能工具，体验创 意画图的乐趣。  给我画一个在滑雪 的大熊猫，大熊猫穿 着唐装，很可爱。  …",
+   "score": 0.948
+  },
+  {
+   "source": "reference/K12教材/01-义务教育信息科技-教学指南/3年级-在线学习与生活.pdf",
+   "topic_id": "what-is-ai",
+   "title": "教学指南 三年级 第28课 初识人工智能",
+   "heading": "第28课 初识人工智能",
+   "page": 117,
+   "kind": "textbook",
+   "textbook_id": "ys-xxkj-g3",
+   "snippet": "2.“AI 换脸”成为诈骗工具。 某公司负责人甲的“好友”突然打来视频电话借钱，甲在确认过对方长 相和声音后，给对方转了一笔钱。  事后发现，骗子提前搜集甲在网络上的个人信息，利用“AI 换脸”“AI 换声”等虚假音视频，假装好友实施诈骗。…",
+   "score": 0.908
+  },
+  {
+   "kind": "textbook",
+   "textbook": "教学指南 三年级",
+   "textbook_id": "ys-xxkj-g3",
+   "lesson": "第28课 初识人工智能",
+   "lesson_id": "u8-2",
+   "unit": "第八单元 守护在线安全",
+   "page": 114,
+   "source": "textbook:ys-xxkj-g3",
+   "topic_id": "what-is-ai",
+   "title": "教学指南 三年级",
+   "heading": "第28课 初识人工智能",
+   "snippet": "",
+   "score": null
+  }
+ ],
+ "answer": "生活里有很多**人工智能**小帮手呢！🤖\n\n比如：\n- 语音助手会听懂你的问题。\n- 导航会帮我们寻找路线。\n- 扫地机器人会帮忙清扫。\n- 智能快递柜能帮忙分拣包裹。\n\n你用过哪一种？它帮你做了什么？",
+ "events": [
+  {
+   "type": "citation",
+   "citation": {
+    "source": "reference/K12教材/01-义务教育信息科技-教学指南/3年级-在线学习与生活.pdf",
+    "topic_id": "what-is-ai",
+    "title": "教学指南 三年级 第28课 初识人工智能",
+    "heading": "第28课 初识人工智能",
+    "page": 114,
+    "kind": "textbook",
+    "textbook_id": "ys-xxkj-g3",
+    "snippet": "第 28 课 学习目标  初识人工智能  1. 了解人工智能在社会各领域的应用，以及给人们 带来的便利。 2. 初步体验生成式人工智能。 3. 了解人工智能带来的安全风险。 随着信息科技的发展，农业、医疗、航空航天等领域都在积极应用人工 智…",
+    "score": 0.991
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "reference/K12教材/01-义务教育信息科技-教学指南/3年级-在线学习与生活.pdf",
+    "topic_id": "what-is-ai",
+    "title": "教学指南 三年级 第28课 初识人工智能",
+    "heading": "第28课 初识人工智能",
+    "page": 115,
+    "kind": "textbook",
+    "textbook_id": "ys-xxkj-g3",
+    "snippet": "智能交通监控系统管理交通  智慧港口自动装卸货物  智慧医疗辅助诊疗  智能快递分拣  2. 你体验过下面的人工智能应用吗？你在生活和学习中都接触过什么 样的人工智能应用？  扫地机器人根据智能算法扫地  机器人陪伴学习  因为三年级学生的…",
+    "score": 0.987
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "reference/K12教材/01-义务教育信息科技-教学指南/3年级-在线学习与生活.pdf",
+    "topic_id": "what-is-ai",
+    "title": "教学指南 三年级 第28课 初识人工智能",
+    "heading": "第28课 初识人工智能",
+    "page": 116,
+    "kind": "textbook",
+    "textbook_id": "ys-xxkj-g3",
+    "snippet": "学习活动 2 体验生成式人工智能 1. 搜索关于生成式人工智能的视频，了解这种人工智能应用。  2. 你使用过人工智能画图吗？ 选择一款生成式人工智能工具，体验创 意画图的乐趣。  给我画一个在滑雪 的大熊猫，大熊猫穿 着唐装，很可爱。  …",
+    "score": 0.948
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "source": "reference/K12教材/01-义务教育信息科技-教学指南/3年级-在线学习与生活.pdf",
+    "topic_id": "what-is-ai",
+    "title": "教学指南 三年级 第28课 初识人工智能",
+    "heading": "第28课 初识人工智能",
+    "page": 117,
+    "kind": "textbook",
+    "textbook_id": "ys-xxkj-g3",
+    "snippet": "2.“AI 换脸”成为诈骗工具。 某公司负责人甲的“好友”突然打来视频电话借钱，甲在确认过对方长 相和声音后，给对方转了一笔钱。  事后发现，骗子提前搜集甲在网络上的个人信息，利用“AI 换脸”“AI 换声”等虚假音视频，假装好友实施诈骗。…",
+    "score": 0.908
+   }
+  },
+  {
+   "type": "citation",
+   "citation": {
+    "kind": "textbook",
+    "textbook": "教学指南 三年级",
+    "textbook_id": "ys-xxkj-g3",
+    "lesson": "第28课 初识人工智能",
+    "lesson_id": "u8-2",
+    "unit": "第八单元 守护在线安全",
+    "page": 114,
+    "source": "textbook:ys-xxkj-g3",
+    "topic_id": "what-is-ai",
+    "title": "教学指南 三年级",
+    "heading": "第28课 初识人工智能",
+    "snippet": "",
+    "score": null
+   }
+  },
+  {
+   "type": "lesson_hint",
+   "topic": {
+    "id": "what-is-ai",
+    "title": "什么是人工智能",
+    "number": "1.1",
+    "optional": false,
+    "chapter_index": 1,
+    "chapter_number": 1,
+    "chapter_title": "认识人工智能"
+   },
+   "mastery": 0.85,
+   "steps_count": 3,
+   "session_id": "601a8332e82f4eabb876a8281982395a"
+  },
+  {
+   "type": "delta",
+   "text": "生活"
+  },
+  {
+   "type": "delta",
+   "text": "里"
+  },
+  {
+   "type": "delta",
+   "text": "有"
+  },
+  {
+   "type": "delta",
+   "text": "很多"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "人工"
+  },
+  {
+   "type": "delta",
+   "text": "智能"
+  },
+  {
+   "type": "delta",
+   "text": "**"
+  },
+  {
+   "type": "delta",
+   "text": "小"
+  },
+  {
+   "type": "delta",
+   "text": "帮"
+  },
+  {
+   "type": "delta",
+   "text": "手"
+  },
+  {
+   "type": "delta",
+   "text": "呢"
+  },
+  {
+   "type": "delta",
+   "text": "！"
+  },
+  {
+   "type": "delta",
+   "text": "🤖"
+  },
+  {
+   "type": "delta",
+   "text": "\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "比如"
+  },
+  {
+   "type": "delta",
+   "text": "：\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " "
+  },
+  {
+   "type": "delta",
+   "text": "语"
+  },
+  {
+   "type": "delta",
+   "text": "音"
+  },
+  {
+   "type": "delta",
+   "text": "助手"
+  },
+  {
+   "type": "delta",
+   "text": "会"
+  },
+  {
+   "type": "delta",
+   "text": "听"
+  },
+  {
+   "type": "delta",
+   "text": "懂"
+  },
+  {
+   "type": "delta",
+   "text": "你的"
+  },
+  {
+   "type": "delta",
+   "text": "问题"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " 导"
+  },
+  {
+   "type": "delta",
+   "text": "航"
+  },
+  {
+   "type": "delta",
+   "text": "会"
+  },
+  {
+   "type": "delta",
+   "text": "帮"
+  },
+  {
+   "type": "delta",
+   "text": "我们"
+  },
+  {
+   "type": "delta",
+   "text": "寻找"
+  },
+  {
+   "type": "delta",
+   "text": "路线"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " 扫"
+  },
+  {
+   "type": "delta",
+   "text": "地"
+  },
+  {
+   "type": "delta",
+   "text": "机器人"
+  },
+  {
+   "type": "delta",
+   "text": "会"
+  },
+  {
+   "type": "delta",
+   "text": "帮"
+  },
+  {
+   "type": "delta",
+   "text": "忙"
+  },
+  {
+   "type": "delta",
+   "text": "清"
+  },
+  {
+   "type": "delta",
+   "text": "扫"
+  },
+  {
+   "type": "delta",
+   "text": "。\n"
+  },
+  {
+   "type": "delta",
+   "text": "-"
+  },
+  {
+   "type": "delta",
+   "text": " 智"
+  },
+  {
+   "type": "delta",
+   "text": "能"
+  },
+  {
+   "type": "delta",
+   "text": "快"
+  },
+  {
+   "type": "delta",
+   "text": "递"
+  },
+  {
+   "type": "delta",
+   "text": "柜"
+  },
+  {
+   "type": "delta",
+   "text": "能"
+  },
+  {
+   "type": "delta",
+   "text": "帮"
+  },
+  {
+   "type": "delta",
+   "text": "忙"
+  },
+  {
+   "type": "delta",
+   "text": "分"
+  },
+  {
+   "type": "delta",
+   "text": "拣"
+  },
+  {
+   "type": "delta",
+   "text": "包"
+  },
+  {
+   "type": "delta",
+   "text": "裹"
+  },
+  {
+   "type": "delta",
+   "text": "。\n\n"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "用"
+  },
+  {
+   "type": "delta",
+   "text": "过"
+  },
+  {
+   "type": "delta",
+   "text": "哪"
+  },
+  {
+   "type": "delta",
+   "text": "一种"
+  },
+  {
+   "type": "delta",
+   "text": "？"
+  },
+  {
+   "type": "delta",
+   "text": "它"
+  },
+  {
+   "type": "delta",
+   "text": "帮"
+  },
+  {
+   "type": "delta",
+   "text": "你"
+  },
+  {
+   "type": "delta",
+   "text": "做"
+  },
+  {
+   "type": "delta",
+   "text": "了"
+  },
+  {
+   "type": "delta",
+   "text": "什么"
+  },
+  {
+   "type": "delta",
+   "text": "？"
+  },
+  {
+   "type": "done",
+   "message_id": "3450386895a2447c87cc13c48bbe74e4",
+   "usage": {
+    "input": 8216,
+    "output": 83
+   }
+  }
+ ]
+}
