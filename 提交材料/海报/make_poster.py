@@ -646,16 +646,14 @@ def layout_noncore(P: Poster):
     qc = P.cell(XD, ya0, FX1, YN1, fill=PANEL)
     qs = 76.0                                      # 左右也要留够 4 个模块
     qx0 = (XD + FX1) / 2 - qs / 2
-    qy0 = ya0 + qs / 25 * 4                        # 上方留 4 个模块的静区（版本 2 = 25 模块）
+    # 二维码 + 网址在格子里竖直居中（上方至少 4 个模块静区，由下面的检查兜底）
+    qy0 = max(ya0 + qs / 25 * 4, ya0 + (YN1 - ya0 - (qs + 2.5 + FS_SMALL)) / 2)
     n_mod = P.qr(qx0, qy0, qs, URL)
     quiet = min(qx0 - XD, FX1 - qx0 - qs, qy0 - ya0) / (qs / n_mod)
     if quiet < 4 - 1e-6:
         ISSUES.append(f"QR quiet zone {quiet:.2f} modules < 4")
     ty = qy0 + qs + 2.5
     P.text((XD + FX1) / 2, ty, URL, FS_SMALL, color=INK2, cell=qc, anchor="c", core=False)
-    ty += FS_SMALL + 2.2
-    P.text((XD + FX1) / 2, ty, "演示账号一键进入，任选学段", FS_BODY, bold=True, color=INK, cell=qc,
-           anchor="c", core=False)
     # 分隔线
     P.line(FX0, ya1, XD, ya1)
     P.line(XD, ya0, XD, YN1, color=INK, lw=0.8)
