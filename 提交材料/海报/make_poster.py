@@ -117,8 +117,11 @@ SHOT = {
 
 # ---------------------------------------------------------------- 文案（数字以 AGENTS.md「现状」为准）
 TITLE = "WickMind 小灯——学段自适应的 AI 学习助教"
-SLOGAN = ["从小学到大学，按你自己的教材上课；", "不会就问小灯，回答带教材出处。"]
-SLOGAN_MARK = [("自己的教材", 0), ("教材出处", 1)]
+SLOGAN_OLD_W = "从小学到大学，按你自己的教材上课；"   # 只用来定标语列宽，数字格位置保持不变
+SLOGAN = "从小学到大学，跟着你的课本学"
+SLOGAN_MARK = "你的课本"
+SLOGAN_SUB = "不会就问小灯，回答注明出自哪本教材、第几页"
+FS_SLOGAN_SUB = 8.0
 NUMBERS = [("5", "个学段，小学到大学"), ("25", "本教材，按目录上课"),
            ("54 + 73", "AI 知识点 + 数据结构小节"), ("6", "种学习方式")]
 FLOW = ["选学段", "教材版本", "册", "单元", "课"]
@@ -457,22 +460,23 @@ def layout_name(P: Poster):
 def layout_hero(P: Poster):
     """定位条：吉祥物 | 标语（两行）| 2×2 数字格。"""
     P.mascot((FX0 + X_MASCOT) / 2, (Y0 + YA1) / 2 + 1, 40)
-    lead = FS_SLOGAN * 1.33
-    sw = max(tw(s, FS_SLOGAN, True) for s in SLOGAN)
+    sw = tw(SLOGAN_OLD_W, 13.5, True)
     x_num = X_MASCOT + sw + 10
     cell_s = (X_MASCOT, Y0, x_num, YA1)
-    top0 = Y0 + (YA1 - Y0 - (lead + FS_SLOGAN)) / 2
-    # 琥珀色"荧光笔"：压在关键词下半部（照模板"作品名"标签的画法）
-    for word, li in SLOGAN_MARK:
-        s = SLOGAN[li]
-        i = s.index(word)
-        mx0 = X_MASCOT + 4 + tw(s[:i], FS_SLOGAN, True)
-        mx1 = mx0 + tw(word, FS_SLOGAN, True)
-        ty = top0 + li * lead
-        P.rect(mx0 - 0.5, ty + FS_SLOGAN * 0.55, mx1 + 0.5, ty + FS_SLOGAN * 1.02, fill=AMBER, alpha=0.45)
-    for li, s in enumerate(SLOGAN):
-        P.text(X_MASCOT + 4, top0 + li * lead, s, FS_SLOGAN, bold=True, color=INK, cell=cell_s,
-               role="title", name=f"标语{li + 1}")
+    # 主标语一行放大到占满列宽，副句一行小字
+    fs = 13.5
+    while tw(SLOGAN, fs + 0.25, True) <= sw:
+        fs += 0.25
+    gap = 5.0
+    top0 = Y0 + (YA1 - Y0 - (fs + gap + FS_SLOGAN_SUB)) / 2
+    xt = X_MASCOT + 4
+    # 琥珀色"荧光笔"：只标一个词，压在下半部（照模板"作品名"标签的画法）
+    i = SLOGAN.index(SLOGAN_MARK)
+    mx0 = xt + tw(SLOGAN[:i], fs, True)
+    mx1 = mx0 + tw(SLOGAN_MARK, fs, True)
+    P.rect(mx0 - 0.5, top0 + fs * 0.55, mx1 + 0.5, top0 + fs * 1.02, fill=AMBER, alpha=0.45)
+    P.text(xt, top0, SLOGAN, fs, bold=True, color=INK, cell=cell_s, role="title", name="标语")
+    P.text(xt, top0 + fs + gap, SLOGAN_SUB, FS_SLOGAN_SUB, color=INK2, cell=cell_s, name="标语副句")
     # 数字格
     xs = [x_num, (x_num + FX1) / 2, FX1]
     ys = [Y0, (Y0 + YA1) / 2, YA1]
