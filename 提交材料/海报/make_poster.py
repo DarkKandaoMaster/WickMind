@@ -64,12 +64,15 @@ FLAME, INNER, FACE = HexColor("#F5AE39"), HexColor("#FFE196"), HexColor("#392A1E
 
 # ---------------------------------------------------------------- 字号（pt；成品 = ×3.53 mm）
 FS_NAME = 13.0      # 作品名（≈4.6 cm）
-FS_SLOGAN = 13.5    # 标语
+FS_SLOGAN = 20.0    # 标语（两行大字）
 FS_HEAD = 11.0      # 区块标题（≥11 pt ≈ 3.9 cm）
-FS_NUM = 14.0       # 硬数字
+FS_NUM = 18.0       # 硬数字
+FS_NUMLAB = 7.0     # 数字后面的单位
+FS_STAGE = 6.0      # 学段说明（两行）
+FS_CAP_MAX = 6.2    # 六宫格说明（一行，全图统一取能放下的最大字号）
 FS_CELL = 7.5       # 格子标题
 FS_BODY = 4.6       # 说明正文（≈1.6 cm）
-FS_SMALL = 4.4      # 最小正文（≈1.55 cm），下限 3.4
+FS_SMALL = 5.4      # 技术栈、网址（≈1.9 cm），下限 3.4
 MIN_BODY, MIN_TITLE = 3.4, 11.0
 
 # ---------------------------------------------------------------- 骨架网格
@@ -81,7 +84,7 @@ XD = COL4[3]                                        # 个性化路径列 / 在�
 
 HEAD_H = 14.0       # 区块标题条
 CAP_H = 14.0        # 六宫格说明条
-LAB_H = 22.0        # 学段列说明条
+LAB_H = 27.0        # 学段列说明条
 PAD = 3.0           # 截图与格子的间距
 
 Y0 = RULE[1] + 3.5                                  # 核心区上沿
@@ -115,26 +118,24 @@ SHOT = {
     "progress": ("小学高年级/16-我的进度.png", (195, 240, 1367, 1172), "cover"),
 }
 # 截断处理：裁切边正好切在一行字中间的截图，底边渐隐到白（(渐隐高度, 底部全白高度)，占裁切高度的比例）
-FADE_BOTTOM = {"p1": (0.13, 0.035), "p2": (0.13, 0.035), "p3": (0.13, 0.035), "p4": (0.13, 0.035)}
+FADE_BOTTOM = {"p1": (0.07, 0.02), "p2": (0.07, 0.02), "p3": (0.055, 0.04), "p4": (0.055, 0.04)}
 # 源图里滚出去半截的残片，用白块盖掉（原图像素 x0, y0, x1, y1）
-PATCH = {"code": [(4, 117, 1956, 210)]}
+PATCH = {"code": [(4, 117, 1956, 210)],
+         "selector": [(0, 0, 287, 4000), (938, 0, 4000, 4000)]}   # 面板两侧露出的底层页面
 
 # ---------------------------------------------------------------- 文案（数字以 AGENTS.md「现状」为准）
 TITLE = "WickMind 小灯——学段自适应的 AI 学习助教"
-SLOGAN_OLD_W = "从小学到大学，按你自己的教材上课；"   # 只用来定标语列宽，数字格位置保持不变
-SLOGAN = "从小学到高中，跟着你的课本学"
+SLOGAN_LINES = ["从小学到高中", "跟着你的课本学"]
 SLOGAN_MARK = "你的课本"
-SLOGAN_SUB = "不会就问小灯"
-FS_SLOGAN_SUB = 8.0
 NUMBERS = [("4", "个学段"), ("25", "本教材"),
            ("54", "个 AI 知识点"), ("6", "种学习方式")]
 FLOW = ["选学段", "教材版本", "册", "单元", "课"]
 STAGES = [  # (截图键, 名称, 说明)
     ("selector", "选学段与教材", "高中 6 个版本\n换教材，进度不丢"),
     ("p1", "小学低年级", "听故事 › 小练习 › 小结\n按住说话"),
-    ("p2", "小学高年级", "讲一讲 › 看动画 › 闯关练习 › 小结"),
-    ("p3", "初中", "讲一讲 › 看动画 › 练习 › 小结"),
-    ("p4", "高中", "讲一讲 › 写代码 › 练习 › 小结"),
+    ("p2", "小学高年级", "讲一讲 › 看动画 ›\n闯关练习 › 小结"),
+    ("p3", "初中", "讲一讲 › 看动画 ›\n练习 › 小结"),
+    ("p4", "高中", "讲一讲 › 写代码 ›\n练习 › 小结"),
 ]
 MODES = [  # (截图键, 标题, 说明)
     ("qa", "问答", "回答带课本出处"),
@@ -471,25 +472,22 @@ def layout_name(P: Poster):
 
 
 def layout_hero(P: Poster):
-    """定位条：吉祥物 | 标语（两行）| 2×2 数字格。"""
+    """定位条：吉祥物 | 标语（两行大字）| 2×2 数字格（数字 + 单位同一行）。"""
     P.mascot((FX0 + X_MASCOT) / 2, (Y0 + YA1) / 2 + 1, 40)
-    sw = tw(SLOGAN_OLD_W, 13.5, True)
-    x_num = X_MASCOT + sw + 10
-    cell_s = (X_MASCOT, Y0, x_num, YA1)
-    # 主标语一行放大到占满列宽，副句一行小字
-    fs = 13.5
-    while tw(SLOGAN, fs + 0.25, True) <= sw:
-        fs += 0.25
-    gap = 5.0
-    top0 = Y0 + (YA1 - Y0 - (fs + gap + FS_SLOGAN_SUB)) / 2
+    fs, gap = FS_SLOGAN, 3.0
     xt = X_MASCOT + 4
-    # 琥珀色"荧光笔"：只标一个词，压在下半部（照模板"作品名"标签的画法）
-    i = SLOGAN.index(SLOGAN_MARK)
-    mx0 = xt + tw(SLOGAN[:i], fs, True)
-    mx1 = mx0 + tw(SLOGAN_MARK, fs, True)
-    P.rect(mx0 - 0.5, top0 + fs * 0.55, mx1 + 0.5, top0 + fs * 1.02, fill=AMBER, alpha=0.45)
-    P.text(xt, top0, SLOGAN, fs, bold=True, color=INK, cell=cell_s, role="title", name="标语")
-    P.text(xt, top0 + fs + gap, SLOGAN_SUB, FS_SLOGAN_SUB, color=INK2, cell=cell_s, name="标语副句")
+    sw = max(tw(t, fs, True) for t in SLOGAN_LINES)
+    x_num = xt + sw + 12
+    cell_s = (X_MASCOT, Y0, x_num, YA1)
+    top0 = Y0 + (YA1 - Y0 - (len(SLOGAN_LINES) * fs + (len(SLOGAN_LINES) - 1) * gap)) / 2
+    for k, t in enumerate(SLOGAN_LINES):
+        top = top0 + k * (fs + gap)
+        if SLOGAN_MARK in t:   # 琥珀色"荧光笔"：只标一个词，压在下半部
+            i = t.index(SLOGAN_MARK)
+            mx0 = xt + tw(t[:i], fs, True)
+            mx1 = mx0 + tw(SLOGAN_MARK, fs, True)
+            P.rect(mx0 - 0.5, top + fs * 0.55, mx1 + 0.5, top + fs * 1.02, fill=AMBER, alpha=0.45)
+        P.text(xt, top, t, fs, bold=True, color=INK, cell=cell_s, role="title", name=f"标语{k + 1}")
     # 数字格
     xs = [x_num, (x_num + FX1) / 2, FX1]
     ys = [Y0, (Y0 + YA1) / 2, YA1]
@@ -498,9 +496,10 @@ def layout_hero(P: Poster):
         cx0, cx1 = xs[k % 2], xs[k % 2 + 1]
         cy0, cy1 = ys[k // 2], ys[k // 2 + 1]
         cell = (cx0, cy0, cx1, cy1)
-        P.rect(cx0 + 4, cy0 + 4, cx0 + 4 + 1.6, cy0 + 4 + FS_NUM * 0.86, fill=AMBER)
-        P.text(cx0 + 8, cy0 + 3.2, num, FS_NUM, bold=True, color=INK, cell=cell, name=f"数字{num}")
-        P.text(cx0 + 4, cy0 + 3.2 + FS_NUM + 1.4, lab, FS_BODY, color=INK2, cell=cell)
+        top = cy0 + (cy1 - cy0 - FS_NUM) / 2
+        P.rect(cx0 + 6, top + FS_NUM * 0.12, cx0 + 6 + 1.8, top + FS_NUM * 0.98, fill=AMBER)
+        w = P.text(cx0 + 11, top, num, FS_NUM, bold=True, color=INK, cell=cell, name=f"数字{num}")
+        P.text(cx0 + 11 + w + 4, top + ASC * (FS_NUM - FS_NUMLAB), lab, FS_NUMLAB, color=INK2, cell=cell)
     # 分隔线（每条只画一次）
     P.line(x_num, Y0, x_num, YA1)
     P.line(xs[1], Y0, xs[1], YA1)
@@ -529,10 +528,10 @@ def layout_stages(P: Poster):
         x0, x1 = COL5[i], COL5[i + 1]
         lab = P.cell(x0, yl0, x1, yl1, fill=PANEL)
         P.text(x0 + 4, yl0 + 2.6, name, FS_CELL, bold=True, color=INK, cell=lab)
-        rows = wrap(desc, FS_BODY, x1 - x0 - 8)
+        rows = wrap(desc, FS_STAGE, x1 - x0 - 8)
         if len(rows) > 2:
             ISSUES.append(f"stage label >2 lines: {name}")
-        P.lines(x0 + 4, yl0 + 2.6 + FS_CELL + 1.6, rows, FS_BODY, FS_BODY * 1.2, color=INK2, cell=lab)
+        P.lines(x0 + 4, yl0 + 2.6 + FS_CELL + 2.0, rows, FS_STAGE, FS_STAGE * 1.22, color=INK2, cell=lab)
         area = (x0 + PAD, yl1 + PAD, x1 - PAD, YB1 - PAD)
         P.image(key, area, cell=(x0, yl1, x1, YB1))
     for i in range(1, 5):
@@ -540,16 +539,25 @@ def layout_stages(P: Poster):
     P.line(FX0, yl1, FX1, yl1)
 
 
+def cap_size() -> float:
+    """六宫格说明字号：所有格子都能一行放下的最大字号（上限 FS_CAP_MAX）。"""
+    colw = COL4[1] - COL4[0]
+    fs = FS_CAP_MAX
+    while fs > FS_BODY and any(tw(d, fs) > colw - 12 - tw(t, FS_CELL, True) for _, t, d in MODES + PATH_CELLS):
+        fs -= 0.1
+    return fs
+
+
 def caption(P: Poster, x0, x1, y0, title, desc):
     cell = P.cell(x0, y0, x1, y0 + CAP_H, fill=PANEL)
     tw_ = P.text(x0 + 4, y0 + (CAP_H - FS_CELL) / 2, title, FS_CELL, bold=True, color=INK, cell=cell)
     dx = x0 + 4 + tw_ + 4
-    rows = wrap(desc, FS_BODY, x1 - 4 - dx)
-    if len(rows) > 2:
-        ISSUES.append(f"caption >2 lines: {title}")
-    lead = FS_BODY * 1.2
-    top = y0 + (CAP_H - (lead * (len(rows) - 1) + FS_BODY)) / 2
-    P.lines(dx, top, rows, FS_BODY, lead, color=INK2, cell=cell)
+    fs = cap_size()
+    rows = wrap(desc, fs, x1 - 4 - dx)
+    if len(rows) > 1:
+        ISSUES.append(f"caption >1 line: {title}")
+    # 和标题同一条基线
+    P.lines(dx, y0 + (CAP_H - FS_CELL) / 2 + ASC * (FS_CELL - fs), rows, fs, fs * 1.2, color=INK2, cell=cell)
 
 
 def layout_modes_and_path(P: Poster):
@@ -597,7 +605,7 @@ def layout_noncore(P: Poster):
     arch_cell = (FX0, ya0, XD, ya1)
     P.grid(*arch_cell)
     # --- 架构图：浏览器 → FastAPI → 总线 → 5 个服务；左下是"只改课程包"的说明
-    fs_t, fs_b = 5.6, FS_BODY
+    fs_t, fs_b = 7.2, 6.0
     sx0, sx1 = XD - 6 - 112, XD - 6               # 服务列
     n = len(ARCH_SERVICES)
     gap = 3.4
