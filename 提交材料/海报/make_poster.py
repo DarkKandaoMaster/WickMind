@@ -107,24 +107,20 @@ SHOT = {
     "p4": ("高中/21-手机-节页.png", (0, 0, 750, 700), "cover"),
     "qa": ("高中/12-问小灯-出处.png", (1588, 688, 2122, 1218), "contain"),
     "anim": ("预制动画-how-machines-learn.png", (0, 0, 900, 780), "contain"),
-    "story": (str(Path(__file__).parent / "素材-v2" / "p1-绘本-第2页.png"), (0, 10, 1960, 1540), "cover"),
+    "story": ("小学低年级/08-绘本.png", (24, 250, 1552, 1290), "cover"),
     "quiz": ("练习-预览-4-结算页.png", (0, 0, 720, 560), "contain"),
     "code": (str(Path(__file__).parent / "素材-v2" / "编程-判题结果.png"), (0, 10, 1960, 1540), "cover"),
     "material": ("初中/11-资料.png", (37, 370, 1000, 1134), "cover"),
     "graph": ("小学高年级/13-知识图谱.png", (990, 240, 2130, 1145), "cover"),
     "progress": ("小学高年级/16-我的进度.png", (195, 240, 1367, 1172), "cover"),
 }
-# 截断处理：裁切边正好切在一行字中间的截图，底边渐隐到白（(渐隐高度, 底部全白高度)，占裁切高度的比例）
-FADE_BOTTOM = {"p1": (0.13, 0.035), "p2": (0.13, 0.035), "p3": (0.13, 0.035), "p4": (0.13, 0.035)}
-# 源图里滚出去半截的残片，用白块盖掉（原图像素 x0, y0, x1, y1）
-PATCH = {"code": [(4, 117, 1956, 210)]}
 
 # ---------------------------------------------------------------- 文案（数字以 AGENTS.md「现状」为准）
 TITLE = "WickMind 小灯——学段自适应的 AI 学习助教"
 SLOGAN = ["从小学到高中，按你自己的教材上课；", "不会就问小灯，回答带教材出处。"]
 SLOGAN_MARK = [("自己的教材", 0), ("教材出处", 1)]
 NUMBERS = [("4", "个学段，小学到高中"), ("25", "本教材，按目录上课"),
-           ("54", "个 AI 知识点，按学段裁剪"), ("6", "种学习方式")]
+           ("54", "个 AI 知识点"), ("6", "种学习方式")]
 FLOW = ["选学段", "教材版本", "册", "单元", "课"]
 STAGES = [  # (截图键, 名称, 说明)
     ("selector", "选学段与教材", "4 个学段 · 高中 6 个版本\n换教材，掌握度不丢"),
@@ -292,8 +288,6 @@ class Poster:
         rel, focus, mode = SHOT[key]
         im = Image.open(SHOTS / rel).convert("RGB")
         W, H = im.size
-        for box in PATCH.get(key, ()):
-            im.paste((255, 255, 255), box)
         ax0, ay0, ax1, ay1 = area
         aw, ah = ax1 - ax0, ay1 - ay0
         aspect = aw / ah
@@ -337,14 +331,6 @@ class Poster:
             crop = im.crop((round(fx0), round(fy0), round(fx1), round(fy1)))
             dx0, dy0, dw, dh = ax0, ay0, aw, ah
             frame = (ax0, ay0, ax1, ay1)
-        if key in FADE_BOTTOM:
-            span, solid = FADE_BOTTOM[key]
-            fh, sh = round(crop.height * span), round(crop.height * solid)
-            ramp = [round(255 * min(1.0, i / max(1, fh - sh)) ** 1.5) for i in range(fh)]
-            mask = Image.new("L", (1, fh))
-            mask.putdata(ramp)
-            crop.paste((255, 255, 255), (0, crop.height - fh, crop.width, crop.height),
-                       mask.resize((crop.width, fh)))
         self.c.drawImage(ImageReader(crop), dx0, Y(dy0 + dh), width=dw, height=dh)
         self.rect(*frame, stroke=LINE, lw=0.5)
         ITEMS.append({"kind": "image", "rect": (dx0, dy0, dx0 + dw, dy0 + dh), "cell": cell,
@@ -656,16 +642,14 @@ def layout_noncore(P: Poster):
     qc = P.cell(XD, ya0, FX1, YN1, fill=PANEL)
     qs = 76.0                                      # 左右也要留够 4 个模块
     qx0 = (XD + FX1) / 2 - qs / 2
-    qy0 = ya0 + qs / 25 * 4                        # 上方留 4 个模块的静区（版本 2 = 25 模块）
+    # 二维码 + 网址在格子里竖直居中（上方至少 4 个模块静区，由下面的检查兜底）
+    qy0 = max(ya0 + qs / 25 * 4, ya0 + (YN1 - ya0 - (qs + 2.5 + FS_SMALL)) / 2)
     n_mod = P.qr(qx0, qy0, qs, URL)
     quiet = min(qx0 - XD, FX1 - qx0 - qs, qy0 - ya0) / (qs / n_mod)
     if quiet < 4 - 1e-6:
         ISSUES.append(f"QR quiet zone {quiet:.2f} modules < 4")
     ty = qy0 + qs + 2.5
     P.text((XD + FX1) / 2, ty, URL, FS_SMALL, color=INK2, cell=qc, anchor="c", core=False)
-    ty += FS_SMALL + 2.2
-    P.text((XD + FX1) / 2, ty, "演示账号一键进入，任选学段", FS_BODY, bold=True, color=INK, cell=qc,
-           anchor="c", core=False)
     # 分隔线
     P.line(FX0, ya1, XD, ya1)
     P.line(XD, ya0, XD, YN1, color=INK, lw=0.8)
