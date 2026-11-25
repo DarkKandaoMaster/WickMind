@@ -114,6 +114,10 @@ SHOT = {
     "graph": ("小学高年级/13-知识图谱.png", (990, 240, 2130, 1145), "cover"),
     "progress": ("小学高年级/16-我的进度.png", (195, 240, 1367, 1172), "cover"),
 }
+# 截断处理：裁切边正好切在一行字中间的截图，底边渐隐到白（(渐隐高度, 底部全白高度)，占裁切高度的比例）
+FADE_BOTTOM = {"p1": (0.13, 0.035), "p2": (0.13, 0.035), "p3": (0.13, 0.035), "p4": (0.13, 0.035)}
+# 源图里滚出去半截的残片，用白块盖掉（原图像素 x0, y0, x1, y1）
+PATCH = {"code": [(4, 117, 1956, 210)]}
 
 # ---------------------------------------------------------------- 文案（数字以 AGENTS.md「现状」为准）
 TITLE = "WickMind 小灯——学段自适应的 AI 学习助教"
@@ -290,6 +294,8 @@ class Poster:
         rel, focus, mode = SHOT[key]
         im = Image.open(SHOTS / rel).convert("RGB")
         W, H = im.size
+        for box in PATCH.get(key, ()):
+            im.paste((255, 255, 255), box)
         ax0, ay0, ax1, ay1 = area
         aw, ah = ax1 - ax0, ay1 - ay0
         aspect = aw / ah
@@ -333,6 +339,14 @@ class Poster:
             crop = im.crop((round(fx0), round(fy0), round(fx1), round(fy1)))
             dx0, dy0, dw, dh = ax0, ay0, aw, ah
             frame = (ax0, ay0, ax1, ay1)
+        if key in FADE_BOTTOM:
+            span, solid = FADE_BOTTOM[key]
+            fh, sh = round(crop.height * span), round(crop.height * solid)
+            ramp = [round(255 * min(1.0, i / max(1, fh - sh)) ** 1.5) for i in range(fh)]
+            mask = Image.new("L", (1, fh))
+            mask.putdata(ramp)
+            crop.paste((255, 255, 255), (0, crop.height - fh, crop.width, crop.height),
+                       mask.resize((crop.width, fh)))
         self.c.drawImage(ImageReader(crop), dx0, Y(dy0 + dh), width=dw, height=dh)
         self.rect(*frame, stroke=LINE, lw=0.5)
         ITEMS.append({"kind": "image", "rect": (dx0, dy0, dx0 + dw, dy0 + dh), "cell": cell,
