@@ -82,8 +82,23 @@ def cache_key(text: str, voice: str, instructions: str, model: str) -> str:
     return hashlib.sha1("\x1f".join([model, voice, instructions, text]).encode("utf-8")).hexdigest()
 
 
-def instructions_for(profile: Profile | None) -> str:  # noqa: ARG001 —— 预留按学段换语气
-    return get_settings().speech.tts_instructions
+def instructions_for(profile: Profile | None) -> str:
+    """朗读语气：profile.voice_style → [speech.tts_style_instructions] 里该学段画风（kid / teen）的 → tts_instructions。"""
+    sp = get_settings().speech
+    if profile is not None:
+        if (profile.voice_style or "").strip():
+            return " ".join(profile.voice_style.split())
+        style = getattr(profile, "scene_style", None)
+        if style and (sp.tts_style_instructions or {}).get(style):
+            return sp.tts_style_instructions[style]
+    return sp.tts_instructions
+
+
+def voice_key(text: str, profile: Profile | None = None, voice: str | None = None) -> str:
+    """预合成配音的文件名（施工-游戏 §2 / §6）：sha1(voice + instructions + text)，voice 缺省 = [speech] tts_voice。
+    课程包 voice/<sha1>.mp3 按它取；内容流水线合成时用同一个函数算名字。"""
+    v = voice or get_settings().speech.tts_voice
+    return hashlib.sha1((v + instructions_for(profile) + (text or "").strip()).encode("utf-8")).hexdigest()
 
 
 def prepare(md: str) -> str:
@@ -105,10 +120,11 @@ class _Seg:
 
 
 class Job:
-    def __init__(self, job_id: str, key: str, segments: list[str]) -> None:
+    def __init__(self, job_id: str, key: str, segments: list[str], instructions: str = "") -> None:
         self.id = job_id
         self.key = key
         self.segments = segments
+        self.instructions = instructions
         self.bufs = [_Seg() for _ in segments]
         self.created = time.time()
         self.task: asyncio.Task | None = None
@@ -124,7 +140,7 @@ def _gc() -> None:
         _jobs.pop(jid, None)
 
 
-async def _fetch_segment(seg: _Seg, text: str, sem: asyncio.Semaphore) -> None:
+async def _fetch_segment(seg: _Seg, text: str, sem: asyncio.Semaphore, instructions: str | None = None) -> None:
     """一段的合成。本机网络偶发 APIConnectionError（SDK 自己已重试 2 次），这里在还没收到任何字节时再整段重试一次。"""
     s = get_settings()
     client = llm.get_client()
@@ -136,7 +152,7 @@ async def _fetch_segment(seg: _Seg, text: str, sem: asyncio.Semaphore) -> None:
                         model=s.models.tts,
                         voice=s.speech.tts_voice,
                         input=text,
-                        instructions=s.speech.tts_instructions,
+                        instructions=instructions or s.speech.tts_instructions,
                         response_format="mp3",
                     ) as resp:
                         async for chunk in resp.iter_bytes(8192):
@@ -161,7 +177,7 @@ async def _fetch_segment(seg: _Seg, text: str, sem: asyncio.Semaphore) -> None:
 async def _run(job: Job) -> None:
     sem = asyncio.Semaphore(3)
     t0 = time.time()
-    await asyncio.gather(*(_fetch_segment(b, t, sem) for b, t in zip(job.bufs, job.segments)))
+    await asyncio.gather(*(_fetch_segment(b, t, sem, job.instructions) for b, t in zip(job.bufs, job.segments)))
     if all(not b.error for b in job.bufs):
         TTS_DIR.mkdir(parents=True, exist_ok=True)
         path = TTS_DIR / f"{job.key}.mp3"
@@ -173,13 +189,14 @@ def start(md: str, profile: Profile | None = None) -> dict:
     """缓存命中给静态 URL；否则起后台任务并给流式 URL。返回 {url, cached, chars, segments}。"""
     s = get_settings()
     text = prepare(md)
-    key = cache_key(text, s.speech.tts_voice, instructions_for(profile), s.models.tts)
+    instructions = instructions_for(profile)
+    key = cache_key(text, s.speech.tts_voice, instructions, s.models.tts)
     path = TTS_DIR / f"{key}.mp3"
     if path.exists() and path.stat().st_size > 0:
         return {"url": f"{TTS_URL}/{key}.mp3", "cached": True, "chars": len(text), "segments": 0}
     _gc()
     segments = split_segments(text, s.speech.tts_chunk_chars)
-    job = Job(uuid.uuid4().hex, key, segments)
+    job = Job(uuid.uuid4().hex, key, segments, instructions)
     _jobs[job.id] = job
     job.task = asyncio.create_task(_run(job))
     return {"url": f"{JOB_URL}/{job.id}.mp3", "cached": False, "chars": len(text), "segments": len(segments)}

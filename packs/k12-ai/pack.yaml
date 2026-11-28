@@ -28,6 +28,11 @@ profiles:
     max_answer_chars: 200
     theme: ocean          # 方格纸只有一套颜色（墨色 + 琥珀），四个学段都写 ocean
     difficulty: 1
+    # 游戏版（施工-游戏 §1）：场景课 / 闯关地图的画风（kid 童趣 / teen 成熟扁平）；voice_style = 即时朗读与预合成配音的语气指令
+    scene_style: kid
+    voice_style: >-
+      你是小学生的好朋友“小灯”。用温暖、活泼、带笑意的普通话说话，语速稍慢、吐字清楚，
+      句尾自然上扬，像在和小朋友面对面聊天；夸奖时真诚开心，提示时耐心温柔；不要念出符号。
     code_langs: [py]          # 编程题语言（第一个是默认）；K12 只用 Python
     # 会话输入框默认"按住说话"（其它开了 voice 的学段默认键盘，麦克风按钮仍在）
     voice_first: true
@@ -61,6 +66,11 @@ profiles:
     max_answer_chars: 400
     theme: ocean
     difficulty: 2
+    # 游戏版（施工-游戏 §1）：场景课 / 闯关地图的画风（kid 童趣 / teen 成熟扁平）；voice_style = 即时朗读与预合成配音的语气指令
+    scene_style: kid
+    voice_style: >-
+      你是小学生的好朋友“小灯”。用温暖、活泼、带笑意的普通话说话，语速稍慢、吐字清楚，
+      句尾自然上扬，像在和小朋友面对面聊天；夸奖时真诚开心，提示时耐心温柔；不要念出符号。
     code_langs: [py]          # 编程题语言（第一个是默认）；K12 只用 Python
     lesson_steps:
       - {id: explain, label: 讲一讲, kind: explain}
@@ -91,6 +101,11 @@ profiles:
     max_answer_chars: 700
     theme: ocean
     difficulty: 3
+    # 游戏版（施工-游戏 §1）：场景课 / 闯关地图的画风（kid 童趣 / teen 成熟扁平）；voice_style = 即时朗读与预合成配音的语气指令
+    scene_style: teen
+    voice_style: >-
+      你是中学生的学习伙伴“小灯”。用自然、清晰、友好的普通话说话，语速适中，
+      像一位亲切的学长学姐在讲解，不要幼儿腔、不要夸张；术语读得准确；不要念出符号。
     code_langs: [py]          # 编程题语言（第一个是默认）；K12 只用 Python
     lesson_steps:
       - {id: explain, label: 讲一讲, kind: explain}
@@ -120,6 +135,11 @@ profiles:
     max_answer_chars: 1200
     theme: ocean
     difficulty: 4
+    # 游戏版（施工-游戏 §1）：场景课 / 闯关地图的画风（kid 童趣 / teen 成熟扁平）；voice_style = 即时朗读与预合成配音的语气指令
+    scene_style: teen
+    voice_style: >-
+      你是中学生的学习伙伴“小灯”。用自然、清晰、友好的普通话说话，语速适中，
+      像一位亲切的学长学姐在讲解，不要幼儿腔、不要夸张；术语读得准确；不要念出符号。
     code_langs: [py]          # 编程题语言（第一个是默认）；K12 只用 Python
     lesson_steps:
       - {id: explain, label: 讲一讲, kind: explain}

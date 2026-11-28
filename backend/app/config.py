@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from dotenv import load_dotenv
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DIR = ROOT / "config"
@@ -72,8 +72,13 @@ class SpeechConfig(BaseModel):
     asr_language: str = "auto"        # auto / zh / en
     asr_preload: bool = False         # 服务启动时后台加载模型（首次要下载约 900 MB）；K12 四个学段开语音，大学不开
     tts_engine: str = "openai"        # openai：服务端合成（质量好但本机网络首字节 6～19 s）；browser：浏览器 speechSynthesis（即时）
-    tts_voice: str = "nova"
+    tts_voice: str = "marin"          # 11-28 起与实时通话 / 预合成配音同一个声音
     tts_instructions: str = "用亲切、清晰、稍慢的普通话朗读给学生听，语气温和自然，不要念出符号。"
+    # 按学段画风（profile.scene_style：kid / teen）的语气；profile.voice_style 优先，都没有用 tts_instructions（speech/tts.instructions_for）
+    tts_style_instructions: dict[str, str] = Field(default_factory=lambda: {
+        "kid": "你是小学生的好朋友“小灯”。用温暖、活泼、带笑意的普通话说话，语速稍慢、吐字清楚，像在和小朋友面对面聊天；不要念出符号。",
+        "teen": "你是中学生的学习伙伴“小灯”。用自然、清晰、友好的普通话说话，语速适中，像亲切的学长学姐在讲解，不要幼儿腔；不要念出符号。",
+    })
     tts_max_chars: int = 1500
     tts_chunk_chars: int = 80         # 按句切段并行合成，首段更短，声音更早出来
     tts_fallback_seconds: int = 10    # 服务端这么久还没出声，前端改用浏览器 speechSynthesis

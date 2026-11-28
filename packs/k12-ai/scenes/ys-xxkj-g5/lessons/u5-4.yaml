@@ -1,0 +1,46 @@
+# 游戏版场景课（施工-游戏 §2）：第19课 冒泡排序齐体验（样板课）。
+# 插画、入口坐标、讲义卡片、台词全部照原型 docs/决赛/游戏版原型/index.html（#v-kid、LINES、LEARN、openWin）。
+image: img/scene-bubble.webp
+style: kid
+title: 第19课 冒泡排序齐体验
+intro: 操场上的小动物要拍集体照，可它们站得乱糟糟的。先去告示牌那儿听我讲讲冒泡排序，再帮它们排好队吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：为什么大的会跑到最后？我会用说话回答你。
+summary: 今天你学会了冒泡排序：两两比较，大的往后冒，一遍一遍，直到排好。
+sticker: {id: sort-master, title: 排序小能手}
+activities:
+  - id: learn
+    kind: notes
+    core: true
+    entry: {type: object, x: 1.2, y: 22.5, w: 21.4, h: 22.5, skin: wood, label: 讲一讲, sub: 什么是冒泡排序？}
+    cards:
+      - title: 什么是排序？
+        text: 把一堆东西**按顺序排好**，就是排序。按身高排队、按分数排名、把扑克牌从小到大理好，都是排序。
+        visual: {kind: chips, values: [1, 2, 3, 4, 5]}
+      - title: 排好序有什么用？
+        text: 排好序以后，**找东西快得多**。字典按拼音排好，你才能很快查到字。
+        visual: {kind: image, src: img/dict.svg}
+      - title: 冒泡排序：大的往后冒
+        text: 从头开始，**两两比较**，前面比后面大就交换。走完一遍，最大的就到了最后！点"下一步"看看。
+        visual: {kind: bubble-demo, values: [5, 2, 4, 1]}
+        say: 冒泡排序：大的往后冒。从头开始，两两比较，前面比后面大就交换。走完一遍，最大的就到了最后！
+      - title: 动手试试
+        text: 拿 5 张写了数字的卡片，用冒泡排序排一遍，数数你**交换了几次**。准备好了，就去帮小动物排队吧！
+        visual: {kind: image, src: img/number-cards.svg}
+  - id: anim
+    kind: animation                 # syllabus demos 里给 p2 的第一个：prebuilt/animations/sorting.p2.html
+    core: true
+    entry: {type: object, x: 82.4, y: 35.5, w: 15.4, h: 21, skin: chalk, label: 看动画, sub: 大的往后"冒"}
+  - id: play
+    kind: play
+    game: sort-swap                 # games/sorting.p2.sort-swap.yaml
+    core: true
+    entry: {type: bubble, x: 47, y: 23, icon: puzzle, label: 玩一玩, sub: 帮小动物排队}
+  - id: story
+    kind: story
+    story: sorting.p2               # stories/sorting.p2/story.json
+    entry: {type: bubble, x: 31, y: 24, icon: book, label: 听故事, sub: 排队拍照}
+  - id: quiz
+    kind: quiz
+    count: 3
+    core: true
+    entry: {type: bubble, x: 80, y: 22, icon: question, label: 考考你, sub: 3 道小题}

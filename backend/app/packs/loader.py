@@ -19,6 +19,12 @@
   通用模板 agent/templates/generators/<kind>.md 只写机制，题型偏好、示例、记号、术语口径放这里；
   文件里 `## <profile-id>` 小节只给该学段（其它学段的小节去掉，标题行去掉），`##` 之前的公共内容与非学段名小节照留。
 
+游戏版（施工-游戏 §2，docs/决赛/游戏版施工说明.md）：profile.scene_style（kid / teen；None = 不用场景形态）与 voice_style（朗读语气）；
+scenes/<textbook>/maps/<unit>.yaml（UnitMap）、scenes/<textbook>/lessons/<lesson>.yaml（Scene）、scenes/_defaults.yaml（画风 → 通用 Scene），
+另有 stories/<id>/story.json、games/<topic>.<profile>.<game>.yaml、voice/<sha1>.mp3 + voice/index.json。
+Pack.scene() 给出已解析的场景（专属或通用 + 课名代入、按学段模态过滤）；asset_path() 只开放 scenes/ stories/ games/ 下的图片音频。
+场景校验问题与课程包其它问题一起汇总报（不过整包加载失败）。
+
 catalog.yaml：`stages[{id, name, grades, pack, profile}]`、`textbooks{stage_id: [textbook_id…]}`、`default{stage, textbook}`。
 load_catalog() 校验每个学段的课程包 / profile 存在、每本教材属于该学段的课程包和 profile；
 默认（strict=False）把出问题的学段 / 教材丢掉并记在 `Catalog.problems`（接口照常可用），strict=True 直接报错。
@@ -55,6 +61,22 @@ DEFAULT_CODE_LANGS = ("cpp", "c", "py")
 _CODE_LANG_ALIASES = {"c++": "cpp", "cxx": "cpp", "cc": "cpp", "python": "py", "python3": "py", "py3": "py"}
 
 _LAB_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+# 游戏版场景课（施工-游戏 §2）：scenes/<textbook>/maps|lessons/*.yaml + scenes/_defaults.yaml
+SCENE_STYLES = ("kid", "teen")
+ACTIVITY_KINDS = ("notes", "animation", "story", "play", "quiz", "code", "material")
+# 活动 → 需要 profile 开放的模态（notes / play 总是允许）
+ACTIVITY_MODALITY = {"animation": "animation", "story": "storybook", "quiz": "game", "code": "codelab", "material": "material"}
+ENTRY_TYPES = ("object", "bubble")
+ENTRY_SKINS = ("wood", "chalk", "glass", "paper", "screen")
+CARD_VISUALS = ("chips", "bubble-demo", "image")
+ENTRY_Y_RANGE = (18.0, 88.0)       # 16:9 屏幕 cover 上下各裁约 8%，入口要落在这个区间
+LAMP_ZONE = (30.0, 65.0)           # 左下角 x < 30% 且 y > 65% 留给小灯
+IMAGE_EXTS = (".webp", ".png", ".jpg", ".jpeg", ".svg")
+ASSET_EXTS = IMAGE_EXTS + (".mp3",)
+ASSET_ROOTS = ("scenes", "stories", "games")   # GET /api/pack/{pack}/asset/{path} 只开放这几个目录
+_SCENE_ID = re.compile(r"^[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*$")
+_SHA1 = re.compile(r"^[0-9a-f]{40}$")
 _NUMBER = re.compile(r"^\d+(?:\.\d+)*$")
 _H2 = re.compile(r"^##\s+(.+?)\s*$", re.M)
 
@@ -109,6 +131,20 @@ class Profile(BaseModel):
     lesson_steps: list[LessonStep] = Field(default_factory=list)
     # 编程题可用语言（c / cpp / py 的子集，第一个是默认语言）；不写 = cpp, c, py。非法值由 Pack._validate 报进问题汇总
     code_langs: list[str] = Field(default_factory=lambda: list(DEFAULT_CODE_LANGS))
+    # 游戏版（施工-游戏 §1）：场景课 / 闯关地图的画风 kid | teen；None = 不用场景形态（例如大学，保留原节页）
+    scene_style: str | None = None
+    # 即时朗读（gpt-4o-mini-tts）的语气指令；空 = 按 scene_style 取 settings [speech.tts_style_instructions]，再缺省 tts_instructions
+    voice_style: str = ""
+
+    @field_validator("scene_style", mode="before")
+    @classmethod
+    def _scene_style(cls, v):
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return None
+        s = str(v).strip().lower()
+        if s not in SCENE_STYLES:
+            raise ValueError(f"scene_style 只能是 {'/'.join(SCENE_STYLES)}，实际 {v!r}")
+        return s
 
     @field_validator("code_langs", mode="before")
     @classmethod
@@ -442,6 +478,243 @@ class Textbook(BaseModel):
         return " ".join(x for x in (self.short, self.volume_short() or self.title) if x)
 
 
+# ---------------------------------------------------------------- 游戏版：场景课与单元地图（施工-游戏 §2）
+def _pct(v: float, what: str) -> float:
+    if not 0 <= v <= 100:
+        raise ValueError(f"{what} 是插画百分比，要在 0～100 之间，实际 {v}")
+    return v
+
+
+class ScenePoint(BaseModel):
+    x: float
+    y: float
+
+    @model_validator(mode="after")
+    def _range(self):
+        _pct(self.x, "x")
+        _pct(self.y, "y")
+        return self
+
+
+class MapLevel(BaseModel):
+    """单元地图上的一关：lesson = 教材课 id；x / y = 关卡台子中心（插画百分比）。"""
+
+    lesson: str
+    x: float
+    y: float
+
+    @model_validator(mode="after")
+    def _range(self):
+        _pct(self.x, f"关卡 {self.lesson} 的 x")
+        _pct(self.y, f"关卡 {self.lesson} 的 y")
+        return self
+
+
+class UnitMap(BaseModel):
+    """scenes/<textbook>/maps/<unit>.yaml：一个单元一张闯关地图。image 相对 scenes/<textbook>/。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    image: str | None = None
+    style: str | None = None
+    title: str = ""               # 彩带上的单元名；空 = 教材单元名
+    intro: str = ""               # 进地图时小灯说的话（可选）
+    levels: list[MapLevel] = Field(default_factory=list)
+    chest: ScenePoint | None = None
+    # 加载器填：所属教材 / 单元，图片路径的基准目录（相对课程包根）
+    textbook: str = ""
+    unit: str = ""
+    base: str = ""
+
+    def image_rel(self) -> str | None:
+        """图片相对课程包根的路径。"""
+        return f"{self.base}/{self.image}" if self.image else None
+
+
+class SceneEntry(BaseModel):
+    """场景里的入口：object = 画面物件热区（x / y = 左上角，w / h 宽高，skin 决定文字样式）；
+    bubble = 漂浮气泡 / 玻璃药丸（x / y = 中心，icon 取前端图标表）。坐标都是插画百分比。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    type: str
+    x: float
+    y: float
+    w: float | None = None
+    h: float | None = None
+    skin: str | None = None
+    icon: str | None = None
+    label: str = ""
+    sub: str = ""
+
+    @model_validator(mode="after")
+    def _check(self):
+        if self.type not in ENTRY_TYPES:
+            raise ValueError(f"entry.type 只能是 {'/'.join(ENTRY_TYPES)}，实际 {self.type!r}")
+        _pct(self.x, "entry.x")
+        lo, hi = ENTRY_Y_RANGE
+        if not lo <= self.y <= hi:
+            raise ValueError(f"entry.y 要在 {lo:g}%～{hi:g}% 之间（16:9 屏幕上下会被裁掉），实际 {self.y}")
+        lx, ly = LAMP_ZONE
+        if self.type == "object":
+            if not self.w or not self.h or self.w <= 0 or self.h <= 0:
+                raise ValueError("object 入口要写 w / h（插画百分比，> 0）")
+            if self.x + self.w > 100.01 or self.y + self.h > 100.01:
+                raise ValueError(f"object 入口超出插画：x + w = {self.x + self.w:g}，y + h = {self.y + self.h:g}")
+            self.skin = self.skin or "wood"
+            if self.skin not in ENTRY_SKINS:
+                raise ValueError(f"entry.skin 只能是 {'/'.join(ENTRY_SKINS)}，实际 {self.skin!r}")
+            if self.x < lx and self.y + self.h > ly:
+                raise ValueError(f"object 入口压到了左下角小灯的位置（x < {lx:g}% 且 y > {ly:g}% 的区域）")
+        else:
+            if self.x < lx and self.y > ly:
+                raise ValueError(f"bubble 入口落在左下角小灯的位置（x < {lx:g}% 且 y > {ly:g}%）")
+        return self
+
+
+class SceneCard(BaseModel):
+    """讲义卡片：text 里只用 **加粗**；visual = {kind: chips|bubble-demo, values} 或 {kind: image, src}（src 相对场景目录）。
+    say = 朗读用的文字（空 = 标题 + 正文去掉标记）。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    title: str
+    text: str = ""
+    visual: dict[str, Any] | None = None
+    say: str = ""
+
+    @model_validator(mode="after")
+    def _visual(self):
+        v = self.visual
+        if v is None:
+            return self
+        kind = v.get("kind")
+        if kind not in CARD_VISUALS:
+            raise ValueError(f"cards[].visual.kind 只能是 {'/'.join(CARD_VISUALS)}，实际 {kind!r}")
+        if kind == "image":
+            v["src"] = _safe_rel(str(v.get("src") or ""), "cards[].visual.src")
+        else:
+            vals = v.get("values")
+            if not isinstance(vals, list) or not vals or len(vals) > 12:
+                raise ValueError(f"cards[].visual（{kind}）要写 values：1～12 个数")
+        return self
+
+    def speech(self) -> str:
+        if self.say.strip():
+            return self.say.strip()
+        body = re.sub(r"\*\*(.+?)\*\*", r"\1", self.text).strip()
+        title = self.title.strip()
+        if not body:
+            return title
+        return f"{title}{'' if title[-1:] in '。！？!?：:' else '。'}{body}" if title else body
+
+
+class SceneActivity(BaseModel):
+    """场景课里的一个活动（入口点开后做的事）。kind 见 ACTIVITY_KINDS；topic 缺省 = 本课第一个知识点。
+
+    - notes：cards（讲义卡片；空 = 前端渲染 docs 讲义）
+    - animation：prebuilt（prebuilt/ 下的相对路径）或 demo（syllabus demos 里给本学段用的第几个，从 0 起）；都没写 = 第一个
+    - story：story = stories/ 下的目录名（缺省 <topic>.<profile>）
+    - play：game = games/<topic>.<profile>.<game>.yaml 的 game id，或小游戏模板名 + config 内联；_defaults 里可省（取第一个配置）
+    - quiz：count 题（3～10，缺省 3）
+    - code：labs 题库（codelab 生成器挑题）
+    - material：讲义 / 课件文件要模型现做，接口一律回 fallback（不能设 core）
+    ask = 没有预制内容时替学生发给小灯的一句话（可选）。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: str
+    kind: str
+    topic: str | None = None
+    core: bool = False
+    title: str = ""
+    entry: SceneEntry
+    cards: list[SceneCard] = Field(default_factory=list)
+    count: int | None = None
+    game: str | None = None
+    config: dict[str, Any] | None = None
+    story: str | None = None
+    prebuilt: str | None = None
+    demo: int | None = None
+    ask: str = ""
+
+    @model_validator(mode="after")
+    def _check(self):
+        if not _SCENE_ID.match(self.id):
+            raise ValueError(f"活动 id 只能用字母、数字和 - _，实际 {self.id!r}")
+        if self.kind not in ACTIVITY_KINDS:
+            raise ValueError(f"活动 {self.id} 的 kind {self.kind!r} 不认识（只能是 {'/'.join(ACTIVITY_KINDS)}）")
+        if self.count is not None and not 3 <= self.count <= 10:
+            raise ValueError(f"活动 {self.id} 的 count 要在 3～10 之间（与练习生成器一致）")
+        if self.prebuilt:
+            self.prebuilt = _safe_rel(self.prebuilt, f"活动 {self.id} 的 prebuilt")
+        if self.story and not _SCENE_ID.match(self.story.replace(".", "_")):
+            raise ValueError(f"活动 {self.id} 的 story 只能用字母、数字和 . - _")
+        if self.game and not _SCENE_ID.match(self.game):
+            raise ValueError(f"活动 {self.id} 的 game 只能用字母、数字和 - _")
+        if self.kind == "material" and self.core:
+            raise ValueError(f"活动 {self.id}：material（讲义 / 课件文件要模型现做）不能设 core")
+        return self
+
+    def display_title(self) -> str:
+        return self.title or self.entry.label or self.id
+
+
+class SceneSticker(BaseModel):
+    id: str
+    title: str
+
+
+class Scene(BaseModel):
+    """scenes/<textbook>/lessons/<lesson>.yaml 场景课；scenes/_defaults.yaml 里按画风各一个通用场景（台词可用
+    {lesson} 课名 / {number} 课号 / {unit} 单元名 / {topic} 第一个知识点名 占位，unmapped_intro = 暂未收录的课的开场白）。
+    image 相对 base（专属场景 = scenes/<textbook>，通用场景 = scenes）。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    image: str
+    style: str | None = None
+    title: str = ""
+    intro: str = ""
+    why_hint: str = ""
+    summary: str = ""
+    unmapped_intro: str = ""
+    sticker: SceneSticker | None = None
+    activities: list[SceneActivity] = Field(default_factory=list)
+    # 加载器 / Pack.scene 填
+    base: str = ""
+    textbook: str = ""
+    lesson: str = ""
+    default: bool = False
+
+    @model_validator(mode="after")
+    def _check(self):
+        if self.style is not None and self.style not in SCENE_STYLES:
+            raise ValueError(f"style 只能是 {'/'.join(SCENE_STYLES)}，实际 {self.style!r}")
+        ids = [a.id for a in self.activities]
+        dup = sorted({x for x in ids if ids.count(x) > 1})
+        if dup:
+            raise ValueError(f"活动 id 重复：{dup}")
+        self.image = _safe_rel(self.image, "image")
+        return self
+
+    def image_rel(self) -> str:
+        return f"{self.base}/{self.image}" if self.base else self.image
+
+    def activity(self, activity_id: str | None) -> SceneActivity | None:
+        return next((a for a in self.activities if a.id == activity_id), None)
+
+    def core_ids(self) -> list[str]:
+        return [a.id for a in self.activities if a.core]
+
+
+def _fill(text: str, values: dict[str, str]) -> str:
+    """通用场景台词的占位替换（只认 {lesson} {number} {unit} {topic}，其它花括号原样留着）。"""
+    for k, v in values.items():
+        text = text.replace("{" + k + "}", v)
+    return text
+
+
 class Pack(BaseModel):
     id: str
     name: str
@@ -453,9 +726,14 @@ class Pack(BaseModel):
     default_textbook: str | None = None   # 自动生成的默认教材 id（没有 textbooks/ 目录时用）
     default_textbook_short: str | None = None   # 自动生成的默认教材短名（胶囊 / 封面用）；空 = book.short
     textbooks: dict[str, Textbook] = Field(default_factory=dict)
+    # 游戏版：scenes/<textbook>/lessons/*.yaml（教材 → 课 → 场景）、maps/*.yaml（教材 → 单元 → 地图）、_defaults.yaml（画风 → 通用场景）
+    scenes: dict[str, dict[str, Scene]] = Field(default_factory=dict)
+    unit_maps: dict[str, dict[str, UnitMap]] = Field(default_factory=dict)
+    default_scenes: dict[str, Scene] = Field(default_factory=dict)
     dir: Path
 
     _topic_index: dict[str, tuple[int, Chapter, Topic]] = PrivateAttr(default_factory=dict)
+    _voice_index: dict[str, str] | None = PrivateAttr(default=None)
 
     @property
     def strict(self) -> bool:
@@ -525,6 +803,7 @@ class Pack(BaseModel):
                             f"教材 {tb.id} 的课 {u.id}/{ls.id}「{ls.title}」映射的知识点 {tid} 对学段 {tb.profile} 不可见"
                             f"（该知识点 profiles = {t.profiles}）"
                         )
+        problems += self._scene_problems(topics)
         if problems:
             raise ValueError(f"课程包 {self.id} 校验不通过（{len(problems)} 处）：\n- " + "\n- ".join(problems))
         self._topic_index = {}
@@ -532,6 +811,309 @@ class Pack(BaseModel):
             for t in ch.topics:
                 self._topic_index[t.id] = (ci, ch, t)
         return self
+
+    # ------------------------------------------------------------ 游戏版：场景校验
+    def _scene_problems(self, topics: dict[str, Topic]) -> list[str]:
+        """scenes/ 的语义校验（图片存在、课 / 单元存在、kind 在学段模态里、topic 属于本课、引用的 game / story / demo 存在）。"""
+        problems: list[str] = []
+        profiles = {p.id: p for p in self.profiles}
+
+        def image_ok(rel: str | None, where: str) -> None:
+            if not rel:
+                return
+            if not rel.lower().endswith(IMAGE_EXTS):
+                problems.append(f"{where} 的图片 {rel} 扩展名不对（只能是 {'/'.join(IMAGE_EXTS)}）")
+            elif not (self.dir / rel).is_file():
+                problems.append(f"{where} 的图片 {rel} 不存在")
+
+        def demos_of(topic: Topic, profile_id: str) -> list[DemoSpec]:
+            return [d for d in topic.demos if d.for_profile(profile_id)]
+
+        def check_activity(a: SceneActivity, where: str, profile: Profile, lesson: Lesson | None, scene: Scene) -> None:
+            w = f"{where} 活动 {a.id}"
+            need = ACTIVITY_MODALITY.get(a.kind)
+            if lesson is not None and need and need not in profile.modalities:
+                problems.append(f"{w}：学段 {profile.id} 没开放 {need}（kind {a.kind}）")
+            for c in a.cards:
+                if c.visual and c.visual.get("kind") == "image":
+                    image_ok(f"{scene.base}/{c.visual['src']}", f"{w} 的卡片「{c.title}」")
+            if lesson is None:  # 通用场景：topic 按课代入，引用到运行时再找
+                if a.topic:
+                    problems.append(f"{w}：通用场景里不能写死 topic（按课代入）")
+                return  # 模态按学段过滤、引用的内容按课找，都在 Pack.scene 里运行时处理（找不到就不出这个入口）
+            tid = a.topic or (lesson.topics[0] if lesson.topics else None)
+            if tid is None:
+                problems.append(f"{w}：这一课暂未收录（没有知识点），不能放活动")
+                return
+            if tid not in lesson.topics:
+                problems.append(f"{w}：topic {tid} 不是这一课映射的知识点（{lesson.topics}）")
+                return
+            topic = topics.get(tid)
+            if topic is None:
+                return  # 教材校验已报
+            if a.kind == "animation":
+                if a.prebuilt:
+                    if not (self.dir / "prebuilt" / a.prebuilt).is_file():
+                        problems.append(f"{w}：预制动画 prebuilt/{a.prebuilt} 不存在")
+                else:
+                    ds = demos_of(topic, profile.id)
+                    k = a.demo or 0
+                    if not ds:
+                        problems.append(f"{w}：知识点 {tid} 没有给学段 {profile.id} 的演示（syllabus demos），也没写 prebuilt")
+                    elif not 0 <= k < len(ds):
+                        problems.append(f"{w}：demo {k} 越界（知识点 {tid} 给学段 {profile.id} 的演示只有 {len(ds)} 个）")
+            elif a.kind == "story" and a.story:
+                if not (self.dir / "stories" / a.story / "story.json").is_file():
+                    problems.append(f"{w}：预生成绘本 stories/{a.story}/story.json 不存在")
+            elif a.kind == "play":
+                if not a.game:
+                    problems.append(f"{w}：play 活动要写 game")
+                    return
+                found = self.game_config(tid, profile.id, a.game, a.config)
+                if found is None:
+                    problems.append(
+                        f"{w}：找不到小游戏配置 games/{tid}.{profile.id}.{a.game}.yaml（或写模板名 + config 内联）"
+                    )
+                else:
+                    try:
+                        from ..agent import games as games_mod  # 另一个模块维护的小游戏模板
+                    except ImportError:
+                        games_mod = None
+                    if games_mod is not None:
+                        tmpl, cfg = found
+                        errs = games_mod.validate_config(tmpl, {"style": scene.style or profile.scene_style or "kid", **cfg})
+                        if errs:
+                            problems.append(f"{w}：小游戏 {tmpl} 配置不合法：{'；'.join(errs)}")
+
+        for style, sc in self.default_scenes.items():
+            where = f"scenes/_defaults.yaml 的 {style}"
+            if style not in SCENE_STYLES:
+                problems.append(f"{where}：画风只能是 {'/'.join(SCENE_STYLES)}")
+                continue
+            image_ok(sc.image_rel(), where)
+            for a in sc.activities:
+                check_activity(a, where, self.profiles[0], None, sc)
+        for tb_id, lessons in self.scenes.items():
+            tb = self.textbooks.get(tb_id)
+            if tb is None:
+                problems.append(f"scenes/{tb_id}/ 对应的教材 {tb_id} 不存在")
+                continue
+            profile = profiles.get(tb.profile or "")
+            if profile is None:
+                continue  # 教材校验已报
+            for lesson_id, sc in lessons.items():
+                where = f"scenes/{tb_id}/lessons/{lesson_id}.yaml"
+                hit = tb.lesson(lesson_id)
+                if hit is None:
+                    problems.append(f"{where}：教材 {tb_id} 没有这一课")
+                    continue
+                if profile.scene_style is None:
+                    problems.append(f"{where}：学段 {profile.id} 没设 scene_style，不用场景形态")
+                image_ok(sc.image_rel(), where)
+                for a in sc.activities:
+                    check_activity(a, where, profile, hit[1], sc)
+        for tb_id, maps in self.unit_maps.items():
+            tb = self.textbooks.get(tb_id)
+            if tb is None:
+                problems.append(f"scenes/{tb_id}/ 对应的教材 {tb_id} 不存在")
+                continue
+            for unit_id, m in maps.items():
+                where = f"scenes/{tb_id}/maps/{unit_id}.yaml"
+                unit = next((u for u in tb.units if u.id == unit_id), None)
+                if unit is None:
+                    problems.append(f"{where}：教材 {tb_id} 没有单元 {unit_id}")
+                    continue
+                if m.style is not None and m.style not in SCENE_STYLES:
+                    problems.append(f"{where}：style 只能是 {'/'.join(SCENE_STYLES)}")
+                image_ok(m.image_rel(), where)
+                own = {ls.id for ls in unit.lessons}
+                seen: set[str] = set()
+                for lv in m.levels:
+                    if lv.lesson not in own:
+                        problems.append(f"{where}：关卡 {lv.lesson} 不是单元 {unit_id} 的课")
+                    if lv.lesson in seen:
+                        problems.append(f"{where}：关卡 {lv.lesson} 重复")
+                    seen.add(lv.lesson)
+        return problems
+
+    # ------------------------------------------------------------ 游戏版：查询
+    def unit_map(self, textbook_id: str | None, unit_id: str | None) -> UnitMap | None:
+        """单元地图（scenes/<textbook>/maps/<unit>.yaml）；没有返回 None。"""
+        return self.unit_maps.get(textbook_id or "", {}).get(unit_id or "")
+
+    def has_scene(self, textbook_id: str | None, lesson_id: str | None) -> bool:
+        """这一课有没有专属场景 yaml。"""
+        return (lesson_id or "") in self.scenes.get(textbook_id or "", {})
+
+    def scene(self, textbook_id: str | None, lesson_id: str | None, profile_id: str | None = None) -> Scene | None:
+        """这一课给这个学段用的场景（已解析的副本）：专属场景，或 _defaults.yaml 里该学段画风的通用场景（台词代入课名）。
+
+        解析后：style 有值；title 有值（缺省 = 课号 + 课名）；每个活动的 topic 填好（缺省 = 本课第一个知识点）；
+        学段没开放的模态的活动去掉；通用场景里没有预制内容可出的活动（没有演示 / 没有小游戏配置 / 没有预生成绘本 /
+        没有编程题）也去掉；暂未收录的课没有活动。教材 / 课不存在、学段没有 scene_style 且没有专属场景 → None。"""
+        tb = self.textbook(textbook_id)
+        hit = tb.lesson(lesson_id) if tb else None
+        if tb is None or hit is None:
+            return None
+        unit, lesson = hit
+        pid = profile_id or tb.profile
+        if not self.has_profile(pid):
+            return None
+        profile = self.profile(pid)
+        own = self.scenes.get(tb.id, {}).get(lesson.id)
+        topic_ids = [t for t in lesson.topics if self.has_topic(pid, t)]
+        first = self.topic(topic_ids[0]) if topic_ids else None
+        values = {
+            "lesson": lesson.title, "number": lesson.number, "unit": unit.title,
+            "topic": first.title if first else lesson.title,
+        }
+        if own is not None:
+            sc = own.model_copy(deep=True)
+            sc.default = False
+        else:
+            tmpl = self.default_scenes.get(profile.scene_style or "")
+            if tmpl is None:
+                return None
+            sc = tmpl.model_copy(deep=True)
+            sc.default = True
+            sc.textbook, sc.lesson = tb.id, lesson.id
+            if not topic_ids and sc.unmapped_intro:
+                sc.intro = sc.unmapped_intro
+            for f in ("title", "intro", "why_hint", "summary"):
+                setattr(sc, f, _fill(getattr(sc, f), values))
+            if sc.sticker:
+                sc.sticker.title = _fill(sc.sticker.title, values)
+            for a in sc.activities:
+                a.title, a.ask = _fill(a.title, values), _fill(a.ask, values)
+                a.entry.label, a.entry.sub = _fill(a.entry.label, values), _fill(a.entry.sub, values)
+                for c in a.cards:
+                    c.title, c.text, c.say = _fill(c.title, values), _fill(c.text, values), _fill(c.say, values)
+        sc.style = sc.style or profile.scene_style or "kid"
+        sc.title = sc.title or lesson.label()
+        kept: list[SceneActivity] = []
+        for a in sc.activities:
+            need = ACTIVITY_MODALITY.get(a.kind)
+            if need and need not in profile.modalities:
+                continue
+            if not topic_ids:
+                continue
+            a.topic = a.topic or topic_ids[0]
+            if sc.default and not self._default_activity_ok(a, pid):
+                continue
+            kept.append(a)
+        sc.activities = kept
+        return sc
+
+    def _default_activity_ok(self, a: SceneActivity, profile_id: str) -> bool:
+        """通用场景里这个活动有没有预制内容可出（没有就不放这个入口）。会就地把 play 的 game 补成找到的配置 id。"""
+        t = self.topic(a.topic)
+        if t is None:
+            return False
+        if a.kind == "animation":
+            return bool(a.prebuilt) or bool(self.demos_for(t, profile_id))
+        if a.kind == "story":
+            return (self.dir / "stories" / (a.story or f"{t.id}.{profile_id}") / "story.json").is_file()
+        if a.kind == "play":
+            if a.game and self.game_config(t.id, profile_id, a.game, a.config) is not None:
+                return True
+            files = self.game_files(t.id, profile_id)
+            if not files:
+                return False
+            a.game, a.config = files[0], None
+            return True
+        if a.kind == "code":
+            d = self.dir / "labs" / t.id
+            return d.is_dir() and any(d.glob("*.yaml"))
+        return True
+
+    def game_files(self, topic_id: str | None, profile_id: str | None, game: str | None = None) -> list[str]:
+        """games/<topic>.<profile>.<game>.yaml 里的 game id（按文件名排序）；topic / profile 为 None 时不限。"""
+        d = self.dir / "games"
+        if not d.is_dir():
+            return []
+        out = []
+        for f in sorted(d.glob("*.yaml")):
+            parts = f.stem.split(".")
+            if len(parts) != 3:
+                continue
+            if (topic_id is None or parts[0] == topic_id) and (profile_id is None or parts[1] == profile_id) and (
+                game is None or parts[2] == game
+            ):
+                out.append(parts[2])
+        return out
+
+    def game_config(
+        self, topic_id: str, profile_id: str, game: str, inline: dict | None = None,
+    ) -> tuple[str, dict] | None:
+        """小游戏 (模板名, 配置)：games/<topic>.<profile>.<game>.yaml（`template` + `config`；没写 template = game）；
+        没有这个文件时，game 是模板名且活动里内联了 config 就用内联的。都没有返回 None。"""
+        if not (_SCENE_ID.match(game or "") and _SCENE_ID.match(topic_id or "") and _SCENE_ID.match(profile_id or "")):
+            return None
+        f = self.dir / "games" / f"{topic_id}.{profile_id}.{game}.yaml"
+        if f.is_file():
+            try:
+                data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+            except yaml.YAMLError:
+                return None
+            if not isinstance(data, dict):
+                return None
+            tmpl = str(data.get("template") or game)
+            cfg = data.get("config") if isinstance(data.get("config"), dict) else {k: v for k, v in data.items() if k != "template"}
+            return tmpl, dict(cfg)
+        if inline is not None:
+            return game, dict(inline)
+        return None
+
+    def story_dir(self, story_id: str) -> Path | None:
+        """预生成绘本目录 stories/<story_id>/（有 story.json 才算）。"""
+        if not _SCENE_ID.match((story_id or "").replace(".", "_")):
+            return None
+        d = self.dir / "stories" / story_id
+        return d if (d / "story.json").is_file() else None
+
+    def asset_path(self, rel: str) -> Path:
+        """GET /api/pack/{pack}/asset/{rel} 用：rel 相对课程包根，只许 scenes/ stories/ games/ 下的图片 / 音频；
+        越界（..、绝对路径、软链接指出包外）或扩展名不对 → ValueError。文件不一定存在（调用方再查 is_file）。"""
+        p = _safe_rel(rel, "素材路径")
+        if p.split("/", 1)[0] not in ASSET_ROOTS or "/" not in p:
+            raise ValueError(f"素材路径只能在 {'/'.join(ASSET_ROOTS)} 下：{rel!r}")
+        if not p.lower().endswith(ASSET_EXTS):
+            raise ValueError(f"素材只能是 {'/'.join(ASSET_EXTS)}：{rel!r}")
+        root = self.dir.resolve()
+        full = (self.dir / p).resolve()
+        if root not in full.parents:
+            raise ValueError(f"素材路径越界：{rel!r}")
+        return full
+
+    def asset_url(self, rel: str | None) -> str | None:
+        """课程包相对路径 → 站内 URL（/api/pack/<id>/asset/<rel>）。"""
+        return f"/api/pack/{self.id}/asset/{rel}" if rel else None
+
+    def voice_path(self, sha1: str) -> Path | None:
+        """预合成配音 voice/<sha1>.mp3（sha1 = 40 位小写十六进制，否则 None；文件不一定存在）。"""
+        s = (sha1 or "").strip().lower()
+        if not _SHA1.match(s):
+            return None
+        return self.dir / "voice" / f"{s}.mp3"
+
+    def voice_by_text(self, text: str) -> str | None:
+        """按台词原文在 voice/index.json（{sha1: {text, seconds}}）里找已合成的 sha1（文件要在）；找不到 None。"""
+        if self._voice_index is None:
+            idx: dict[str, str] = {}
+            f = self.dir / "voice" / "index.json"
+            if f.is_file():
+                try:
+                    import json
+
+                    data = json.loads(f.read_text(encoding="utf-8")) or {}
+                    for k, v in data.items():
+                        t = v.get("text") if isinstance(v, dict) else None
+                        if isinstance(t, str) and _SHA1.match(str(k)) and (self.dir / "voice" / f"{k}.mp3").is_file():
+                            idx.setdefault(t.strip(), str(k))
+                except Exception as e:  # noqa: BLE001
+                    log.warning("课程包 %s 的 voice/index.json 读不了：%s", self.id, e)
+            self._voice_index = idx
+        return self._voice_index.get((text or "").strip())
 
     # ------------------------------------------------------------ 基本查询
     def profile(self, profile_id: str | None = None) -> Profile:
@@ -864,6 +1446,56 @@ def _load_textbooks(pack_id: str, pack_dir: Path, base_dir: Path, profile_ids: l
     return out
 
 
+def _load_scenes(pack_id: str, pack_dir: Path) -> tuple[dict, dict, dict]:
+    """读 scenes/：(教材 → 课 → Scene, 教材 → 单元 → UnitMap, 画风 → 通用 Scene)。格式错误汇总后抛 ValueError；
+    语义校验（图片、课、知识点、引用）在 Pack._scene_problems。以 _ 开头的目录（如 _defaults/ 放通用场景的图）不当教材。"""
+    root = pack_dir / "scenes"
+    scenes: dict[str, dict[str, Scene]] = {}
+    maps: dict[str, dict[str, UnitMap]] = {}
+    defaults: dict[str, Scene] = {}
+    if not root.is_dir():
+        return scenes, maps, defaults
+    problems: list[str] = []
+
+    def read(f: Path) -> Any:
+        return yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+
+    dflt = root / "_defaults.yaml"
+    if dflt.is_file():
+        try:
+            raw = read(dflt)
+            if not isinstance(raw, dict):
+                raise ValueError("顶层应是 {kid: 场景, teen: 场景}")
+            for style, body in raw.items():
+                try:
+                    sc = Scene(**(body or {}), base="scenes")
+                    sc.style = sc.style or str(style)
+                    defaults[str(style)] = sc
+                except Exception as e:  # noqa: BLE001
+                    problems.append(f"scenes/_defaults.yaml 的 {style}：{e}")
+        except Exception as e:  # noqa: BLE001
+            problems.append(f"scenes/_defaults.yaml 读取 / 格式错误：{e}")
+    for d in sorted(p for p in root.iterdir() if p.is_dir() and not p.name.startswith(("_", "."))):
+        base = f"scenes/{d.name}"
+        for f in sorted((d / "lessons").glob("*.yaml")) if (d / "lessons").is_dir() else []:
+            try:
+                sc = Scene(**read(f), base=base, textbook=d.name, lesson=f.stem)
+                scenes.setdefault(d.name, {})[f.stem] = sc
+            except Exception as e:  # noqa: BLE001
+                problems.append(f"{base}/lessons/{f.name} 读取 / 格式错误：{e}")
+        for f in sorted((d / "maps").glob("*.yaml")) if (d / "maps").is_dir() else []:
+            try:
+                m = UnitMap(**read(f), base=base, textbook=d.name, unit=f.stem)
+                if m.image:
+                    m.image = _safe_rel(m.image, "image")
+                maps.setdefault(d.name, {})[f.stem] = m
+            except Exception as e:  # noqa: BLE001
+                problems.append(f"{base}/maps/{f.name} 读取 / 格式错误：{e}")
+    if problems:
+        raise ValueError(f"课程包 {pack_id} 的场景有问题（{len(problems)} 处）：\n- " + "\n- ".join(problems))
+    return scenes, maps, defaults
+
+
 def load_pack(pack_id: str, base_dir: Path | None = None) -> Pack:
     """读 packs/<pack_id>/ 并校验（不缓存；业务代码用 get_pack）。"""
     base = base_dir or packs_dir()
@@ -873,7 +1505,11 @@ def load_pack(pack_id: str, base_dir: Path | None = None) -> Pack:
     chapters = yaml.safe_load(syllabus_path.read_text(encoding="utf-8")) if syllabus_path.exists() else []
     profile_ids = [str(p.get("id")) for p in (meta.get("profiles") or []) if isinstance(p, dict)]
     textbooks = _load_textbooks(str(meta.get("id") or pack_id), pack_dir, base, profile_ids)
-    pack = Pack(**meta, chapters=chapters or [], dir=pack_dir, textbooks=textbooks)
+    scenes, unit_maps, default_scenes = _load_scenes(str(meta.get("id") or pack_id), pack_dir)
+    pack = Pack(
+        **meta, chapters=chapters or [], dir=pack_dir, textbooks=textbooks,
+        scenes=scenes, unit_maps=unit_maps, default_scenes=default_scenes,
+    )
     if not pack.textbooks:
         stage = next((sid for sid, (p, prof) in _stage_map(base).items() if p == pack.id and prof == pack.default_profile), None)
         tb = pack.build_default_textbook(stage=stage)

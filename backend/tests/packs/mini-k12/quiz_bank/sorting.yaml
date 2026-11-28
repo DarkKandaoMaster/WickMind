@@ -1,0 +1,7 @@
+# 测试用题库：k1 三题、k2 一题（profiles 限定学段）。
+topic: sorting
+items:
+  - {id: mk-s1, type: choice, profiles: [k1], question: 冒泡排序一遍后谁在最后？, options: [最大的, 最小的], answer: 0}
+  - {id: mk-s2, type: truefalse, profiles: [k1], statement: 冒泡排序比较相邻的两个数。, answer: true}
+  - {id: mk-s3, type: choice, profiles: [k1], question: 排序有什么用？, options: [找东西快, 没用], answer: 0}
+  - {id: mk-s9, type: truefalse, profiles: [k2], statement: 冒泡排序比较次数约 n²/2。, answer: true}

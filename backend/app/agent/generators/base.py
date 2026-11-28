@@ -196,6 +196,7 @@ MODALITY_LABELS: dict[str, str] = {
     "codelab": "编程",
     "material": "讲义与习题",
     "storybook": "绘本",
+    "play": "小游戏",     # 游戏版"玩一玩"（agent/games.py 渲染，POST /api/lesson/activity 出）
 }
 # 生成器名 → 模态（老产物 meta 里可能没有 modality，只有 generator）
 GENERATOR_MODALITY: dict[str, str] = {

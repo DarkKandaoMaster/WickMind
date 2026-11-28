@@ -1,0 +1,18 @@
+# 小游戏配置（施工-游戏 §3）：帮小动物排队（冒泡排序，每一步自己决定换不换）。
+# 模板 backend/app/agent/templates/generators/games/sort-swap.html，配置说明见模板顶部注释。
+# 身高与颜色照原型 docs/决赛/游戏版原型/index.html 的 PALS；名字照原型绘本里的小动物。
+template: sort-swap
+config:
+  title: 帮小动物排队
+  intro: 冒泡排序的规则是：从左边开始，两个两个比，左边的更高，就让它们换位置。黄色箭头指着的两个，要不要换？
+  praise:
+    - 对啦！接着看下一对。
+    - 判断得真准，高的往后站！
+  hints:
+    - 看看箭头指着的两个，高的要站到右边哦。
+  items:
+    - {name: 小狐狸, value: 7, color: "#FF9F43"}
+    - {name: 企鹅, value: 3, color: "#4FB3FF"}
+    - {name: 长颈鹿, value: 9, color: "#5CC46B"}
+    - {name: 兔子, value: 5, color: "#FF7A6B"}
+    - {name: 刺猬, value: 2, color: "#B36BFF"}

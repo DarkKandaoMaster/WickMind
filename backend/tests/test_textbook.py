@@ -55,7 +55,8 @@ def test_learner_textbook_progress(anon_client):
     assert lessons["u1-1"]["status"] == "mastered" and lessons["u1-1"]["mastery"] == 0.9
     assert lessons["u2-1"]["status"] == "learning" and lessons["u2-1"]["mastery"] == 0.15  # (0 + 0.3) / 2
     assert lessons["u2-2"]["status"] == "new" and lessons["u2-3"]["status"] == "unmapped" and lessons["u2-3"]["mastery"] is None
-    assert data["totals"] == {"lessons": 5, "mapped": 4, "mastered": 1, "learning": 1, "new": 2, "unmapped": 1}
+    totals = {k: v for k, v in data["totals"].items() if k not in ("stars", "stars_max")}  # 星星见 test_scenes
+    assert totals == {"lessons": 5, "mapped": 4, "mastered": 1, "learning": 1, "new": 2, "unmapped": 1}
     # 指定别的教材 / 不属于该学段的教材
     assert anon_client.get("/api/learner/textbook", params={"textbook_id": "tb-junior-b"}).json()["textbook"]["id"] == "tb-junior-b"
     assert anon_client.get("/api/learner/textbook", params={"textbook_id": "tb-primary"}).status_code == 404

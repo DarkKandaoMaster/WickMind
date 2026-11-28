@@ -1,0 +1,23 @@
+# 测试用通用场景（结构同 packs/k12-ai/scenes/_defaults.yaml）。改这里要同步 tests/test_scenes.py。
+kid:
+  image: _defaults/img/kid.webp
+  title: "{number} {lesson}"
+  intro: 我们来学「{lesson}」！
+  why_hint: 按住按钮问我。
+  summary: 「{lesson}」过关啦！
+  unmapped_intro: 「{lesson}」还在准备。
+  sticker: {id: level-star, title: 闯关小星星}
+  activities:
+    - {id: learn, kind: notes, core: true, entry: {type: object, x: 2, y: 20, w: 20, h: 20, skin: wood, label: 讲一讲, sub: "{topic}"}}
+    - {id: anim, kind: animation, core: true, entry: {type: bubble, x: 50, y: 30, icon: play, label: 看动画}}
+    - {id: play, kind: play, core: true, entry: {type: bubble, x: 60, y: 30, icon: puzzle, label: 玩一玩}}
+    - {id: story, kind: story, entry: {type: bubble, x: 40, y: 30, icon: book, label: 听故事}}
+    - {id: quiz, kind: quiz, count: 3, core: true, entry: {type: bubble, x: 80, y: 30, icon: question, label: 考考你}}
+teen:
+  image: _defaults/img/teen.webp
+  intro: 这节学「{lesson}」。
+  activities:
+    - {id: learn, kind: notes, core: true, entry: {type: object, x: 5, y: 30, w: 20, h: 20, skin: glass, label: 原理板}}
+    - {id: anim, kind: animation, entry: {type: bubble, x: 40, y: 25, icon: play, label: 看演示}}
+    - {id: code, kind: code, entry: {type: bubble, x: 70, y: 40, icon: code, label: 写代码}}
+    - {id: quiz, kind: quiz, count: 3, core: true, entry: {type: bubble, x: 80, y: 25, icon: question, label: 测一测}}

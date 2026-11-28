@@ -1,0 +1,37 @@
+# 测试用专属场景：tb-primary 第4课 排排队（sorting，k1）。
+image: img/l4.webp
+style: kid
+title: 第4课 排排队
+intro: 小动物要排队拍照啦！
+why_hint: 不懂就问我。
+summary: 两两比较，大的往后冒。
+sticker: {id: sort-master, title: 排序小能手}
+activities:
+  - id: learn
+    kind: notes
+    core: true
+    entry: {type: object, x: 1.2, y: 22.5, w: 21.4, h: 22.5, skin: wood, label: 讲一讲, sub: 什么是排序？}
+    cards:
+      - {title: 什么是排序？, text: 把东西**按顺序排好**。, visual: {kind: chips, values: [1, 2, 3]}}
+      - {title: 有什么用, text: 找东西快。, visual: {kind: image, src: img/card.svg}, say: 排好序找东西快。}
+  - id: anim
+    kind: animation
+    core: true
+    entry: {type: object, x: 82, y: 35, w: 15, h: 20, skin: chalk, label: 看动画}
+  - id: play
+    kind: play
+    game: sort-swap
+    core: true
+    config:
+      title: 排排队
+      items: [{name: 甲, value: 3}, {name: 乙, value: 1}, {name: 丙, value: 2}]
+    entry: {type: bubble, x: 47, y: 23, icon: puzzle, label: 玩一玩}
+  - id: story
+    kind: story
+    story: sorting.k1
+    entry: {type: bubble, x: 31, y: 24, icon: book, label: 听故事}
+  - id: quiz
+    kind: quiz
+    count: 3
+    core: true
+    entry: {type: bubble, x: 80, y: 22, icon: question, label: 考考你}

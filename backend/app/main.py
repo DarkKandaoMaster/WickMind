@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .api.auth import router as auth_router
 from .api.code import router as code_router
+from .api.game import router as game_router
 from .api.realtime import router as realtime_router
 from .api.routes import router
 from .auth.service import enforce_login
@@ -58,6 +59,7 @@ app.add_middleware(
 app.include_router(router)
 app.include_router(auth_router)
 app.include_router(code_router)
+app.include_router(game_router)  # 游戏版：地图 / 场景 / 素材 / 配音 / 活动
 app.include_router(realtime_router)  # 实时语音通话（WebSocket，自己鉴权）
 # 生成器产出的文件（讲义 / 习题的 pptx、docx 等）
 (DATA_DIR / "media").mkdir(parents=True, exist_ok=True)

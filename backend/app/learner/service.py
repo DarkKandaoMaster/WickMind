@@ -7,7 +7,11 @@
   solution_viewed    观测 = 0.3，α = 0.2（看了答案说明还没掌握）
   animation_finished 观测 = 0.5，α = 0.15，且只升不降（看完动画只算"接触过"，
                      不能把掌握度抬太高；已经 ≥ 0.5 的不因为看动画被拉低）
-其余事件（含 animation_started、lesson_summary、interest、badge、story_done）只记录不更新。
+  play_done          小游戏通关（游戏版"玩一玩"，payload {stars, mistakes, time_ms, artifact_id}）：
+                     观测 = 0.4 + 0.1 × 星级（1★ 0.5 / 2★ 0.6 / 3★ 0.7），α = 0.2，且只升不降（玩游戏是体验，小幅加分）
+其余事件（含 animation_started、lesson_summary、interest、badge、story_done、notes_done）只记录不更新。
+  notes_done         游戏版场景课看完讲义卡片（POST /api/lesson/activity 记，payload {activity_id, lesson_id, textbook_id, cards}）：
+                     只记录；上课会话里它让"讲一讲"步骤算完成（learner/lesson.step_done），场景课里让 notes 活动算完成。
   quiz_result 带 payload.retry = true（错题重做，只含重做的题）：只记事件、不改掌握度。
   interest           兴趣偏好 {topic_id?, modality?, source: ask|request}（编排器记）：只记录。
   badge              得到徽章 {badge_id, title}（learner/achievements 在每次 record_event 后检查、幂等写入）。
@@ -48,9 +52,10 @@ _RULES: dict[str, tuple[float | None, float]] = {
     "solution_viewed": (0.3, 0.2),
     "animation_finished": (0.5, 0.15),
     "code_result": (None, 0.5),  # C 编程题提交：观测取 payload 的 passed / total（编译不过不记事件）
+    "play_done": (None, 0.2),    # 小游戏通关：观测按星级（_play_observation）
 }
 # 这些事件只在会提高掌握度时才更新（观测值低于当前分数就不动）
-_ONLY_RAISE = {"animation_finished"}
+_ONLY_RAISE = {"animation_finished", "play_done"}
 # 这些事件之后不用检查徽章（不会让任何徽章条件变化）
 _NO_BADGE_CHECK = {"badge", "interest", "artifact_opened", "animation_started", "hint_used", "code_run"}
 # 不进"给模型看的最近学习活动"的事件
@@ -69,6 +74,14 @@ def _observation(kind: str, payload: dict, alpha: float | None = None) -> tuple[
     if rule is None:
         return None
     obs, default_alpha = rule
+    if kind == "play_done":
+        try:
+            stars = int(payload.get("stars") or 0)
+        except (TypeError, ValueError):
+            stars = 0
+        if not 1 <= stars <= 3:
+            return None
+        return 0.4 + 0.1 * stars, (alpha if alpha is not None else default_alpha)
     if obs is None:
         total = payload.get("total") or 0
         correct = (payload.get("passed") if kind == "code_result" else payload.get("correct")) or 0

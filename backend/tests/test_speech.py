@@ -86,7 +86,7 @@ def test_tts_stream_and_cache(client, monkeypatch, tmp_path):
     # 各段按顺序拼接，内容 = 洗过 markdown 的口语文本
     assert audio == b"[\xe4\xbd\xa0\xe5\xa5\xbd\xef\xbc\x8c\xe6\x88\x91\xe6\x98\xaf\xe5\xb0\x8f\xe7\x81\xaf\xe3\x80\x82]#" + b"".join(f"[{c['input']}]#".encode() for c in calls[1:])
     assert "".join(c["input"] for c in calls) == "你好，我是小灯。今天我们学中序遍历：先遍历左子树，再访问根结点，最后遍历右子树，每个结点恰好访问一次！准备好了吗？"
-    assert all("**" not in c["input"] for c in calls) and calls[0]["voice"] == "nova"
+    assert all("**" not in c["input"] for c in calls) and calls[0]["voice"] == "marin"
     # 落盘后同样文本命中缓存 → 静态 URL
     r2 = client.post("/api/speech/tts", json=body).json()
     assert r2["cached"] is True and r2["url"].startswith("/api/media/tts/") and r2["url"].endswith(".mp3")

@@ -149,7 +149,7 @@ def render_html(cfg: dict, theme: str = "") -> str:
 
 
 # 发给前端的每题字段（其余如 verify / stdin / derive 不下发）
-_CLIENT_DROP = {"verify", "stdin", "derive"}
+_CLIENT_DROP = {"verify", "stdin", "derive", "profiles"}
 
 
 def _client_item(it: dict) -> dict:
@@ -267,7 +267,7 @@ class QuizGenerator(Generator):
         bank: list[dict] = []
         if topic_id:
             try:
-                bank = quizbank.load_bank(ctx.pack.dir, topic_id)
+                bank = quizbank.for_profile(quizbank.load_bank(ctx.pack.dir, topic_id), ctx.profile.id)
             except quizbank.BankError:
                 log.exception("题库 %s 不合法，跳过题库", topic_id)
         done = _done_ids(ctx, topic_id) if bank else set()

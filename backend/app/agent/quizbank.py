@@ -25,6 +25,7 @@
 | type          | 必填 | choice / truefalse / match / order / fill / tree_order / steps |
 | difficulty    | 选填 | 1 基础 / 2 中等 / 3 提高，默认 2；抽题后按它从易到难排 |
 | tags          | 选填 | 子集 of [concept 概念, trace 代码追踪, simulate 手工模拟, complexity 复杂度] |
+| profiles      | 选填 | 只给这些学段（profile id）抽，如 [p2]；空 = 所有学段（多学段共用一个知识点时用，见 for_profile） |
 | source        | 选填 | "自编" / "教材习题 5(2)" / "课件 p40" |
 | book_page     | 选填 | 教材印刷页码：整数，或 "148-149" 这样的字符串；结算页显示"教材第 N 页"。模型补题不写 |
 | prompt        | 视题型 | 题干 / 操作说明（match / order / tree_order / steps 用它当题干） |
@@ -106,7 +107,7 @@ _DERIVE_MODE = {"pre": "seq", "in": "seq", "post": "seq", "level": "seq",
 _ID_RE = re.compile(r"^[A-Za-z0-9_.\-]+$")
 
 # 每种题型允许出现的字段（题库严格模式下多余字段报错，防止拼错字段名）
-_COMMON = {"id", "type", "difficulty", "tags", "source", "book_page", "prompt", "explanation", "code", "tree", "array"}
+_COMMON = {"id", "type", "difficulty", "tags", "source", "book_page", "prompt", "explanation", "code", "tree", "array", "profiles"}
 _FIELDS: dict[str, set[str]] = {
     "choice": {"question", "options", "answer"},
     "truefalse": {"statement", "answer"},
@@ -185,6 +186,7 @@ class BankItem(BaseModel):
     type: str
     difficulty: int = 2
     tags: list[str] = Field(default_factory=list)
+    profiles: list[str] = Field(default_factory=list)   # 限定学段（profile id）；空 = 所有学段
     source: str = ""
     book_page: int | str | None = None
     prompt: str = ""
@@ -412,6 +414,13 @@ def load_bank(pack_dir: Path | str, topic_id: str) -> list[dict]:
 
 
 # ---------------------------------------------------------------- 抽题
+def for_profile(items: list[dict], profile_id: str | None) -> list[dict]:
+    """按题目的 profiles 过滤：空 = 所有学段都能用；profile_id 为 None 不过滤。"""
+    if profile_id is None:
+        return list(items)
+    return [it for it in items if not it.get("profiles") or profile_id in it["profiles"]]
+
+
 def pick(
     items: list[dict],
     n: int,

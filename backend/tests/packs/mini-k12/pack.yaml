@@ -19,6 +19,7 @@ profiles:
     difficulty: 1
     code_langs: [py]
     voice_first: true
+    scene_style: kid
     lesson_steps:
       - {id: story, label: 听故事, kind: storybook}
       - {id: quiz, label: 小练习, kind: game}
@@ -34,6 +35,8 @@ profiles:
     max_answer_chars: 700
     theme: ocean
     difficulty: 3
+    scene_style: teen
+    voice_style: 用清楚自然的语气说话。
     code_langs: [py]
     lesson_steps:
       - {id: explain, label: 讲一讲, kind: explain}

@@ -21,6 +21,7 @@ from ..learner import achievements as achievements_mod
 from ..learner import graph as graphs
 from ..learner import lesson as lessons
 from ..learner import report as reports
+from ..learner import scene as scene_progress
 from ..learner import service as learner
 from ..packs.loader import Pack, Textbook, default_pack_id, get_pack, load_catalog
 from ..speech import asr, tts
@@ -431,8 +432,14 @@ def post_learner_event(
             "after": p.get("mastery_after", mastery.score),
         }
     lesson = lessons.lesson_state(db, pack, session) if session.topic_id else None
+    from .game import scene_progress_for_event  # 游戏版：本课进度（会话带教材 / 课、学段用场景形态时才有）
+
+    try:
+        sp = scene_progress_for_event(db, pack, session, body.payload, uid) if session.topic_id else None
+    except Exception:  # noqa: BLE001 —— 星星算错不能挡住学习记录
+        sp = None
     return {"ok": True, "event_id": ev.id, "mastery": m_out, "lesson": lesson,
-            "new_badges": getattr(ev, "new_badges", None) or []}
+            "new_badges": getattr(ev, "new_badges", None) or [], "scene_progress": sp}
 
 
 def _mastery_out(m, pack: Pack) -> schemas.MasteryOut:
@@ -505,7 +512,8 @@ def get_learner_textbook(
     pack: Pack = Depends(_pack),
     user: User = Depends(require_user),
 ):
-    """教材目录 + 每课掌握度（所含知识点平均）+ 状态 new / learning / mastered / unmapped。
+    """教材目录 + 每课掌握度（所含知识点平均）+ 状态 new / learning / mastered / unmapped
+    + 游戏版星星（每课 stars / passed / core_done / core_total，每单元 stars / stars_max，totals.stars / stars_max）。
     textbook_id 缺省 = 账号的教材，再缺省该学段的第一本；都没有 404。"""
     profile_id = _profile_id(pack, profile_id, user)
     tb = _textbook(pack, profile_id, textbook_id, user)
@@ -513,7 +521,8 @@ def get_learner_textbook(
         tb = next(iter(pack.textbooks_for(profile_id)), None)
     if tb is None:
         raise HTTPException(404, f"学段 {profile_id} 没有教材")
-    return graphs.textbook_progress(db, pack, profile_id, tb, user_id=user.id)
+    out = graphs.textbook_progress(db, pack, profile_id, tb, user_id=user.id)
+    return scene_progress.attach_stars(out, scene_progress.textbook_stars(db, pack, profile_id, tb, user_id=user.id))
 
 
 @router.get("/learner/graph")

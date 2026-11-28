@@ -33,11 +33,15 @@ asr_device = "auto"           # auto：有 CUDA 用 GPU，否则 CPU
 asr_language = "auto"
 asr_preload = false           # true = 后端启动时后台加载，省掉第一句话的 10 s 等待；K12 四个学段开语音，比赛机器建议在 settings.local.toml 设 asr_preload = true
 tts_engine = "openai"         # openai：gpt-4o-mini-tts 服务端合成（分段流式）；browser：浏览器自带 speechSynthesis（即时、免费、质量一般）
-tts_voice = "nova"
+tts_voice = "marin"            # 11-28 游戏版：nova → marin（与实时通话、预合成配音同一个声音）
 tts_instructions = "用亲切、清晰、稍慢的普通话朗读给学生听，语气温和自然，不要念出符号。"
 tts_max_chars = 1500
 tts_chunk_chars = 80          # 按句切成 ≤80 字的段并行合成（3 路），边生成边播
 tts_fallback_seconds = 10     # 服务端合成超过这么久还没出声，前端自动改用浏览器朗读
+
+[speech.tts_style_instructions]   # 按学段画风（profile.scene_style）的朗读语气；profile.voice_style 写了就用它，都没有用上面的 tts_instructions
+kid = "你是小学生的好朋友“小灯”。用温暖、活泼、带笑意的普通话说话，语速稍慢、吐字清楚，像在和小朋友面对面聊天；不要念出符号。"
+teen = "你是中学生的学习伙伴“小灯”。用自然、清晰、友好的普通话说话，语速适中，像亲切的学长学姐在讲解，不要幼儿腔；不要念出符号。"
 
 [realtime]                    # 和小灯实时语音通话：浏览器 ↔ 后端 WebSocket ↔ OpenAI Realtime（wss）。只对 profile.modalities 含 voice 的学段开放
 # 依据 2026-11-28 官方文档（developers.openai.com/api/docs/guides/realtime*、reference/resources/realtime/*）。字段说明见 backend/app/config.py RealtimeConfig

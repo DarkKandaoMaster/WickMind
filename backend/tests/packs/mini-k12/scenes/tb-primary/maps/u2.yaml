@@ -1,0 +1,7 @@
+# 测试用单元地图：tb-primary 的 u2（l3 暂未收录、l4 排排队）。
+image: img/map.webp
+intro: 欢迎来到算法乐园！
+levels:
+  - {lesson: l3, x: 10, y: 80}
+  - {lesson: l4, x: 60, y: 40}
+chest: {x: 80, y: 20}

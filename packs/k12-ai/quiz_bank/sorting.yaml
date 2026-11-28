@@ -1,0 +1,123 @@
+# 排序算法题库（schema 见 backend/app/agent/quizbank.py 顶部）。profiles 限定学段。
+# 第 1～3 题照游戏版原型 docs/决赛/游戏版原型/index.html 的"考考你"。
+topic: sorting
+items:
+  - id: sort-p2-01
+    type: choice
+    profiles: [p2]
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    question: 冒泡排序每走完一遍，谁会跑到最后？
+    options: [最大的, 最小的, 随便一个]
+    answer: 0
+    explanation: 两两比较、大的往后换，所以一遍下来最大的就"冒"到了最后。
+
+  - id: sort-p2-02
+    type: choice
+    profiles: [p2]
+    difficulty: 1
+    tags: [simulate]
+    source: 自编
+    question: 排 [3, 1, 2]：第一步比较 3 和 1，要不要交换？
+    options: [要交换, 不交换]
+    answer: 0
+    explanation: 3 比 1 大，前面的大就要交换，变成 [1, 3, 2]。
+
+  - id: sort-p2-03
+    type: choice
+    profiles: [p2]
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    question: 把东西排好序，最大的好处是什么？
+    options: [找东西更快, 数字会变大, 没有用处]
+    answer: 0
+    explanation: 排好序以后就能很快找到要的东西，比如查字典。
+
+  - id: sort-p2-04
+    type: truefalse
+    profiles: [p2]
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    statement: 冒泡排序每次比较的是挨在一起的两个数。
+    answer: true
+    explanation: 冒泡排序只比较相邻的两个数，前面的大就交换。
+
+  - id: sort-p2-05
+    type: truefalse
+    profiles: [p2]
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    statement: 用冒泡排序从小到大排时，如果前面的数比后面的小，就要交换。
+    answer: false
+    explanation: 从小到大排时，前面的数比后面的大才交换；前面的小说明顺序已经对了，不用换。
+
+  - id: sort-p2-06
+    type: choice
+    profiles: [p2]
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    question: 用冒泡排序从小到大排 [4, 2, 5, 1]，第一遍走完后变成什么？
+    options: ["[2, 4, 1, 5]", "[1, 2, 4, 5]", "[2, 4, 5, 1]", "[4, 2, 1, 5]"]
+    answer: 0
+    explanation: 4 和 2 换 → [2, 4, 5, 1]；4 和 5 不换；5 和 1 换 → [2, 4, 1, 5]。最大的 5 冒到了最后。
+
+  - id: sort-p2-07
+    type: order
+    profiles: [p2]
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    prompt: 用冒泡排序把 [3, 1, 2] 从小到大排好，把发生的事按先后顺序排好。
+    steps:
+      - 比较 3 和 1，交换，变成 [1, 3, 2]
+      - 比较 3 和 2，交换，变成 [1, 2, 3]，3 冒到了最后
+      - 第二遍：比较 1 和 2，不用交换
+      - 排好了：[1, 2, 3]
+    explanation: 第一遍把最大的 3 换到最后，第二遍只剩 1 和 2 要比，它们顺序已经对了。
+
+  - id: sort-p2-08
+    type: choice
+    profiles: [p2]
+    difficulty: 2
+    tags: [simulate]
+    source: 自编
+    question: 5 个数用冒泡排序，第一遍要比较几次？
+    options: [4 次, 5 次, 1 次]
+    answer: 0
+    explanation: 5 个数挨着两两比较，第 1 和第 2、第 2 和第 3……第 4 和第 5，一共 4 次。
+
+  - id: sort-p2-09
+    type: truefalse
+    profiles: [p2]
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    statement: 选择排序每一次从剩下的数里挑出最小的，放到前面。
+    answer: true
+    explanation: 这就是选择排序的规则：每次在剩下的数里找最小的，放到最前面的空位上。
+
+  - id: sort-p2-10
+    type: choice
+    profiles: [p2]
+    difficulty: 1
+    tags: [concept]
+    source: 自编
+    question: 下面哪件事用到了排序？
+    options: [按身高从矮到高排队, 把一杯水倒进瓶子, 给小花浇水]
+    answer: 0
+    explanation: 按身高从矮到高排队，就是把大家按顺序排好，这就是排序。
+
+  - id: sort-p2-11
+    type: truefalse
+    profiles: [p2]
+    difficulty: 2
+    tags: [concept]
+    source: 自编
+    statement: 要排的数很多时，不同的排序方法快慢可能差很多。
+    answer: true
+    explanation: 数很少时看不出区别；一万个数时，冒泡排序要比较几千万次，更聪明的方法只要十几万次。
