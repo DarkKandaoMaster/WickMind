@@ -5,12 +5,16 @@
 #   bash tools/deploy-ss.sh --ref <提交>  打包指定提交 / 标签 / 分支
 #   bash tools/deploy-ss.sh --worktree   打包当前工作区（含未提交改动，目录名带 -dirty；排除项同老师服务器）
 #   bash tools/deploy-ss.sh --index      另外把本机 data/index/（两个课程包的向量索引）传上去覆盖
+#   bash tools/deploy-ss.sh --no-audio   这次不同步预合成配音（默认每次部署都增量同步，见下）
+#   bash tools/deploy-ss.sh --audio-only 只同步配音到服务器并铺进当前发布目录，不传代码、不重启（内容分批生成时可以先传着）
 #   bash tools/deploy-ss.sh --dry-run    只在本机打包并列出体积，不上传
 #   bash tools/deploy-ss.sh --rollback   把 ~/WickMind 指回上一个发布目录并重启（不传代码）
 #   bash tools/deploy-ss.sh --status     看服务状态与健康检查
 #
 # 服务器布局：~/WickMind -> ~/WickMind-releases/<时间>-<提交>/（每次发布一个新目录，旧目录留着回退用）；
 # 配置、索引、日志、媒体在 ~/WickMind-shared/（发布目录里的 config/.env、config/settings.local.toml、data 是指过去的符号链接）。
+# 预合成配音（packs/*/voice/ 与 packs/*/stories/**/*.mp3）不进 git：单独 rsync 增量传到 ~/WickMind-shared/pack-audio/<pack>/…，
+# 再用硬链接铺进发布目录的 packs/（不占第二份空间）。Mac → ss 链路慢，内容生成期间可以先用 --audio-only 传着。
 # 约定：脚本不删任何文件；旧发布目录要清理时手动挪到 ~/_待删除/。
 set -euo pipefail
 
@@ -20,16 +24,19 @@ MODE="deploy"
 WITH_INDEX=0
 REF="HEAD"
 WORKTREE=0
+WITH_AUDIO=1
 while [ $# -gt 0 ]; do
   a="$1"; shift
   case "$a" in
     --index) WITH_INDEX=1 ;;
     --ref) REF="${1:?--ref 后面要跟提交}"; shift ;;
     --worktree) WORKTREE=1 ;;
+    --no-audio) WITH_AUDIO=0 ;;
+    --audio-only) MODE="audio" ;;
     --dry-run) MODE="dry" ;;
     --rollback) MODE="rollback" ;;
     --status) MODE="status" ;;
-    -h|--help) sed -n 2,15p "$0"; exit 0 ;;
+    -h|--help) sed -n 2,19p "$0"; exit 0 ;;
     *) echo "未知参数：$a" >&2; exit 2 ;;
   esac
 done
@@ -85,6 +92,34 @@ EOF
   exit 0
 fi
 
+# Tailscale 走中继时链路会断：上传用 rsync 断点续传 + 重试；服务器端步骤写成脚本在 ss 上 setsid 独立跑，本机只轮询日志
+SSH_OPTS=(-o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+retry() { local i; for i in 1 2 3 4 5 6; do "$@" && return 0; echo "（第 $i 次失败，10 s 后重试）" >&2; sleep 10; done; return 1; }
+up() { retry rsync -a --partial --timeout=60 -e "ssh ${SSH_OPTS[*]}" "$@"; }
+
+# 预合成配音：清单 = packs/<pack>/voice/ 下全部文件（mp3 + index.json）与 packs/<pack>/stories/ 下的 mp3
+AUDIO_LIST="${TMPDIR:-/tmp}/wickmind-audio-list.txt"
+sync_audio() {
+  (cd "$ROOT/packs" && find . -type f \( -path './*/voice/*' -o \( -path './*/stories/*' -name '*.mp3' \) \) | sed 's|^\./||' | sort) > "$AUDIO_LIST"
+  local n; n=$(wc -l < "$AUDIO_LIST" | tr -d ' ')
+  if [ "$n" = 0 ]; then echo "没有预合成配音可传"; return 0; fi
+  echo "同步预合成配音（$n 个文件，增量）…"
+  retry ssh "${SSH_OPTS[@]}" "$HOST" 'mkdir -p ~/WickMind-shared/pack-audio'
+  up --files-from="$AUDIO_LIST" "$ROOT/packs/" "$HOST:WickMind-shared/pack-audio/"
+}
+# 服务器端：把 ~/WickMind-shared/pack-audio/ 硬链接铺进某个发布目录的 packs/（已有的同名文件换成新的）
+LINK_AUDIO='link_audio() { if [ -d "$S/pack-audio" ] && [ -d "$1/packs" ]; then cp -rlf "$S/pack-audio/." "$1/packs/" && echo "配音已铺进 $1/packs（$(find "$S/pack-audio" -name "*.mp3" | wc -l) 个 mp3）"; fi; }'
+
+if [ "$MODE" = "audio" ]; then
+  sync_audio
+  ssh "${SSH_OPTS[@]}" "$HOST" "bash -s" <<EOF
+$REMOTE_COMMON
+$LINK_AUDIO
+link_audio "\$(readlink -f \$HOME/WickMind)"
+EOF
+  exit 0
+fi
+
 # ---------------------------------------------------------------- 本机打包
 OUT="${TMPDIR:-/tmp}/wickmind-deploy"
 mkdir -p "$OUT"
@@ -122,14 +157,11 @@ if [ "$MODE" = "dry" ]; then
   exit 0
 fi
 
-# Tailscale 走中继时链路会断：上传用 rsync 断点续传 + 重试；服务器端步骤写成脚本在 ss 上 setsid 独立跑，本机只轮询日志
-SSH_OPTS=(-o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
-retry() { local i; for i in 1 2 3 4 5 6; do "$@" && return 0; echo "（第 $i 次失败，10 s 后重试）" >&2; sleep 10; done; return 1; }
-up() { retry rsync -a --partial --timeout=60 -e "ssh ${SSH_OPTS[*]}" "$@"; }
 
 RSCRIPT="$OUT/remote-$REL.sh"
 cat > "$RSCRIPT" <<EOF
 $REMOTE_COMMON
+$LINK_AUDIO
 REL="\$1"
 LOG="\$HOME/WickMind-deploy/deploy-\$REL.log"
 trap 'echo DEPLOY_FAIL' ERR
@@ -140,6 +172,7 @@ tar -xzf "\$TAR" -C "\$D"
 ln -sfn "\$S/config/.env" "\$D/config/.env"
 ln -sfn "\$S/config/settings.local.toml" "\$D/config/settings.local.toml"
 ln -sfn "\$S/data" "\$D/data"
+link_audio "\$D"
 
 PX="http://127.0.0.1:7890"
 # 后端依赖：requirements 与当前发布不同才装
@@ -176,6 +209,7 @@ EOF
 
 retry ssh "${SSH_OPTS[@]}" "$HOST" 'mkdir -p ~/WickMind-deploy'
 up "$TAR" "$RSCRIPT" "$HOST:WickMind-deploy/"
+if [ "$WITH_AUDIO" = 1 ]; then sync_audio; fi
 if [ "$WITH_INDEX" = 1 ]; then
   echo "上传索引（data/index + coderun-cache.json，约 $(du -sh "$ROOT/data/index" | cut -f1)）…"
   up "$ROOT/data/index" "$HOST:WickMind-shared/data/"
