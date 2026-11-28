@@ -1,0 +1,494 @@
+<!doctype html>
+<!-- 冒泡排序配置
+公共字段：title（字符串，默认“冒泡排序”）、style（kid 或 teen，默认 kid）、
+intro（字符串，省略或为空时用内置规则）、praise/hints（字符串数组，默认 []，使用内置台词）。
+items：必填，2～8 个对象，name（字符串）、value（−999～999 的整数）、color（可选，#RRGGBB，默认按位置取主题色）。
+按 value 升序，相同值保持原次序，每遍锁定仍未锁定的最大项。
+例：{"title":"排排队","style":"kid","intro":"高的站后面。","praise":[],"hints":[],"items":[{"name":"小鹿","value":7,"color":"#FF9F43"},{"name":"小兔","value":3}]} -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WickMind · 玩一玩</title>
+<style>
+/* 小学沿用原型的高饱和配色，初高中使用深色玻璃主题。 */
+:root {
+  --sky:#4FB3FF; --land:#B36BFF; --ink:#2B2340; --muted:#554461;
+  --paper:#FFF8EA; --rim:#fff; --well:#ffeac8; --line:#e1bf88;
+  --card:#fff; --ledge:#d5c2a0; --accent:#FFC93C; --accent-ink:#3c290b;
+  --accent-ledge:#E9A100; --accent-light:#ffe272; --ribbon:#FF7A6B; --on-ribbon:#3b2035;
+  --good:#216742; --good-soft:#c8f1ba; --bad:#972b42; --bad-soft:#ffded7;
+  --one:#4FB3FF; --two:#FFC93C; --three:#5CC46B; --four:#B36BFF; --five:#FF7A6B;
+  --shadow:#38285838; --grid:#b78e4c29; --glint:#ffffff9e;
+  --gray-0:#fff; --gray-1:#bfbfbf; --gray-2:#6a6a6a; --gray-3:#202020;
+  --radius:29px; --weight:800; --control:56px; --tile-control:clamp(56px,11vh,78px); --lamp-size:64px;
+  --space:clamp(10px,2vmin,22px); --row-gap:clamp(7px,1.5vh,12px);
+}
+:root[data-style="teen"] {
+  color-scheme:dark;
+  --sky:#263e59; --land:#101720; --ink:#f3f6fb; --muted:#d1dfed;
+  --paper:#142230ed; --rim:#4b6680; --well:#0d1925; --line:#59718b;
+  --card:#223447; --ledge:#101b28; --accent:#ffc778; --accent-ink:#1e160e;
+  --accent-ledge:#cf9a5a; --ribbon:#473826; --on-ribbon:#ffd392;
+  --good:#a2e9bd; --good-soft:#193c36; --bad:#ff9da9; --bad-soft:#432737;
+  --one:#96ccf4; --two:#f5c28e; --three:#9ed4c2; --four:#c3b4ec; --five:#eda995;
+  --shadow:#0006; --grid:#b6dfff16; --glint:#b6dfff20;
+  --radius:20px; --weight:550; --control:44px; --tile-control:clamp(44px,8.8vh,62px); --lamp-size:48px;
+}
+* { box-sizing:border-box }
+body {
+  margin:0; height:100dvh; padding:clamp(6px,1.2vmin,11px);
+  display:flex; color:var(--ink); font:var(--weight) 20px/1.25
+  "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background:
+    radial-gradient(ellipse at 8% 0%,var(--glint),transparent 45%),
+    linear-gradient(125deg,var(--sky),var(--land));
+}
+:root[data-style="teen"] body { font-size:16px }
+.panel {
+  flex:1; min-width:0; min-height:0; padding:var(--space);
+  border:5px solid var(--rim); border-radius:var(--radius);
+  background:var(--paper); box-shadow:0 4px 0 var(--shadow),0 9px 22px var(--shadow);
+  display:flex; flex-direction:column; gap:var(--row-gap);
+}
+:root[data-style="teen"] .panel { border-width:1px; backdrop-filter:blur(14px) }
+.hud { flex:none; min-width:0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 14px }
+h1 { margin:0; font-size:clamp(25px,4.2vw,37px); line-height:1.13; overflow-wrap:anywhere }
+:root[data-style="kid"] h1 { font-weight:900 }
+:root[data-style="teen"] h1 { font-weight:650 }
+.progress {
+  display:flex; align-items:center; gap:8px; color:var(--on-ribbon);
+  background:var(--ribbon); padding:5px 12px; border-radius:999px; white-space:nowrap;
+  font-size:18px; font-variant-numeric:tabular-nums;
+}
+:root[data-style="kid"] .progress { box-shadow:0 3px 0 color-mix(in srgb,var(--ribbon) 75%,var(--ink)) }
+:root[data-style="teen"] .progress { font-size:14px }
+.progress::before { content:""; width:9px; aspect-ratio:1; background:var(--accent); border-radius:50% }
+main { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; gap:var(--row-gap) }
+.board {
+  flex:1; min-width:0; min-height:0; display:grid; align-content:safe center; gap:var(--row-gap);
+  padding:clamp(7px,1.6vmin,15px); overflow:auto;
+  border-radius:calc(var(--radius) - 8px); border:1px solid var(--line);
+  background:
+    radial-gradient(circle,var(--grid) 1px,transparent 1.7px) 0 0/16px 16px,
+    var(--well);
+}
+:root[data-style="kid"] .board {
+  border-width:2px;
+  background:
+    radial-gradient(circle,var(--grid) 1.1px,transparent 2px) 0 0/16px 16px,
+    linear-gradient(160deg,var(--paper),var(--well));
+}
+.actions {
+  flex:none; min-width:0; display:flex; flex-wrap:wrap; align-items:center;
+  justify-content:center; gap:8px 12px; padding-bottom:6px;
+}
+.actions:empty { display:none }
+button {
+  border:1px solid var(--line); border-radius:16px; padding:5px 14px;
+  min-width:0; min-height:var(--control); background:var(--card); color:var(--ink);
+  font:inherit; cursor:pointer; box-shadow:0 4px 0 var(--ledge); overflow-wrap:anywhere;
+  -webkit-tap-highlight-color:transparent;
+}
+button.primary { background:var(--accent); color:var(--accent-ink); border-color:transparent; box-shadow:0 4px 0 var(--accent-ledge) }
+button:enabled:hover { border-color:var(--accent-ledge) }
+button:enabled:active { transform:translateY(2px); box-shadow:none }
+button:focus-visible { outline:3px solid var(--accent-ledge); outline-offset:3px }
+:root[data-style="kid"] .actions button {
+  --button-ledge:var(--ledge);
+  min-height:60px; padding:4px clamp(9px,2.5vw,30px); border-radius:20px;
+  font-size:22px; font-weight:900;
+  box-shadow:0 6px 0 var(--button-ledge);
+  transition:transform .1s,box-shadow .1s;
+}
+:root[data-style="kid"] .actions button.primary {
+  --button-ledge:var(--accent-ledge);
+  background:linear-gradient(var(--accent-light),var(--accent) 70%);
+}
+:root[data-style="kid"] .actions button:enabled:active {
+  transform:translateY(4px); box-shadow:0 2px 0 var(--button-ledge);
+}
+:root[data-style="teen"] button { border-radius:10px; box-shadow:none }
+:root[data-style="teen"] button.primary { box-shadow:none }
+button:disabled { cursor:default }
+body:not([data-done]) button:disabled:not(.locked) { opacity:.68 }
+button.selected,.selected { outline:2px solid var(--accent-ledge); outline-offset:2px }
+button.locked,.locked { color:var(--good); background:var(--good-soft) }
+.shake { animation:shake .28s ease-out; outline:2px solid var(--bad); outline-offset:-2px }
+:root[data-style="teen"] .shake { animation:nudge .18s ease-out }
+@keyframes nudge { 33%{transform:translateX(-2px)} 66%{transform:translateX(2px)} }
+@keyframes shake { 25%,75%{transform:translateX(-4px)} 50%{transform:translateX(4px)} }
+.lamp {
+  flex:none; display:grid; grid-template-columns:var(--lamp-size) minmax(0,1fr);
+  align-items:center; gap:10px; min-width:0;
+}
+.lamp svg {
+  width:var(--lamp-size); height:var(--lamp-size);
+  filter:drop-shadow(0 3px 3px var(--shadow));
+}
+.bubble {
+  position:relative; min-width:0; background:var(--card); border:1px solid var(--line);
+  border-radius:17px; padding:7px 12px; overflow-wrap:anywhere; font-size:18px;
+}
+:root[data-style="kid"] .bubble { box-shadow:0 3px 0 var(--ledge) }
+:root[data-style="teen"] .bubble { font-size:15px }
+.bubble::before {
+  content:""; position:absolute; left:-5px; top:50%; width:8px; height:8px; transform:translateY(-50%) rotate(45deg);
+  background:inherit; border-left:1px solid var(--line); border-bottom:1px solid var(--line);
+}
+.bubble[data-tone="bad"] { background:var(--bad-soft); color:var(--bad) }
+.bubble[data-tone="good"] { background:var(--good-soft); color:var(--good) }
+.result { display:flex; flex-wrap:wrap; gap:5px 12px; align-items:center; justify-content:center; animation:pop .3s ease-out }
+.result .stars { color:var(--accent-ledge); letter-spacing:2px; font-size:1.3em; white-space:nowrap }
+:root[data-style="teen"] .result .stars { color:var(--accent) }
+.meta,.subtle { color:var(--muted); font-size:18px }
+:root[data-style="teen"] :is(.meta,.subtle) { font-size:14px }
+@keyframes pop { from { opacity:0; transform:scale(.86) translateY(8px) } }
+.paper { position:fixed; pointer-events:none; top:-20px; width:9px; height:14px; z-index:3; animation:fall 1.25s ease-in forwards }
+@keyframes fall { to { transform:translate(var(--drift),105dvh) rotate(650deg); opacity:.2 } }
+@media (max-width:480px) { .panel { border-width:3px } }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important } }
+/* 小屏缩放整组高度差，高屏按每单位 22px 展示。 */
+:root[data-style="kid"] .board { display:flex; flex-direction:column; justify-content:safe center }
+:root[data-style="kid"] .lineup {
+  flex:1; min-height:132px; max-height:380px;
+  grid-template-rows:minmax(70px,1fr) auto 28px;
+}
+:root[data-style="kid"] .pal {
+  height:var(--kid-height); width:min(90%,102px); border-radius:40px 40px 19px 19px;
+  background:linear-gradient(152deg,var(--pal) 26%,color-mix(in srgb,var(--pal) 76%,var(--ink)));
+  box-shadow:inset 0 -6px 0 var(--shadow),0 4px 0 var(--shadow);
+  color:var(--ink);
+}
+:root[data-style="kid"] .pal svg { width:min(82%,66px); max-height:42px }
+:root[data-style="kid"] .pal strong {
+  color:white; padding:3px 9px; border-radius:999px;
+  background:color-mix(in srgb,var(--pal) 42%,var(--ink));
+  font-size:22px; line-height:1;
+}
+:root[data-style="kid"] .pal.selected {
+  --glow:color-mix(in srgb,var(--accent) 76%,transparent);
+  outline:3px solid var(--accent); outline-offset:3px;
+  box-shadow:inset 0 -6px 0 var(--shadow),0 0 15px 7px var(--glow);
+}
+:root[data-style="kid"] .pal-label { border-color:var(--line); border-top-width:5px }
+:root[data-style="kid"] .compare { color:var(--accent-ledge) }
+:root[data-style="kid"] .compare svg { filter:drop-shadow(0 2px 0 var(--card)) }
+.lineup {
+  display:grid; grid-template-columns:repeat(var(--count),minmax(0,1fr));
+  grid-template-rows:clamp(108px,28vh,200px) auto 28px; align-items:end;
+  gap:4px clamp(4px,1.8vw,16px); text-align:center;
+}
+.pal {
+  position:relative; display:grid; align-content:space-evenly; justify-items:center;
+  grid-row:1; margin-inline:auto; width:min(90%,86px); min-width:0;
+  border-radius:32px 32px 13px 13px; height:var(--height); color:var(--ink);
+  background:linear-gradient(158deg,var(--glint),transparent 58%),var(--pal);
+  box-shadow:inset 0 -5px 0 var(--shadow); font-variant-numeric:tabular-nums;
+}
+:root[data-style="teen"] .pal { border-radius:10px; box-shadow:none; background:color-mix(in srgb,var(--pal) 35%,var(--card)); color:var(--ink) }
+.pal svg { width:min(70%,48px); max-height:27px }
+:root[data-style="teen"] .pal svg { visibility:hidden }
+.pal.fixed::after {
+  content:"✓"; position:absolute; top:-9px; right:-6px; font-size:.8em;
+  width:23px; height:23px; line-height:23px; border-radius:50%; color:var(--good); background:var(--good-soft);
+}
+.pal-label { grid-row:2; border-top:3px solid var(--line); padding-top:5px; overflow-wrap:anywhere }
+.compare { grid-row:3; height:28px; color:var(--accent-ledge) }
+.compare svg { display:block; width:100%; height:100%; overflow:visible }
+.compare path { fill:none; stroke:currentColor; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke }
+:root[data-style="teen"] .compare { color:var(--accent) }
+.prompt { text-align:center; margin:0; font-size:1em }
+</style>
+<style>__THEME__</style>
+</head>
+<body>
+<div class="panel">
+  <header class="hud"><h1 id="title"></h1><span class="progress" id="progress"></span></header>
+  <main><section class="board" id="board" aria-labelledby="title"></section><div class="actions" id="actions"></div></main>
+  <aside class="lamp" aria-label="小灯">
+    <svg viewBox="11 3 42 60" aria-hidden="true"><g>
+      <g class="flame">
+        <path d="M32 6C43 19 50 27 50 38a18 18 0 0 1-36 0C14 27 21 19 32 6Z" fill="#F5AE39"/>
+        <path d="M32 18c6 8 10 13 10 20a10 10 0 0 1-20 0c0-7 4-12 10-20Z" fill="#FFE196"/>
+        <circle cx="25.5" cy="36.5" r="2.7" fill="#392A1E"/><circle cx="38.5" cy="36.5" r="2.7" fill="#392A1E"/>
+        <circle cx="24.6" cy="35.6" r=".9" fill="#fff"/><circle cx="37.6" cy="35.6" r=".9" fill="#fff"/>
+        <circle cx="21.5" cy="41" r="2.2" fill="#FF8A66" opacity=".55"/><circle cx="42.5" cy="41" r="2.2" fill="#FF8A66" opacity=".55"/>
+        <ellipse class="mouth" cx="32" cy="44.3" rx="3.4" ry="2.4" fill="#392A1E"/>
+      </g>
+      <rect x="25" y="53" width="14" height="5" rx="2.5" fill="#16213B"/>
+      <rect x="20" y="57" width="24" height="4" rx="2" fill="#3B4760"/>
+    </g></svg>
+    <div class="bubble" id="speech" role="status"></div>
+  </aside>
+</div>
+<script type="application/json" id="widget-config">__CONFIG__</script>
+<script>
+'use strict';
+const game = 'sort-swap';
+const cfg = JSON.parse(document.getElementById('widget-config').textContent);
+const board = document.getElementById('board');
+const actions = document.getElementById('actions');
+const progress = document.getElementById('progress');
+const speech = document.getElementById('speech');
+const intro = cfg.intro || '从左往右比，左边比右边大就交换。看看箭头指着的两个。';
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const autosolve = location.hash === '#autosolve';
+document.documentElement.dataset.style = cfg.style || 'kid';
+document.getElementById('title').textContent = document.title = cfg.title || '冒泡排序';
+
+let mistakes, finished, started, lastAction, autoTimer;
+let seq = 0;
+let narrating = false;
+let visible = true;
+let voice = true;
+
+function node(tag, className, content = '') {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = content;
+  return el;
+}
+
+function button(label, onClick, className = '') {
+  const el = node('button', className, label);
+  el.type = 'button';
+  el.onclick = onClick;
+  return el;
+}
+
+function post(message) {
+  if (window.parent !== window) window.parent.postMessage(message, '*');
+}
+
+function stopNarration() {
+  if (!narrating) return;
+  narrating = false;
+  post({type:'NARRATE_STOP'});
+}
+
+function narrate(text) {
+  if (autosolve || !visible || !voice || window.parent === window) return;
+  stopNarration();
+  narrating = true;
+  post({type:'NARRATE', seq:++seq, text, rate:1});
+}
+
+addEventListener('message', ({source, data}) => {
+  if (source !== window.parent || !data) return;
+  if (data.type === 'NARRATE_DONE' && data.seq === seq) narrating = false;
+  if (data.type === 'WIDGET_VISIBILITY') {
+    const wasQuiet = !visible || !voice;
+    visible = data.visible !== false;
+    voice = data.narration?.voice !== false;
+    if (!visible || !voice) stopNarration();
+    else if (wasQuiet) narrate(speech.textContent);
+  }
+});
+addEventListener('pagehide', stopNarration);
+
+function say(text, tone = '') {
+  speech.dataset.tone = tone;
+  speech.textContent = text;
+  narrate(text);
+}
+
+function feedback(ok, fallback, target) {
+  const pool = ok ? cfg.praise : cfg.hints;
+  if (!ok) mistakes++;
+  if (target && !ok) {
+    target.classList.remove('shake');
+    void target.offsetWidth;
+    target.classList.add('shake');
+  }
+  say(pool?.length ? pool[Math.floor(Math.random() * pool.length)] : fallback, ok ? 'good' : 'bad');
+}
+
+function update(text, detail) {
+  progress.textContent = text;
+  post({type:'WIDGET_PROGRESS', widget:'play', text});
+  post({
+    type:'WIDGET_STATE', widget:'play',
+    summary:finished ? '已完成 · ' + text : text,
+    detail:{'游戏':game, ...detail, '最近操作':lastAction, '错误次数':String(mistakes)}
+  });
+}
+
+function celebrate() {
+  if (document.documentElement.dataset.style === 'teen' || reduced.matches || autosolve) return;
+  const fragment = document.createDocumentFragment();
+  const colors = ['accent','one','two','three','four','five'];
+  for (let i = 0; i < 32; i++) {
+    const paper = node('i', 'paper');
+    paper.style.left = (i * 3.1) + '%';
+    paper.style.background = 'var(--' + colors[i % colors.length] + ')';
+    paper.style.setProperty('--drift', (i % 2 ? 1 : -1) * (20 + i * 3) + 'px');
+    paper.style.animationDelay = (i % 9) * 28 + 'ms';
+    paper.addEventListener('animationend', () => paper.remove(), {once:true});
+    fragment.append(paper);
+  }
+  document.body.append(fragment);
+}
+
+function complete() {
+  if (finished) return;
+  finished = true;
+  const time_ms = Math.round(performance.now() - started);
+  const stars = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
+  document.body.dataset.done = '1';
+  document.body.dataset.stars = stars;
+  render();
+  board.querySelectorAll('button').forEach(el => { el.disabled = true; });
+  const result = node('div', 'result');
+  const rating = node('strong', 'stars', '★'.repeat(stars) + '☆'.repeat(3 - stars));
+  rating.setAttribute('aria-label', stars + ' 星');
+  result.append(rating, node('span', 'meta', '用时 ' + (time_ms / 1000).toFixed(1) + ' 秒'));
+  const replay = button('再玩一次', () => {
+    reset();
+    (board.querySelector('button:enabled') || actions.querySelector('button'))?.focus();
+  }, 'primary');
+  actions.replaceChildren(result, replay);
+  if (!autosolve) replay.focus();
+  post({type:'WIDGET_EVENT', event:'play_done', widget:'play', game, stars, mistakes, time_ms});
+  celebrate();
+}
+
+function reset() {
+  clearTimeout(autoTimer);
+  delete document.body.dataset.done;
+  delete document.body.dataset.stars;
+  actions.replaceChildren();
+  mistakes = 0;
+  finished = false;
+  started = performance.now();
+  lastAction = '开始游戏';
+  init();
+  render();
+  say(intro);
+}
+
+let queue, index, end, pass, swaps;
+const colors = ['one','two','three','four','five'];
+const face = `<svg viewBox="0 0 68 42" aria-hidden="true">
+  <ellipse cx="19" cy="16" rx="6.8" ry="8.1" fill="currentColor"/>
+  <ellipse cx="49" cy="16" rx="6.8" ry="8.1" fill="currentColor"/>
+  <circle cx="17" cy="13" r="2.3" fill="var(--gray-0)"/>
+  <circle cx="47" cy="13" r="2.3" fill="var(--gray-0)"/>
+  <ellipse cx="10" cy="28" rx="5" ry="3" fill="var(--five)" opacity=".8"/>
+  <ellipse cx="58" cy="28" rx="5" ry="3" fill="var(--five)" opacity=".8"/>
+  <path d="M25 27q9 11 18 0" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+</svg>`;
+const minValue = Math.min(...cfg.items.map(item => item.value));
+const maxValue = Math.max(...cfg.items.map(item => item.value));
+
+function init() {
+  queue = cfg.items.map((item, i) => ({...item, key:i, paint:item.color || 'var(--' + colors[i % colors.length] + ')'}));
+  index = 0;
+  end = queue.length - 1;
+  pass = 1;
+  swaps = 0;
+}
+
+function render() {
+  const lineup = node('div', 'lineup');
+  lineup.style.setProperty('--count', queue.length);
+  queue.forEach((item, i) => {
+    const fixed = finished || i > end;
+    const compare = !finished && (i === index || i === index + 1);
+    const pal = node('div', 'pal' + (fixed ? ' fixed' : '') + (compare ? ' selected' : ''));
+    pal.id = 'pal-' + i;
+    pal.dataset.key = item.key;
+    pal.style.gridColumn = i + 1;
+    const height = 55 + 38 * (item.value - minValue) / (maxValue - minValue || 1);
+    pal.style.setProperty('--height', height + '%');
+    const base = Math.min(0, minValue);
+    const range = maxValue - base;
+    const share = (item.value - base) / (range || 1);
+    pal.style.setProperty('--kid-height', 'calc(70px + ' + share + ' * min(' + range * 22 + 'px, 100% - 70px))');
+    pal.style.setProperty('--pal', item.paint);
+    pal.innerHTML = face;
+    pal.append(node('strong', '', item.value));
+    const label = node('span', 'pal-label', item.name);
+    label.style.gridColumn = i + 1;
+    lineup.append(pal, label);
+  });
+  if (!finished) {
+    const arrow = node('div', 'compare');
+    arrow.innerHTML = '<svg viewBox="0 0 200 28" preserveAspectRatio="none"><path d="M50 5Q100 37 150 5M61 6L50 5 52 15M139 6L150 5 148 15"/></svg>';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.style.gridColumn = (index + 1) + ' / span 2';
+    lineup.append(arrow);
+  }
+  const prompt = finished ? '已从小到大排好，共交换 ' + swaps + ' 次'
+    : queue[index].value + ' 和 ' + queue[index + 1].value + '，要交换吗？';
+  board.replaceChildren(lineup, node('p', 'prompt', prompt));
+  if (!finished) actions.replaceChildren(
+    button('交换', () => play(true), 'primary'), button('不交换', () => play(false))
+  );
+  update(finished ? '全部锁定' : '第 ' + pass + ' 遍 · ' + (index + 1) + ' / ' + end, {
+    '队列':queue.map(item => item.name + ' ' + item.value).join('、'),
+    '比较位置':finished ? '已结束' : (index + 1) + ' 和 ' + (index + 2),
+    '已锁定':String(finished ? queue.length : queue.length - 1 - end)
+  });
+}
+
+function shouldSwap() {
+  return queue[index].value > queue[index + 1].value;
+}
+
+function play(swap) {
+  lastAction = (swap ? '选择交换 ' : '选择不交换 ') + queue[index].name + ' 和 ' + queue[index + 1].name;
+  if (swap !== shouldSwap()) {
+    feedback(false, '再比比两个数，较大的要留在右边。', document.getElementById('pal-' + index));
+    document.getElementById('pal-' + (index + 1)).classList.add('shake');
+    update(progress.textContent, {'队列':queue.map(item => item.name + ' ' + item.value).join('、'),
+      '比较位置':(index + 1) + ' 和 ' + (index + 2), '已锁定':String(queue.length - 1 - end)});
+    return;
+  }
+  const before = new Map();
+  if (swap && !reduced.matches && !autosolve) {
+    for (const pal of board.querySelectorAll('.pal')) before.set(pal.dataset.key, pal.getBoundingClientRect().left);
+  }
+  if (swap) {
+    [queue[index], queue[index + 1]] = [queue[index + 1], queue[index]];
+    swaps++;
+  }
+  index++;
+  const passDone = index === end;
+  if (passDone) {
+    end--;
+    index = 0;
+    pass++;
+  }
+  feedback(true, passDone ? '这一遍找到了剩下最大的，位置锁定！' : '比较正确，继续向右！');
+  if (!end) complete();
+  else {
+    const retainFocus = actions.contains(document.activeElement);
+    render();
+    if (retainFocus) actions.children[swap ? 0 : 1].focus();
+  }
+  for (const pal of board.querySelectorAll('.pal')) {
+    if (!before.has(pal.dataset.key)) continue;
+    const offset = before.get(pal.dataset.key) - pal.getBoundingClientRect().left;
+    if (offset) pal.animate([{transform:'translateX(' + offset + 'px)'}, {transform:'none'}],
+      {duration:200, easing:'ease-out'});
+  }
+}
+
+function solveStep() {
+  play(shouldSwap());
+}
+
+
+reset();
+if (autosolve) {
+  const step = () => {
+    if (finished) return;
+    solveStep();
+    if (!finished) autoTimer = setTimeout(step, 45);
+  };
+  autoTimer = setTimeout(step, 45);
+}
+</script>
+</body>
+</html>

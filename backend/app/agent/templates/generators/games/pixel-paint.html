@@ -1,0 +1,462 @@
+<!doctype html>
+<!-- 像素配置
+公共字段：title（字符串，默认“像素工作台”）、style（kid 或 teen，默认 kid）、
+intro（字符串，省略或为空时用内置规则）、praise/hints（字符串数组，默认 []，使用内置台词）。
+mode：paint（照编号涂色，默认）或 decode（看原图填写编号）。
+levels：2（默认）或 4。pixels：必填，2×2～12×12 的整型方阵，编号 0（最亮）至 levels−1（最暗）。
+例：{"title":"像素图","style":"teen","intro":"","praise":[],"hints":[],"mode":"decode","levels":2,"pixels":[[0,1],[1,0]]} -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WickMind · 玩一玩</title>
+<style>
+/* 小学沿用原型的高饱和配色，初高中使用深色玻璃主题。 */
+:root {
+  --sky:#4FB3FF; --land:#B36BFF; --ink:#2B2340; --muted:#554461;
+  --paper:#FFF8EA; --rim:#fff; --well:#ffeac8; --line:#e1bf88;
+  --card:#fff; --ledge:#d5c2a0; --accent:#FFC93C; --accent-ink:#3c290b;
+  --accent-ledge:#E9A100; --accent-light:#ffe272; --ribbon:#FF7A6B; --on-ribbon:#3b2035;
+  --good:#216742; --good-soft:#c8f1ba; --bad:#972b42; --bad-soft:#ffded7;
+  --one:#4FB3FF; --two:#FFC93C; --three:#5CC46B; --four:#B36BFF; --five:#FF7A6B;
+  --shadow:#38285838; --grid:#b78e4c29; --glint:#ffffff9e;
+  --gray-0:#fff; --gray-1:#bfbfbf; --gray-2:#6a6a6a; --gray-3:#202020;
+  --radius:29px; --weight:800; --control:56px; --tile-control:clamp(56px,11vh,78px); --lamp-size:64px;
+  --space:clamp(10px,2vmin,22px); --row-gap:clamp(7px,1.5vh,12px);
+}
+:root[data-style="teen"] {
+  color-scheme:dark;
+  --sky:#263e59; --land:#101720; --ink:#f3f6fb; --muted:#d1dfed;
+  --paper:#142230ed; --rim:#4b6680; --well:#0d1925; --line:#59718b;
+  --card:#223447; --ledge:#101b28; --accent:#ffc778; --accent-ink:#1e160e;
+  --accent-ledge:#cf9a5a; --ribbon:#473826; --on-ribbon:#ffd392;
+  --good:#a2e9bd; --good-soft:#193c36; --bad:#ff9da9; --bad-soft:#432737;
+  --one:#96ccf4; --two:#f5c28e; --three:#9ed4c2; --four:#c3b4ec; --five:#eda995;
+  --shadow:#0006; --grid:#b6dfff16; --glint:#b6dfff20;
+  --radius:20px; --weight:550; --control:44px; --tile-control:clamp(44px,8.8vh,62px); --lamp-size:48px;
+}
+* { box-sizing:border-box }
+body {
+  margin:0; height:100dvh; padding:clamp(6px,1.2vmin,11px);
+  display:flex; color:var(--ink); font:var(--weight) 20px/1.25
+  "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  background:
+    radial-gradient(ellipse at 8% 0%,var(--glint),transparent 45%),
+    linear-gradient(125deg,var(--sky),var(--land));
+}
+:root[data-style="teen"] body { font-size:16px }
+.panel {
+  flex:1; min-width:0; min-height:0; padding:var(--space);
+  border:5px solid var(--rim); border-radius:var(--radius);
+  background:var(--paper); box-shadow:0 4px 0 var(--shadow),0 9px 22px var(--shadow);
+  display:flex; flex-direction:column; gap:var(--row-gap);
+}
+:root[data-style="teen"] .panel { border-width:1px; backdrop-filter:blur(14px) }
+.hud { flex:none; min-width:0; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 14px }
+h1 { margin:0; font-size:clamp(25px,4.2vw,37px); line-height:1.13; overflow-wrap:anywhere }
+:root[data-style="kid"] h1 { font-weight:900 }
+:root[data-style="teen"] h1 { font-weight:650 }
+.progress {
+  display:flex; align-items:center; gap:8px; color:var(--on-ribbon);
+  background:var(--ribbon); padding:5px 12px; border-radius:999px; white-space:nowrap;
+  font-size:18px; font-variant-numeric:tabular-nums;
+}
+:root[data-style="kid"] .progress { box-shadow:0 3px 0 color-mix(in srgb,var(--ribbon) 75%,var(--ink)) }
+:root[data-style="teen"] .progress { font-size:14px }
+.progress::before { content:""; width:9px; aspect-ratio:1; background:var(--accent); border-radius:50% }
+main { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; gap:var(--row-gap) }
+.board {
+  flex:1; min-width:0; min-height:0; display:grid; align-content:safe center; gap:var(--row-gap);
+  padding:clamp(7px,1.6vmin,15px); overflow:auto;
+  border-radius:calc(var(--radius) - 8px); border:1px solid var(--line);
+  background:
+    radial-gradient(circle,var(--grid) 1px,transparent 1.7px) 0 0/16px 16px,
+    var(--well);
+}
+:root[data-style="kid"] .board {
+  border-width:2px;
+  background:
+    radial-gradient(circle,var(--grid) 1.1px,transparent 2px) 0 0/16px 16px,
+    linear-gradient(160deg,var(--paper),var(--well));
+}
+.actions {
+  flex:none; min-width:0; display:flex; flex-wrap:wrap; align-items:center;
+  justify-content:center; gap:8px 12px; padding-bottom:6px;
+}
+.actions:empty { display:none }
+button {
+  border:1px solid var(--line); border-radius:16px; padding:5px 14px;
+  min-width:0; min-height:var(--control); background:var(--card); color:var(--ink);
+  font:inherit; cursor:pointer; box-shadow:0 4px 0 var(--ledge); overflow-wrap:anywhere;
+  -webkit-tap-highlight-color:transparent;
+}
+button.primary { background:var(--accent); color:var(--accent-ink); border-color:transparent; box-shadow:0 4px 0 var(--accent-ledge) }
+button:enabled:hover { border-color:var(--accent-ledge) }
+button:enabled:active { transform:translateY(2px); box-shadow:none }
+button:focus-visible { outline:3px solid var(--accent-ledge); outline-offset:3px }
+:root[data-style="kid"] .actions button {
+  --button-ledge:var(--ledge);
+  min-height:60px; padding:4px clamp(9px,2.5vw,30px); border-radius:20px;
+  font-size:22px; font-weight:900;
+  box-shadow:0 6px 0 var(--button-ledge);
+  transition:transform .1s,box-shadow .1s;
+}
+:root[data-style="kid"] .actions button.primary {
+  --button-ledge:var(--accent-ledge);
+  background:linear-gradient(var(--accent-light),var(--accent) 70%);
+}
+:root[data-style="kid"] .actions button:enabled:active {
+  transform:translateY(4px); box-shadow:0 2px 0 var(--button-ledge);
+}
+:root[data-style="teen"] button { border-radius:10px; box-shadow:none }
+:root[data-style="teen"] button.primary { box-shadow:none }
+button:disabled { cursor:default }
+body:not([data-done]) button:disabled:not(.locked) { opacity:.68 }
+button.selected,.selected { outline:2px solid var(--accent-ledge); outline-offset:2px }
+button.locked,.locked { color:var(--good); background:var(--good-soft) }
+.shake { animation:shake .28s ease-out; outline:2px solid var(--bad); outline-offset:-2px }
+:root[data-style="teen"] .shake { animation:nudge .18s ease-out }
+@keyframes nudge { 33%{transform:translateX(-2px)} 66%{transform:translateX(2px)} }
+@keyframes shake { 25%,75%{transform:translateX(-4px)} 50%{transform:translateX(4px)} }
+.lamp {
+  flex:none; display:grid; grid-template-columns:var(--lamp-size) minmax(0,1fr);
+  align-items:center; gap:10px; min-width:0;
+}
+.lamp svg {
+  width:var(--lamp-size); height:var(--lamp-size);
+  filter:drop-shadow(0 3px 3px var(--shadow));
+}
+.bubble {
+  position:relative; min-width:0; background:var(--card); border:1px solid var(--line);
+  border-radius:17px; padding:7px 12px; overflow-wrap:anywhere; font-size:18px;
+}
+:root[data-style="kid"] .bubble { box-shadow:0 3px 0 var(--ledge) }
+:root[data-style="teen"] .bubble { font-size:15px }
+.bubble::before {
+  content:""; position:absolute; left:-5px; top:50%; width:8px; height:8px; transform:translateY(-50%) rotate(45deg);
+  background:inherit; border-left:1px solid var(--line); border-bottom:1px solid var(--line);
+}
+.bubble[data-tone="bad"] { background:var(--bad-soft); color:var(--bad) }
+.bubble[data-tone="good"] { background:var(--good-soft); color:var(--good) }
+.result { display:flex; flex-wrap:wrap; gap:5px 12px; align-items:center; justify-content:center; animation:pop .3s ease-out }
+.result .stars { color:var(--accent-ledge); letter-spacing:2px; font-size:1.3em; white-space:nowrap }
+:root[data-style="teen"] .result .stars { color:var(--accent) }
+.meta,.subtle { color:var(--muted); font-size:18px }
+:root[data-style="teen"] :is(.meta,.subtle) { font-size:14px }
+@keyframes pop { from { opacity:0; transform:scale(.86) translateY(8px) } }
+.paper { position:fixed; pointer-events:none; top:-20px; width:9px; height:14px; z-index:3; animation:fall 1.25s ease-in forwards }
+@keyframes fall { to { transform:translate(var(--drift),105dvh) rotate(650deg); opacity:.2 } }
+@media (max-width:480px) { .panel { border-width:3px } }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important } }
+.pixel-stage {
+  --cell:clamp(28px,min(6.2vh,4.7vw),44px);
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
+  gap:clamp(6px,1.5vw,18px); min-width:min-content;
+}
+.pixel-stage.dense { --cell:clamp(28px,4.6vh,33px) }
+.pixel-frame { display:grid; justify-items:center; gap:4px }
+.pixels {
+  display:grid; grid-template-columns:repeat(var(--n),var(--cell)); grid-auto-rows:var(--cell);
+  padding:2px; gap:1px; background:var(--line); border-radius:5px;
+}
+.pixel,button.pixel {
+  display:grid; place-items:center; min-height:28px; min-width:28px; padding:0; border:0;
+  border-radius:2px; box-shadow:none; line-height:1; font-size:18px;
+  background:var(--pixel,var(--card)); color:var(--pixel-ink,var(--ink));
+}
+:root[data-style="teen"] button.pixel { border-radius:2px }
+:root[data-style="teen"] .pixel { font-size:16px }
+button.pixel:hover { outline:2px solid var(--accent-ledge); outline-offset:-2px; z-index:1 }
+button.pixel:active { transform:none }
+.pixel.locked { color:var(--pixel-ink,var(--ink)); opacity:1 }
+/* 空间不足时先收紧间距，较大的方阵在操作区内滚动。 */
+@media (max-width:740px) { .pixel-stage.dense { gap:5px } .pixel-stage.dense .arrow-side { display:none } }
+.arrow-side { color:var(--muted); flex:none }
+.swatch { display:flex; align-items:center; gap:7px; padding-inline:11px }
+.swatch i { width:18px; height:18px; border:1px solid var(--line); border-radius:4px }
+</style>
+<style>__THEME__</style>
+</head>
+<body>
+<div class="panel">
+  <header class="hud"><h1 id="title"></h1><span class="progress" id="progress"></span></header>
+  <main><section class="board" id="board" aria-labelledby="title"></section><div class="actions" id="actions"></div></main>
+  <aside class="lamp" aria-label="小灯">
+    <svg viewBox="11 3 42 60" aria-hidden="true"><g>
+      <g class="flame">
+        <path d="M32 6C43 19 50 27 50 38a18 18 0 0 1-36 0C14 27 21 19 32 6Z" fill="#F5AE39"/>
+        <path d="M32 18c6 8 10 13 10 20a10 10 0 0 1-20 0c0-7 4-12 10-20Z" fill="#FFE196"/>
+        <circle cx="25.5" cy="36.5" r="2.7" fill="#392A1E"/><circle cx="38.5" cy="36.5" r="2.7" fill="#392A1E"/>
+        <circle cx="24.6" cy="35.6" r=".9" fill="#fff"/><circle cx="37.6" cy="35.6" r=".9" fill="#fff"/>
+        <circle cx="21.5" cy="41" r="2.2" fill="#FF8A66" opacity=".55"/><circle cx="42.5" cy="41" r="2.2" fill="#FF8A66" opacity=".55"/>
+        <ellipse class="mouth" cx="32" cy="44.3" rx="3.4" ry="2.4" fill="#392A1E"/>
+      </g>
+      <rect x="25" y="53" width="14" height="5" rx="2.5" fill="#16213B"/>
+      <rect x="20" y="57" width="24" height="4" rx="2" fill="#3B4760"/>
+    </g></svg>
+    <div class="bubble" id="speech" role="status"></div>
+  </aside>
+</div>
+<script type="application/json" id="widget-config">__CONFIG__</script>
+<script>
+'use strict';
+const game = 'pixel-paint';
+const cfg = JSON.parse(document.getElementById('widget-config').textContent);
+const board = document.getElementById('board');
+const actions = document.getElementById('actions');
+const progress = document.getElementById('progress');
+const speech = document.getElementById('speech');
+const intro = cfg.intro || '选好工具，再点格子。编号越大，颜色越深。';
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const autosolve = location.hash === '#autosolve';
+document.documentElement.dataset.style = cfg.style || 'kid';
+document.getElementById('title').textContent = document.title = cfg.title || '像素工作台';
+
+let mistakes, finished, started, lastAction, autoTimer;
+let seq = 0;
+let narrating = false;
+let visible = true;
+let voice = true;
+
+function node(tag, className, content = '') {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = content;
+  return el;
+}
+
+function button(label, onClick, className = '') {
+  const el = node('button', className, label);
+  el.type = 'button';
+  el.onclick = onClick;
+  return el;
+}
+
+function post(message) {
+  if (window.parent !== window) window.parent.postMessage(message, '*');
+}
+
+function stopNarration() {
+  if (!narrating) return;
+  narrating = false;
+  post({type:'NARRATE_STOP'});
+}
+
+function narrate(text) {
+  if (autosolve || !visible || !voice || window.parent === window) return;
+  stopNarration();
+  narrating = true;
+  post({type:'NARRATE', seq:++seq, text, rate:1});
+}
+
+addEventListener('message', ({source, data}) => {
+  if (source !== window.parent || !data) return;
+  if (data.type === 'NARRATE_DONE' && data.seq === seq) narrating = false;
+  if (data.type === 'WIDGET_VISIBILITY') {
+    const wasQuiet = !visible || !voice;
+    visible = data.visible !== false;
+    voice = data.narration?.voice !== false;
+    if (!visible || !voice) stopNarration();
+    else if (wasQuiet) narrate(speech.textContent);
+  }
+});
+addEventListener('pagehide', stopNarration);
+
+function say(text, tone = '') {
+  speech.dataset.tone = tone;
+  speech.textContent = text;
+  narrate(text);
+}
+
+function feedback(ok, fallback, target) {
+  const pool = ok ? cfg.praise : cfg.hints;
+  if (!ok) mistakes++;
+  if (target && !ok) {
+    target.classList.remove('shake');
+    void target.offsetWidth;
+    target.classList.add('shake');
+  }
+  say(pool?.length ? pool[Math.floor(Math.random() * pool.length)] : fallback, ok ? 'good' : 'bad');
+}
+
+function update(text, detail) {
+  progress.textContent = text;
+  post({type:'WIDGET_PROGRESS', widget:'play', text});
+  post({
+    type:'WIDGET_STATE', widget:'play',
+    summary:finished ? '已完成 · ' + text : text,
+    detail:{'游戏':game, ...detail, '最近操作':lastAction, '错误次数':String(mistakes)}
+  });
+}
+
+function celebrate() {
+  if (document.documentElement.dataset.style === 'teen' || reduced.matches || autosolve) return;
+  const fragment = document.createDocumentFragment();
+  const colors = ['accent','one','two','three','four','five'];
+  for (let i = 0; i < 32; i++) {
+    const paper = node('i', 'paper');
+    paper.style.left = (i * 3.1) + '%';
+    paper.style.background = 'var(--' + colors[i % colors.length] + ')';
+    paper.style.setProperty('--drift', (i % 2 ? 1 : -1) * (20 + i * 3) + 'px');
+    paper.style.animationDelay = (i % 9) * 28 + 'ms';
+    paper.addEventListener('animationend', () => paper.remove(), {once:true});
+    fragment.append(paper);
+  }
+  document.body.append(fragment);
+}
+
+function complete() {
+  if (finished) return;
+  finished = true;
+  const time_ms = Math.round(performance.now() - started);
+  const stars = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
+  document.body.dataset.done = '1';
+  document.body.dataset.stars = stars;
+  render();
+  board.querySelectorAll('button').forEach(el => { el.disabled = true; });
+  const result = node('div', 'result');
+  const rating = node('strong', 'stars', '★'.repeat(stars) + '☆'.repeat(3 - stars));
+  rating.setAttribute('aria-label', stars + ' 星');
+  result.append(rating, node('span', 'meta', '用时 ' + (time_ms / 1000).toFixed(1) + ' 秒'));
+  const replay = button('再玩一次', () => {
+    reset();
+    (board.querySelector('button:enabled') || actions.querySelector('button'))?.focus();
+  }, 'primary');
+  actions.replaceChildren(result, replay);
+  if (!autosolve) replay.focus();
+  post({type:'WIDGET_EVENT', event:'play_done', widget:'play', game, stars, mistakes, time_ms});
+  celebrate();
+}
+
+function reset() {
+  clearTimeout(autoTimer);
+  delete document.body.dataset.done;
+  delete document.body.dataset.stars;
+  actions.replaceChildren();
+  mistakes = 0;
+  finished = false;
+  started = performance.now();
+  lastAction = '开始游戏';
+  init();
+  render();
+  say(intro);
+}
+
+const mode = cfg.mode || 'paint';
+const levels = cfg.levels || 2;
+const pixels = cfg.pixels.flat();
+const n = cfg.pixels.length;
+let filled, brush, wrong;
+
+function shade(value) {
+  return levels === 2 ? value * 3 : value;
+}
+
+function init() {
+  filled = new Set();
+  brush = 0;
+  wrong = null;
+}
+
+function grid(reference) {
+  const frame = node('div', 'pixel-frame');
+  frame.append(node('strong', 'subtle', reference ? '原图' : mode === 'decode' ? '数字矩阵' : '画布'));
+  const tiles = node('div', 'pixels');
+  tiles.style.setProperty('--n', n);
+  pixels.forEach((value, i) => {
+    const done = filled.has(i);
+    const painted = reference || (mode === 'paint' && done);
+    const label = reference ? '' : mode === 'paint' ? (done ? '' : value) : (done ? value : '·');
+    const cell = reference ? node('span', 'pixel') : button(label, () => paint(i), 'pixel');
+    if (painted) {
+      cell.style.setProperty('--pixel', 'var(--gray-' + shade(value) + ')');
+      cell.style.setProperty('--pixel-ink', shade(value) >= 2 ? 'var(--gray-0)' : 'var(--gray-3)');
+    }
+    if (!reference) {
+      cell.dataset.cell = i;
+      cell.setAttribute('aria-label', '第 ' + (Math.floor(i / n) + 1) + ' 行第 ' + (i % n + 1) + ' 列' +
+        (done || mode === 'paint' ? '，编号 ' + value : '，未填写'));
+      cell.classList.toggle('locked', done);
+      cell.classList.toggle('shake', wrong === i);
+      cell.disabled = done;
+    }
+    tiles.append(cell);
+  });
+  frame.append(tiles);
+  return frame;
+}
+
+function render() {
+  const stage = node('div', 'pixel-stage ' + mode);
+  stage.classList.toggle('dense', n >= 9);
+  if (mode === 'decode') {
+    stage.append(grid(true), node('span', 'arrow-side', '→'));
+  }
+  stage.append(grid(false));
+  board.replaceChildren(stage);
+  if (!finished) {
+    const tools = Array.from({length:levels}, (_, i) => {
+      const swatch = button(i, () => select(i), 'swatch' + (brush === i ? ' selected' : ''));
+      swatch.dataset.brush = i;
+      swatch.setAttribute('aria-pressed', String(brush === i));
+      swatch.setAttribute('aria-label', (mode === 'paint' ? '选择颜色 ' : '选择数字 ') + i);
+      const chip = node('i', '');
+      chip.style.background = 'var(--gray-' + shade(i) + ')';
+      swatch.prepend(chip);
+      return swatch;
+    });
+    actions.replaceChildren(node('strong', 'subtle', mode === 'paint' ? '色号' : '填入数字'), ...tools);
+  }
+  const rows = cfg.pixels.map((row, y) => row.map((value, x) => filled.has(y * n + x) ? value : '·').join(' '));
+  update(filled.size + ' / ' + pixels.length + ' 格', {
+    '玩法':mode === 'paint' ? '按编号涂色' : '看图填写编号', '已完成矩阵':rows.join(' / '), '当前工具':String(brush)
+  });
+}
+
+function select(value) {
+  brush = value;
+  wrong = null;
+  lastAction = '选了编号 ' + value;
+  render();
+  actions.querySelector('[data-brush="' + value + '"]').focus();
+}
+
+function paint(i) {
+  const keepFocus = board.contains(document.activeElement);
+  lastAction = '给第 ' + (Math.floor(i / n) + 1) + ' 行第 ' + (i % n + 1) + ' 列填 ' + brush;
+  const ok = pixels[i] === brush;
+  wrong = ok ? null : i;
+  if (ok) filled.add(i);
+  feedback(ok, ok ? '这一格完成了！' : '再对照一下编号和色块。');
+  if (filled.size === pixels.length) complete();
+  else {
+    render();
+    if (keepFocus) {
+      const next = ok ? [...board.querySelectorAll('button:enabled')].find(el => Number(el.dataset.cell) > i) : null;
+      (next || board.querySelector('[data-cell="' + i + '"]:enabled') || board.querySelector('button:enabled')).focus();
+    }
+  }
+}
+
+function solveStep() {
+  const i = pixels.findIndex((_, index) => !filled.has(index));
+  if (brush !== pixels[i]) {
+    brush = pixels[i];
+    lastAction = '选了编号 ' + brush;
+    render();
+  } else paint(i);
+}
+
+
+reset();
+if (autosolve) {
+  const step = () => {
+    if (finished) return;
+    solveStep();
+    if (!finished) autoTimer = setTimeout(step, 45);
+  };
+  autoTimer = setTimeout(step, 45);
+}
+</script>
+</body>
+</html>
