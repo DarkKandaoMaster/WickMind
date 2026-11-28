@@ -47,11 +47,16 @@ def _stars_of(kind: str, payload: dict) -> int | None:
 
 
 class _LessonData:
-    __slots__ = ("opened", "results")
+    __slots__ = ("opened", "results", "last")
 
     def __init__(self) -> None:
         self.opened: set[str] = set()                       # 出过产物的活动 id
         self.results: dict[str, list[tuple[str, dict]]] = defaultdict(list)   # 活动 id → [(事件 kind, payload)]
+        self.last = None                                    # 最近一条产物 / 事件的时间（贴纸 earned_at 用）
+
+    def touch(self, at) -> None:
+        if at is not None and (self.last is None or at > self.last):
+            self.last = at
 
 
 def collect(db: Session, pack: Pack, profile_id: str, user_id: str, textbook_id: str | None = None) -> dict[tuple[str, str], _LessonData]:
@@ -66,7 +71,7 @@ def collect(db: Session, pack: Pack, profile_id: str, user_id: str, textbook_id:
     if not sids:
         return out
     arts: dict[str, tuple[str, str, str]] = {}   # artifact id → (教材, 课, 活动)
-    for row in db.scalars(select(Message.artifacts).where(Message.session_id.in_(sids), Message.artifacts.is_not(None))):
+    for row, at in db.execute(select(Message.artifacts, Message.created_at).where(Message.session_id.in_(sids), Message.artifacts.is_not(None))):
         for a in row or []:
             meta = (a or {}).get("meta") or {}
             tb, ls, act = meta.get("textbook_id"), meta.get("lesson_id"), meta.get("activity_id")
@@ -74,10 +79,11 @@ def collect(db: Session, pack: Pack, profile_id: str, user_id: str, textbook_id:
                 continue
             arts[str(a.get("id"))] = (tb, ls, act)
             out[(tb, ls)].opened.add(act)
-    stmt = select(LearnerEvent.kind, LearnerEvent.payload).where(
+            out[(tb, ls)].touch(at)
+    stmt = select(LearnerEvent.kind, LearnerEvent.payload, LearnerEvent.created_at).where(
         LearnerEvent.session_id.in_(sids), LearnerEvent.kind.in_(PROGRESS_EVENTS), owner(LearnerEvent.user_id, user_id),
     ).order_by(LearnerEvent.created_at, LearnerEvent.id)
-    for kind, payload in db.execute(stmt):
+    for kind, payload, at in db.execute(stmt):
         p = payload or {}
         if kind == "quiz_result" and p.get("retry"):
             continue
@@ -87,6 +93,7 @@ def collect(db: Session, pack: Pack, profile_id: str, user_id: str, textbook_id:
         if hit is None or (textbook_id and hit[0] != textbook_id):
             continue
         out[(hit[0], hit[1])].results[hit[2]].append((kind, p))
+        out[(hit[0], hit[1])].touch(at)
     return out
 
 

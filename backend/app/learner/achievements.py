@@ -17,6 +17,8 @@
 - 徽章事件：learner_events.kind = badge，payload {badge_id, title}。check_badges() 在每次 record_event 之后调用，
   已经有同 badge_id 的徽章事件就不再写（幂等）；演示账号的种子记录（learner.seed）也写这种事件。
 - recent_badge：最近 24 小时内得到的徽章里最新的一枚（前端弹"获得新徽章"）；没有为 None。
+- 每枚徽章带 progress {current, target}（current 封顶到 target；已得到的 = target）：连续 3 / 7 天、掌握 5 个知识点、
+  用过 3 种学习方式这类有计数的才有，"有没有"型（第一次练习、一次全对、故事迷、小程序员）与规则表以外的徽章为 null。
 """
 
 from __future__ import annotations
@@ -148,10 +150,26 @@ def _earned(events: list[LearnerEvent]) -> dict[str, LearnerEvent]:
     return out
 
 
-def _badge_out(bid: str, ev: LearnerEvent | None) -> dict:
+def _progress(bid: str, st: dict | None, earned: bool) -> dict | None:
+    """有计数的徽章的进度 {current, target}；没有计数的 / 不认识的 None。"""
+    counts = {
+        "streak-3": ("streak_days", 3),
+        "streak-7": ("streak_days", 7),
+        "five-mastered": ("mastered", 5),
+        "explorer": ("modalities", 3),
+    }
+    if bid not in counts or st is None:
+        return None
+    key, target = counts[bid]
+    v = st[key]
+    cur = len(v) if isinstance(v, (set, list, tuple)) else int(v or 0)
+    return {"current": target if earned else min(cur, target), "target": target}
+
+
+def _badge_out(bid: str, ev: LearnerEvent | None, st: dict | None = None) -> dict:
     b = _BY_ID.get(bid) or {"id": bid, "title": (ev.payload or {}).get("title") if ev else bid, "desc": ""}
     return {"id": bid, "title": b["title"], "desc": b["desc"], "earned": ev is not None,
-            "earned_at": _iso(ev.created_at) if ev else None}
+            "earned_at": _iso(ev.created_at) if ev else None, "progress": _progress(bid, st, ev is not None)}
 
 
 def check_badges(db: Session, pack_id: str, profile_id: str, *, user_id: str) -> list[dict]:
@@ -175,11 +193,11 @@ def check_badges(db: Session, pack_id: str, profile_id: str, *, user_id: str) ->
 
 
 def achievements(db: Session, pack_id: str, profile_id: str, *, user_id: str, now: datetime | None = None) -> dict:
-    """{streak_days, stars_total, quizzes_done, badges[{id,title,desc,earned,earned_at}], recent_badge?}。
+    """{streak_days, stars_total, quizzes_done, badges[{id,title,desc,earned,earned_at,progress}], recent_badge?}。
     badges 列出规则表里的全部徽章（没得到的 earned=false、earned_at=null），已得到的排前面。"""
     st = _stats(db, pack_id, profile_id, user_id, now)
     have = _earned(st["events"])
-    badges = [_badge_out(b["id"], have.get(b["id"])) for b in BADGES]
+    badges = [_badge_out(b["id"], have.get(b["id"]), st) for b in BADGES]
     # 规则表以外的徽章事件（老数据 / 种子）也列出来
     badges += [_badge_out(bid, ev) for bid, ev in have.items() if bid not in _BY_ID]
     badges.sort(key=lambda b: (not b["earned"], b["earned_at"] or ""))

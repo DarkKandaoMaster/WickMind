@@ -203,7 +203,8 @@ def _reason(pack: Pack, ctx: dict, t: Topic, path: list[str], blocked: dict[str,
         other = blocked[t.id]
         line = f"{_label(ctx, pack, other)} 的先修 {me} 只有 {_pct(scores.get(t.id, 0.0))}%，先补 {me}"
     elif status[t.id] == "learning":
-        line = f"已经学了一部分（掌握度 {_pct(scores.get(t.id, 0.0))}%），接着学完"
+        pct = _pct(scores.get(t.id, 0.0))
+        line = "刚开了个头，接着学" if pct < 5 else f"已经学了一部分（掌握度 {pct}%），接着学完"
     else:
         earlier = [p for p in prereqs[t.id] if p in path[:-1]]
         if earlier:

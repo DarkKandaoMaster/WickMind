@@ -70,6 +70,11 @@ def test_default_scene_fallback():
     # 暂未收录的课：没有活动，开场白换成 unmapped_intro
     un = pack.scene(TB, "l3")
     assert un.default and un.activities == [] and un.intro == "「整理书包」还在准备。"
+    # 暂未收录的课：告示牌上写课号课名（占位已代入）+ "问问小灯"入口；已收录的课没有这两个
+    assert un.unmapped_title.type == "object" and un.unmapped_title.label == "项目一 整理书包" and un.unmapped_title.sub == "这一课还在准备"
+    assert un.unmapped_ask.type == "object" and un.unmapped_ask.skin == "chalk" and un.unmapped_ask.label == "问问小灯"
+    assert sc.unmapped_title is None and sc.unmapped_ask is None
+    assert pack.default_scenes["kid"].unmapped_title.label == "{number} {lesson}"   # 模板本身不被改写
     assert pack.scene(TB, "nope") is None and pack.scene("nope", "l1") is None
 
 
@@ -97,6 +102,22 @@ def test_default_scene_filters_by_modality(tmp_path):
 def test_scene_validation_errors(tmp_path, patch, msg):
     base = _pack_copy(tmp_path)
     f = base / "mini-k12/scenes/tb-primary/lessons/l4.yaml"
+    old, new = patch
+    text = f.read_text(encoding="utf-8")
+    assert old in text
+    f.write_text(text.replace(old, new, 1), encoding="utf-8")
+    with pytest.raises(ValueError, match=msg):
+        load_pack("mini-k12", base_dir=base)
+
+
+@pytest.mark.parametrize("patch, msg", [
+    (("unmapped_title: {type: object, x: 2, y: 20, w: 20, h: 20, skin: wood,", "unmapped_title: {type: bubble, x: 50, y: 30,"), "unmapped_title"),
+    (("unmapped_ask: {type: object, x: 75, y: 35,", "unmapped_ask: {type: object, x: 75, y: 92,"), "entry.y"),
+    (("unmapped_ask: {type: object, x: 75, y: 35, w: 15, h: 20,", "unmapped_ask: {type: object, x: 10, y: 60, w: 15, h: 20,"), "小灯"),
+])
+def test_unmapped_entries_validation(tmp_path, patch, msg):
+    base = _pack_copy(tmp_path)
+    f = base / "mini-k12/scenes/_defaults.yaml"
     old, new = patch
     text = f.read_text(encoding="utf-8")
     assert old in text
@@ -164,6 +185,13 @@ def test_scene_api(anon_client):
     # 通用场景 / 学段不符 / 大学没有场景
     d2 = anon_client.get(f"/api/pack/mini-k12/textbooks/{TB}/lessons/l1/scene").json()
     assert d2["default"] is True and d2["title"] == "第1课 机器也会想"
+    assert d2["title_entry"] is None and d2["ask_entry"] is None and data["title_entry"] is None
+    # 暂未收录的课：activities 为空，给 title_entry（只展示）与 ask_entry
+    d3 = anon_client.get(f"/api/pack/mini-k12/textbooks/{TB}/lessons/l3/scene").json()
+    assert d3["lesson"]["mapped"] is False and d3["activities"] == []
+    assert d3["title_entry"] == {"type": "object", "x": 2.0, "y": 20.0, "w": 20.0, "h": 20.0, "skin": "wood", "icon": None,
+                                 "label": "项目一 整理书包", "sub": "这一课还在准备"}
+    assert d3["ask_entry"]["label"] == "问问小灯" and d3["ask_entry"]["skin"] == "chalk" and d3["ask_entry"]["icon"] == "question"
     assert anon_client.get(f"/api/pack/mini-k12/textbooks/{TB}/lessons/{LESSON}/scene", params={"profile_id": "k2"}).status_code == 404
     assert anon_client.get("/api/pack/mini-ds/textbooks/mini-ds-default/lessons/tree-basics/scene").status_code == 404
     assert anon_client.get(f"/api/pack/mini-k12/textbooks/{TB}/lessons/zz/scene").status_code == 404
@@ -337,3 +365,8 @@ def test_real_k12_pack_scenes_load():
     assert not sc.default and [a.id for a in sc.activities] == ["learn", "anim", "play", "story", "quiz"]
     assert all(pack.scene("ys-xxkj-g5", f"u5-{k}") is not None for k in (1, 2, 3, 5))
     assert pack.profile("p1").scene_style == "kid" and pack.profile("p4").scene_style == "teen"
+    # 两种画风的通用场景都给暂未收录的课配了"课名牌 + 问问小灯"（ys-xxkj-g3 第2课、ys-xxkj-g7 第1课都没有知识点）
+    for tb, ls in (("ys-xxkj-g3", "u1-2"), ("ys-xxkj-g7", "u1-1")):
+        un = pack.scene(tb, ls)
+        assert un.default and un.activities == [] and un.unmapped_title.type == "object" and un.unmapped_ask is not None
+        assert "{" not in un.unmapped_title.label and un.unmapped_title.label.endswith(tb == "ys-xxkj-g3" and "使用数字设备" or "互联网发展靠创新")

@@ -668,6 +668,9 @@ class SceneSticker(BaseModel):
 class Scene(BaseModel):
     """scenes/<textbook>/lessons/<lesson>.yaml 场景课；scenes/_defaults.yaml 里按画风各一个通用场景（台词可用
     {lesson} 课名 / {number} 课号 / {unit} 单元名 / {topic} 第一个知识点名 占位，unmapped_intro = 暂未收录的课的开场白）。
+    暂未收录的课（没有知识点、没有活动）另有两个入口（都是 SceneEntry，坐标规则同活动入口，label / sub 可用占位）：
+    unmapped_title = 只展示的物件（type 必须 object；告示牌 / 玻璃板上写课号课名 + 一行小字），
+    unmapped_ask = "问问小灯"入口（object 或 bubble；点开 = 和小灯自由对话）。已收录的课解析后这两个是 None。
     image 相对 base（专属场景 = scenes/<textbook>，通用场景 = scenes）。"""
 
     model_config = ConfigDict(extra="ignore")
@@ -679,6 +682,8 @@ class Scene(BaseModel):
     why_hint: str = ""
     summary: str = ""
     unmapped_intro: str = ""
+    unmapped_title: SceneEntry | None = None
+    unmapped_ask: SceneEntry | None = None
     sticker: SceneSticker | None = None
     activities: list[SceneActivity] = Field(default_factory=list)
     # 加载器 / Pack.scene 填
@@ -885,12 +890,17 @@ class Pack(BaseModel):
                         if errs:
                             problems.append(f"{w}：小游戏 {tmpl} 配置不合法：{'；'.join(errs)}")
 
+        def check_unmapped(sc: Scene, where: str) -> None:
+            if sc.unmapped_title is not None and sc.unmapped_title.type != "object":
+                problems.append(f"{where}：unmapped_title 只展示文字，type 要是 object（画里的告示牌 / 玻璃板）")
+
         for style, sc in self.default_scenes.items():
             where = f"scenes/_defaults.yaml 的 {style}"
             if style not in SCENE_STYLES:
                 problems.append(f"{where}：画风只能是 {'/'.join(SCENE_STYLES)}")
                 continue
             image_ok(sc.image_rel(), where)
+            check_unmapped(sc, where)
             for a in sc.activities:
                 check_activity(a, where, self.profiles[0], None, sc)
         for tb_id, lessons in self.scenes.items():
@@ -910,6 +920,7 @@ class Pack(BaseModel):
                 if profile.scene_style is None:
                     problems.append(f"{where}：学段 {profile.id} 没设 scene_style，不用场景形态")
                 image_ok(sc.image_rel(), where)
+                check_unmapped(sc, where)
                 for a in sc.activities:
                     check_activity(a, where, profile, hit[1], sc)
         for tb_id, maps in self.unit_maps.items():
@@ -950,7 +961,7 @@ class Pack(BaseModel):
 
         解析后：style 有值；title 有值（缺省 = 课号 + 课名）；每个活动的 topic 填好（缺省 = 本课第一个知识点）；
         学段没开放的模态的活动去掉；通用场景里没有预制内容可出的活动（没有演示 / 没有小游戏配置 / 没有预生成绘本 /
-        没有编程题）也去掉；暂未收录的课没有活动。教材 / 课不存在、学段没有 scene_style 且没有专属场景 → None。"""
+        没有编程题）也去掉；暂未收录的课没有活动，只留 unmapped_title / unmapped_ask（占位已代入；已收录的课这两个是 None）。教材 / 课不存在、学段没有 scene_style 且没有专属场景 → None。"""
         tb = self.textbook(textbook_id)
         hit = tb.lesson(lesson_id) if tb else None
         if tb is None or hit is None:
@@ -988,6 +999,12 @@ class Pack(BaseModel):
                 a.entry.label, a.entry.sub = _fill(a.entry.label, values), _fill(a.entry.sub, values)
                 for c in a.cards:
                     c.title, c.text, c.say = _fill(c.title, values), _fill(c.text, values), _fill(c.say, values)
+        if topic_ids:
+            sc.unmapped_title = sc.unmapped_ask = None
+        else:
+            for e in (sc.unmapped_title, sc.unmapped_ask):
+                if e is not None:
+                    e.label, e.sub = _fill(e.label, values), _fill(e.sub, values)
         sc.style = sc.style or profile.scene_style or "kid"
         sc.title = sc.title or lesson.label()
         kept: list[SceneActivity] = []

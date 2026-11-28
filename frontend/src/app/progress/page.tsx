@@ -33,6 +33,8 @@ import { cn } from "@/lib/utils";
 import { stageOf, useCatalog } from "@/store/catalog";
 import { MASTERED, chapterNo, mapTopic, useCourse } from "@/store/course";
 import { learningKey, useLearning } from "@/store/learning";
+import { useGameStyle } from "@/components/game/stage";
+import { AchievementWall } from "@/components/game/achievement-wall";
 
 function md(iso: string | null): string {
   if (!iso) return "—";
@@ -64,7 +66,13 @@ const loadReport = () => api.getReport(undefined, 30) as Promise<Report30>;
 const loadAchievements = () => api.achievements();
 const loadGraph = () => api.graph();
 
+/** 游戏版：K12 学段（profile.scene_style 有值）换成"成就墙"（components/game/achievement-wall.tsx）；大学照旧 */
 export default function ProgressPage() {
+  const gameStyle = useGameStyle();
+  return gameStyle ? <AchievementWall gameStyle={gameStyle} /> : <ClassicProgressPage />;
+}
+
+function ClassicProgressPage() {
   const router = useRouter();
   const profileId = useLearning((s) => s.profileId);
   const stageId = useLearning((s) => s.stageId);

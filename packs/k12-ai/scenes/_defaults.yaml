@@ -1,24 +1,30 @@
 # 游戏版通用场景（施工-游戏 §2）：没有专属场景 yaml 的课按学段画风用这里的场景。
 # image 相对 scenes/。台词可用占位：{lesson} 课名、{number} 课号、{unit} 单元名、{topic} 本课第一个知识点名。
 # 活动不写 topic（按课代入第一个知识点）；学段没开的模态、没有预制内容可出的活动（没有演示 / 小游戏配置 / 预生成绘本 /
-# 编程题）在运行时去掉。unmapped_intro = 暂未收录的课（没有知识点，只能自由提问）的开场白。
+# 编程题）在运行时去掉。unmapped_intro = 暂未收录的课（没有知识点，只能自由提问）的开场白；
+# unmapped_title = 暂未收录的课画里只展示的物件（告示牌 / 玻璃板上写课号课名 + 一行小字，type 必须 object），
+# unmapped_ask = 暂未收录的课的"问问小灯"入口（黑板 / 平板，点开和小灯自由对话）。坐标规则同活动入口。
+# 插画：_defaults/img/default-<kid|teen>.webp（tools/scenegen/default_art.py 生成，构图 = layouts.py 的 k-sign-board / t-glass-tablet，
+# 坐标是看图模型检测的写字面框，2026-11-28）。通用场景以前借用的 ys-xxkj-g5/img/scene-bubble.webp、_defaults/img/scene-dtree.webp 留着没删。
 kid:
-  image: ys-xxkj-g5/img/scene-bubble.webp     # 先复用第19课的操场插画
+  image: _defaults/img/default-kid.webp       # 小灯的户外探索营地（左木告示牌 / 右画架黑板）
   title: "{number} {lesson}"
   intro: 今天我们来闯「{lesson}」这一关！先去告示牌那儿听我讲一讲，再去天上的气泡里玩一玩、考考自己吧。
   why_hint: 有不懂的就按住黄色按钮问我，我会用说话回答你。
   summary: 「{lesson}」这一关过啦！你又学会了一个新本领。
-  unmapped_intro: 「{lesson}」这一课我还在准备呢。有想问的，就按住黄色按钮问我吧！
+  unmapped_intro: 「{lesson}」这一课我还在准备呢。有想问的，就点黑板问问我，或者按住黄色按钮跟我说！
+  unmapped_title: {type: object, x: 0.8, y: 26.7, w: 22.4, h: 23.1, skin: wood, label: "{number} {lesson}", sub: 这一课小灯还在准备，先来问问我吧}
+  unmapped_ask: {type: object, x: 83.4, y: 38.8, w: 13.2, h: 17.2, skin: chalk, icon: question, label: 问问小灯, sub: 想知道什么都行}
   sticker: {id: level-star, title: 闯关小星星}
   activities:
     - id: learn
       kind: notes
       core: true
-      entry: {type: object, x: 1.2, y: 22.5, w: 21.4, h: 22.5, skin: wood, label: 讲一讲, sub: "{topic}"}
+      entry: {type: object, x: 0.8, y: 26.7, w: 22.4, h: 23.1, skin: wood, label: 讲一讲, sub: "{topic}"}
     - id: anim
       kind: animation
       core: true
-      entry: {type: object, x: 82.4, y: 35.5, w: 15.4, h: 21, skin: chalk, label: 看动画, sub: 动起来看一看}
+      entry: {type: object, x: 83.4, y: 38.8, w: 13.2, h: 17.2, skin: chalk, label: 看动画, sub: 动起来看一看}
     - id: play
       kind: play
       core: true
@@ -30,21 +36,23 @@ kid:
       kind: quiz
       count: 3
       core: true
-      entry: {type: bubble, x: 80, y: 22, icon: question, label: 考考你, sub: 3 道小题}
+      entry: {type: bubble, x: 64, y: 21, icon: question, label: 考考你, sub: 3 道小题}
 
 teen:
-  image: _defaults/img/scene-dtree.webp       # 复用决策树一课的自习室插画
+  image: _defaults/img/default-teen.webp      # 通用 AI 实验室 / 自习工作室（左磨砂玻璃板 / 右工作台平板）
   title: "{number} {lesson}"
   intro: 这节我们学「{lesson}」。先从左边的原理板开始，看懂了再去动手、做题。
   why_hint: 点我可以直接语音提问，比如：这个方法为什么有效？
   summary: 「{lesson}」完成。回头看看原理板，试着用自己的话把要点讲一遍。
-  unmapped_intro: 「{lesson}」这一课的内容还在整理。有问题可以直接点我语音提问。
+  unmapped_intro: 「{lesson}」这一课的内容还在整理。可以点右边的平板文字提问，或者直接点我语音提问。
+  unmapped_title: {type: object, x: 3.9, y: 37.7, w: 20.5, h: 23.3, skin: glass, label: "{number} {lesson}", sub: 这一课小灯还在准备，先来问问我吧}
+  unmapped_ask: {type: object, x: 76, y: 52.5, w: 14.5, h: 12.4, skin: glass, icon: question, label: 问问小灯, sub: 想知道什么都行}
   sticker: {id: lesson-clear, title: 本课通关}
   activities:
     - id: learn
       kind: notes
       core: true
-      entry: {type: object, x: 5, y: 30.5, w: 23, h: 27, skin: glass, label: 原理板, sub: "{topic}"}
+      entry: {type: object, x: 3.9, y: 37.7, w: 20.5, h: 23.3, skin: glass, label: 原理板, sub: "{topic}"}
     - id: anim
       kind: animation
       core: true
@@ -52,10 +60,10 @@ teen:
     - id: play
       kind: play
       core: true
-      entry: {type: bubble, x: 54.6, y: 37, icon: tree, label: 动手做, sub: 自己调一调}
+      entry: {type: bubble, x: 55, y: 22, icon: tree, label: 动手做, sub: 自己调一调}
     - id: code
       kind: code
-      entry: {type: bubble, x: 78, y: 46, icon: code, label: 写代码, sub: Python · 服务端判题}
+      entry: {type: bubble, x: 64, y: 34, icon: code, label: 写代码, sub: Python · 服务端判题}
     - id: quiz
       kind: quiz
       count: 5

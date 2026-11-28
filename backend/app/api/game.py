@@ -116,6 +116,9 @@ def scene_out(pack: Pack, tb: Textbook, unit, lesson, profile: Profile, sc: Scen
         "summary": _line(pack, profile, sc.summary),
         "sticker": sc.sticker.model_dump() if sc.sticker else None,
         "activities": acts,
+        # 暂未收录的课：画里只展示的物件（课号课名 + 一行小字）与"问问小灯"入口；已收录的课为 null
+        "title_entry": sc.unmapped_title.model_dump() if sc.unmapped_title else None,
+        "ask_entry": sc.unmapped_ask.model_dump() if sc.unmapped_ask else None,
     }
 
 

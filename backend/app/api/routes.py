@@ -23,6 +23,7 @@ from ..learner import lesson as lessons
 from ..learner import report as reports
 from ..learner import scene as scene_progress
 from ..learner import service as learner
+from ..learner import stickers as stickers_mod
 from ..packs.loader import Pack, Textbook, default_pack_id, get_pack, load_catalog
 from ..speech import asr, tts
 from . import schemas
@@ -552,6 +553,26 @@ def get_learner_achievements(
     profile_id = _profile_id(pack, profile_id, user)
     achievements_mod.check_badges(db, pack.id, profile_id, user_id=user.id)
     return achievements_mod.achievements(db, pack.id, profile_id, user_id=user.id)
+
+
+@router.get("/learner/stickers")
+def get_learner_stickers(
+    profile_id: str | None = None,
+    textbook_id: str | None = None,
+    db: Session = Depends(get_db),
+    pack: Pack = Depends(_pack),
+    user: User = Depends(require_user),
+):
+    """游戏版贴纸册：{textbook_id, earned, total, stickers[{id, title, lesson_id, lesson_number, lesson_title, unit_id,
+    unit_number, unit_title, earned, earned_at, stars}]}。只列有专属场景且写了 sticker 的课；earned = 已过关
+    （与 /api/learner/textbook 的 passed 同一套推算）。教材缺省同 /api/learner/textbook。"""
+    profile_id = _profile_id(pack, profile_id, user)
+    tb = _textbook(pack, profile_id, textbook_id, user)
+    if tb is None:
+        tb = next(iter(pack.textbooks_for(profile_id)), None)
+    if tb is None:
+        raise HTTPException(404, f"学段 {profile_id} 没有教材")
+    return stickers_mod.stickers(db, pack, profile_id, tb, user_id=user.id)
 
 
 @router.get("/learner/recommend")

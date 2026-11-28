@@ -18,10 +18,18 @@ import { InterestCard, PathCard } from "@/components/graph/side-cards";
 import { shortVolume, stageOf, textbookOf, useCatalog } from "@/store/catalog";
 import { learningKey, useLearning } from "@/store/learning";
 import { cn } from "@/lib/utils";
+import { useGameStyle } from "@/components/game/stage";
+import { StarMapView } from "@/components/game/star-map";
 
 type Scope = "textbook" | "all";
 
+/** 游戏版：K12 学段（profile.scene_style 有值）换成"知识星图"（components/game/star-map.tsx）；大学照旧 */
 export default function GraphPage() {
+  const gameStyle = useGameStyle();
+  return gameStyle ? <StarMapView gameStyle={gameStyle} /> : <ClassicGraphPage />;
+}
+
+function ClassicGraphPage() {
   const ready = useLearning((s) => s.ready);
   const stageId = useLearning((s) => s.stageId);
   const packId = useLearning((s) => s.packId);

@@ -1,28 +1,32 @@
 "use client";
 
-// 首页（K12，profile.scene_style 有值）："小灯的家"（施工-游戏 §4.2）。
-// 背景：当前单元的地图插画（柔光遮罩），拿不到就画通用风景（以后换成专门的插画）。
-// 顶栏：头像（菜单：换学段 / 教材、学习报告、退出）、星星总数、连续天数。
-// 中间：小灯 + 问候字幕（"按住问小灯" = 实时通话，用一个自由提问会话）。
-// 入口：继续闯关大卡（第一个没过关的已收录课）/ 闯关地图 / 知识星图 / 我的成就 / 问小灯；
-// 下面两块告示牌：推荐下一课、该复习了（/api/learner/recommend）。
+// 首页（K12，profile.scene_style 有值）："小灯的家"（施工-游戏 §4.2）——和场景课同一种形态：整屏插画（cover），入口是画里的物件，
+// 文字"写"在物件上（坐标 = 插画百分比，见 home-layout.ts；插画 public/game/home-<kid|teen>.webp 由 tools/scenegen/home_art.py 生成）。
+// kid = 白天山坡上的树屋小院，teen = 夜晚山顶的小天文台。物件：
+//   大告示牌 / 发光屏 = 继续闯关（第一个没过关的已收录课 + "出发！"；全部过关换一句话、去地图）；
+//   卷轴地图 / 星图 = 闯关地图；望远镜 = 知识星图；奖杯柜（铭牌上写徽章数 · 连续天数）= 我的成就；
+//   软木布告栏 = 推荐下一课 / 该复习了（/api/learner/recommend，各 2～3 条，点了进那一课；没有就一句鼓励）；
+//   小灯站在左下空地上：问候字幕 + 配音，"按住问小灯" / 点小灯 = 实时通话（自由提问会话）。
+// 顶栏：左上头像（菜单：换学段 / 教材、学习报告、退出），右上连续天数火苗 + 星星总数。
+// 手机竖屏（≤ 760 宽或竖屏）：插画在上（只露中间一段）+ 小灯字幕叠在图上，下面入口纵向排列。
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api, type LearnerAchievements, type LearnerRecommend } from "@/lib/api";
-import { gameApi, lessonPassed, normalizeMap, type SceneStyle } from "@/lib/game";
+import { api, type LearnerAchievements, type LearnerRecommend, type RecommendItem, type Textbook } from "@/lib/api";
+import { lessonPassed, type SceneStyle } from "@/lib/game";
 import { lessonHref } from "@/lib/lesson";
 import { say, stopVoice } from "@/lib/voice";
 import { useAuth } from "@/store/auth";
 import { shortVolume, stageOf, useCatalog } from "@/store/catalog";
-import { useCourse } from "@/store/course";
+import { findLesson, useCourse } from "@/store/course";
 import { learningKey, useLearning } from "@/store/learning";
 import { displayName } from "@/components/shell/account-menu";
-import { GameRoot, Scenery } from "./stage";
+import { GameRoot } from "./stage";
 import { Hud, StarPill } from "./hud";
 import { EntryIcon } from "./icons";
 import { CallSheet, LampGuide, freeCallSession, useLampCall } from "./lamp-guide";
+import { HOME_LAYOUT, boxStyle, unionBox, type HomeLayout } from "./home-layout";
 import { cn } from "@/lib/utils";
 
 function greet(d = new Date()) {
@@ -30,15 +34,31 @@ function greet(d = new Date()) {
   return h < 5 ? "晚上好" : h < 11 ? "早上好" : h < 13 ? "中午好" : h < 18 ? "下午好" : "晚上好";
 }
 
+/** 手机 / 竖屏：插画放不下物件入口，改成"图在上 + 入口纵排" */
+function usePortrait(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 760px), (max-aspect-ratio: 1/1)");
+    const f = () => setOn(mq.matches);
+    f();
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
+  }, []);
+  return on;
+}
+
+type Cont = { unit: Textbook["units"][number]; lesson: Textbook["units"][number]["lessons"][number]; allDone: boolean };
+
 export function GameHome({ gameStyle }: { gameStyle: SceneStyle }) {
   const router = useRouter();
   const teen = gameStyle === "teen";
+  const L = HOME_LAYOUT[gameStyle];
+  const portrait = usePortrait();
   const user = useAuth((s) => s.user);
   const logout = useAuth((s) => s.logout);
   const textbook = useCourse((s) => s.textbook);
   const loadTextbook = useCourse((s) => s.loadTextbook);
   const key = useLearning((s) => (s.ready ? learningKey(s) : null));
-  const packId = useLearning((s) => s.packId);
   const textbookId = useLearning((s) => s.textbookId);
   const profileId = useLearning((s) => s.profileId);
   const stageId = useLearning((s) => s.stageId);
@@ -51,6 +71,7 @@ export function GameHome({ gameStyle }: { gameStyle: SceneStyle }) {
 
   const [ach, setAch] = useState<LearnerAchievements | null>(null);
   const [rec, setRec] = useState<LearnerRecommend | null>(null);
+  const [recFailed, setRecFailed] = useState(false);
   useEffect(() => {
     if (!key) return;
     let alive = true;
@@ -61,37 +82,24 @@ export function GameHome({ gameStyle }: { gameStyle: SceneStyle }) {
     api
       .recommend()
       .then((r) => alive && setRec(r))
-      .catch(() => undefined);
+      .catch(() => alive && setRecFailed(true));
     return () => {
       alive = false;
     };
   }, [key]);
 
-  // 继续闯关：第一个没过关的已收录课
-  const cont = useMemo(() => {
+  // 继续闯关：第一个没过关的已收录课；全部过关 = allDone（指第一个已收录课，告示牌换一句话）
+  const cont = useMemo<Cont | null>(() => {
     if (!textbook) return null;
     for (const unit of textbook.units) {
-      for (const lesson of unit.lessons) if (lesson.topics.length && !lessonPassed(lesson)) return { unit, lesson };
+      for (const lesson of unit.lessons) if (lesson.topics.length && !lessonPassed(lesson)) return { unit, lesson, allDone: false };
     }
     const unit = textbook.units.find((u) => u.lessons.some((l) => l.topics.length));
     const lesson = unit?.lessons.find((l) => l.topics.length);
-    return unit && lesson ? { unit, lesson } : null;
+    return unit && lesson ? { unit, lesson, allDone: true } : null;
   }, [textbook]);
   const stars = useMemo(() => (textbook ? textbook.units.reduce((n, u) => n + (u.stars ?? 0), 0) : 0), [textbook]);
-
-  // 背景：当前单元的地图插画
-  const [bg, setBg] = useState<string | null>(null);
-  useEffect(() => {
-    if (!packId || !textbookId || !cont) return;
-    let alive = true;
-    gameApi
-      .unitMap(packId, textbookId, cont.unit.id)
-      .then((raw) => alive && setBg(normalizeMap(raw, gameStyle).image_url))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [packId, textbookId, cont, gameStyle]);
+  const badges = ach ? ach.badges.filter((b) => b.earned).length : null;
 
   // 小灯问候
   const name = displayName(user);
@@ -100,9 +108,13 @@ export function GameHome({ gameStyle }: { gameStyle: SceneStyle }) {
   useEffect(() => {
     if (greeted.current || !textbook) return;
     greeted.current = true;
-    const text = cont
-      ? `${greet()}${name ? `，${name}` : ""}！今天接着闯「${cont.unit.title}」吧，下一关是${cont.lesson.number}「${cont.lesson.title}」。`
-      : `${greet()}${name ? `，${name}` : ""}！想学什么，就按住黄色按钮问我。`;
+    const hi = `${greet()}${name ? `，${name}` : ""}！`;
+    const text =
+      cont && !cont.allDone
+        ? `${hi}今天接着闯「${cont.unit.title}」吧，下一关是${cont.lesson.number}「${cont.lesson.title}」。`
+        : cont
+          ? `${hi}这本书的关卡你都闯过啦！去地图上挑一关再玩玩，或者按住黄色按钮问我。`
+          : `${hi}想学什么，就按住黄色按钮问我。`;
     setCaption(text);
     void say(text, { profileId });
   }, [textbook, cont, name, profileId]);
@@ -119,66 +131,125 @@ export function GameHome({ gameStyle }: { gameStyle: SceneStyle }) {
     stopVoice();
     router.push(href);
   };
+  const goCont = () => {
+    if (cont && !cont.allDone) go(lessonHref(cont.lesson.topics[0].id, { textbookId, lessonId: cont.lesson.id }));
+    else go("/course");
+  };
+  /** 推荐 / 复习的知识点 → 本册里映射到它的第一课（找不到就只带知识点） */
+  const goTopic = (topicId: string) => {
+    const hit = findLesson(textbook, { topicId });
+    go(lessonHref(topicId, { textbookId, lessonId: hit?.lesson.id ?? null }));
+  };
+
+  const signText = !textbook
+    ? { small: "", big: "正在打开你的教材…", btn: null }
+    : cont && !cont.allDone
+      ? { small: `继续闯关 · ${cont.unit.number} ${cont.unit.title}`, big: `${cont.lesson.number} ${cont.lesson.title}`.trim(), btn: "出发！" }
+      : cont
+        ? { small: "全部过关啦", big: teen ? "这本书的关卡都完成了" : "这本书的关卡都闯过啦！", btn: "回地图看看" }
+        : { small: "闯关地图", big: teen ? "从地图里挑一课开始" : "去地图挑一关吧！", btn: "出发！" };
+  const achSub = ach ? `${badges} 枚徽章 · 连续 ${ach.streak_days} 天` : "星星、贴纸和徽章";
+
+  const lamp = (
+    <LampGuide
+      teen={teen}
+      caption={caption}
+      onCaptionClose={() => setCaption(null)}
+      onLampClick={ask}
+      onAsk={blocked ? undefined : ask}
+      className="g-hx-lamp"
+    />
+  );
+
+  const sign = (
+    <button type="button" className="g-hx-obj g-hx-sign" style={boxStyle(L.sign)} onClick={goCont} disabled={!textbook} aria-label={`${signText.small} ${signText.big}`}>
+      {signText.small && <small>{signText.small}</small>}
+      <b>{signText.big}</b>
+      {signText.btn && <span className={cn("g-btn", !teen && !portrait && "lg", portrait && "sm")}>{signText.btn}</span>}
+    </button>
+  );
+
+  const notes = (
+    <>
+      <NoteCard
+        tone="sun"
+        teen={teen}
+        title="推荐下一课"
+        icon="star"
+        items={rec?.next}
+        loading={!rec && !recFailed}
+        empty={teen ? "推荐路径都走完了，去地图挑一课继续。" : "都学得差不多啦，去地图挑一关吧！"}
+        onGo={goTopic}
+      />
+      <NoteCard
+        tone="sky"
+        teen={teen}
+        title="该复习了"
+        icon="book"
+        items={rec?.review}
+        loading={!rec && !recFailed}
+        empty={teen ? "暂时没有需要复习的内容，保持住。" : "暂时没有要复习的，真棒！"}
+        onGo={goTopic}
+      />
+    </>
+  );
 
   return (
-    <GameRoot gameStyle={gameStyle}>
-      {bg ? (
-        <div style={{ position: "absolute", inset: 0 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- 课程包插画 */}
-          <img src={bg} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", filter: teen ? "brightness(.55) saturate(.9)" : "saturate(1.05)" }} />
-          <div style={{ position: "absolute", inset: 0, background: teen ? "rgba(10,18,28,.35)" : "linear-gradient(rgba(255,248,234,.15), rgba(255,248,234,.45))" }} />
+    <GameRoot gameStyle={gameStyle} className="g-hx">
+      {portrait ? (
+        <div className="g-hm">
+          <div className="g-hm-hero">
+            {/* 插画按高度铺满、横向只露一段（--f = 对准的横向百分比，同 object-position），告示牌上照样写字 */}
+            <div className="g-hm-stage g-hx-stage" style={{ "--f": L.mobileFocus, "--g-aspect": L.aspect } as CSSProperties}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- 首页插画（public/game） */}
+              <img src={L.image} alt="" draggable={false} />
+              {sign}
+            </div>
+            {lamp}
+          </div>
+          <div className="g-hm-list">
+            <div className="g-hm-row">
+              <MobileTile icon="map" title="闯关地图" sub={tbLabel || "一课一关"} teen={teen} onClick={() => go("/course")} />
+              <MobileTile icon="planet" title="知识星图" sub="知识连成网" teen={teen} onClick={() => go("/graph")} />
+              <MobileTile icon="trophy" title="我的成就" sub={achSub} teen={teen} onClick={() => go("/progress")} />
+            </div>
+            <div className="g-hm-notes">{notes}</div>
+          </div>
         </div>
       ) : (
-        <Scenery gameStyle={gameStyle} />
+        <HomeStage L={L} teen={teen}>
+          {/* ① 大告示牌 / 发光屏：继续闯关 */}
+          {sign}
+          {/* ② 地图：闯关地图 */}
+          <button type="button" className="g-hx-obj g-hx-map" style={boxStyle(L.map)} onClick={() => go("/course")} aria-label="闯关地图">
+            <span className="g-hx-tag">
+              <b>闯关地图</b>
+              {tbLabel && <small>{tbLabel}</small>}
+            </span>
+          </button>
+          {/* ③ 望远镜：知识星图 */}
+          <button type="button" className="g-hx-obj g-hx-scope" style={boxStyle(L.telescope)} onClick={() => go("/graph")} aria-label="知识星图">
+            <span className="g-hx-tag">
+              <b>知识星图</b>
+              <small>看看知识连成什么样</small>
+            </span>
+          </button>
+          {/* ④ 奖杯柜：我的成就（铭牌上写字） */}
+          <button type="button" className="g-hx-obj g-hx-cabinet" style={boxStyle(unionBox(L.cabinet, L.plaque))} onClick={() => go("/progress")} aria-label={`我的成就：${achSub}`} />
+          <div className="g-hx-plaque" style={boxStyle(L.plaque)} aria-hidden>
+            <b>我的成就</b>
+            <small>{achSub}</small>
+          </div>
+          {/* ⑤ 布告栏：推荐下一课 / 该复习了 */}
+          <div className="g-hx-cork" style={boxStyle(L.cork)}>
+            {notes}
+          </div>
+          {/* ⑥ 小灯站在空地上 */}
+          <div className="g-hx-lampbox" style={{ left: `${L.lamp.x}%`, bottom: `${100 - L.lamp.y}%` }}>
+            {lamp}
+          </div>
+        </HomeStage>
       )}
-
-      <div className="g-home">
-        <div className="g-home-wrap">
-          <div className="g-home-hero">
-            <LampGuide teen={teen} caption={caption} onLampClick={ask} onAsk={blocked ? undefined : ask} className="g-home-lamp" />
-          </div>
-
-          <div className="g-home-grid">
-            {cont ? (
-              <button type="button" className="g-tile big" onClick={() => go(lessonHref(cont.lesson.topics[0].id, { textbookId, lessonId: cont.lesson.id }))}>
-                <span className="ic">
-                  <EntryIcon name="star" teen={teen} />
-                </span>
-                <small>
-                  继续闯关 · {cont.unit.number} {cont.unit.title}
-                </small>
-                <span className="lesson">
-                  {cont.lesson.number} {cont.lesson.title}
-                </span>
-                <span style={{ marginTop: "auto" }}>
-                  <span className="g-btn lg">出发！</span>
-                </span>
-              </button>
-            ) : (
-              <div className="g-tile big">
-                <b>正在打开你的教材…</b>
-              </div>
-            )}
-            <Tile href="/course" icon="map" tone="grass" title="闯关地图" sub={tbLabel || "一课一关"} teen={teen} onGo={go} />
-            <Tile href="/graph" icon="planet" tone="berry" title="知识星图" sub="看看学过的知识连成什么样" teen={teen} onGo={go} />
-            <Tile href="/progress" icon="trophy" tone="sun" title="我的成就" sub={ach ? `${ach.badges.filter((b) => b.earned).length} 枚徽章 · 连续 ${ach.streak_days} 天` : "星星、贴纸和徽章"} teen={teen} onGo={go} />
-            <button type="button" className="g-tile coral" onClick={ask}>
-              <span className="ic">
-                <EntryIcon name="mic" teen={teen} />
-              </span>
-              <b>问小灯</b>
-              <small>{blocked ?? "直接说话，小灯用声音回答"}</small>
-            </button>
-          </div>
-
-          {rec && (rec.next.length > 0 || rec.review.length > 0) && (
-            <div className="g-board">
-              <Notice title="推荐下一课" icon="star" items={rec.next} onGo={go} teen={teen} />
-              <Notice title="该复习了" icon="book" items={rec.review} onGo={go} teen={teen} empty="暂时没有要复习的，真棒！" />
-            </div>
-          )}
-        </div>
-      </div>
 
       <Hud>
         <div style={{ position: "relative" }}>
@@ -224,7 +295,7 @@ export function GameHome({ gameStyle }: { gameStyle: SceneStyle }) {
             {ach.streak_days}
           </div>
         )}
-        <StarPill value={stars || ach?.stars_total || 0} />
+        <StarPill value={stars} />
       </Hud>
 
       <CallSheet call={call} onClose={close} />
@@ -233,48 +304,68 @@ export function GameHome({ gameStyle }: { gameStyle: SceneStyle }) {
   );
 }
 
-function Tile({ href, icon, tone, title, sub, teen, onGo }: { href: string; icon: string; tone: string; title: string; sub: string; teen: boolean; onGo: (h: string) => void }) {
+/** 插画舞台：cover 铺满（同 .g-stage），子元素按插画百分比定位；容器查询单位 cqw 让物件上的字跟着插画缩放 */
+function HomeStage({ L, teen, children }: { L: HomeLayout; teen: boolean; children: React.ReactNode }) {
   return (
-    <button type="button" className={cn("g-tile", tone)} onClick={() => onGo(href)}>
+    <div className={cn("g-stage g-hx-stage", teen && "teen")} style={{ "--g-aspect": L.aspect } as CSSProperties}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- 首页插画（public/game） */}
+      <img className="g-bg" src={L.image} alt="" draggable={false} />
+      {children}
+    </div>
+  );
+}
+
+function NoteCard({
+  tone,
+  teen,
+  title,
+  icon,
+  items,
+  loading,
+  empty,
+  onGo,
+}: {
+  tone: "sun" | "sky";
+  teen: boolean;
+  title: string;
+  icon: string;
+  items?: RecommendItem[];
+  loading: boolean;
+  empty: string;
+  onGo: (topicId: string) => void;
+}) {
+  const list = (items ?? []).slice(0, 3);
+  return (
+    <div className={cn("g-hx-note", tone)}>
+      <i className="pin" aria-hidden />
+      <h3>
+        <EntryIcon name={icon} teen={teen} />
+        {title}
+      </h3>
+      {loading ? (
+        <p className="empty">小灯正在想…</p>
+      ) : list.length === 0 ? (
+        <p className="empty">{empty}</p>
+      ) : (
+        list.map((it) => (
+          <button key={it.topic_id} type="button" onClick={() => onGo(it.topic_id)} title={it.reason}>
+            <b>{it.title}</b>
+            <small>{it.reason}</small>
+          </button>
+        ))
+      )}
+    </div>
+  );
+}
+
+function MobileTile({ icon, title, sub, teen, onClick }: { icon: string; title: string; sub: string; teen: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className="g-hm-tile" onClick={onClick}>
       <span className="ic">
         <EntryIcon name={icon} teen={teen} />
       </span>
       <b>{title}</b>
       <small>{sub}</small>
     </button>
-  );
-}
-
-function Notice({
-  title,
-  icon,
-  items,
-  onGo,
-  teen,
-  empty,
-}: {
-  title: string;
-  icon: string;
-  items: { topic_id: string; title: string; reason: string }[];
-  onGo: (h: string) => void;
-  teen: boolean;
-  empty?: string;
-}) {
-  return (
-    <div className="g-notice">
-      <div>
-        <h3>
-          <EntryIcon name={icon} teen={teen} className="" />
-          {title}
-        </h3>
-        {items.length === 0 && <p style={{ margin: "6px", fontWeight: 700 }}>{empty}</p>}
-        {items.slice(0, 3).map((it) => (
-          <button key={it.topic_id} type="button" onClick={() => onGo(lessonHref(it.topic_id))}>
-            {it.title}
-            <small>{it.reason}</small>
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }

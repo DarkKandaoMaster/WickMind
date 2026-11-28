@@ -1,7 +1,8 @@
 "use client";
 
-import { AuthForm } from "@/components/auth-form";
+// 注册（游戏风，选学段 = 选角色卡）：见 ../login/game-auth.tsx。
+import { GameAuth } from "../login/game-auth";
 
 export default function RegisterPage() {
-  return <AuthForm mode="register" />;
+  return <GameAuth mode="register" />;
 }

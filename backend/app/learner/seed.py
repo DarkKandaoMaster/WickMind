@@ -9,7 +9,8 @@ seed_demo_history(db, user, pack_id, profile_id) 给一个还没有学习记录�
   以及按 learner.service 同样的平滑规则算出的 mastery_before / mastery_after），第 1 节最后有一条 lesson_summary；
 - 2 条 badge 事件（first-quiz / perfect-quiz，payload {badge_id, title}，标题取 learner.achievements 的规则表）；
 - 前 5 节各建一个上课会话（chat_sessions.topic_id），事件挂在对应会话上；
-- 事件时间分散在最近 10 天（含今天），按顺序递增，不会晚于现在。
+- 事件时间分散在最近 10 天（含今天），按顺序递增，不会晚于现在；
+- 游戏版"闯关"记录与兴趣事件：见 learner.seed_game（账号教材里有专属场景的前几课种成 3★ / 3★ / 2★ / 1★ / 进行中）。
 
 掌握度直接写 mastery 表（与事件里的 mastery_after 一致），不经 record_event（它会把时间记成"现在"）。
 课程包加载不了 / profile 不存在时什么也不做，返回 0。
@@ -152,10 +153,21 @@ def seed_demo_history(db: Session, user: User, pack_id: str, profile_id: str) ->
         if ev["kind"] == "quiz_result":
             _, attempts, _ = final.get(ev["topic"], (0.0, 0, t))
             final[ev["topic"]] = (payload["mastery_after"], attempts + 1, t)
+    from .seed_game import seed_game
+
+    backup = dict(final)
+    try:
+        with db.begin_nested():
+            n_game = seed_game(db, user, pack, profile_id, dict(sessions), final, now, _timeline)
+    except Exception as e:  # noqa: BLE001 —— 闯关记录种不了不影响基础记录（回滚到保存点）
+        log.warning("演示闯关记录没种上：%s: %s", type(e).__name__, e)
+        final.clear()
+        final.update(backup)
+        n_game = 0
     for topic_id, (score, attempts, t) in final.items():
         db.add(Mastery(
             user_id=user.id, pack_id=pack.id, profile_id=profile_id, topic_id=topic_id,
             score=score, attempts=attempts, updated_at=t,
         ))
     db.commit()
-    return len(plan)
+    return len(plan) + n_game

@@ -491,6 +491,30 @@ export interface Badge {
   desc: string;
   earned: boolean;
   earned_at?: string | null;
+  /** 可计数的徽章（连续天数 / 掌握数 / 学习方式数）给进度；其余 null */
+  progress?: { current: number; target: number } | null;
+}
+
+/** GET /api/learner/stickers：每课一张贴纸（只列有专属场景且写了 sticker 的课） */
+export interface LessonSticker {
+  id: string;
+  title: string;
+  lesson_id: string;
+  lesson_number: string;
+  lesson_title: string;
+  unit_id: string;
+  unit_number?: string;
+  unit_title?: string;
+  earned: boolean;
+  earned_at: string | null;
+  stars: number;
+}
+
+export interface LearnerStickers {
+  textbook_id: string;
+  earned: number;
+  total: number;
+  stickers: LessonSticker[];
 }
 
 export interface LearnerAchievements {
@@ -809,6 +833,8 @@ export const api = {
   graph: (o?: LearnerScope) => http(`/api/learner/graph${qs(scope(o, true))}`).then(json<LearnerGraph>),
   /** 连续学习天数 / 星星 / 徽章 */
   achievements: (o?: LearnerScope) => http(`/api/learner/achievements${qs(scope(o))}`).then(json<LearnerAchievements>),
+  /** 贴纸册：本册每课一张，过关即得 */
+  stickers: (o?: LearnerScope) => http(`/api/learner/stickers${qs(scope(o, true))}`).then(json<LearnerStickers>),
   /** 推荐下一课 / 该复习 / 资料 */
   recommend: (o?: LearnerScope) => http(`/api/learner/recommend${qs(scope(o, true))}`).then(json<LearnerRecommend>),
   speechStatus: () => http("/api/speech/status").then(json<SpeechStatus>),

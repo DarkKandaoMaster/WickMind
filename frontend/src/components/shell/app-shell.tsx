@@ -19,9 +19,9 @@ import { GameCatalogHost } from "@/components/game/catalog-host";
 
 const AUTH_PAGES = new Set(["/login", "/register"]);
 
-/** 游戏版（K12 学段，profile.scene_style 有值）整屏接管的路由：首页、闯关地图、场景课；不套导航外壳 */
+/** 游戏版（K12 学段，profile.scene_style 有值）整屏接管的路由：首页、闯关地图、场景课、知识星图、成就墙；不套导航外壳 */
 export function isGameRoute(path: string): boolean {
-  return path === "/" || path === "/course" || path.startsWith("/course/");
+  return path === "/" || path === "/course" || path.startsWith("/course/") || path === "/graph" || path === "/progress";
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {

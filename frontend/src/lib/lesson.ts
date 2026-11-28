@@ -1,5 +1,6 @@
 // 进入某一节：统一去节页 /course/<topicId>?tb=<教材>&lesson=<课>（tb / lesson 只做面包屑；节页自己建 / 取本节的上课会话）。
-// 首页、目录、进度、知识图谱、旧的 /chat 页共用。教材里"暂未收录"的课没有知识点 → openFreeLesson() 开一个自由提问会话。
+// 首页、目录、进度、知识图谱、旧的 /chat 页共用。教材里"暂未收录"的课没有知识点 → openFreeLesson()：
+// 游戏版去通用场景页 /course/free?tb=&lesson=，大学开一个自由提问会话。
 
 import { useEffect, useState } from "react";
 import type { useRouter } from "next/navigation";
@@ -29,9 +30,25 @@ export async function openLesson(
   return true;
 }
 
-/** 教材里"暂未收录"的课：开一个自由提问会话（带 textbook_id / lesson_id），把课名作为第一句话发给小灯 */
+/** 游戏版"暂未收录"的课的通用场景页地址（app/course/free） */
+export function freeLessonHref(textbookId: string | null | undefined, lessonId: string): string {
+  const params = new URLSearchParams();
+  if (textbookId) params.set("tb", textbookId);
+  params.set("lesson", lessonId);
+  return `/course/free?${params.toString()}`;
+}
+
+/**
+ * 教材里"暂未收录"的课：
+ * - 游戏版（K12，profile.scene_style 有值）→ 通用场景页 /course/free?tb=&lesson=（小灯 + "问问小灯"，会话在那页懒建）；
+ * - 大学 → 开一个自由提问会话（带 textbook_id / lesson_id），把课名作为第一句话发给小灯，去 /chat。
+ */
 export async function openFreeLesson(router: Router, opts: { textbookId?: string | null; lessonId: string; title: string }): Promise<void> {
-  const { packId, profileId, textbookId } = useLearning.getState();
+  const { packId, profileId, textbookId, profile } = useLearning.getState();
+  if (profile?.scene_style === "kid" || profile?.scene_style === "teen") {
+    router.push(freeLessonHref(opts.textbookId ?? textbookId, opts.lessonId));
+    return;
+  }
   const s = await api.createSession({
     pack_id: packId,
     profile_id: profileId,
