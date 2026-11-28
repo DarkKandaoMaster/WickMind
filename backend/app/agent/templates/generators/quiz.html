@@ -188,8 +188,156 @@
     .why { margin-left: 0; }
     .foot .btn { flex: 1 1 auto; min-width: 0; }
   }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  :root[data-style] {
+    scroll-padding-bottom: 80px;
+    --q-bg: var(--scene-well); --q-panel: var(--scene-card); --q-line: var(--scene-line);
+    --q-line-soft: var(--scene-rim); --q-ink: var(--scene-ink); --q-ink-2: var(--scene-muted);
+    --q-btn-line: var(--scene-line); --q-chip: var(--scene-well);
+    --q-amber: var(--scene-accent); --q-amber-soft: var(--scene-ribbon); --q-amber-deep: var(--scene-on-ribbon);
+    --q-ok: var(--scene-good); --q-ok-soft: var(--scene-good-soft);
+    --q-bad: var(--scene-bad); --q-bad-soft: var(--scene-bad-soft);
+    --frame-width: 5px; --frame-radius: 29px; --control-radius: 18px;
+    --footer: var(--scene-paper);
+  }
+  :root[data-style="teen"] {
+    color-scheme: dark;
+    --frame-width: 1px; --frame-radius: 20px; --control-radius: 10px;
+    --footer: color-mix(in srgb, var(--scene-well) 65%, var(--scene-land));
+  }
+  [data-style] body {
+    background: radial-gradient(ellipse at 8% 0%, var(--scene-glint), transparent 45%),
+      linear-gradient(125deg, var(--scene-sky), var(--scene-land)) fixed;
+  }
+  [data-style] #card {
+    margin: 0 auto; width: calc(100% - 16px); min-height: calc(100% - 8px);
+    position: relative; top: 8px; gap: 12px;
+    padding: 12px clamp(10px, 2.4vw, 24px) 0;
+    border: var(--frame-width) solid var(--scene-rim); border-radius: var(--frame-radius);
+    background: var(--scene-paper); box-shadow: 0 4px 0 var(--scene-shadow), 0 9px 22px var(--scene-shadow);
+  }
+  [data-style="teen"] #card { backdrop-filter: blur(14px); }
+  [data-style] :is(.q, .tag, .txt, .tx, .why, .stbl td, .row .t) { overflow-wrap: anywhere; }
+  [data-style] .row .t { white-space: normal; }
+  [data-style] .hud .bar { height: 10px; border-radius: 99px; background: var(--q-chip); }
+  [data-style] .hud .bar i { border-radius: inherit; }
+  [data-style] .hud .cnt, [data-style="teen"] .tag {
+    padding: 3px 10px; border-radius: 99px; background: var(--scene-ribbon); color: var(--scene-on-ribbon);
+  }
+  [data-style] .tag { margin-bottom: -4px; }
+  [data-style] :is(.opt, .inp, .seq, .seqbar, .fb, .btn, .stat, .why, .res-top) { border-radius: var(--control-radius); }
+  [data-style] .opts { min-width: 0; }
+  [data-style] .opt { min-width: 0; }
+  [data-style] .opt.sel, [data-style] .opt.sel .badge {
+    border-color: var(--scene-accent-ledge); background: var(--scene-accent); color: var(--scene-on-accent);
+  }
+  [data-style] .opt.sel .badge { background: var(--scene-accent-light); }
+  [data-style] .opt.dim { opacity: 1; color: var(--q-ink-2); background: var(--q-bg); box-shadow: none; }
+  [data-style] .btn:not(.ghost):enabled {
+    border-color: transparent; background: var(--scene-accent); color: var(--scene-on-accent);
+  }
+  [data-style] .btn:not(.ghost):enabled:hover { background: var(--scene-accent-light); }
+  [data-style] .foot {
+    margin-inline: calc(-1 * clamp(10px, 2.4vw, 24px));
+    padding: 9px clamp(10px, 2.4vw, 24px) 10px;
+    background: var(--footer); border-radius: 0 0 calc(var(--frame-radius) - var(--frame-width)) calc(var(--frame-radius) - var(--frame-width));
+  }
+  [data-style] .btn { min-height: 44px; }
+  [data-style] .btn.small { min-height: 36px; height: auto; }
+  [data-style] .res-top {
+    padding: 12px; background: var(--q-bg); border: 1px solid var(--q-line);
+  }
+  [data-style] .stat:not(.hot) { background: var(--q-panel); }
+  [data-style] .stbl { table-layout: fixed; }
+  [data-style] .stbl .ans { color: var(--q-ink); }
+  [data-style] .star path { fill: var(--q-bg); }
+  [data-style] .star.on path { fill: var(--q-amber); stroke: var(--q-amber); }
+
+  :root[data-style="kid"] {
+    --q-amber-soft: color-mix(in srgb, var(--scene-accent) 28%, var(--scene-paper));
+    --q-amber-deep: var(--scene-on-accent);
+  }
+  [data-style="kid"] .tag { display: none; }
+  [data-style="kid"] .hud .cnt {
+    background: color-mix(in srgb, var(--scene-sky) 38%, var(--scene-card)); color: var(--q-ink);
+  }
+  [data-style="kid"] .q { font-size: clamp(20px, 3vw, 26px); line-height: 1.4; font-weight: 900; }
+  [data-style="kid"] :is(.opt, .btn) {
+    --ledge: var(--scene-ledge);
+    font-weight: 800; box-shadow: 0 4px 0 var(--ledge);
+    transition: transform .1s, box-shadow .1s, background .15s;
+  }
+  [data-style="kid"] .opt { font-size: 17px; border-width: 2px; }
+  [data-style="kid"] .opt .badge { border-radius: 10px; }
+  [data-style="kid"] .opt.sel, [data-style="kid"] .btn:not(.ghost):enabled { --ledge: var(--scene-accent-ledge); }
+  [data-style="kid"] .btn:not(.ghost):enabled { background: linear-gradient(var(--scene-accent-light), var(--scene-accent) 70%); }
+  [data-style="kid"] #submit-btn { min-height: 52px; font-size: 16px; }
+  [data-style="kid"] .btn:disabled { box-shadow: none; }
+  [data-style="kid"] .opt:not(.dim):active, [data-style="kid"] .btn:enabled:active {
+    transform: translateY(3px); box-shadow: 0 1px 0 var(--ledge);
+  }
+  [data-style="kid"] .hit-bad { animation: sceneShake .28s ease-out; }
+  @keyframes sceneShake { 25%, 75% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+  [data-style="kid"] .fb.no { border-left-color: var(--scene-ribbon); }
+  [data-style="kid"] .fb.ok { position: relative; padding-right: 66px; }
+  [data-style="kid"] .fb.ok::after {
+    content: "★"; position: absolute; top: 6px; right: 12px; font-size: 24px;
+    line-height: 1; color: var(--q-amber); -webkit-text-stroke: 1px var(--scene-accent-ledge);
+  }
+  [data-style="kid"] .fb.ok::before {
+    content: ""; position: absolute; z-index: 1; top: 12px; right: 25px;
+    width: 5px; height: 7px; border-radius: 1px; pointer-events: none;
+    box-shadow: -28px -12px var(--scene-sky), -16px -18px var(--scene-green),
+      8px -16px var(--q-amber), 18px -5px var(--scene-green), -22px 7px var(--scene-land),
+      14px 18px var(--scene-sky), -32px 21px var(--scene-land);
+    animation: sceneConfetti .85s ease-out both;
+  }
+  @keyframes sceneConfetti {
+    0% { opacity: 0; transform: scale(.2); }
+    27% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(5px) rotate(22deg) scale(1.1); }
+  }
+  [data-style="kid"] .star { width: clamp(42px, 7vw, 66px); height: auto; }
+  [data-style="kid"] .star.on { filter: drop-shadow(0 3px 0 var(--scene-accent-ledge)); }
+  [data-style="kid"] .res-head h2 { font-weight: 900; }
+
+  [data-style="teen"] .hud .bar i { box-shadow: 0 0 10px var(--q-amber); }
+  [data-style="teen"] .btn:not(.ghost):enabled { box-shadow: 0 0 14px var(--scene-glint); }
+  [data-style="teen"] .stat.hot { box-shadow: 0 0 16px var(--scene-glint); }
+  [data-style="teen"] .star.on { filter: drop-shadow(0 0 6px var(--scene-glint)); }
+  [data-style="teen"] :is(.hit-ok, .hit-bad, .combo.bump, .star.on) { animation: none; }
+  [data-style="teen"] .fb.hit-bad { animation: sceneNudge .18s ease-out; }
+  @keyframes sceneNudge { 33% { transform: translateX(-2px); } 66% { transform: translateX(2px); } }
+  @media (min-width: 560px) {
+    [data-style] #body > .opts:not(.tf) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 800px) {
+    /* 短题上下留白按 2:3 分配，长题时两个留白区收缩，由页面滚动。 */
+    [data-style] #card:has(> .hud)::before { content: ""; order: -1; flex: 2 1 0; }
+    [data-style] #card > .hud { order: -2; }
+    [data-style] #card:has(> .hud) > .grow { flex: 3 1 0; }
+    [data-style="kid"] .q { font-size: 28px; }
+    [data-style="kid"] #body .opt { min-height: 72px; font-size: 19px; }
+    [data-style="kid"] #submit-btn { min-width: 144px; }
+    [data-style="teen"] .q { font-size: 24px; }
+    [data-style="teen"] #body .opt { min-height: 60px; font-size: 18px; }
+  }
+  @media (max-width: 480px) {
+    :root[data-style] { scroll-padding-bottom: 112px; }
+    [data-style] .foot .note { flex-basis: 100%; }
+    [data-style] .res-main { flex-basis: 140px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-style] .fb.ok::before { display: none; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
+<script>
+  {
+    const root = document.documentElement;
+    const style = getComputedStyle(root).getPropertyValue('--scene-style').trim();
+    if (style === 'kid' || style === 'teen') root.dataset.style = style;
+  }
+</script>
 </head>
 <body>
 <main id="card"></main>

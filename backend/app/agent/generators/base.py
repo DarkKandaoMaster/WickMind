@@ -97,6 +97,28 @@ PAPER: dict[str, str] = {
     "btn-line": "#C7CED9",    # = --btn-line：次按钮描边
 }
 
+# 与 generators/games/ 的 kid / teen 面板、按钮和反馈配色一致。
+SCENE_COLORS: dict[str, dict[str, str]] = {
+    "kid": {
+        "sky": "#4FB3FF", "land": "#B36BFF", "ink": "#2B2340", "muted": "#554461",
+        "paper": "#FFF8EA", "rim": "#FFFFFF", "well": "#FFEAC8", "line": "#E1BF88",
+        "card": "#FFFFFF", "ledge": "#D5C2A0", "accent": "#FFC93C", "on-accent": "#3C290B",
+        "accent-ledge": "#E9A100", "accent-light": "#FFE272", "ribbon": "#FF7A6B",
+        "on-ribbon": "#3B2035", "good": "#216742", "good-soft": "#C8F1BA",
+        "bad": "#972B42", "bad-soft": "#FFDED7", "green": "#5CC46B",
+        "shadow": "#38285838", "glint": "#FFFFFF9E",
+    },
+    "teen": {
+        "sky": "#263E59", "land": "#101720", "ink": "#F3F6FB", "muted": "#D1DFED",
+        "paper": "#142230ED", "rim": "#4B6680", "well": "#0D1925", "line": "#59718B",
+        "card": "#223447", "ledge": "#101B28", "accent": "#FFC778", "on-accent": "#1E160E",
+        "accent-ledge": "#CF9A5A", "accent-light": "#FFD392", "ribbon": "#473826",
+        "on-ribbon": "#FFD392", "good": "#A2E9BD", "good-soft": "#193C36",
+        "bad": "#FF9DA9", "bad-soft": "#432737", "green": "#9ED4C2",
+        "shadow": "#0006", "glint": "#B6DFFF20",
+    },
+}
+
 
 def theme_colors(profile: Profile | None) -> dict[str, str]:
     base = THEME_COLORS.get(profile.theme, _DEFAULT_COLORS) if profile is not None else _DEFAULT_COLORS
@@ -104,13 +126,17 @@ def theme_colors(profile: Profile | None) -> dict[str, str]:
 
 
 def theme_css(profile: Profile | None = None) -> str:
-    """注入固定模板 `<style>` 里的 `__THEME__`：主色 + 暖光 + 纸面中性色。"""
+    """注入纸面变量，以及由场景产物模板选用的游戏主题变量。"""
     c = theme_colors(profile)
     neutrals = "".join(f"--{k}:{v};" for k, v in PAPER.items())
+    style = profile.scene_style if profile is not None else None
+    scene = ""
+    if style in SCENE_COLORS:
+        scene = f"--scene-style:{style};" + "".join(f"--scene-{k}:{v};" for k, v in SCENE_COLORS[style].items())
     return (
         f":root{{--primary:{c['primary']};--primary-deep:{c['deep']};--primary-soft:{c['soft']};--accent:{c['accent']};"
         f"--glow:{c['glow']};--glow-deep:{c['glow_deep']};--glow-soft:{c['glow_soft']};"
-        f"{neutrals}}}"
+        f"{neutrals}{scene}}}"
     )
 
 

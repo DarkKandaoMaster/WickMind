@@ -54,8 +54,39 @@
     .dot { display: none; }
     .dots::after { content: attr(data-page); font-family: var(--mono); font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   }
+  :root[data-style] {
+    --paper: var(--scene-paper); --page: var(--scene-well);
+    --ink: var(--scene-ink); --ink-2: var(--scene-muted); --muted: var(--scene-muted);
+    --line: var(--scene-line); --line-soft: var(--scene-rim);
+    --glow: var(--scene-accent); --glow-soft: var(--scene-ribbon); --glow-deep: var(--scene-on-ribbon);
+    --frame-width: 5px; --frame-radius: 29px; --control-radius: 16px;
+  }
+  :root[data-style="teen"] { color-scheme: dark; --frame-width: 1px; --frame-radius: 20px; --control-radius: 10px; }
+  [data-style] body { background: linear-gradient(125deg, var(--scene-sky), var(--scene-land)) fixed; }
+  [data-style] main {
+    position: relative; top: 8px; min-height: calc(100% - 8px); width: calc(100% - 16px);
+    padding: 10px clamp(8px, 2vw, 18px) 0;
+    border: var(--frame-width) solid var(--scene-rim); border-radius: var(--frame-radius);
+    background: var(--paper); box-shadow: 0 4px 0 var(--scene-shadow);
+  }
+  [data-style] :is(.pic, .btn) { border-radius: var(--control-radius); }
+  [data-style] .bar { background: color-mix(in srgb, var(--scene-card), var(--page)); }
+  [data-style] .btn { background: var(--scene-card); }
+  [data-style] .btn.ink { background: var(--scene-accent); color: var(--scene-on-accent); border-color: transparent; }
+  [data-style] .btn.ink:hover { background: var(--scene-accent-light); }
+  [data-style] .btn.playing { background: var(--glow-soft); color: var(--glow-deep); }
+  [data-style] .btn:disabled { background: var(--page); }
+  [data-style="kid"] .btn:enabled { font-weight: 800; box-shadow: 0 3px 0 var(--scene-ledge); }
+  [data-style="kid"] .btn.ink { box-shadow: 0 3px 0 var(--scene-accent-ledge); }
   @media (prefers-reduced-motion: reduce) { .fade { animation: none; } .dot i { transition: none; } }
 </style>
+<script>
+  {
+    const root = document.documentElement;
+    const style = getComputedStyle(root).getPropertyValue('--scene-style').trim();
+    if (style === 'kid' || style === 'teen') root.dataset.style = style;
+  }
+</script>
 </head>
 <body>
 <main>

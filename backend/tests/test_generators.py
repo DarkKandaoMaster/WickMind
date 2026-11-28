@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from app.agent import generators
 from app.agent.generators.base import clean_html
@@ -535,6 +536,26 @@ def test_quiz_template_gamified_contract():
     css_js = re.sub(r"var\(--[\w-]+,\s*#[0-9A-Fa-f]{3,8}\)", "", raw)
     assert not re.search(r"#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b(?![\w-])", css_js.replace("'#'", "")), "模板里写死了颜色"
     assert "serif" not in html.replace("sans-serif", "")
+
+
+def test_scene_theme_is_injected_for_k12_profiles():
+    from app.agent.generators import codelab, quiz, storybook
+    from app.agent.generators.base import theme_css, widget_config
+    from app.packs.loader import load_pack
+
+    packs = Path(__file__).resolve().parents[2] / "packs"
+    k12 = load_pack("k12-ai", packs)
+    university = load_pack("data-structures", packs).profile()
+    cfg = {"title": "主题预览", "pages": []}
+    profiles = [(k12.profile(pid), style) for pid, style in (
+        ("p1", "kid"), ("p2", "kid"), ("p3", "teen"), ("p4", "teen"),
+    )] + [(university, None)]
+    for profile, style in profiles:
+        for renderer in (quiz, storybook, codelab):
+            html = renderer.render_html(cfg, theme_css(profile))
+            marker = f"--scene-style:{style};" if style else "--scene-style:"
+            assert (marker in html) == (style is not None)
+            assert widget_config(html) == cfg
 
 
 def _quiz_model_json(n=2):
