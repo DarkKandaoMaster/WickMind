@@ -1,0 +1,225 @@
+# scenegen 生成（tools/scenegen/quiz.py）：回归分析 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: linear-regression
+items:
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-linear-regression-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 把微处理器的晶体管数量 y 换成 z＝log₂y 后，z 与推出年份的散点大致沿直线分布。哪种做法最符合这一观察？
+    options: [用年份拟合 z，再把预测的 z 换算为晶体管数量, 用年份拟合 z，直接把预测的 z 当作晶体管数量, 认定晶体管数量每年增加的个数大致相同]
+    answer: 0
+    explanation: 近似呈直线趋势的是 z 与年份，而不是 y 与年份。预测出 z 后，要用 y＝2ᶻ 换算回晶体管数量。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-5]
+    source: 自编
+  - id: sg-linear-regression-p4-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 利用莫纳罗亚山的观测记录，用年份预测二氧化碳浓度时，每个训练年份对应的实测浓度就是该样本的标签。
+    answer: true
+    explanation: 年份是模型的输入，实测浓度是已知的预测目标。用这样的成对数据训练回归模型，属于有监督学习。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-5]
+    source: 自编
+  - id: sg-linear-regression-p4-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 用 ŷ＝ax＋b 根据广告投入量 x 预测销售量。请将各式与含义配对。
+    pairs: [[a, 投入量增加一个单位时，预测销售量的变化量], [b, 投入量为零时，模型给出的销售量], [y－ŷ, 实际销售量减去预测销售量的差值]]
+    explanation: 将 x 从 0 改为 1，预测值就从 b 变为 a＋b，因此 a 表示单位投入变化对应的预测值变化。y－ŷ 则比较同一投入量下的实际值与预测值。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-5]
+    source: 自编
+  - id: sg-linear-regression-p4-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要根据观测记录，从两条候选直线中选出均方误差较小的一条，应怎样计算？
+    steps: [将每个样本的 x 分别代入两条直线，得到各自的预测值, 将每个实测值与对应的预测值相减，再将差值平方, 对每条直线分别求这些平方值的平均数, 比较两个平均数，选择数值较小的直线]
+    explanation: 先对每个样本的误差平方，再求平均，就得到了均方误差。平方后，偏高与偏低的预测误差不会相互抵消。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-5]
+    source: 自编
+  - id: sg-linear-regression-p4-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 拟合摄氏温度 x 与华氏温度 y 时，已算得斜率为 1.8，x 的平均值为 10，y 的平均值为 50。截距是多少？
+    answers: ['32', '32.0']
+    normalize: number
+    explanation: 按最小二乘法的截距公式，先算斜率与 x 的平均值之积：1.8×10＝18。再用 y 的平均值减去这个积，得到截距 50－18＝32。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-5]
+    source: 自编
+  - id: sg-linear-regression-p4-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 如果一条直线对 1970～2005 年的二氧化碳浓度拟合得很好，就能保证用它估算 2100 年的浓度时误差也很小。
+    answer: false
+    explanation: 2100 年超出了用于拟合的年份范围。已有数据上的误差小，并不能保证浓度在观测范围之外仍按相同趋势变化。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-5]
+    source: 自编
+  - id: sg-linear-regression-p4-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 地图应用根据实时路况给出预测。下列哪项输出对应回归问题？
+    options: [道路的拥堵等级：畅通、缓行或拥堵, 到达目的地预计需要的时间（分钟）, 预计用时最短的路线名称]
+    answer: 1
+    explanation: 行程用时是连续数值，可以用回归模型预测。拥堵等级和路线名称则是类别。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-3]
+    source: 自编
+  - id: sg-linear-regression-p4-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 用电子表格分析小车的时间与速度数据时，将图表元素与它提供的信息配对。
+    pairs: [[一个实测散点, 某一时刻测得的速度], [拟合出的趋势线, 速度随时间变化的总体趋势], [决定系数 R², 趋势线对这组数据的拟合程度]]
+    explanation: 散点表示单次观测，趋势线概括整组观测的变化规律。R² 越接近 1，说明趋势线对这组数据拟合得越好。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-3]
+    source: 自编
+  - id: sg-linear-regression-p4-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只要小车的时间与速度散点中有一个点不在趋势线上，就不能用线性回归描述总体趋势。
+    answer: false
+    explanation: 线性回归追求整体拟合效果，不要求直线经过每个实测点。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-3]
+    source: 自编
+  - id: sg-linear-regression-p4-10
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要用同一家店同种口味蛋糕的尺寸预测售价，请按建模到应用的顺序排列。
+    steps: [收集不同尺寸及其售价，留出部分记录用于测试, 用训练记录拟合尺寸与售价的关系式, 用留出的记录比较预测价与实际售价, 确认误差可接受后，用模型估算新品售价]
+    explanation: 先收集数据，再训练模型；用未参与训练的记录检验预测效果后，才将模型用于新尺寸。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-3]
+    source: 自编
+  - id: sg-linear-regression-p4-11
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 蛋糕售价模型为 ŷ＝9.45x－17.45（元），x 为尺寸（英寸）。模型估算的 11 英寸蛋糕售价是多少元？
+    answers: ['86.5', '86.50']
+    normalize: number
+    explanation: 将 x＝11 代入，先算 9.45×11＝103.95，再减去 17.45，得到预测价 86.50 元。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-3]
+    source: 自编
+  - id: sg-linear-regression-p4-12
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用学习应用的记录拟合出向上倾斜的直线，仅凭这一点就能断定，延长学习时间一定会提高测验成绩。
+    answer: false
+    explanation: 向上倾斜的拟合直线说明在这些记录中，学习时间越长，预测成绩越高。回归反映的是相关关系，不能单凭它断定因果关系。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-3]
+    source: 自编
+  - id: sg-linear-regression-p4-13
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 用骑行时间预测剩余电量，拟合直线的斜率为−2个百分点/分钟。这表示什么？
+    options: [骑行开始时，预测剩余电量为2%, 骑行时间每增加1分钟，预测剩余电量减少2个百分点, 剩余电量每减少1个百分点，骑行时间就增加2分钟]
+    answer: 1
+    explanation: 斜率描述输入增加一个单位时预测值的变化。负号表示预测剩余电量随时间增加而减少。
+    profiles: [p4]
+    source: 自编
+  - id: sg-linear-regression-p4-14
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两次测量的残差分别为3和−3。用残差平方和而不是残差之和评价拟合，主要好处是什么？
+    options: [可以保留每次预测偏高或偏低的方向, 可以让较大的误差对评价结果影响更小, 可以避免方向相反的误差相互抵消]
+    answer: 2
+    explanation: 两个残差相加为0，但两次预测都不准确。平方后相加为9＋9＝18，不会把这两处偏差抵消。
+    profiles: [p4]
+    source: 自编
+  - id: sg-linear-regression-p4-15
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 用点(1,2)、(2,5)、(3,6)拟合直线 ŷ＝wx＋b。最小二乘法求得的斜率w是多少？
+    answers: ['2']
+    normalize: number
+    explanation: x均值为2，y均值为13/3，离均差乘积之和为(−1)×(−7/3)＋0×(2/3)＋1×(5/3)＝4。x的离均差平方和为1＋0＋1＝2，所以w＝4÷2＝2。
+    profiles: [p4]
+    source: 自编
+  - id: sg-linear-regression-p4-16
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 若所有样本的x都等于5，即使各个y不同，也不能用最小二乘斜率公式算出唯一的斜率。
+    answer: true
+    explanation: 此时每个x与其均值之差都是0，斜率公式的分母为0。数据没有提供比较不同x时预测值如何变化的信息。
+    profiles: [p4]
+    source: 自编
+  - id: sg-linear-regression-p4-17
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从当前的w、b出发，用全部样本做一轮梯度下降。请按计算的先后顺序排列。
+    steps: [将各样本的x代入当前模型，得到预测值, 逐个计算预测值减去实测值的差, 利用这些差和输入值，分别算出w、b的梯度, 从两个当前参数中分别减去学习率乘各自梯度的结果]
+    explanation: 两项梯度都应根据更新前的同一组参数计算，再沿负梯度方向同时更新参数。
+    profiles: [p4]
+    source: 自编
+  - id: sg-linear-regression-p4-18
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 当前w＝1、b＝2，均方误差对w、b的梯度分别为−4、2。学习率为0.1，更新一次后(w,b)是多少？
+    options: ['(1.4,1.8)', '(0.6,2.2)', '(1.4,2.2)', '(5,0)']
+    answer: 0
+    explanation: 每个参数都减去学习率与对应梯度的乘积：w＝1−0.1×(−4)＝1.4，b＝2−0.1×2＝1.8。
+    profiles: [p4]
+    source: 自编
+  - id: sg-linear-regression-p4-19
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 梯度下降的学习率越大，损失就一定下降得越快。
+    answer: false
+    explanation: 学习率过大时，一次更新可能跨过最低点，使损失振荡甚至越来越大。
+    profiles: [p4]
+    source: 自编
+  - id: sg-linear-regression-p4-20
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 某模型的残差平方和为6；同一组实测值与其实测均值之差的平方和为30。决定系数R²是多少？
+    answers: ['0.8', '.8', '0.80', 4/5, 80%]
+    normalize: number
+    explanation: 残差平方和占实测值离均差平方和的6÷30＝0.2，因此R²＝1−0.2＝0.8。
+    profiles: [p4]
+    source: 自编
+  - id: sg-linear-regression-p4-21
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 为每项建模方案匹配相应的方法。
+    pairs: [[用一条直线描述用餐人数与米饭消耗量的关系, 一元线性回归], [将面积和楼龄分别乘以系数，再求和加常数来估算房价, 多元线性回归], [用含有速度平方项的曲线拟合速度与刹车距离的关系, 多项式回归], [将输入的线性组合经Sigmoid函数转为概率，判断邮件是否为垃圾邮件, 逻辑回归]]
+    explanation: 线性回归可以用一个或多个输入预测数值，多项式回归可用平方项等描述弯曲趋势。逻辑回归则利用概率做分类。
+    profiles: [p4]
+    source: 自编
+  - id: sg-linear-regression-p4-22
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一条高次曲线穿过所有观测点，却在相邻点之间剧烈起伏。用它预测两点之间的数值时，应注意什么？
+    options: [只要预测位置在观测范围内，误差就一定为零, 曲线可能过拟合，穿过观测点并不保证新预测准确, 曲线的次数还应提高，才能减小观测点处的误差]
+    answer: 1
+    explanation: 穿过全部观测点只说明这些点上的残差为零。高次曲线可能迎合数据中的偶然波动，在未观测的位置给出不可靠的预测。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

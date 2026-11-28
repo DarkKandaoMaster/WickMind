@@ -1,0 +1,19 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 选必 4 4.4 智能控制：无人驾驶车系统 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 还原路口减速
+  intro: 从发现行人开始，把这一次减速的步骤排好。最后找出哪一步把制动效果传回了控制器。
+  praise:
+  - 你把发现行人和决定减速区分开了。
+  - 你还接上了反馈：控制器拿到新的实测车速，才能判断下一步该怎么调。
+  hints:
+  - 先确定希望车开多快，再比较实测车速和目标车速。
+  - 发出制动指令不等于车速已经降到目标值，要看执行后的测量结果。
+  steps:
+  - {id: detect, text: 从摄像头画面中识别出过街行人}
+  - {id: plan, text: 规划停车过程，给出当前目标车速}
+  - {id: compare, text: 比较车速，发现实测值高于目标值}
+  - {id: command, text: 控制器根据偏差发出制动指令}
+  - {id: act, text: 执行器制动，使车辆减速}
+  - {id: feedback, text: 将减速后测得的车速反馈给控制器}

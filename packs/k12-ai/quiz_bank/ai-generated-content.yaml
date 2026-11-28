@@ -1,0 +1,298 @@
+# scenegen 生成（tools/scenegen/quiz.py）：辨别 AI 生成的内容 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: ai-generated-content
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-generated-content-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪张图是 AI 根据一句话生成的？
+    options: [小宁用彩笔画的猫, AI 按描述画的月球猫, 小宁用相机拍的猫]
+    answer: 1
+    explanation: 把“戴帽子的猫在月球上”这样的描述交给 AI，AI 就能根据这句话生成图片。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-generated-content-p2-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 看到一段新闻视频，哪个问题是在查来源？
+    options: [配乐好听吗？, 画面清楚吗？, 最早是谁发布的？]
+    answer: 2
+    explanation: 查来源就是弄清消息是从哪里来的。画面再清楚，也不能说明是谁发布的。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-generated-content-p2-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 群里传来“明星宣布退赛”的视频，怎样多方核实？
+    options: [找其他正规媒体的报道, 把这段视频多看几遍, 数数群里有多少人点赞]
+    answer: 0
+    explanation: 多方核实要看其他来源有没有同样的消息。反复看同一段视频，不算多方核实。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-generated-content-p2-04
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小雨展示用 AI 画的海底图，该配哪句说明？
+    options: [这是我潜水时拍的, 这幅图是用 AI 画的, 这幅图是我亲手画的]
+    answer: 1
+    explanation: 用 AI 画的图要说明是 AI 生成的，不能让别人误以为它是真实照片或手绘作品。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-generated-content-p2-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 同学想用 AI 做别人的假照片逗大家笑，你该怎么做？
+    options: [帮忙挑一张最像的, 约好只在小群里发, 劝他别做这种假照片]
+    answer: 2
+    explanation: 拿别人的假照片开玩笑可能伤害对方。即使只给几个人看，也不该这样做。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-generated-content-p2-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 视频里的人嘴型和声音对得上，就能确定视频是真的。
+    answer: false
+    explanation: 嘴型和声音对不上是一条可疑线索，但假视频也可能没有这个破绽。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-generated-content-p2-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 拿不准群里的新闻是真是假时，应该先不转发。
+    answer: true
+    explanation: 消息还没核实时就转发，可能让更多人把假消息当真。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-generated-content-p2-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把要检查的地方和对应的可疑线索连起来。
+    pairs: [[人物的手, 一只手画出了六根手指], [招牌上的字, 歪歪扭扭拼不出词], [说话的声音, 语气平得没有起伏], [人物的眼镜, 一侧镜腿凭空消失]]
+    explanation: 手、文字、声音和小物件都可能露出破绽。这些线索能提醒你去核实，但不能单独判定真假。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-generated-content-p2-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 收到“爸爸”要钱的语音，给核实过程排个序。
+    steps: [先停下来，不转钱, 拨打爸爸平时的号码, 接通后问他是否发过语音]
+    explanation: AI 能模仿家人的声音。不要只凭语音转钱，要换一种方式联系本人确认。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-generated-content-p2-10
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 用 AI 换脸做成假视频，这种做法叫“深度____”。
+    answers: [伪造, 偽造]
+    explanation: 用 AI 换脸或换声音，做出看似真实的假视频，叫深度伪造。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-generated-content-p3-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种 AI 生成方式与对应的作品连起来。
+    pairs: [[文本生成, 为校园广播写出的开场白], [图像生成, 根据描述画出的海报插画], [声音克隆, 模仿某位主持人音色合成的朗读录音], [文生视频, 根据文字描述生成的一段日落短片]]
+    explanation: 区分这些方式，要看 AI 生成的是什么。比如，写出开场白是生成文本，用某人的音色把它读出来则涉及声音克隆。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-generated-content-p3-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 收到一条很像家人声音的求助语音，对方催你马上转钱。最稳妥的做法是什么？
+    options: [再听一遍，音色熟悉就转钱, 请对方再发一条语音，两次声音一致就转钱, 先不转钱，用平时保存的家人电话核实]
+    answer: 2
+    explanation: 声音克隆可以模仿亲人的音色，同一来源的第二条语音也不能证明身份。用自己原本就知道的联系方式核实，比只听声音可靠。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-generated-content-p3-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一段讲话视频里，人物的口型和声音对得上，就能排除它是深度伪造的可能。
+    answer: false
+    explanation: 口型不同步是可疑线索，但伪造视频不一定有这种破绽。口型正常不能代替来源核实。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-generated-content-p3-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 有人发了一段自称是本地洪水现场的视频。哪种做法最有助于核实视频的说法？
+    options: [查看多家可靠来源对事发时间、地点的独立报道，与视频对照, 统计有多少个群转发了同一段视频, 看评论里有多少人觉得画面很逼真]
+    answer: 0
+    explanation: 交叉验证需要对照独立来源的信息。许多人转发同一段视频，可能只是在重复同一个未经核实的说法。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-generated-content-p3-05
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 有人把一张照片标为“今天现场”。请按操作顺序，利用反向图片搜索核查这个说法。
+    steps: [将待核查的照片提交给反向图片搜索工具, 从搜索结果中打开出现过同一张照片的网页, 把网页上这张照片的发布时间与“今天”对照, 根据时间对照结果，判断是否有旧图冒充新图的证据]
+    explanation: 如果同一张照片早在今天之前就已发布，它就不是今天才拍到的现场照。反过来，没找到旧记录，并不能证明它就是今天拍的。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-generated-content-p3-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 想了解照片是由什么设备创建、后来经过哪些修改，哪种信息最直接相关？
+    options: [检测模型给出的 AI 生成可能性, C2PA 内容凭证中有签名的创建与修改记录, 照片被转发时获得的点赞数]
+    answer: 1
+    explanation: 内容凭证可由设备或软件签名记录文件的创建与修改历史。检测模型侧重识别生成痕迹，不是文件的修改日志。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-generated-content-p3-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 没征得同学同意，就用 AI 把他的脸换进搞笑视频，即使只是开玩笑，也可能侵犯他的肖像权益。
+    answer: true
+    explanation: 换脸会使用他人的肖像。“开玩笑”不能代替对方的同意。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-generated-content-p3-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 下列哪种情形体现了深度伪造引发的“说谎者红利”？
+    options: [有人把虚构的灾难视频当成新闻转发, 有人听信冒充亲人的合成语音而被骗, 有人借口“这是 AI 合成的”，否认记录了自己言行的真实视频]
+    answer: 2
+    explanation: 伪造技术的存在也会让真记录受到怀疑。“说谎者红利”指有人利用这种怀疑来否认真事。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-generated-content-p3-09
+    type: fill
+    difficulty: 3
+    tags: [simulate]
+    question: 一批 10000 张图片中有 200 张假图。检测器识别出了其中 99% 的假图，漏掉了多少张假图？
+    answers: ['2', 两, 二, 2张, 两张, 二张]
+    normalize: number
+    explanation: 先算识别出的假图：200×99%=198（张）；再算漏掉的假图：200−198=2（张）。这里的 99% 针对假图，不是针对全部图片。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-generated-content-p3-10
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 老师允许用 AI 生成海报配图，但要求说明用在哪里。哪种提交方式符合要求？
+    options: [在海报旁注明“背景插画由 AI 生成”, 只写“使用了电脑”，不指出生成的部分, 调整插画颜色后，注明“背景插画完全由本人绘制”]
+    answer: 0
+    explanation: 注明背景插画由 AI 生成，既指出了使用位置，也如实说明了生成方式。后来调过颜色，并不会改变插画最初由 AI 生成的事实。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-generated-content-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 语音克隆系统要用某位说话人的声音朗读一段新文字，参考录音主要提供什么？
+    options: [新文字的内容, 说话人的音色特征, 录音文件的来源凭证]
+    answer: 1
+    explanation: 说话人编码器从参考录音中提取音色特征，语音合成系统据此用相似的声音读出新文字。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-generated-content-p4-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 同一段视频经平台压缩后，检测器不再将它标为 AI 生成。哪项解释最合理？
+    options: [压缩使 AI 生成的视频变成了实拍视频, 平台压缩时已经核实了视频来源, 压缩可能削弱了检测器依赖的伪影]
+    answer: 2
+    explanation: 被动检测依赖频谱异常等线索。压缩可能改变这些线索，但不会改变视频原本是怎样产生的。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-generated-content-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 校报收到一段引发争议的采访视频。哪种做法最有助于核实它的来源？
+    options: [联系原始发布者，并核查可用的来源凭证, 观察口型，只要音画同步就认定为实拍, 运行一次检测器，把分类结果当作来源证明]
+    answer: 0
+    explanation: 联系原始发布者和核查凭证，都是在追查视频从哪里来；口型和分类结果本身不能证明来源。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-generated-content-p4-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 哪种情形体现了深度伪造带来的“说谎者红利”？
+    options: [观众把伪造的演讲视频误认为真实记录, 当事人借口“视频是 AI 做的”否认真实记录, 发布者为合成视频加上显著标识]
+    answer: 1
+    explanation: “说谎者红利”指深度伪造的存在让人有借口否认真实证据，而不只是让假内容更容易被相信。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-generated-content-p4-05
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 有人在视频会议中以老师的身份要求紧急转账。哪种做法属于带外验证？
+    options: [请对方在会议中打开摄像头, 请同一会议里的另一位参会者确认, 暂停转账，用事先保存的电话号码联系老师]
+    answer: 2
+    explanation: 带外验证的关键是换用独立且可信的渠道；同一场会议中的声音、画面和其他参会者都可能被伪造。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-generated-content-p4-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一张照片没有 C2PA 内容凭证，就足以证明它是 AI 生成的。
+    answer: false
+    explanation: 并非所有相机、软件和平台都支持内容凭证，因此实拍照片也可能没有凭证。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-generated-content-p4-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 改写带有文本水印的段落，即使保留原意，也可能削弱水印。
+    answer: true
+    explanation: 这类水印依赖生成时的词元选择呈现特定统计规律。改写会改变用词，因此语义保留不等于水印保留。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-generated-content-p4-08
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每种方法与它用于辨别或追溯内容的依据配对。
+    pairs: [[被动检测, 从已有内容中寻找频谱异常等生成伪影], [水印检测, 检查生成时特意嵌入的统计信号], [内容凭证核查, 用密码学签名验证记录的来源链]]
+    explanation: 伪影是生成过程中留下的线索，水印是有意嵌入的信号，而内容凭证提供可验证的来源记录。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-generated-content-p4-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 训练扩散模型时，针对一张训练图像，按“选样本→前向加噪→学习反向过程”的顺序排列。
+    steps: [选取一张清晰图像作为样本, 向图像逐步加入高斯噪声, 用带噪样本训练模型学习去噪]
+    explanation: 前向过程逐步加噪，提供不同噪声程度的样本；模型学习的是反向去噪，而不是给清晰图像添加更多噪声。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-generated-content-p4-10
+    type: fill
+    difficulty: 3
+    tags: [concept, simulate]
+    question: 1000张图中有990张实拍图、10张生成图。检测器每99张实拍图恰误报1张，且检出全部生成图。被标为生成图的共有多少张？
+    answers: ['20', ２０, 二十]
+    normalize: number
+    explanation: 误报的实拍图有990÷99＝10张，加上正确检出的10张生成图，共标出20张。实拍图占多数时，即使误报率较低，误报数量也不可忽略。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

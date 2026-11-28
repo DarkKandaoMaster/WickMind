@@ -1,0 +1,38 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:57）：人教版 选必 4 主题学习项目 优势局限之我见
+# 场景：校园辩论教室里，两组同学把案例照片摊在桌上，讨论哪些证据能说明人工智能的优势，哪些能揭示它的局限。
+# 构图 t-board-monitor；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u4-1.webp
+style: teen
+intro: 桌上两张熊猫照片看起来几乎一样，识别模型会给出同一个答案吗？先看黑板，想想怎样把一次识别的结果变成辩论中站得住脚的论据。
+why_hint: 点我可以直接语音提问，比如：一个模型把熊猫认错了一次，能说明它不擅长识别图片吗？
+summary: 你学会了用案例说明人工智能的优势和局限，给结论标明适用条件，并把个人论文中的证据整理成小组辩论的论据。
+sticker: {id: evidence-debater, title: 循证辩手}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 1.0, y: 23.0, w: 29.0, h: 29.0, skin: chalk, label: 项目板, sub: 从照片到论据}
+  cards:
+  - title: 认对一次就算懂了吗
+    text: 模型能认出照片里的熊猫。可是在照片上加一点人眼难以察觉的扰动，它就可能把熊猫认成长臂猿。讨论优势和局限，不妨先问：**什么变了，结果又怎么变了**？
+  - title: 先写价值和趋势
+    text: 图像分类模型从样本中学习**统计模式**。标注样本充足、目标明确、新照片与训练样本相似时，它往往表现较好。查找一个实际应用，在论文第一部分写清它帮人完成了什么任务，以及未来可能怎样使用。
+  - title: 再写挑战和局限
+    text: 查找同一应用在陌生情境下的表现，作为论文第二部分的材料。一次误判不能证明模型毫无用处，但能反驳“它总能认对”。写清**证据支持哪一句话**，再考虑出错的代价和是否需要人工复核。
+  - title: 把论文带上辩论席
+    text: 全班分成正反两组，明确分工。每人完成一篇小论文后，在组内互评：结论有没有超出证据？各组汇总本方观点，推荐**4名辩手**，其余同学帮助核对资料、准备回应。
+- id: anim
+  kind: animation
+  core: true
+  entry: {type: object, x: 75.0, y: 35.0, w: 17.0, h: 14.0, skin: screen, label: 看演示, sub: 辨认能力边界}
+- id: play
+  kind: play
+  core: true
+  game: gz-pep-xb4-u4-1
+  entry: {type: bubble, x: 40.0, y: 22.0, icon: puzzle, label: 理证据, sub: 整理论文素材}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 57.0, y: 21.0, icon: question, label: 测一测, sub: 检验论据与结论}

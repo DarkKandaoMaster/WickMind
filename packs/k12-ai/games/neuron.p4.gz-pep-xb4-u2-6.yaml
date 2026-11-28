@@ -1,0 +1,22 @@
+# scenegen 生成（tools/scenegen/games.py）：人教版 选必 4 2.5 神经网络与深度学习 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 叶片识别训练
+  intro: 平板里有一批已标注类别的叶片照片。把步骤排好，让网络用这批照片完成一次参数更新。
+  praise:
+  - 排对了，先有预测，才能和真实标签比较。
+  - 你也分清了最后两步：反向传播算梯度，优化器改参数。
+  hints:
+  - 算损失需要两样东西：真实标签和网络的预测。
+  - 优化器要先拿到梯度，才知道该怎样调整权重。
+  steps:
+  - {id: predict, text: 输入这批照片，前向传播得到类别预测}
+  - {id: loss, text: 将预测与真实标签比较，计算损失}
+  - {id: gradient, text: 从损失出发，反向传播计算各参数的梯度}
+  - {id: update, text: 优化器根据梯度更新权重和偏置}
+  start:
+  - update
+  - loss
+  - predict
+  - gradient

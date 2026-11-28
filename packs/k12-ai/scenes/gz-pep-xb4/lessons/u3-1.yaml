@@ -1,0 +1,37 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:57）：人教版 选必 4 主题学习项目 智能陪伴巧实践
+# 场景：工作室中央，一组同学正把杯子举到陪伴机器人的镜头前，准备测试它能否认出并说出眼前的物品。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u3-1.webp
+style: teen
+intro: 同学把杯子举到了镜头前，机器人要怎样才能说出它看见了什么？先去玻璃展示板，看看这个任务可以拆给哪些模块。
+why_hint: 点我可以直接语音提问，比如：识别模块没看清杯子时，怎样让机器人给出合适的回应？
+summary: 你学会了从陪伴需求出发，拆分模块、选择平台，并规划机器人的搭建、测试与成果展示。
+sticker: {id: companion-designer, title: 陪伴设计师}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 4.3, y: 35.6, w: 24.1, h: 24.2, skin: glass, label: 项目板, sub: 从需求到原型}
+  cards:
+  - title: 它要帮谁做什么？
+    text: 假设同学希望举起一件物品，就能听到它的名称。把“做一个陪伴机器人”写成这样的**具体需求**，小组才知道要搭什么、怎样算做到了。
+  - title: 让模块接得上
+    text: 摄像头采集图像，**物体识别**模块给出类别和置信度。程序据此决定要说物品名称，还是提示“没看清”，再由**语音合成**模块把文字读出来。
+    visual: {kind: image, src: img/u3-1-c2.webp}
+  - title: 分工之前先选工具
+    text: 建议每组4至6人。先比较**云端接口**和**本地模型**：使用时能联网吗？调用成本能接受吗？图像适合上传吗？选定方案，再分工准备环境、编写代码和测试。
+  - title: 沿着本章做项目
+    text: 分阶段搭建物体识别、语音对话和认知推理模块。强化学习阶段在**模拟环境**中实践；最后定制本组的陪伴机器人，向全班展示。
+  - title: 动手写张测试单
+    text: 用同一个杯子设计两次测试：第一次让镜头拍清杯子，第二次遮住一部分。先写下**预期回应**，调试时再记录实际回应。整理测试记录、模块和整机代码，制作多媒体作品交流。
+- id: play
+  kind: play
+  core: true
+  game: gz-pep-xb4-u3-1
+  entry: {type: object, x: 75.3, y: 48.7, w: 14.5, h: 11.9, skin: screen, label: 排工序, sub: 规划识物陪伴原型}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 检验项目方案}

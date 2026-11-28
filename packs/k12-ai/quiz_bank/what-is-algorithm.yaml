@@ -1,6 +1,105 @@
 # scenegen 生成（tools/scenegen/quiz.py）：什么是算法 题库（schema 见 backend/app/agent/quizbank.py）。
 topic: what-is-algorithm
 items:
+  # --- scenegen p1 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-what-is-algorithm-p1-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 做三明治时，哪一张卡片上写的是算法？
+    options: [三明治的名字, 一步步的做法, 面包的颜色]
+    answer: 1
+    explanation: 照着一步步的做法，就知道怎样做出三明治。这样的步骤清单就是算法。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-algorithm-p1-02
+    type: order
+    difficulty: 1
+    tags: [simulate]
+    prompt: 给做果酱三明治的步骤排排队。
+    steps: [拿一片面包, 在面包上抹果酱, 盖上另一片面包]
+    explanation: 先拿面包才有地方抹果酱，最后用另一片面包把果酱盖住。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-algorithm-p1-03
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 机器人要拿东西，哪句话说清了拿什么、去哪拿？
+    options: [去拿那个东西, 把杯子拿过来, 去书桌上拿杯子]
+    answer: 2
+    explanation: “书桌上”说清了去哪拿，“杯子”说清了要拿什么。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-algorithm-p1-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 把从家到学校的路一步步说清楚，也是在说算法。
+    answer: true
+    explanation: 走路也可以有步骤。说清从哪里走、在哪里转弯，别人就能照着走。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-algorithm-p1-05
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 路线是“出门左转，再到校门”。哪一步走错了？
+    options: [出门后向右转, 出门后向左转, 最后走到校门]
+    answer: 0
+    explanation: 路线说出门后要向左转，向右转就没有照着这一步走。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-algorithm-p1-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 照着“刷牙，一直刷，不停下”做，就能刷完。
+    answer: false
+    explanation: 如果一直不停，就不会有做完的时候。步骤要有个结尾。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-algorithm-p1-07
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 杯子里只有奶粉，只用勺子搅，少了哪一步？
+    options: [拿出勺子, 往杯里加水, 再搅一圈]
+    answer: 1
+    explanation: 只搅干奶粉，杯子里还是干奶粉。要先加水，再搅一搅。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-algorithm-p1-08
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 你猜五十，朋友说“猜大了”。下次可以猜哪个？
+    options: [六十, 五十, 四十]
+    answer: 2
+    explanation: “猜大了”说明要猜一个更小的数。四十比五十小。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-algorithm-p1-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只写“我要刷牙”，就说清了刷牙的每一步。
+    answer: false
+    explanation: “我要刷牙”只说了想做什么。要让人照着做，还得说清拿牙刷、挤牙膏等步骤。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-algorithm-p1-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 牙刷还在盒里，哪一步现在就能做？
+    options: [从盒里拿出牙刷, 用手里的牙刷刷牙]
+    answer: 0
+    explanation: 牙刷还不在手里，所以不能马上用它刷牙。先拿出牙刷，这一步才做得到。
+    profiles: [p1]
+    source: 自编
+  # --- scenegen p1 结束 ---
+
   # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
   - id: sg-what-is-algorithm-p2-01
     type: match
@@ -249,4 +348,288 @@ items:
     profiles: [p2]
     lessons: [ys-xxkj-g5/u8-3]
     source: 自编
+  - id: sg-what-is-algorithm-p2-25
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小禾按拼图说明拼出一只猫。哪一项是算法？
+    options: [盒里的拼图块, 说明上的拼图步骤, 拼好的小猫图案]
+    answer: 1
+    explanation: 拼图块是输入，小猫图案是输出。说明上的步骤告诉小禾怎样从输入得到输出。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-26
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 机器人只能沿地面走。哪条指令不符合可行性？
+    options: [沿地面前进一米, 在原地停三秒, 飞到空中一米高]
+    answer: 2
+    explanation: 飞多高说得很清楚，但这个机器人不会飞，所以这一步做不到。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-27
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 给整理书包的流程图连线：每一项用什么表示？
+    pairs: [[把铅笔盒放进书包, 方框], [水杯装好了吗？, 菱形], [指向下一步, 箭头]]
+    explanation: 放铅笔盒是动作，用方框；检查水杯是否装好是判断，用菱形。箭头指出接下来往哪里走。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-28
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 不用电脑，只用纸笔，也可以执行算法。
+    answer: true
+    explanation: 算法是一组解决问题的步骤。只要人能照着做，就不一定需要电脑。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-29
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要找出一叠数字牌中最大的数，请把步骤排好。
+    steps: [记下第一张牌的数, 翻开下一张，与记录比, 若新数更大，就改记新数, 有剩牌就回到翻牌那步, 报出记录的数]
+    explanation: 记录里始终是看过的牌中最大的数。所有牌都看过后，记录的就是整叠牌中最大的数。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-30
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 猜1～100中的整数，猜50时提示“小了”。该在哪儿接着猜？
+    options: [1～49, 50～100, 51～100]
+    answer: 2
+    explanation: 提示“小了”说明答案比50大。把1到50都排除，剩下的范围就是51到100。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-31
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 两种猜数方法都能猜中，说明它们每次用的步数都一样。
+    answer: false
+    explanation: 比如答案是50，从1起逐个猜要猜50次，先猜50却只要1次。结果相同，步数不一定相同。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-32
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要在一排号码牌中找8号，哪种查找方法保证会结束？
+    options: [查到8或查完就停, 从头反复查直到找到8]
+    answer: 0
+    explanation: 牌的张数有限，逐张查总能查完。即使没有8号，第一种方法也会停，第二种却会一直找。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-33
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 猜1～15中的整数，每次猜中间数。前两次都大了，第三次猜几？
+    options: ['2', '3', '4']
+    answer: 0
+    explanation: 第一次猜8，大了，剩1～7；第二次猜4，又大了，剩1～3。第三次就猜1～3的中间数2。
+    profiles: [p2]
+    source: 自编
   # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-what-is-algorithm-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 下面哪一项给出了计算两件商品总价的算法？
+    options: [目标是得到两件商品的总价。, 读入两个标价，将它们相加，输出结果。, 两个标价都是用元表示的。]
+    answer: 1
+    explanation: 算法要说明怎样解决问题。读入标价、相加、输出结果，是一组可以执行的明确步骤。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-algorithm-p3-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 机器人按食谱冲饮品。哪条指令最符合算法的确定性要求？
+    options: [按平常的习惯加水。, 加水到看起来差不多。, 用量杯量取200毫升水，倒入杯中。]
+    answer: 2
+    explanation: “200毫升”明确了加水量，而“平常的习惯”和“差不多”都可能有不同理解。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-algorithm-p3-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 计数器从1开始，每轮加1，只有变成0才停止。这个过程不符合哪项要求？
+    options: [有穷性, 确定性, 可行性]
+    answer: 0
+    explanation: 每轮加1的操作明确且可执行，但数值从1起只会越来越大，不会达到停止条件。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-algorithm-p3-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 机器人只能向前迈一步或向右转。为它设计路线时，哪条单步指令是可行的？
+    options: [跳过前方的矮墙。, 向右转。, 向后退一步。]
+    answer: 1
+    explanation: 可行性要求执行者能够完成每一步。向右转是这台机器人具备的基本操作。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-algorithm-p3-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 在1到100中猜整数，每次猜中点。没猜中时，为什么“大了”或“小了”的反馈很有用？
+    options: [反馈能直接报出正确的数。, 反馈能让下一次猜测一定命中。, 反馈能排除中点及其一侧的所有数。]
+    answer: 2
+    explanation: 如果猜大了，只需保留比中点小的数；如果猜小了，只需保留比中点大的数。这样候选范围约减半。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-algorithm-p3-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 小安用Scratch、小宁用Python实现完全相同的求最大值步骤，他们用的是同一个算法。
+    answer: true
+    explanation: 算法描述解题步骤；同一组步骤可以用不同编程语言写成不同的程序。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-algorithm-p3-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一组指令没有输入，即使能在有限步内输出固定的问候语，也一定不是算法。
+    answer: false
+    explanation: 算法可以有零个输入。输出固定问候语不需要先接收数据，问候语本身就是输出。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-algorithm-p3-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为求最大值流程图中的每个环节选择合适的图形。
+    pairs: [[开始查找, 椭圆], [读入一组数, 平行四边形], [新读到的数比当前最大值大吗？, 菱形], [用新读到的数更新当前最大值, 矩形]]
+    explanation: 开始和结束用椭圆，输入和输出用平行四边形；判断条件用菱形，更新数值等处理操作用矩形。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-algorithm-p3-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要从至少两个数中找出最大值，请把步骤排成正确顺序。
+    steps: [读入待比较的一组数。, 把第一个数记为当前最大值。, 依次查看剩下的每个数：若它比当前最大值大，就用它更新当前最大值。, 输出当前最大值。]
+    explanation: 先用第一个数作为比较的起点，每次比较后都保留已查看的数中最大的一个。全部查看完才能输出结果。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-algorithm-p3-10
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 按顺序查看4、7、7、2、9。先记下4，此后只在遇到更大的数时更新记录。记录共更新几次？
+    answers: ['2', 二, 两, 2次, 两次, 二次]
+    normalize: number
+    explanation: 第一个7比4大，更新一次；第二个7与记录相等，2又比记录小，都不更新。最后遇到9再更新一次，共2次。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-what-is-algorithm-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 把食谱中的“适当搅拌几下”改成“顺时针搅拌10圈”，最直接改善了算法的哪一项特性？
+    options: [有穷性, 确定性, 可行性]
+    answer: 1
+    explanation: 原指令没有明确方向和次数，不同的人可能有不同理解。改写后，该步骤要求的动作是明确的。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-algorithm-p4-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 一个查找算法能在目标存在时返回其位置，但在目标不存在时一直查下去。它不满足哪项要求？
+    options: [允许把目标值作为输入, 每一步比较都能执行, 对每个合法输入都能在有限步内结束]
+    answer: 2
+    explanation: 目标不存在也是合法情况。即使每一步比较都能执行，一直执行而不结束仍违反有穷性。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-algorithm-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 在按姓名升序排列的电话簿中查找某人。为什么比较中间的姓名后，有时能直接排除半本电话簿？
+    options: [因为排在中间的人最有可能是目标, 因为姓名的先后关系能确定哪一侧不含目标, 因为比较中间姓名就能算出目标的准确位置]
+    answer: 1
+    explanation: 例如，目标姓名排在中间姓名之后，那么中间位置及其左侧的姓名都不可能是目标。这个推断依赖电话簿已经有序。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-algorithm-p4-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两个算法都能正确完成查找。若要比较它们的空间复杂度，应考察什么？
+    options: [输入规模增大时，比较次数怎样增长, 处理同一条记录时，哪个先返回结果, 输入规模增大时，额外内存需求怎样增长]
+    answer: 2
+    explanation: 空间复杂度关注额外内存随输入规模的增长趋势；比较次数的增长则用于分析时间复杂度。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-algorithm-p4-05
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 二分查找开始每轮时都保证：若目标存在，它就在当前区间内。若区间最终变空，能推出什么？
+    options: [目标不在原序列中, 目标恰好是上次比较的元素, 只能断定目标不在原序列的中间位置]
+    answer: 0
+    explanation: 若目标在原序列中，它就必须在当前区间内。但空区间没有任何元素，因此目标不在原序列中。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-algorithm-p4-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 训练过程可以是一个算法，训练得到的模型则可以看作由数据确定参数的另一个算法。
+    answer: true
+    explanation: 训练算法的输出是模型，模型又可以接收输入并产生输出。两者的作用不同。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-algorithm-p4-07
+    type: truefalse
+    difficulty: 3
+    tags: [concept]
+    statement: 停机问题不可判定，意味着即使对一个只执行一次加法就返回的程序，也不可能判断它是否会停机。
+    answer: false
+    explanation: 不可判定是指不存在对任意程序及其输入都能正确判断是否停机的通用算法。具体程序仍可能很容易判断，例如这个程序在加法后就返回。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-algorithm-p4-08
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 将设计策略与它的核心做法配对。
+    pairs: [[枚举, 逐一尝试所有可能的方案], [分治, 把问题拆为规模更小的同类子问题], [贪心, 每一步都作出当前局部最优的选择], [动态规划, 记录并复用重叠子问题的结果]]
+    explanation: 枚举关注候选方案是否试全，贪心关注当前如何选择。分治强调拆分同类问题，动态规划强调避免重复求解。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-algorithm-p4-09
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 在升序序列[2,5,8,11,14]中二分查找11，中点下标向下取整。请排列执行步骤。
+    steps: [把整个序列设为当前区间, 比较中间值8与目标11, '因8小于11，将当前区间缩小为[11,14]', 比较新区间的中间值11与目标，相等后返回其位置]
+    explanation: 首次取到第3个数8，应保留它右侧的两个数。新区间有两个数，中点下标向下取整，因此取到靠左的11。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-algorithm-p4-10
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 在升序序列[1,2,3,4,5,6,7,8]中二分查找8，中点下标向下取整。一共检查几个中间值？
+    answers: ['4', ４, 四]
+    normalize: number
+    explanation: 先检查4，保留[5,6,7,8]；再检查6，保留[7,8]。接着检查7，最后检查8并命中，共检查4个中间值。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

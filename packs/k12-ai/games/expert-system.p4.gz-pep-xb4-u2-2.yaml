@@ -1,0 +1,19 @@
+# scenegen 生成（tools/scenegen/games.py）：人教版 选必 4 2.1 知识表示与专家系统 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 露营助手分工
+  intro: 从输入今早的天气到解释带伞的理由，每项工作由谁负责？把模块和任务连起来。
+  praise:
+  - 你分清了长期保存的规则和今天才收到的事实。
+  - 你也找对了负责应用规则和解释结论的模块。
+  hints:
+  - 换一天出发，带伞规则可以不变，天气记录却要换。
+  - 推出建议和回答为什么，是两项不同的任务。
+  pairs:
+  - {left: 知识获取, right: 从专家那里收集、整理带伞经验}
+  - {left: 知识库, right: 保存整理好的带伞规则}
+  - {left: 人机交互界面, right: 让你输入天气并看到建议}
+  - {left: 综合数据库, right: 记录本次输入的天气和推出的结果}
+  - {left: 推理机, right: 将天气事实与规则条件匹配，推出建议}
+  - {left: 解释器, right: 说明带伞建议依据哪条事实和规则}

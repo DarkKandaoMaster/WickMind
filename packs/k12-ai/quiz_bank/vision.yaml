@@ -1,0 +1,451 @@
+# scenegen 生成（tools/scenegen/quiz.py）：计算机视觉 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: vision
+items:
+  # --- scenegen p1 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-vision-p1-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪件事要让机器“看懂”图片？
+    options: [播放儿歌, 认出图里的狗, 算一道加法题]
+    answer: 1
+    explanation: 要认出狗，机器得从图里找线索。播放儿歌和算加法都不用看图。
+    profiles: [p1]
+    source: 自编
+  - id: sg-vision-p1-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 相册想找出有你的照片，该看哪里？
+    options: [照片里的天空, 拍照的日期, 照片里的人脸]
+    answer: 2
+    explanation: 相册能认人脸。认出你的脸，它就能挑出有你的照片。
+    profiles: [p1]
+    source: 自编
+  - id: sg-vision-p1-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 有的电视能看懂你挥手，帮你换台。
+    answer: true
+    explanation: 挥手是一种手势。这种电视能看出你的动作，再换到别的台。
+    profiles: [p1]
+    source: 自编
+  - id: sg-vision-p1-04
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 扫码付款时，机器要“看”什么？
+    options: [二维码, 购物袋, 你的手指]
+    answer: 0
+    explanation: 扫码时，机器要看清二维码，读出码里的信息。
+    profiles: [p1]
+    source: 自编
+  - id: sg-vision-p1-05
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 刷脸开门的闸机是听出你的声音才开门的。
+    answer: false
+    explanation: “刷脸”用的是脸上的线索，不是说话的声音。
+    profiles: [p1]
+    source: 自编
+  - id: sg-vision-p1-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 你看到一张猫的照片，机器看到的是什么？
+    options: [一句句介绍, 一格格颜色数字, 一声声猫叫]
+    answer: 1
+    explanation: 机器用数字表示每一小格的颜色。许多小格拼在一起，就是整张照片。
+    profiles: [p1]
+    source: 自编
+  - id: sg-vision-p1-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 想教机器看照片认猫，哪种练习更合适？
+    options: [听很多声猫叫, 看很多张猫照片, 听很多遍猫故事]
+    answer: 1
+    explanation: 看过很多张猫的照片，机器就能慢慢学到猫在图里是什么样的。
+    profiles: [p1]
+    source: 自编
+  - id: sg-vision-p1-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 图里只要有一格是白色，机器就能断定是白猫。
+    answer: false
+    explanation: 白狗的照片里也能有白色小格。认猫要看许多小格怎样排在一起。
+    profiles: [p1]
+    source: 自编
+  - id: sg-vision-p1-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 机器在照片上圈出了小朋友，它找到了什么？
+    options: [小朋友的年龄, 小朋友的名字, 小朋友的位置]
+    answer: 2
+    explanation: 圈画在哪里，就表示人在图里的哪里。这个圈没有告诉我们他的名字或年龄。
+    profiles: [p1]
+    source: 自编
+  - id: sg-vision-p1-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 闭眼听同学描述图片，怎样猜最像机器认图？
+    options: [把线索合起来猜, 只管随便猜, 听同学嗓门大小]
+    answer: 0
+    explanation: 你把听到的线索合起来，猜图里有什么。机器认图时，也要把图里的线索合起来看。
+    profiles: [p1]
+    source: 自编
+  # --- scenegen p1 结束 ---
+
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-vision-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 摄像头把彩色照片变成数字表格，每个像素记录什么？
+    options: [物体的名字, 红绿蓝的数值, 物体的重量]
+    answer: 1
+    explanation: 照片里的每个小点叫像素。红、绿、蓝三种颜色的数值组合起来，表示这个点的颜色。
+    profiles: [p2]
+    source: 自编
+  - id: sg-vision-p2-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 想让AI学会分辨猫和狗，哪组图片最有帮助？
+    options: [许多标好猫或狗的图, 许多标好车名的图, 一张反复展示的猫图]
+    answer: 0
+    explanation: 看到许多不同的猫和狗，再对照正确的名字，AI才能学到分辨它们的线索。
+    profiles: [p2]
+    source: 自编
+  - id: sg-vision-p2-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 合影里，小雨的脸被围巾遮住一半，机器可能认错她。
+    answer: true
+    explanation: 围巾挡住了一部分脸，机器能看到的线索变少了。
+    profiles: [p2]
+    source: 自编
+  - id: sg-vision-p2-04
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把画面里的小任务和对应的本领连起来。
+    pairs: [[判断图中是不是猫, 分类], [框出路上的行人, 检测], [认出照片里是谁, 识别], [画一张想象中的图, 生成]]
+    explanation: 分类回答“是什么”，检测还要指出“在哪里”。认出是谁属于识别，画出新图属于生成。
+    profiles: [p2]
+    source: 自编
+  - id: sg-vision-p2-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 看比赛录像时，要知道同一名球员一路跑到哪里，该用什么本领？
+    options: [生成, 分类, 跟踪]
+    answer: 2
+    explanation: 要在连续的画面里跟着同一名球员看，才能知道他的位置怎样变化。这就是跟踪。
+    profiles: [p2]
+    source: 自编
+  - id: sg-vision-p2-06
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 认脸时，机器把脸变成一串数字来比对，这些数字叫人脸____。
+    answers: [特征, 特徵]
+    explanation: 这串数字表示机器从脸上找到的特点，所以叫人脸特征。
+    profiles: [p2]
+    source: 自编
+  - id: sg-vision-p2-07
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从拍到画面到认出猫，把步骤排好。
+    steps: [把画面变成数字表格, 找出边缘和颜色块, 把线索组合成形状, 根据形状认出猫]
+    explanation: 机器先从像素数值里找出边缘和颜色块，再把它们拼成形状，最后判断这些形状合起来像什么。
+    profiles: [p2]
+    source: 自编
+  - id: sg-vision-p2-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 校门口用人脸识别确认身份，哪个问题与隐私有关？
+    options: [门口的光线够不够亮, 谁能查看人脸信息, 摄像头能否拍全脸]
+    answer: 1
+    explanation: 人脸信息能用来认出一个人，谁可以查看它关系到隐私。光线和拍摄范围影响的是能否看清脸。
+    profiles: [p2]
+    source: 自编
+  - id: sg-vision-p2-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只要照片够清楚，只见过家猫的AI就一定能认出老虎。
+    answer: false
+    explanation: 看得清不等于认得出。AI训练时没见过老虎，可能把它当成一只大猫。
+    profiles: [p2]
+    source: 自编
+  - id: sg-vision-p2-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 手机找到了画面中的脸，接下来怎样把脸摆正？
+    options: [找出眼鼻嘴的位置, 比对登记的数字, 给整张照片涂色]
+    answer: 0
+    explanation: 眼睛、鼻子和嘴的位置能帮助机器把画面中的脸摆正。之后才提取特征，和登记过的特征比对。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-vision-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 相册给每张照片选一个标签，如“海边”或“操场”，不标出物体的位置。这属于哪种任务？
+    options: [图像分类, 目标检测, 语义分割]
+    answer: 0
+    explanation: 图像分类给整张图一个标签，不要求指出物体在哪里。
+    profiles: [p3]
+    source: 自编
+  - id: sg-vision-p3-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 路况系统要逐像素区分路面、车道线和行人，不要求分清哪位行人是哪一位。哪种任务最符合需求？
+    options: [关键点检测, 实例分割, 语义分割]
+    answer: 2
+    explanation: 语义分割标出每个像素所属的类别，不区分同一类别中的不同个体。
+    profiles: [p3]
+    source: 自编
+  - id: sg-vision-p3-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 体育分析软件要在视频中画出运动员的姿态骨架。为此，它最需要找出什么？
+    options: [包住整名运动员的边框, 肩、肘、腕等关键点的位置, 整段视频所属的运动类别]
+    answer: 1
+    explanation: 关键点检测能定位肩、肘、腕等部位，连接相应的点就能表示人体姿态。
+    profiles: [p3]
+    source: 自编
+  - id: sg-vision-p3-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 与先由人手工设计边缘等特征的方法相比，卷积神经网络识图的主要特点是什么？
+    options: [由人先写出每类物体的全部外形规则, 先把每张图都变成人体骨架再分类, 在训练中直接从像素学习特征]
+    answer: 2
+    explanation: 传统方法依赖人手工设计特征，卷积神经网络则能从像素数据中学习有助于识别的特征。
+    profiles: [p3]
+    source: 自编
+  - id: sg-vision-p3-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 在人脸库中查找一个人，比手机只核对机主的脸更容易发生误识。主要原因是什么？
+    options: [候选人越多，越可能遇到特征相近的其他人, 人脸库越大，每张脸的关键点就越少, 只核对机主时，不需要提取人脸特征]
+    answer: 0
+    explanation: 手机解锁是1:1验证，而在人脸库中查找是1:N识别。候选人增加，误把其他人当成目标的机会也会增加。
+    profiles: [p3]
+    source: 自编
+  - id: sg-vision-p3-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 在公共场所使用人脸识别，即使识别准确，也需要考虑个人信息保护。
+    answer: true
+    explanation: 准确率反映识别结果是否正确，并不能消除采集和使用人脸信息带来的隐私风险。
+    profiles: [p3]
+    source: 自编
+  - id: sg-vision-p3-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只要所有人使用同一台摄像机，训练集中某些人群样本偏少就不会影响这些人群的识别率。
+    answer: false
+    explanation: 训练样本分布不均会造成数据偏差；使用同一台摄像机并不能弥补训练样本的不足。
+    profiles: [p3]
+    source: 自编
+  - id: sg-vision-p3-08
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把画面处理需求与最符合的视觉任务连起来。
+    pairs: [[给街景中的每辆车画边框并标出类别, 目标检测], [沿轮廓给三辆并排的车分别涂上不同颜色, 实例分割], [按文字描述画出一幅街景图, 图像生成]]
+    explanation: 目标检测给出边框和类别，实例分割还要逐像素区分不同个体。根据文字创作新画面属于图像生成。
+    profiles: [p3]
+    source: 自编
+  - id: sg-vision-p3-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 手机核对眼前的人是否为机主时，应按什么顺序处理当前画面？
+    steps: [检测画面中人脸的位置, 根据眼、鼻、嘴的关键点对齐人脸, 提取对齐后人脸的特征向量, 与机主的特征向量比对]
+    explanation: 先定位、对齐人脸，使脸处于标准姿态，再提取特征并与机主的特征进行比较。
+    profiles: [p3]
+    source: 自编
+  - id: sg-vision-p3-10
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 三次人脸比对的向量距离依次为2、4、5。系统只在距离小于4时判为同一人，有几次判为同一人？
+    answers: ['1', １, 一]
+    normalize: number
+    explanation: 2小于4，第一次符合；4等于阈值，5大于阈值，后两次都不符合。因此只有1次判为同一人。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-vision-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要在防走失平台上传的合照中找到每张人脸的位置，系统应输出什么？
+    options: [整张照片是否含有人脸, 每张人脸所在的矩形框, 照片中每个人的表情类别]
+    answer: 1
+    explanation: 人脸检测与定位要回答“哪里有人脸”。只判断照片中有人脸，并不能指出每张脸的位置。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-2]
+    source: 自编
+  - id: sg-vision-p4-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用滑动窗口检测人脸时，如果左上角的第一个窗口没有检测到人脸，就可以判定整幅图像都没有人脸。
+    answer: false
+    explanation: 第一个窗口只覆盖图像的一部分。还需移动窗口，检查其他位置是否有人脸。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-2]
+    source: 自编
+  - id: sg-vision-p4-03
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 分析一张自行车照片时，将每种处理结果与对应的图像理解层次连线。
+    pairs: [[提取像素亮度突变处的短边缘, 浅层理解], [将边缘连成车轮的完整轮廓, 中层理解], [判断照片中的物体是自行车, 高层理解]]
+    explanation: 浅层理解提取边缘等基本元素，中层理解形成轮廓或区域，高层理解则能判断物体是什么。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-2]
+    source: 自编
+  - id: sg-vision-p4-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 按教材中的表情识别流程，将下列步骤从先到后排列。
+    steps: [采集图像, 检测并定位人脸区域, 提取眉毛、眼睛、嘴巴等部位的关键特征点, 利用分类器判断表情类别, 输出表情识别结果]
+    explanation: 先确定脸在哪里，才能从相应区域提取表情特征；分类器依据这些特征给出表情类别。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-2]
+    source: 自编
+  - id: sg-vision-p4-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 在运动会视频中逐帧标出所有运动员的位置，不一定就能得到其中一名运动员的连续轨迹。
+    answer: true
+    explanation: 逐帧检测只给出各帧中的位置。要跟踪一名运动员，还需确定不同帧中的哪些位置属于同一个人。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-2]
+    source: 自编
+  - id: sg-vision-p4-06
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 人脸检测程序返回矩形框 (x, y, w, h)=(30, 20, 50, 60)。按教材画框代码，右下角的横坐标是多少？
+    answers: ['80', ８０, 八十]
+    normalize: number
+    explanation: 代码从左上角 (x, y) 画到 (x+w, y+h)。横坐标取起点横坐标加框宽，即 30+50=80。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-2]
+    source: 自编
+  - id: sg-vision-p4-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 照片里两只猫紧挨着。要分别给每只猫的可见区域上色，最适合使用哪种任务？
+    options: [图像分类, 语义分割, 实例分割, 深度估计]
+    answer: 2
+    explanation: 实例分割为每只猫分别输出掩码；语义分割只标出哪些像素属于“猫”这一类，不区分是哪只猫。
+    profiles: [p4]
+    source: 自编
+  - id: sg-vision-p4-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 检测器给同一只足球画了三个高度重叠的框，类别都正确。哪种处理最有针对性？
+    options: [用非极大值抑制去除重复框, 用深度估计测量足球的距离, 用图像分类再次判断球的类别, 用扩散模型生成一张足球图像]
+    answer: 0
+    explanation: 这里的问题是同一目标被重复标记，而不是类别判错。非极大值抑制可保留得分较高的框，抑制与它高度重叠的同类框。
+    profiles: [p4]
+    source: 自编
+  - id: sg-vision-p4-09
+    type: fill
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 预测框和真实框的面积都是60，重叠面积是40。两框的交并比是多少？请用小数作答。
+    answers: ['0.5', '0.50', '.5']
+    normalize: number
+    explanation: 两框面积相加时重叠部分算了两次，所以并集面积是60＋60－40＝80。交并比为40÷80＝0.5。
+    profiles: [p4]
+    source: 自编
+  - id: sg-vision-p4-10
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用嵌入向量比对人脸时，可以登记新用户的向量，而不必为此重新训练模型。
+    answer: true
+    explanation: 模型学的是让同一人的向量靠近、不同人的向量远离。登记后可用余弦相似度比较待识别人脸与已登记人脸。
+    profiles: [p4]
+    source: 自编
+  - id: sg-vision-p4-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 相册要新增“雪地露营”类别，只有类别描述，没有标注照片。用CLIP做零样本分类应怎样判断？
+    options: [计算照片中候选框与文字区域的交并比, 为新类别训练一个必须使用标注照片的分类头, 按照片中各物体的平均深度选择类别, 比较照片表示与各类别文本表示的相似程度]
+    answer: 3
+    explanation: CLIP通过图文对比学习让相应的图像和文本表示靠近，因此可以直接用类别描述与照片做匹配。
+    profiles: [p4]
+    source: 自编
+  - id: sg-vision-p4-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 某模型在动物照片上分类很准，就能保证它在相同类别的动物素描上也同样准确。
+    answer: false
+    explanation: 类别相同不等于图像分布相同。从照片换成素描会改变输入的视觉特征，模型准确率可能下降。
+    profiles: [p4]
+    source: 自编
+  - id: sg-vision-p4-13
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 将每种模型与它处理图像时采用的机制连线。
+    pairs: [[GAN, 让生成器与判别器对抗训练], [Stable Diffusion, 以文本为条件，在潜空间逐步去噪], [Faster R-CNN, 先生成候选区域，再对候选区域分类], [YOLO, 在一次前向计算中直接预测检测框]]
+    explanation: 两种生成模型分别依靠对抗训练和逐步去噪；两种检测器的关键区别是是否先单独生成候选区域。
+    profiles: [p4]
+    source: 自编
+  - id: sg-vision-p4-14
+    type: choice
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 同一测试条件下，检测器对杯子、书本、铅笔的平均精度分别是90%、60%、75%。这三类的mAP是多少？
+    options: [60%, 75%, 82.5%, 90%]
+    answer: 1
+    explanation: mAP是各类别平均精度的均值。先相加得90%＋60%＋75%＝225%，再除以3，得到75%。
+    profiles: [p4]
+    source: 自编
+  - id: sg-vision-p4-15
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 团队想评估对抗训练是否提升了模型的鲁棒性，以及这种提升是否有代价。哪种比较最合适？
+    options: [只比较训练前后模型处理每张图像的时间, 只比较训练前后模型在干净图像上的准确率, 分别比较训练前后模型在对抗样本和干净图像上的准确率, 只比较训练前后模型能识别的类别数量]
+    answer: 2
+    explanation: 对抗样本上的准确率反映模型抵抗扰动的能力；同时检查干净图像上的准确率，才能判断这种能力是否以日常识别表现下降为代价。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

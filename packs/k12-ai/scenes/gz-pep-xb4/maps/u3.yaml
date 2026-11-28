@@ -1,0 +1,12 @@
+# scenegen 生成（tools/scenegen/images.py）：人教版 选必 4 第3章 人工智能领域应用 闯关地图
+image: img/map-u3.webp
+style: teen
+intro: 欢迎来到智能浮岛！跟着小灯闯六关，点亮机器人的智慧之眼吧！
+levels:
+- {lesson: u3-1, x: 23.8, y: 82.4}
+- {lesson: u3-2, x: 53.4, y: 74.2}
+- {lesson: u3-3, x: 43.6, y: 52.2}
+- {lesson: u3-4, x: 62.2, y: 42.3}
+- {lesson: u3-5, x: 76.0, y: 66.2}
+- {lesson: u3-6, x: 85.0, y: 26.8}
+chest: {x: 93.0, y: 35.0}

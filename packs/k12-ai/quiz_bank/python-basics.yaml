@@ -1,0 +1,218 @@
+# scenegen 生成（tools/scenegen/quiz.py）：Python 入门 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: python-basics
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-python-basics-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 执行 n = input() 时输入 3。要输出整数 4，应使用哪行代码？
+    options: [print(n + 1), print(n + "1"), print(int(n) + 1)]
+    answer: 2
+    explanation: input() 得到的是字符串。int(n) 把字符串 "3" 转成整数 3，再加 1 就得到 4。
+    profiles: [p3]
+    source: 自编
+  - id: sg-python-basics-p3-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 有 29 支笔，每盒最多装 6 支。装满尽可能多的盒子后，哪个表达式能算出剩余的支数？
+    options: [29 // 6, 29 % 6, 29 / 6]
+    answer: 1
+    explanation: 29 支笔可以装满 4 盒，还剩 5 支。要算剩余的支数，应使用取余运算符 %。
+    profiles: [p3]
+    source: 自编
+  - id: sg-python-basics-p3-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 当 score 为 60 时，条件 score >= 60 不成立，程序会执行对应的 else 分支。
+    answer: false
+    explanation: '>= 表示大于或等于，恰好等于 60 也满足条件，因此会执行 if 分支。'
+    profiles: [p3]
+    source: 自编
+  - id: sg-python-basics-p3-04
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为每行赋值代码连上变量的数据类型。
+    pairs: [[room = "301", 字符串 str], [count = 30, 整数 int], [height = 1.65, 小数 float], [is_student = True, 布尔值 bool]]
+    explanation: 带引号的 "301" 是字符串，即使内容全是数字。30、1.65 和 True 分别是整数、小数和布尔值。
+    profiles: [p3]
+    source: 自编
+  - id: sg-python-basics-p3-05
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: |-
+      运行后输出什么？
+      a = ["红", "蓝"]
+      a.append("绿")
+      print(a[1])
+    options: [红, 蓝, 绿]
+    answer: 1
+    explanation: 追加后列表依次是红、蓝、绿。下标从 0 开始，因此 a[1] 取到第二项“蓝”。
+    profiles: [p3]
+    source: 自编
+  - id: sg-python-basics-p3-06
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: |-
+      最后输出的整数是多少？
+      t = 0
+      for i in range(4):
+          t += i
+      print(t)
+    answers: ['6']
+    normalize: number
+    explanation: i 依次取 0、1、2、3，四次相加后 t 依次为 0、1、3、6，最后输出 6。
+    profiles: [p3]
+    source: 自编
+  - id: sg-python-basics-p3-07
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: |-
+      循环结束后输出什么？
+      n = 1
+      while n < 5:
+          n += 2
+      print(n)
+    options: ['3', '7', '5']
+    answer: 2
+    explanation: n 从 1 加到 3，仍小于 5，于是再加到 5。此时条件不成立，退出循环并输出 5。
+    profiles: [p3]
+    source: 自编
+  - id: sg-python-basics-p3-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 函数 greet(who) 的函数体只有 return "你好，" + who。单独调用它时，函数体不会执行打印操作。
+    answer: true
+    explanation: return 把拼好的字符串交还给调用处，与 print 的打印操作不同。
+    profiles: [p3]
+    source: 自编
+  - id: sg-python-basics-p3-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 已有非空列表 scores。请排列步骤，使程序先累计总分，再计算并输出平均分。
+    steps: [用 total = 0 初始化总分, 遍历 scores，把每一项加到 total 中, 用 avg = total / len(scores) 计算平均分, 用 print(avg) 输出结果]
+    explanation: 累加前要把总分设为 0。遍历结束后，用最终总分除以分数的个数，才能得到要输出的平均分。
+    profiles: [p3]
+    source: 自编
+  - id: sg-python-basics-p3-10
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: |-
+      运行下列代码会输出什么？
+      def mark(s):
+          return s * 2
+      print(mark("AB") + "C")
+    options: [ABABC, ABCABC, AABBC]
+    answer: 0
+    explanation: 函数先把整个字符串 "AB" 重复两次，返回 "ABAB"。调用处再拼接一个 "C"，所以输出 ABABC。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-python-basics-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 记录每日跑步圈数时，要保留录入顺序，也要能直接改正其中一天的记录。哪种容器最合适？
+    options: [列表 list, 元组 tuple, 集合 set]
+    answer: 0
+    explanation: 列表有序且可修改。元组不能直接修改元素，集合则不保留位置，还会把相同的圈数合并。
+    profiles: [p4]
+    source: 自编
+  - id: sg-python-basics-p4-02
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 设 xs = [1, 4, 3, 2]，表达式 [x * x for x in xs if x % 2 == 0] 的值是什么？
+    options: ['[4, 2]', '[16, 4]', '[1, 9]', '[1, 16, 9, 4]']
+    answer: 1
+    explanation: 按顺序检查 1、4、3、2，只有 4 和 2 是偶数。分别求平方，依次得到 16 和 4。
+    profiles: [p4]
+    source: 自编
+  - id: sg-python-basics-p4-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 在 Python 中，调整语句的缩进可能会改变它是否属于某个 if 代码块。
+    answer: true
+    explanation: Python 用缩进划分代码块。把一条语句从 if 块内移到与 if 同级的位置，它就不再受该条件控制。
+    profiles: [p4]
+    source: 自编
+  - id: sg-python-basics-p4-04
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 设 a = [3, 5, 7, 9, 11]，print(a[1:4]) 输出什么？
+    options: ['[3, 5, 7, 9]', '[5, 7, 9, 11]', '[5, 7, 9]', '[3, 5, 7]']
+    answer: 2
+    explanation: 切片从索引 1 开始，在索引 4 之前停止。索引 1、2、3 处的元素依次是 5、7、9。
+    profiles: [p4]
+    source: 自编
+  - id: sg-python-basics-p4-05
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 将每个 Python 工具与它的典型用途连线。
+    pairs: [[NumPy, 对数组做向量化运算], [pandas, 处理表格数据], [matplotlib, 绘制图形], [scikit-learn, 用 fit 和 predict 训练模型并预测]]
+    explanation: 数组数值计算、表格处理、绘图和经典机器学习，分别是这四种工具的典型用途。
+    profiles: [p4]
+    source: 自编
+  - id: sg-python-basics-p4-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 读取 data.txt 时若文件不存在，程序应把 lines 设为 [] 并继续。哪种处理符合要求？
+    options: [读取成功后才设置空列表, 捕获文件不存在的异常并设置空列表, 只指定 UTF-8 编码后读取]
+    answer: 1
+    explanation: 文件不存在时，打开文件会引发 FileNotFoundError。捕获该异常后执行 lines = []，程序就能继续运行。
+    profiles: [p4]
+    source: 自编
+  - id: sg-python-basics-p4-07
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 函数 mean(xs, default=0.0) 对非空列表返回平均值，否则返回 default。mean([2, 7, 9], default=1) 返回多少？
+    answers: ['6', '6.0']
+    normalize: number
+    explanation: 列表非空，不使用备用值 1。三个数之和是 18，除以元素个数 3，得到 6.0。
+    profiles: [p4]
+    source: 自编
+  - id: sg-python-basics-p4-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 设 s = "AI club"，只执行 s.replace("AI", "Python") 而不重新赋值，s 的值就会变成 "Python club"。
+    answer: false
+    explanation: 字符串不可变，replace 返回替换结果，不会改写原字符串。要更新变量，需要把返回值赋给 s。
+    profiles: [p4]
+    source: 自编
+  - id: sg-python-basics-p4-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用 k 近邻方法预测新样本的类别。已知最近的 k 个样本中有唯一多数类别，请排列步骤。
+    steps: [计算新样本与各训练样本的距离, 按距离从小到大排列训练样本, 取排在前 k 位的样本并收集其标签, 将收集到的标签中出现次数最多的类别作为预测结果]
+    explanation: 距离用来选出邻居，邻居的标签用来投票。参与投票的是最近的 k 个样本，而不是全部训练样本。
+    profiles: [p4]
+    source: 自编
+  - id: sg-python-basics-p4-10
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 数轴上训练点为 1(A)、4(B)、6(B)、10(A)。按距离选 3 个最近邻预测点 2，哪项列出了从近到远的标签及结果？
+    options: [A、B、B，预测 A, A、B、A，预测 A, B、B、A，预测 B, A、B、B，预测 B]
+    answer: 3
+    explanation: 点 2 到四个训练点的距离依次为 1、2、4、8，最近三点是 1、4、6。标签依次为 A、B、B，B 获两票，因此预测为 B。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

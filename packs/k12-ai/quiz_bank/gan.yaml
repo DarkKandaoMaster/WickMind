@@ -1,0 +1,162 @@
+# scenegen 生成（tools/scenegen/quiz.py）：生成对抗网络 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: gan
+items:
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-gan-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 用 GAN 合成手写数字时，哪项工作由生成器完成？
+    options: [给真实手写图像标上“真”标签, 把随机采样的向量变成手写数字图像, 给输入图像来自真实数据集的可能性打分]
+    answer: 1
+    explanation: 生成器把随机向量变成新的图像；给图像的真实性打分是判别器的任务。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-3]
+    source: 自编
+  - id: sg-gan-p4-02
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从抽取随机向量开始，排出一轮 GAN 训练的顺序。本轮先更新判别器，再更新生成器。
+    steps: [抽取一批随机向量, 用生成器把这批向量转成合成图像, 固定生成器，用真实图像和刚生成的图像训练判别器, 固定更新后的判别器，根据它的反馈训练生成器]
+    explanation: 先让判别器利用真假样本练习辨别，再让生成器根据判别器的评价改进生成结果。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-3]
+    source: 自编
+  - id: sg-gan-p4-03
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 真实与合成样本等可能出现，且两者分布完全相同。理想判别器给出的“来自真实数据”的概率是多少？
+    answers: ['0.5', '.5', '0.50', 1/2, ½, 50%, 50％, 二分之一]
+    normalize: number
+    explanation: 此时两类样本在分布上没有区别，图像本身不能提供判断来源的线索，因此真实与合成各有一半的可能。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-3]
+    source: 自编
+  - id: sg-gan-p4-04
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 要求生成“红花”时，只要把这段文字输入生成器，即使判别器只看图像是否逼真，也能保证生成的是红花。
+    answer: false
+    explanation: 一幅逼真的白花图也可能得到高分。让判别器同时看文字和图像，才能对图像是否符合“红花”这一条件给出反馈。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-3]
+    source: 自编
+  - id: sg-gan-p4-05
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 给校园美术展的每项制作需求选出对应的 GAN 应用。
+    pairs: [[根据“树下有一只猫”画出插图, 文字到图像的转换], [把校园实景照变成莫奈画风, 图像风格迁移], [把低分辨率校景图转换为高分辨率图, 图像超分辨率], [只把画中校车的车身由白色改成蓝色, 局部颜色编辑]]
+    explanation: 对应关系取决于制作目标：按描述画出内容、改变整体画风、提高分辨率和修改局部颜色是四种不同的任务。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-3]
+    source: 自编
+  - id: sg-gan-p4-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 一段合成视频骗过了 GAN 的判别器，这说明画面逼真，但不能证明画面中的人真的做过这些事。
+    answer: true
+    explanation: 判别器评价的是画面看起来是否像真实样本，不核实事件是否发生。把逼真的合成视频当作事实传播，可能造成误导。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-3]
+    source: 自编
+  - id: sg-gan-p4-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: GAN 里也有负责判断真假的网络，为什么仍把 GAN 归为生成模型？
+    options: [因为它的主要目标是给已有样本分类, 因为它的主要目标是生成与真实数据相似的新样本, 因为它在训练中只使用生成的样本]
+    answer: 1
+    explanation: 模型的类别取决于它要完成的主要任务。GAN 用真假判别来帮助生成器学习，目的是产生新样本。
+    profiles: [p4]
+    source: 自编
+  - id: sg-gan-p4-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要让判别器对猫图的两次判断都更准确，应让它给出的“来自真实数据”的概率怎样变化？
+    options: [真实猫图升高，生成猫图也升高, 真实猫图降低，生成猫图升高, 真实猫图升高，生成猫图降低, 真实猫图降低，生成猫图也降低]
+    answer: 2
+    explanation: 判别器把真实样本当作正例、生成样本当作反例，所以两类样本的分数应朝相反方向变化。
+    profiles: [p4]
+    source: 自编
+  - id: sg-gan-p4-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 观察到 GAN 的训练损失上下振荡，就能断定生成样本的分布已经和真实数据相同。
+    answer: false
+    explanation: 损失振荡可能是两个网络交替更新、彼此影响的结果，不能作为分布已经相同的证据。
+    profiles: [p4]
+    source: 自编
+  - id: sg-gan-p4-10
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从判别器过强开始，按因果顺序排列原始极小极大目标下生成器学习变慢的过程。
+    steps: [判别器已经很善于识别生成样本, 生成样本得到的真实概率评分接近零, 原始生成器目标提供的梯度过小, 生成器每次更新的幅度很小，难以改进样本]
+    explanation: 在原始目标下，生成样本越容易被判假，生成器反而越可能得不到足够强的更新信号。
+    profiles: [p4]
+    source: 自编
+  - id: sg-gan-p4-11
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 训练照片里有许多种花，但换了许多随机输入，生成器仍只画出几种相似的花。这种现象叫作什么？
+    answers: [模式崩溃, 模式坍塌, 模式塌缩, 模式崩塌, mode collapse]
+    explanation: 生成器可能靠少数几种样本就骗过判别器，却没有学到真实数据的多样性。
+    profiles: [p4]
+    source: 自编
+  - id: sg-gan-p4-12
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 训练初期，常改用最大化 log D(G(z)) 来更新生成器。这样做改变了什么？
+    options: [改变了更新信号，但仍希望生成样本得到更高的真实概率评分, 改变了训练方向，希望生成样本得到更低的真实概率评分, 改变了判别器的任务，让它直接输出生成图像]
+    answer: 0
+    explanation: 最大化 log D(G(z)) 仍会推动 D(G(z)) 升高，但能缓解原始目标在训练初期梯度过小的问题。
+    profiles: [p4]
+    source: 自编
+  - id: sg-gan-p4-13
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把检查合成图像的三种方法与各自寻找的线索配对。
+    pairs: [[面部细节检查, 脸部不同位置的细节是否相互矛盾], [频域分析, 图像的频率成分中是否有异常], [数字水印检测, 图像中是否有嵌入的合成标记]]
+    explanation: 前两种方法分别寻找画面细节和频率成分中的异常；水印检测则寻找预先嵌入的标记。
+    profiles: [p4]
+    source: 自编
+  - id: sg-gan-p4-14
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用他人的面部制作合成视频时，注明“此视频为合成”不能代替征得本人同意。
+    answer: true
+    explanation: 标识是为了让观众知情，同意是对被合成人意愿的尊重，两者不能相互替代。
+    profiles: [p4]
+    source: 自编
+  - id: sg-gan-p4-15
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 有团队尝试两种改进：甲采用卷积结构，乙改用 Wasserstein 距离。它们分别对应哪条路线？
+    options: [甲和乙都是 DCGAN, 甲是 WGAN，乙是 DCGAN, 甲和乙都是 WGAN, 甲是 DCGAN，乙是 WGAN]
+    answer: 3
+    explanation: DCGAN 的特点是采用卷积结构与相应的训练方法；WGAN 的特点是从衡量分布差异的方式入手改进目标。
+    profiles: [p4]
+    source: 自编
+  - id: sg-gan-p4-16
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 把 GAN 训练比作围棋 AI 自我对弈时，哪一点不能直接类比？
+    options: [两种训练中都有对抗, GAN 的双方像两位棋手一样，执行的是同一种任务, 一方能力的变化会影响另一方遇到的挑战]
+    answer: 1
+    explanation: 两位棋手做的都是下棋决策，而 GAN 中一方产生样本，另一方判断真假。对抗并不意味着双方执行同一种任务。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

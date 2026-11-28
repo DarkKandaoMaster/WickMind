@@ -1,51 +1,6 @@
 # scenegen 生成（tools/scenegen/quiz.py）：计算思维与问题分解 题库（schema 见 backend/app/agent/quizbank.py）。
 topic: computational-thinking
 items:
-  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
-  - id: sg-computational-thinking-p2-01
-    type: choice
-    difficulty: 1
-    tags: [concept]
-    question: 船一次只能载1个成人或最多2个少年。哪项适合作为每轮的小目标？
-    options: [让两名成人一起过河, 送一名成人过河并备好船, 让两名少年留在对岸]
-    answer: 1
-    explanation: 成人只能一个一个过河。每送过一名成人，都让两名少年和船回到原岸，就能用同样的办法送下一名。
-    profiles: [p2]
-    lessons: [ys-xxkj-g5/u7-1]
-    source: 自编
-  - id: sg-computational-thinking-p2-02
-    type: fill
-    difficulty: 2
-    tags: [simulate]
-    question: 原岸有10名成人。每轮送过1名，完成3轮后原岸还有几名成人？
-    answers: ['7', 七]
-    normalize: number
-    explanation: 第一轮后原岸剩9名，第二轮后剩8名，第三轮后剩7名。
-    profiles: [p2]
-    lessons: [ys-xxkj-g5/u7-1]
-    source: 自编
-  - id: sg-computational-thinking-p2-03
-    type: truefalse
-    difficulty: 1
-    tags: [concept]
-    statement: 成人从10名增到20名，每轮送一人的划船步骤也必须改变。
-    answer: false
-    explanation: 变的是要送的人数，不是船的载人规则。原来的步骤仍然可用，把10轮改成20轮就行。
-    profiles: [p2]
-    lessons: [ys-xxkj-g5/u7-1]
-    source: 自编
-  - id: sg-computational-thinking-p2-04
-    type: match
-    difficulty: 2
-    tags: [concept]
-    prompt: 猎人划船时，把他带走的对象与原岸留下的情况连起来。
-    pairs: [[先带走羊, 狼和白菜可安全留下], [先带走狼, 羊会吃白菜], [先带走白菜, 狼会吃羊]]
-    explanation: 决定先带谁，可以先看猎人离开后原岸是否安全。只有先带羊走，留下的两个对象才不会出问题。
-    profiles: [p2]
-    lessons: [ys-xxkj-g5/u7-1]
-    source: 自编
-  # --- scenegen p2 结束 ---
-
   # --- scenegen p1 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
   - id: sg-computational-thinking-p1-01
     type: choice
@@ -143,4 +98,439 @@ items:
     profiles: [p1]
     lessons: [ys-xxkj-g3/u7-1]
     source: 自编
+  - id: sg-computational-thinking-p1-10
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 整理玩具房时，哪件小事能先动手做？
+    options: [整理整个房间, 把积木放进盒子, 让房间变整齐]
+    answer: 1
+    explanation: 把积木放进盒子，是整理房间的一小步。另外两种说法还没说清先做什么。
+    profiles: [p1]
+    source: 自编
+  - id: sg-computational-thinking-p1-11
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 要把水装进空杯里喝，怎么排顺序？
+    steps: [拿起空杯子, 往杯子里倒水, 喝杯子里的水]
+    explanation: 先准备好杯子，再把水倒进去，最后才能喝到杯子里的水。
+    profiles: [p1]
+    source: 自编
+  - id: sg-computational-thinking-p1-12
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要把画贴成一排，哪一步是贴之前做的？
+    options: [欣赏贴好的画, 数贴好的画, 排好画的顺序]
+    answer: 2
+    explanation: 先排一排，就知道每张画该贴在哪里。欣赏和数贴好的画，都要等画贴好。
+    profiles: [p1]
+    source: 自编
+  - id: sg-computational-thinking-p1-13
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 做手偶时，“做脑袋”还能拆成更小的事。
+    answer: true
+    explanation: 做脑袋时，可以先做脸，再添上眼睛和嘴巴。小事情也能继续拆。
+    profiles: [p1]
+    source: 自编
+  - id: sg-computational-thinking-p1-14
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小禾负责摆椅子，哪句话说清了何时摆好？
+    options: [上课前摆好, 在门口摆好, 和小东摆好]
+    answer: 0
+    explanation: “上课前”说的是时间。“在门口”说的是地点，“和小东”说的是跟谁一起做。
+    profiles: [p1]
+    source: 自编
+  - id: sg-computational-thinking-p1-15
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 约好摆完桌子告诉小南，摆完就不用说了。
+    answer: false
+    explanation: 摆完要按约定告诉小南，这样小南就知道桌子已经摆好了。
+    profiles: [p1]
+    source: 自编
+  - id: sg-computational-thinking-p1-16
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 拼花园图，小文拼花，小美拼树。怎样合成一幅图？
+    options: [各收好各的图, 把花和树拼一起, 只留下花的图]
+    answer: 1
+    explanation: 两个人各做了花园图的一部分，把两部分拼到一起，才是大家要的花园图。
+    profiles: [p1]
+    source: 自编
+  - id: sg-computational-thinking-p1-17
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 明明只负责给盆里的花浇水，他该先准备什么？
+    options: [擦桌子的布, 排队用的牌子, 装好水的水壶]
+    answer: 2
+    explanation: 想想自己分到的小事。明明要浇花，先准备装好水的水壶就能动手了。
+    profiles: [p1]
+    source: 自编
+  - id: sg-computational-thinking-p1-18
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 两人各有纸笔，一人画花时，另一人也能画草。
+    answer: true
+    explanation: 画草不用等花画完。两人有各自的纸笔，可以同时做各自的小事。
+    profiles: [p1]
+    source: 自编
+  - id: sg-computational-thinking-p1-19
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 要让每桌都有纸和笔，纸已发齐，接着做什么？
+    options: [给每桌发笔, 给每桌再发纸, 收回发好的纸]
+    answer: 0
+    explanation: 可以把这件事拆成发纸和发笔。发纸已完成，做好发笔这一步就行了。
+    profiles: [p1]
+    source: 自编
   # --- scenegen p1 结束 ---
+
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-computational-thinking-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 船一次只能载1个成人或最多2个少年。哪项适合作为每轮的小目标？
+    options: [让两名成人一起过河, 送一名成人过河并备好船, 让两名少年留在对岸]
+    answer: 1
+    explanation: 成人只能一个一个过河。每送过一名成人，都让两名少年和船回到原岸，就能用同样的办法送下一名。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-1]
+    source: 自编
+  - id: sg-computational-thinking-p2-02
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 原岸有10名成人。每轮送过1名，完成3轮后原岸还有几名成人？
+    answers: ['7', 七]
+    normalize: number
+    explanation: 第一轮后原岸剩9名，第二轮后剩8名，第三轮后剩7名。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-1]
+    source: 自编
+  - id: sg-computational-thinking-p2-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 成人从10名增到20名，每轮送一人的划船步骤也必须改变。
+    answer: false
+    explanation: 变的是要送的人数，不是船的载人规则。原来的步骤仍然可用，把10轮改成20轮就行。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-1]
+    source: 自编
+  - id: sg-computational-thinking-p2-04
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 猎人划船时，把他带走的对象与原岸留下的情况连起来。
+    pairs: [[先带走羊, 狼和白菜可安全留下], [先带走狼, 羊会吃白菜], [先带走白菜, 狼会吃羊]]
+    explanation: 决定先带谁，可以先看猎人离开后原岸是否安全。只有先带羊走，留下的两个对象才不会出问题。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-1]
+    source: 自编
+  - id: sg-computational-thinking-p2-05
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 全班要做一份班报，哪种分工把任务拆开了？
+    options: [每人做一份完整班报, 分别负责写稿、配图、排版]
+    answer: 1
+    explanation: 写稿、配图、排版各是一个小任务，合起来就能做成班报。
+    profiles: [p2]
+    source: 自编
+  - id: sg-computational-thinking-p2-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 每个书架都要按书名整理，哪个办法能重复用？
+    options: [记下第一个书架的颜色, 数一数书架有几层, 看书名，把同名书放一起]
+    answer: 2
+    explanation: 每个书架上的书可能不同，但都能用看书名、放同名书的办法整理。
+    profiles: [p2]
+    source: 自编
+  - id: sg-computational-thinking-p2-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 只想知道哪些岛之间有桥，画图时要保留什么？
+    options: [每座桥连接的两个岛, 每座桥栏杆的颜色, 每座岛上树的高度]
+    answer: 0
+    explanation: 知道每座桥的两端在哪两个岛上，就能画出岛之间的连接关系。
+    profiles: [p2]
+    source: 自编
+  - id: sg-computational-thinking-p2-08
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要让同桌照着叠纸，哪条指令最清楚？
+    options: [把纸叠得漂亮些, 把纸的左边缘对齐右边缘, 把纸叠成我想的样子]
+    answer: 1
+    explanation: 指出哪两条边要对齐，同桌就知道该怎么动手，不用猜。
+    profiles: [p2]
+    source: 自编
+  - id: sg-computational-thinking-p2-09
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 汉诺塔的三个盘叠在起点，怎样为大盘移到终点做准备？
+    options: [先把大盘移到中间柱, 把上面两个盘一起拿起, 把上面两个盘逐个移到中间柱叠好]
+    answer: 2
+    explanation: 先按规则把上面两个盘移到中间柱，大盘就露出来了，终点柱也还是空的。
+    profiles: [p2]
+    source: 自编
+  - id: sg-computational-thinking-p2-10
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 把打扫教室拆成擦黑板、扫地等小任务，就是分解。
+    answer: true
+    explanation: 每个小任务都只完成打扫教室的一部分，可以分开做。
+    profiles: [p2]
+    source: 自编
+  - id: sg-computational-thinking-p2-11
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用点和线画桥时，两地间的两座桥只画一条线就够了。
+    answer: false
+    explanation: 每条线代表一座桥。两座桥要画两条线，否则就少记了一座桥。
+    profiles: [p2]
+    source: 自编
+  - id: sg-computational-thinking-p2-12
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 做校园路线图时，把做法和它用到的方法连起来。
+    pairs: [[分成调查和绘图两项任务, 分解], [发现各条小路都能用线表示, 找规律], [只画地点和连接它们的路, 抓重点], [按顺序列出绘图的每一步, 写步骤]]
+    explanation: 拆任务、发现相似处、留下关键信息、列出操作顺序，各有不同的作用。
+    profiles: [p2]
+    source: 自编
+  - id: sg-computational-thinking-p2-13
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 一大一小两盘叠在甲柱，要全移到丙柱，请排序。
+    steps: [小盘从甲移到乙, 大盘从甲移到丙, 小盘从乙移到丙]
+    explanation: 先移开小盘，才能移动大盘。大盘到丙柱后，再把小盘放到它上面。
+    profiles: [p2]
+    source: 自编
+  - id: sg-computational-thinking-p2-14
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 甲乙间有两座桥，乙丙间有一座桥，画这三座桥要几条线？
+    answers: ['3', 三, 3条, 三条]
+    normalize: number
+    explanation: 先在甲乙之间画两条线，再在乙丙之间画一条线，一共是2＋1＝3条。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-computational-thinking-p3-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小组要制作运动会成绩系统。哪种分工最便于各组独立开发和测试一项功能？
+    options: [每组负责一天，轮流接手整套系统, 各组分别负责成绩录入、名次计算、结果显示, 各组分别负责一个班，各做一套完整系统]
+    answer: 1
+    explanation: 按功能分工后，各组可以约定输入和输出。例如，名次计算组拿到一组成绩就能测试，不必等显示功能完成。
+    profiles: [p3]
+    source: 自编
+  - id: sg-computational-thinking-p3-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要找出校门到体育馆步行距离最短的路线。把路口看作点、把路段看作边，还应保留什么？
+    options: [每个路口的路牌颜色, 每条路段旁的树木数量, 每条路段的长度]
+    answer: 2
+    explanation: 比较路线的步行距离，需要知道沿途各路段的长度。抽象时应保留影响目标的要素。
+    profiles: [p3]
+    source: 自编
+  - id: sg-computational-thinking-p3-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 水位过高就亮灯，温度过高就响铃。哪组步骤能同时描述这两种提醒功能？
+    options: [读取数值 → 与相应阈值比较 → 超过阈值就提醒, 读取数值 → 显示数值 → 每次都提醒, 发出提醒 → 读取数值 → 设定阈值]
+    answer: 0
+    explanation: 测量对象和提醒方式虽不同，触发提醒的规律却相同，这就是可以复用的模式。
+    profiles: [p3]
+    source: 自编
+  - id: sg-computational-thinking-p3-04
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 周长程序用“边长×4”处理所有长方形。用边长为3的正方形测试时结果正确。接下来怎样测试最能发现问题？
+    options: [再输入边长为5的正方形, 输入长为5、宽为3的长方形，对照结果是否为16, 把同一个正方形的数据连续输入三次]
+    answer: 1
+    explanation: 长和宽不等时，正确周长是5＋3＋5＋3＝16。只用正方形测试，即使更换边长也发现不了这个错误。
+    profiles: [p3]
+    source: 自编
+  - id: sg-computational-thinking-p3-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 图书检索程序已通过多组测试。同学想在结果不变的前提下减少查找时间，这时应重点做什么？
+    options: [重新确定要输出书名还是借阅日期, 把现有步骤首次写成程序, 比较不同查找方法的用时，改进原方法]
+    answer: 2
+    explanation: 结果正确后，仍可以比较是否有更快或更简单的方法，这属于反思优化。
+    profiles: [p3]
+    source: 自编
+  - id: sg-computational-thinking-p3-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 决策模块约定接收一个湿度数值。采集模块若改为只输出“偏干”或“适宜”，两者仍符合原来的接口约定。
+    answer: false
+    explanation: 原接口要求传递数值，文字标签不符合这一约定。两个模块都与湿度有关，并不表示它们能直接配合。
+    profiles: [p3]
+    source: 自编
+  - id: sg-computational-thinking-p3-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 水泵尚未装好时，可以给决策模块输入几组湿度数值，单独检查它输出的浇水指令是否正确。
+    answer: true
+    explanation: 指令是否正确与水泵是否实际出水可以分开测试，这是模块化设计的好处。
+    profiles: [p3]
+    source: 自编
+  - id: sg-computational-thinking-p3-08
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 制作失物招领工具时，把每项做法与对应的计算思维要素连起来。
+    pairs: [[把任务拆成登记、查找、显示三项功能, 分解], [发现找雨伞和找书包都要按物品特征筛选, 模式识别], [为按类别和地点找物品，只保留这两项查询条件, 抽象], [规定逐条检查记录，显示符合条件的记录，查完即停止, 算法设计]]
+    explanation: 拆任务关注功能划分，找共性关注规律，选取查询条件关注关键要素，规定执行步骤则是在设计算法。
+    profiles: [p3]
+    source: 自编
+  - id: sg-computational-thinking-p3-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从接到任务到改进程序，把制作班级票数统计工具的步骤排好。
+    steps: [明确输入的选票、要输出的统计结果和计票规则, 设计逐张读票并累计票数的步骤, 把计票步骤写成程序, 用几组选票试运行并修正错误, 在计票正确的基础上尝试更简单的统计方法]
+    explanation: 先明确问题并设计步骤，再编程实现；通过测试修正错误后，才有可靠的结果作为优化的依据。
+    profiles: [p3]
+    source: 自编
+  - id: sg-computational-thinking-p3-10
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 提醒模块依次收到湿度值28、30、32、29。每次读数低于30就提醒一次，否则不提醒，共提醒几次？
+    answers: ['2', 二, 两, 2次, 二次, 两次]
+    normalize: number
+    explanation: 28低于30，提醒；30等于阈值，32高于阈值，都不提醒；29低于30，再提醒一次，共2次。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-computational-thinking-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小组要制作食堂排队提示牌。哪种分工能让不同子任务的成果组合成一条提示？
+    options: [三人各自独立制作一套完整的提示牌，最后选用一套, 一人记录各窗口队长，一人据此找出最短队伍，一人显示对应窗口, 三人轮流值班，每人值班时独立完成提示牌的全部工作]
+    answer: 1
+    explanation: 记录、比较、显示分别解决不同的子问题，前一项的输出可供后一项使用。
+    profiles: [p4]
+    source: 自编
+  - id: sg-computational-thinking-p4-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要比较教学楼到操场的几条步行路线哪条路程最短，哪组数据足以建立模型？
+    options: [各地点的名称，以及每个地点连着几段路, 每段路连接的两个地点，以及路面的颜色, 每段路连接的两个地点，以及这段路的长度]
+    answer: 2
+    explanation: 地点和连接关系决定哪些路线可走，路段长度用于计算各条路线的总长度。路面颜色不影响这个比较。
+    profiles: [p4]
+    source: 自编
+  - id: sg-computational-thinking-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 已有模型用各窗口的队长表示排队情况。哪项工作把“推荐队伍最短的窗口”自动化了？
+    options: [编写程序比较队长并输出窗口编号，并列时选编号最小的, 画出标有各窗口队长的示意图，请同学看图挑选, 给各窗口统一编号，并把队长整理成一张表]
+    answer: 0
+    explanation: 程序把推荐规则变成可机械执行的步骤，连队长相同时如何选择也有明确规定。
+    profiles: [p4]
+    source: 自编
+  - id: sg-computational-thinking-p4-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 识猫任务被建模为“像素矩阵→类别标签”。要用这个模型判断一张新照片，应怎样使用它？
+    options: [输入“猫”这个标签，输出照片的像素矩阵, 输入照片的像素矩阵，读取模型输出的类别标签, 输入照片的类别标签，读取模型输出的拍摄地点]
+    answer: 1
+    explanation: 这个模型的输入是图像数据，输出是分类结果；生成图像或推断拍摄地点是不同的任务。
+    profiles: [p4]
+    source: 自编
+  - id: sg-computational-thinking-p4-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 学生设计了一个减少食堂排队时间的方案。哪种评价最直接对应设计目标？
+    options: [比较使用方案前后提示牌的数量, 统计设计方案时一共分出了多少个子任务, 在人流相近的时段比较使用方案前后学生的平均等候时间]
+    answer: 2
+    explanation: 目标是缩短等候时间，因此应直接观察时间是否减少。选择人流相近的时段能使比较更有意义。
+    profiles: [p4]
+    source: 自编
+  - id: sg-computational-thinking-p4-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 路线查询程序调用一个计算路程的函数时，只要知道该传入什么、返回什么，就不必展开函数内部的计算步骤。
+    answer: true
+    explanation: 这是过程抽象：把计算步骤封装起来，让调用者关注函数能完成什么任务。
+    profiles: [p4]
+    source: 自编
+  - id: sg-computational-thinking-p4-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只要把一个任务分给三组同学分别完成，就说明这个任务采用了递归分解。
+    answer: false
+    explanation: 分组分工可以体现分解，但不一定是递归。递归分解的关键是出现规模更小、结构与原问题相同的子问题。
+    profiles: [p4]
+    source: 自编
+  - id: sg-computational-thinking-p4-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把校园温度显示系统中的任务与对应层次连线。
+    pairs: [[测得各教室的温度, 感知层], [把测得的数据传到显示终端, 网络层], [根据收到的数据显示各教室温度, 应用层]]
+    explanation: 采集、传输和面向用户的显示分属不同层次，每层利用下层提供的服务完成自己的任务。
+    profiles: [p4]
+    source: 自编
+  - id: sg-computational-thinking-p4-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用汉诺塔递归方法把4个盘从A柱经B柱移到C柱。请按执行顺序排列三个子任务。
+    steps: [把上面的3个盘从A柱经C柱移到B柱, 把最大的盘从A柱移到C柱, 把这3个盘从B柱经A柱移到C柱]
+    explanation: 先把小盘暂存在B柱，才能单独移动最大盘；最大盘到位后，再把小盘移到它上面。
+    profiles: [p4]
+    source: 自编
+  - id: sg-computational-thinking-p4-10
+    type: fill
+    difficulty: 3
+    tags: [simulate]
+    question: 用汉诺塔递归方法移动5个盘。从开始到最大的盘刚移到目标柱（含这一步），一共移动了多少次？
+    answers: ['16', １６, 十六]
+    normalize: number
+    explanation: 移1个盘需1次，按“前一次数×2＋1”递推，移2、3、4个盘分别需3、7、15次。先用15次移开上面的4个盘，再移最大盘1次，共16次。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

@@ -1,6 +1,204 @@
 # scenegen 生成（tools/scenegen/quiz.py）：搜索与启发式搜索 题库（schema 见 backend/app/agent/quizbank.py）。
 topic: heuristic-search
 items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-heuristic-search-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪些信息能记清过河游戏中的一个状态？
+    options: [船一共划了几趟, 农夫和三样东西各在哪岸, 农夫下一趟想带什么]
+    answer: 1
+    explanation: 状态说的是眼下的情况。记下农夫、狼、羊、白菜各在哪一岸，就能还原这时的情形。
+    profiles: [p2]
+    source: 自编
+  - id: sg-heuristic-search-p2-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小宁用深度优先法走到死胡同，该怎么办？
+    options: [留在原地等出口出现, 直接跳到出口, 退回有路没试的岔口]
+    answer: 2
+    explanation: 这条路走不通了，就退回岔口，换一条没试过的路继续找。
+    profiles: [p2]
+    source: 自编
+  - id: sg-heuristic-search-p2-03
+    type: choice
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 按广度优先找出口，两步内的地点都查过了。接着查哪里？
+    options: [最少走三步才到的地点, 看起来最像出口的地点, 最少走四步才到的地点]
+    answer: 0
+    explanation: 从起点先查一步能到的地点，再查最少要两步的地点。前两圈查完，就轮到第三圈。
+    profiles: [p2]
+    source: 自编
+  - id: sg-heuristic-search-p2-04
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 农夫带羊过河后独自返回。此时哪一岸只有羊？
+    options: [出发的岸, 对岸, 两岸都不是]
+    answer: 1
+    explanation: 第一趟，农夫和羊到了对岸。第二趟，只有农夫回来，所以对岸只剩羊。
+    profiles: [p2]
+    source: 自编
+  - id: sg-heuristic-search-p2-05
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 游戏小人知道宝箱大概在东边，怎样利用这条线索？
+    options: [每次都随便挑路, 只按离起点的步数找, 岔口有向东的路就先试]
+    answer: 2
+    explanation: 宝箱的大致方向能帮小人挑出更有希望的路，先试这样的路就是在利用线索。
+    profiles: [p2]
+    source: 自编
+  - id: sg-heuristic-search-p2-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用深度优先法最先找到的出口路线，步数一定最少。
+    answer: false
+    explanation: 先选的路可能绕一大圈才到出口，另一条还没试的路可能更短。
+    profiles: [p2]
+    source: 自编
+  - id: sg-heuristic-search-p2-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 出口大概在北边，不代表向北的每条路都走得通。
+    answer: true
+    explanation: 大致方向只是线索。向北的路值得先试，但也可能遇到死胡同。
+    profiles: [p2]
+    source: 自编
+  - id: sg-heuristic-search-p2-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把找路方法和它优先做的事连起来。
+    pairs: [[深度优先, 沿选中的路往深处找], [广度优先, 先查离起点步数少的地点], [启发式搜索, 先查线索指向的地点]]
+    explanation: 三种方法的区别在于先查哪里：沿一条路深入、从起点一圈圈找，或借助线索选路。
+    profiles: [p2]
+    source: 自编
+  - id: sg-heuristic-search-p2-09
+    type: order
+    difficulty: 3
+    tags: [simulate]
+    prompt: 农夫先送羊，第二样送狼。把前四趟船排好。
+    steps: [带羊去对岸, 独自回出发岸, 带狼去对岸, 带羊回出发岸]
+    explanation: 先送羊，再独自回来接狼。送狼到对岸后，要把羊带回来，不能让狼和羊单独留在对岸。
+    profiles: [p2]
+    source: 自编
+  - id: sg-heuristic-search-p2-10
+    type: fill
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 从起点一圈圈找，前三圈没出口，第四圈找到。最少走几步？
+    answers: ['4', 四, 4步, 四步]
+    normalize: number
+    explanation: 第一、二、三圈都没出口，说明走一至三步都到不了。第四圈找到出口，说明四步刚好能到。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-heuristic-search-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小车在方格地图上从校门驶向图书馆。下面哪一项描述的是“动作”？
+    options: [小车当前所在的格子, 小车向右移一格, 小车不能驶入草坪, 小车要到达的格子]
+    answer: 1
+    explanation: 动作描述一步可以做什么。向右移一格会让小车从当前位置变到另一个位置。
+    profiles: [p3]
+    source: 自编
+  - id: sg-heuristic-search-p3-02
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把机器人送书任务中的描述与对应的概念连起来。
+    pairs: [[出发时，机器人和书都在服务台, 初始状态], [机器人拿起一本书, 动作], [送达时，所有书都在阅览室, 目标状态], [机器人不能同时携带两本书, 约束]]
+    explanation: 起点和目标分别描述开始和完成时的样子；动作改变状态，约束排除不允许的状态。
+    profiles: [p3]
+    source: 自编
+  - id: sg-heuristic-search-p3-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: “盲目搜索”中的“盲目”是指每一步都必须随机选方向。
+    answer: false
+    explanation: “盲目”指不利用哪个方向更接近目标的信息，并不意味着随机选择。按固定顺序搜索也可以是盲目搜索。
+    profiles: [p3]
+    source: 自编
+  - id: sg-heuristic-search-p3-04
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 从甲出发先试乙再试丙。乙只通向丁，丁是死路；丙是终点。深度优先搜索首次到达各处的顺序是什么？
+    options: [甲、乙、丙、丁, 甲、丙、乙、丁, 甲、乙、丁、丙]
+    answer: 2
+    explanation: 先从甲到乙，再沿这条路到丁。丁无路可走，便回溯到甲，再试丙。
+    profiles: [p3]
+    source: 自编
+  - id: sg-heuristic-search-p3-05
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 从甲做广度优先搜索。甲的邻点按乙、丙入队，乙另通向丁，丙无新邻点。将四处按出队顺序排列。
+    steps: [甲, 乙, 丙, 丁]
+    explanation: 甲出队后，队列依次为乙、丙。乙出队时，新发现的丁排在丙后面，因此接下来先取丙，再取丁。
+    profiles: [p3]
+    source: 自编
+  - id: sg-heuristic-search-p3-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 走迷宫时每次只能移到相邻的一格。为什么广度优先搜索第一次找到出口时，所用步数最少？
+    options: [它总是先走朝向出口的一步, 它按离起点的步数从少到多逐层搜索, 它先把一条路走到底，再比较所有路线]
+    answer: 1
+    explanation: 如果存在步数更少的路线，出口就会在更早的一层被找到。这个保证不需要估计出口的方向。
+    profiles: [p3]
+    source: 自编
+  - id: sg-heuristic-search-p3-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 如果同一层有很多待扩展的状态，广度优先搜索的队列可能占用较多内存。
+    answer: true
+    explanation: 广度优先搜索要保存已经发现但还没轮到扩展的状态；一层越宽，同时排队的状态就可能越多。
+    profiles: [p3]
+    source: 自编
+  - id: sg-heuristic-search-p3-08
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    question: 用 A* 规划路线：到达车站已走了 6 千米，估计还要走 4 千米。车站的评分是多少千米？只填数。
+    answers: ['10', 十]
+    normalize: number
+    explanation: 已走的代价是 6，估计剩余代价是 4，把两部分相加得到评分 6＋4＝10。
+    profiles: [p3]
+    source: 自编
+  - id: sg-heuristic-search-p3-09
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 三个待扩展点的（已花代价，估计剩余代价）分别是甲（2，8）、乙（6，1）、丙（4，2）。A* 下一步选谁？
+    options: [甲, 乙, 丙]
+    answer: 2
+    explanation: 甲的评分为 2＋8＝10，乙为 6＋1＝7，丙为 4＋2＝6。丙的总评分最小，优先扩展。
+    profiles: [p3]
+    source: 自编
+  - id: sg-heuristic-search-p3-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 甲、乙到终点的真实最小代价分别为 5 和 8。哪组估计值在两处都没有高估剩余代价？
+    options: [甲估 6，乙估 7, 甲估 4，乙估 9, 甲估 5，乙估 7, 甲估 6，乙估 9]
+    answer: 2
+    explanation: 每个点都要单独比较：甲估 5 等于真实最小代价，乙估 7 小于 8。一个点估低，不能抵消另一个点的高估。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
   # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
   - id: sg-heuristic-search-p4-01
     type: match
@@ -128,5 +326,101 @@ items:
     explanation: 蒙特卡洛树搜索是采样式搜索，不要求遍历整棵游戏树，也不等同于查询已有棋谱。
     profiles: [p4]
     lessons: [gz-zj-xb4/u4-3]
+    source: 自编
+  - id: sg-heuristic-search-p4-13
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 机器人要先取钥匙再开门。同一格可能在取钥匙前后各经过一次。哪种状态记录能判断它能否开门？
+    options: [当前格子和已走步数, 当前格子和是否持有钥匙, 当前格子和上一个格子]
+    answer: 1
+    explanation: 同一位置上，有无钥匙会改变可执行的动作。状态要保留这种会影响后续选择的信息。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-14
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 走迷宫时，程序既要记录待探索的位置，也要为路线估价。把各项与它的作用连起来。
+    pairs: [[边界, 保存等待扩展的结点], [g(n), 记录当前路径从起点走到 n 的代价], [h(n), 估计从 n 到目标还需多少代价], [f(n)=g(n)+h(n), 估计沿当前路径继续到达目标的总代价]]
+    explanation: 边界保存候选结点；A* 把已走代价和估计剩余代价相加，据此安排扩展顺序。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-15
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 每次选择都有多个后续选项，解可能很深。若内存紧张且不要求最优解，哪种策略及理由最合适？
+    options: [广度优先，因为同一层只需保留一个结点, 广度优先，因为越深的层结点一定越少, 深度优先，因为不必同时保留整层待探索结点]
+    answer: 2
+    explanation: 深度优先沿一条路径深入，保留沿途尚未尝试的分支。广度优先的边界则可能随层数迅速增大。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-16
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: A* 已取出一个非目标结点。对一个可达邻居，若本次路线确实更便宜，请排列处理步骤。
+    steps: [用当前结点的 g 加上这一步的代价，得到候选代价, 将候选代价与邻居的旧记录比较，无旧记录视为无穷大, 把邻居的 g 更新为较小的候选代价, 用更新后的 g 加上邻居的 h，将邻居按该优先值入队]
+    explanation: 先计算并比较到达邻居的代价，确认路线更便宜后才更新记录，用新的估价参与后续排序。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-17
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 四方向网格中每步代价为 1。若只增设障碍且目标仍可达，原来的曼哈顿距离仍不会高估剩余代价。
+    answer: true
+    explanation: 每一步最多使曼哈顿距离减少 1。障碍会限制路线，却不能减少消除横、纵坐标差所需的最少步数。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-18
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 从 P 到 Q 的一步代价为 3，h(Q)=4。仅考虑这条有向边的一致性条件，h(P) 最大可取多少？
+    answers: ['7', 七]
+    normalize: number
+    explanation: 一致性要求 h(P)≤3+h(Q)。代入 4 得 h(P)≤7，因此这条边允许的最大值为 7。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-19
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 边界中仅有甲、乙，(g,h) 分别为 (9,1)、(2,3)。贪婪最佳优先搜索与 A* 的选择有何不同？
+    options: [贪婪选甲，A* 选乙, 贪婪选乙，A* 选甲, 两者都选甲, 两者都选乙]
+    answer: 0
+    explanation: 贪婪搜索只比 h，因 1<3 选甲；A* 比总代价估计，甲为 9+1=10，乙为 2+3=5，所以选乙。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-20
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 在没有障碍的四方向单位代价网格上，欧氏距离总能精确给出从起点到终点的最少步数。
+    answer: false
+    explanation: 例如从 (0,0) 到 (1,1) 的欧氏距离为 √2，但不能斜走，至少要横走一步、纵走一步。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-21
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 八数码中，不计空格，为什么“各数码的曼哈顿距离之和”不小于“不在位的数码个数”？
+    options: [每个不在位的数码都恰好离目标位置一格, 每个不在位的数码至少贡献 1，在位数码贡献 0, 一次移动会使所有不在位数码的距离都减少 1]
+    answer: 1
+    explanation: 不在位个数只对每个错位数码计 1，而距离之和还反映它偏离目标位置多少格，因此后者可能更大。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-22
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 要比较两种启发函数对八数码 A* 搜索的引导效果，哪种实验最能排除其他因素的干扰？
+    options: [为两种函数各挑一组不同的初始局面，只比较平均扩展数, 使用相同局面，同时改变启发函数和相同优先值的处理规则, 对同一批局面保持其余规则相同，只更换启发函数，逐局比较扩展数]
+    answer: 2
+    explanation: 初始局面和相同优先值的处理规则都可能影响扩展数。只更换启发函数，才能把观察到的差异归因于它。
+    profiles: [p4]
     source: 自编
   # --- scenegen p4 结束 ---

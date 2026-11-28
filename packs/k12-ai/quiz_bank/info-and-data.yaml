@@ -55,4 +55,396 @@ items:
     profiles: [p1]
     lessons: [ys-xxkj-g3/u1-1]
     source: 自编
+  - id: sg-info-and-data-p1-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪张纸条记下了已经数好的结果？
+    options: [请数一数花盆, 窗边有三盆花, 窗边有几盆花]
+    answer: 1
+    explanation: “窗边有三盆花”记下了数到的数量。另外两张纸条都没写数到了几盆。
+    profiles: [p1]
+    source: 自编
+  - id: sg-info-and-data-p1-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 量好身高，必须用计算机记才算记录。
+    answer: false
+    explanation: 把量到的身高写在纸上，也是在记录数据。
+    profiles: [p1]
+    source: 自编
+  - id: sg-info-and-data-p1-08
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 想记下笔盒里的笔数，该怎么做？
+    steps: [打开合着的笔盒, 数清里面的笔, 记下数到的支数]
+    explanation: 先打开笔盒，才能看见里面的笔。数清以后，就能把实际的支数记下来。
+    profiles: [p1]
+    source: 自编
+  - id: sg-info-and-data-p1-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 记录时，把小树的高度和谁写在一起更清楚？
+    options: [本子的颜色, 铅笔的长度, 小树的名字]
+    answer: 2
+    explanation: 把树名和高度写在一起，别人就知道量的是哪棵树。
+    profiles: [p1]
+    source: 自编
+  - id: sg-info-and-data-p1-10
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 盘里只有两个梨和一个桃，水果个数填几？
+    answers: ['3']
+    normalize: number
+    explanation: 两个梨数作两个水果，再数一个桃，一共是三个水果，所以填3。
+    profiles: [p1]
+    source: 自编
+  - id: sg-info-and-data-p1-11
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 把“梨有4个”写成“桃有4个”，意思没变。
+    answer: false
+    explanation: 虽然都是4个，可是一个说的是梨，另一个说的是桃，告诉我们的事不一样。
+    profiles: [p1]
+    source: 自编
+  - id: sg-info-and-data-p1-12
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 想让计算机处理身高，哪种记录最合适？
+    options: [挺高的, 有点矮, 身高120厘米]
+    answer: 2
+    explanation: 120厘米写出了量到的身高，可以用数字交给计算机处理。“挺高的”没说到底有多高。
+    profiles: [p1]
+    source: 自编
+  - id: sg-info-and-data-p1-13
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 红色不是数字，所以计算机不能记录红色。
+    answer: false
+    explanation: 颜色可以用一串数字表示。计算机记下表示红色的数字，就能记录这种颜色。
+    profiles: [p1]
+    source: 自编
+  - id: sg-info-and-data-p1-14
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 猜有十块积木，数完是九块，哪句记的是事实？
+    options: [数到九块, 数到十块]
+    answer: 0
+    explanation: 十块是数之前猜的，九块才是实际数到的。记录积木数量时要写九块。
+    profiles: [p1]
+    source: 自编
+  - id: sg-info-and-data-p1-15
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 哪两张纸条的写法不同，意思却一样？
+    options: [笔有三支；尺有三把, 笔有三支；笔有3支, 笔有三支；笔有五支]
+    answer: 1
+    explanation: “三”和“3”写法不同，表示的数量一样。两张纸条都告诉我们笔有三支。
+    profiles: [p1]
+    source: 自编
   # --- scenegen p1 结束 ---
+
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-info-and-data-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小宁用手机录下鸟叫声。她得到了什么？
+    options: [鸟的名字, 一段声音数据, 鸟的照片]
+    answer: 1
+    explanation: 录音记录了鸟叫的声音，是声音数据。
+    profiles: [p2]
+    source: 自编
+  - id: sg-info-and-data-p2-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 纸条上只写着“30”。想读懂它，先问什么？
+    options: [数字写得多大？, 纸条是什么颜色？, 它记录的是什么？]
+    answer: 2
+    explanation: “30”可能是气温，也可能是分数。要知道它的含义，得先弄清它记录的是什么。
+    profiles: [p2]
+    source: 自编
+  - id: sg-info-and-data-p2-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 跳绳记录是“小林80下，小雨90下”。能看出什么？
+    options: [小雨这次跳得更多, 小林这次用时更短, 小雨每次都跳得多]
+    answer: 0
+    explanation: 90比80大，所以小雨这次跳得更多。记录中没有用时，也没有其他次的成绩。
+    profiles: [p2]
+    source: 自编
+  - id: sg-info-and-data-p2-04
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 电脑用数字表示照片中每一小格的什么？
+    options: [名字, 颜色, 声音]
+    answer: 1
+    explanation: 照片可以看成许多小格，每一格的颜色都能用数字表示。
+    profiles: [p2]
+    source: 自编
+  - id: sg-info-and-data-p2-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 电脑用一串数字表示录音。这些数记录了什么？
+    options: [每个字的编号, 每格画面的颜色, 每一瞬间的振动大小]
+    answer: 2
+    explanation: 声音的振动大小会随时间变化。电脑用数字记录每一瞬间的振动大小。
+    profiles: [p2]
+    source: 自编
+  - id: sg-info-and-data-p2-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 电脑里的文字也可以用数字编号表示。
+    answer: true
+    explanation: 我们在屏幕上看到的是字，电脑内部用数字编号来表示这些字。
+    profiles: [p2]
+    source: 自编
+  - id: sg-info-and-data-p2-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: AI学习照片时，不需要处理数字。
+    answer: false
+    explanation: 照片在计算机里用数字表示，AI学习照片时处理的就是这些数字。
+    profiles: [p2]
+    source: 自编
+  - id: sg-info-and-data-p2-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种记录和它的数据类型连起来。
+    pairs: [[测得的身高, 数值], [打出的一句问候, 文本], [拍下的班级合照, 图像], [录下的歌声, 声音]]
+    explanation: 身高用数值记录，打出的句子是文本。合照记录画面，录音记录声音。
+    profiles: [p2]
+    source: 自编
+  - id: sg-info-and-data-p2-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从测量到读懂气温变化，把步骤排好。
+    steps: [测出早晚气温, 填好气温记录表, 比较表中两个数, 指出哪个时段更暖]
+    explanation: 先把测得的早晚气温记下来，再比较表中的数。这样就能从数据中读出哪个时段更暖。
+    profiles: [p2]
+    source: 自编
+  - id: sg-info-and-data-p2-10
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 解释数据后得到的含义叫作什么？
+    answers: [信息, Information, information]
+    explanation: 数据是记录下来的事实，理解这些事实的含义，就得到了信息。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-info-and-data-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 记录纸上只有“38.2℃”。补充哪句话，能判断这个数值是否表示有人发烧？
+    options: [这是记录纸上的第一个数值。, 这是刚刚测得的小明的体温。, 这个数值保留了一位小数。]
+    answer: 1
+    explanation: 要判断是否发烧，先要知道测量的是不是人的体温。测量对象给温度数据提供了语境。
+    profiles: [p3]
+    source: 自编
+  - id: sg-info-and-data-p3-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 校园气象站收到三份材料，哪一份已经是结构化数据？
+    options: [一张拍下天空云层的照片, 一段学生描述天气的录音, 一张按日期、气温、风向分列的记录表]
+    answer: 2
+    explanation: 记录表的每一列都有固定含义，各天的记录都按相同格式排列。
+    profiles: [p3]
+    source: 自编
+  - id: sg-info-and-data-p3-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一篇自由写作的游记只要存进计算机，就会自动成为结构化数据。
+    answer: false
+    explanation: 存进计算机改变不了游记的组织方式。自由文本没有按固定字段排列，仍是非结构化数据。
+    profiles: [p3]
+    source: 自编
+  - id: sg-info-and-data-p3-04
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种数据与对应的数值表示连起来。
+    pairs: [[文本中的一个字符, 字符编码中的一个编号], [彩色图像中一个像素的颜色, 红、绿、蓝三个分量的值], [声音在一个采样时刻的振幅, 该次采样记录的振幅值]]
+    explanation: 字符、像素颜色和声音振幅的含义不同，但都能用数值表示，最终以二进制形式存储。
+    profiles: [p3]
+    source: 自编
+  - id: sg-info-and-data-p3-05
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 按从记录数据到形成并运用知识的顺序，排列下列气温研究活动。
+    steps: [记录多天早晨和中午测得的气温数值, 逐日比较，说明当天哪个时段气温更高, 综合多天的比较结果，归纳当地气温变化的规律, 根据归纳出的规律，推测明天哪个时段气温更高]
+    explanation: 测量记录是数据，逐日比较得到有含义的信息。从多天的信息中归纳出规律，就形成了可用于判断的知识。
+    profiles: [p3]
+    source: 自编
+  - id: sg-info-and-data-p3-06
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 一幅图像宽4个像素、高3个像素。用RGB表示每个像素的颜色，共需记录多少个颜色分量值？
+    options: [12个, 21个, 36个, 48个]
+    answer: 2
+    explanation: 先算像素数：4×3＝12。每个像素有红、绿、蓝三个分量，所以共需记录12×3＝36个值。
+    profiles: [p3]
+    source: 自编
+  - id: sg-info-and-data-p3-07
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 一份数据大小为2 KB，换算成位（bit）是多少？请填数字。
+    answers: ['16384', '16,384', １６３８４]
+    normalize: number
+    explanation: 先换成字节：2×1024＝2048 B。每字节有8位，因此共有2048×8＝16384位。
+    profiles: [p3]
+    source: 自编
+  - id: sg-info-and-data-p3-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 计算机播放录音时，处理的是表示声音的数据。
+    answer: true
+    explanation: 声音经过采样后，各个时刻的振幅被记录为数值。计算机处理的是这些数值的二进制表示。
+    profiles: [p3]
+    source: 自编
+  - id: sg-info-and-data-p3-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 平台每秒都会收到一大批新记录。“每秒都有新记录涌入”突出体现了大数据的哪个特点？
+    options: [Velocity：产生快, Variety：种类多, Value：价值密度低]
+    answer: 0
+    explanation: 这里强调的是新记录产生的速度，而不是记录有多少种类型或其中有多少有用内容。
+    profiles: [p3]
+    source: 自编
+  - id: sg-info-and-data-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 为了找出小鸟筑巢的片段，研究员查看了大量录像，其中只有很少一部分拍到了筑巢。这说明什么？
+    options: [录像数据产生得很快。, 对这项任务而言，录像数据的价值密度低。, 这些录像包含很多种数据格式。]
+    answer: 1
+    explanation: 对研究筑巢这项任务来说，有用片段只占全部录像的一小部分，这就是价值密度低。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-info-and-data-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 屏幕上只有数字“28”。要判断它表示气温还是人数，最需要补充什么？
+    options: [存储这个数字的文件大小, 这个数字所属的字段和单位, 记录中出现这个数字的次数]
+    answer: 1
+    explanation: “28”是数据。“气温（℃）”或“人数（人）”提供了解读它的语境。
+    profiles: [p4]
+    source: 自编
+  - id: sg-info-and-data-p4-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 下列关于教室温度的例子中，哪项最符合“知识”的含义？
+    options: [传感器刚刚输出的数字串“30”, 一条消息：“今天中午教室温度为30℃”, 一条经多次测量验证、可用来预测教室温度的规律]
+    answer: 2
+    explanation: 一次测量的含义是信息；经过验证、能用于推理的规律属于知识。
+    profiles: [p4]
+    source: 自编
+  - id: sg-info-and-data-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 同一台设备每次只显示一种状态。得知本次是哪种状态时，哪个结果的香农信息量最大？
+    options: [正常，概率为1/2, 待机，概率为3/8, 检修，概率为1/8]
+    answer: 2
+    explanation: 事件概率越小，得知它发生时的信息量越大。三种状态中，“检修”的概率最小。
+    profiles: [p4]
+    source: 自编
+  - id: sg-info-and-data-p4-04
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 若已知一枚硬币每次都出现正面，那么投掷前，单次投掷结果的熵为0比特。
+    answer: true
+    explanation: 唯一可能的结果是正面，概率为1。结果没有不确定性，所以熵为0。
+    profiles: [p4]
+    source: 自编
+  - id: sg-info-and-data-p4-05
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 将每种数据与其典型表示方式配对。
+    pairs: [[颜色类别, 每种颜色占一个位置，仅对应位置为1的向量], [一段录音, 按采样率记录的波形数值序列], [一张彩色照片, 按高度、宽度、通道排列的像素张量], [一句留言, 用UTF-8编码的字符序列]]
+    explanation: 表示方式要保留数据的结构：类别要能区分，录音要保留采样顺序，图像要保留像素位置和通道，文字要保留字符序列。
+    profiles: [p4]
+    source: 自编
+  - id: sg-info-and-data-p4-06
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 照片已存好。要用清洗后的照片标注类别，再用这些标注训练分类模型，请排列步骤。
+    steps: [清洗照片数据, 给照片标注类别, 训练分类模型, 评估训练好的模型]
+    explanation: 先清洗再标注，能让训练使用整理好的样本及其类别；模型训练完成后才能评估其表现。
+    profiles: [p4]
+    source: 自编
+  - id: sg-info-and-data-p4-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 某系统仅用1、2、3分别编码红、绿、蓝。由3大于1，可以断定蓝色比红色亮。
+    answer: false
+    explanation: 这里的数字只是区分类别的编号，并没有表示亮度。编号的大小不能用于推断颜色的亮暗。
+    profiles: [p4]
+    source: 自编
+  - id: sg-info-and-data-p4-08
+    type: choice
+    difficulty: 3
+    tags: [concept, simulate]
+    question: 转盘的三种结果概率为1/2、1/4、1/4，对应信息量为1、2、2比特。转一次的熵是多少？
+    options: [1比特, 1.5比特, 5/3比特, 2比特]
+    answer: 1
+    explanation: 熵是按概率加权的平均信息量，而不是三个信息量的简单平均。计算得(1/2)×1＋(1/4)×2＋(1/4)×2＝1.5比特。
+    profiles: [p4]
+    source: 自编
+  - id: sg-info-and-data-p4-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 某模型要学习气温随实际时间的变化。测量间隔不固定，哪种记录最能保留这种变化？
+    options: [按温度从低到高排列所有读数, 只记录每种温度出现的次数, 每个读数附上时间戳，按测量时间排列]
+    answer: 2
+    explanation: 时间戳保留了每个读数出现的时刻，既能还原先后顺序，也能得到两次测量的实际间隔。
+    profiles: [p4]
+    source: 自编
+  - id: sg-info-and-data-p4-10
+    type: fill
+    difficulty: 3
+    tags: [concept, simulate]
+    question: 从1到1000的整数中猜一个数，每次只能问一个是/否问题。要保证猜中，最少要准备问多少次？
+    answers: ['10', 十]
+    normalize: number
+    explanation: 9次回答最多区分2⁹＝512种情况，不足以覆盖1000个数。每次把剩余候选数尽量平分，10次可区分最多2¹⁰＝1024种情况，因此最少需要准备10次。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

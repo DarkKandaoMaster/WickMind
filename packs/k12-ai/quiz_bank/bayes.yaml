@@ -1,0 +1,163 @@
+# scenegen 生成（tools/scenegen/quiz.py）：贝叶斯推理与分类 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: bayes
+items:
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-bayes-p4-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把邮件识别中的概率名称与对应的问题连起来。
+    pairs: [[先验概率, 未查看内容时，随机收到的邮件有多大可能是广告？], [似然, 已知是广告邮件，它有多大可能含“红包”？], [后验概率, 已知邮件含“红包”，它有多大可能是广告？]]
+    explanation: 先验是查看证据前的判断。似然从类别出发看证据，后验则根据证据判断类别。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-6]
+    source: 自编
+  - id: sg-bayes-p4-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 春节期间，两类邮件的占比不变，广告邮件含“红包”的比例也不变，但正常邮件更常含“红包”。收到含“红包”的邮件时，应怎样调整判断？
+    options: [调高它是广告邮件的概率, 调低它是广告邮件的概率, 保持原判断，因为广告邮件的占比没变]
+    answer: 1
+    explanation: 在所有含“红包”的邮件中，来自正常邮件的份额变大了。因此，即使广告邮件的先验概率不变，看到“红包”后它是广告邮件的概率也会降低。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-6]
+    source: 自编
+  - id: sg-bayes-p4-03
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用朴素贝叶斯预测是否下单时，独立性假设针对的是给定“下单”或“不下单”类别后的价位、口味和距离。
+    answer: true
+    explanation: 模型在每个类别内将各特征的条件概率相乘，不要求这些特征在全部推荐记录中也相互独立。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-6]
+    source: 自编
+  - id: sg-bayes-p4-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用带标签的历史记录预测是否会在“低价、偏甜、距离远”的店铺下单。按计算流程排序。
+    steps: [按“下单”和“不下单”把历史记录分成两组, 统计各组占全部记录的比例，以及三个指定特征在各组内出现的比例, 对每组，将该组占比与三个组内特征比例相乘，得到类别得分, 比较两个得分，选取得分较高的类别]
+    explanation: 各组占比用于估计先验概率，组内特征比例用于估计条件概率。将它们相乘后，两类得分的大小关系与后验概率一致。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-6]
+    source: 自编
+  - id: sg-bayes-p4-05
+    type: fill
+    difficulty: 3
+    tags: [simulate]
+    question: 广告和正常邮件分别占20%和80%，两类中含“领取”的比例分别为60%和10%。含“领取”的邮件是广告的概率为多少？（填小数）
+    answers: ['0.6', '0.60', '.6', '0.600']
+    normalize: number
+    explanation: 按100封邮件计算，含“领取”的广告邮件有20×0.6＝12封，含“领取”的正常邮件有80×0.1＝8封。所求概率为12÷（12＋8）＝0.6。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-6]
+    source: 自编
+  - id: sg-bayes-p4-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 计算某封邮件属于广告类的得分时，可以省略贝叶斯公式的分母，并把这个得分直接当作后验概率。
+    answer: false
+    explanation: 比较同一封邮件的类别时可以省略公共分母，但得分只是先验概率与似然的乘积。要得到广告类的后验概率，还须用广告类得分除以所有类别的得分之和。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-6]
+    source: 自编
+  - id: sg-bayes-p4-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要估计“在迟到的日子里，下雨的概率”，应怎样使用一学期的上学记录？
+    options: [用下雨且迟到的天数除以下雨天数, 用下雨且迟到的天数除以迟到天数, 用迟到天数除以总上学天数]
+    answer: 1
+    explanation: 已知条件是迟到，所以只看迟到的日子，再统计其中下雨的比例。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bayes-p4-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 先随机选一个盒子，再从中摸一个球。甲盒被选中的概率是70%，两盒中红球都占40%。摸到红球后，球来自甲盒的概率是多少？
+    options: [40%, 50%, 70%, 28%]
+    answer: 2
+    explanation: 两盒摸到红球的概率相同，红球不更支持其中任何一个盒子，所以甲盒的后验概率仍为70%。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bayes-p4-09
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 甲、乙生产线各提供一批零件的60%和40%，次品率分别为1%和3%。从这批零件中随机抽一个，它是次品的概率为百分之几？只填数值。
+    answers: ['1.8']
+    normalize: number
+    explanation: 甲线次品占整批的60%×1%=0.6%，乙线次品占40%×3%=1.2%。两者相加得1.8%。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bayes-p4-10
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 某词在垃圾邮件中常与另一个词一起出现。即使这种关联使条件独立假设不成立，朴素贝叶斯仍有可能把邮件分对。
+    answer: true
+    explanation: 特征关联可能使后验概率估计不准，但只要实际类别的得分仍然最高，分类结果就是对的。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bayes-p4-11
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 垃圾、正常邮件分别占20%、80%。两条线索在各类内独立，每条在两类中的出现率分别为60%、30%。两条都出现时，哪类得分高？
+    options: [垃圾类高, 正常类高, 两类相等]
+    answer: 2
+    explanation: 垃圾类得分为0.2×0.6×0.6=0.072，正常类得分为0.8×0.3×0.3=0.072。两条线索带来的优势恰好抵消了垃圾类较低的先验概率。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bayes-p4-12
+    type: match
+    difficulty: 2
+    tags: [simulate]
+    prompt: 训练集含两封广告邮件“抽奖 抽奖”“抽奖 通知”和一封正常邮件“会议”。按空格分词，将各项统计量与数值连线。
+    pairs: [[训练集中的邮件数, '3'], [广告类的词语总出现次数, '4'], [广告类中含“抽奖”的邮件数, '2'], [正常类中“通知”的出现次数, '0']]
+    explanation: 训练集共有2+1=3封邮件，两封广告邮件各有2个词，共4次词语出现。“抽奖”虽出现3次，但只分布在2封邮件中；正常邮件里没有“通知”。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bayes-p4-13
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 按词频建模时，词表有5个词，正常类的词语总出现次数为15。“折扣”在词表中，但未在正常类出现。加一平滑后，其概率是多少？填小数。
+    answers: ['0.05', '.05']
+    normalize: number
+    explanation: “折扣”的计数从0变为1，词表中5个词各加1使总计数变为20。因此概率为1÷20=0.05。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bayes-p4-14
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 为避免很多小概率连乘时数值过小，可以直接把先验概率和各项条件概率相加，所得类别排名一定不变。
+    answer: false
+    explanation: 应先对各项取对数，再相加，因为对数之和等于乘积的对数。直接把原概率相加并不保证排名不变。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bayes-p4-15
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 已知两类零件的占比及各类触发警报的概率。用10000个零件估算报警零件中次品的比例，将步骤排序。
+    steps: [按次品和合格品的占比分配10000个零件, 将两类的件数分别乘以各自触发警报的概率, 把两类预计报警件数相加，得到预计报警总数, 用预计报警的次品数除以预计报警总数]
+    explanation: 先由类别占比和类内报警概率求出各类预计报警件数，再只在报警的零件中计算次品比例。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bayes-p4-16
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 首条线索使甲、乙两类的概率更新为60%、40%。在已有线索下，第二条线索在甲、乙类中的出现率为20%、60%。它出现后，甲类概率是多少？
+    options: [20%, 约33.3%, 60%, 约66.7%]
+    answer: 1
+    explanation: 用第一次更新后的概率计算，甲、乙的新得分分别为0.6×0.2=0.12和0.4×0.6=0.24。甲类的新概率为0.12÷(0.12+0.24)=1/3。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

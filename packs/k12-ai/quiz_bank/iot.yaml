@@ -1,0 +1,200 @@
+# scenegen 生成（tools/scenegen/quiz.py）：物联网 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: iot
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-iot-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 客厅的新风设备要根据“是否有人”决定运行方式，哪项数据最直接？
+    options: [温度传感器测得的室温, 红外人体传感器检测到的人体信号, 光照传感器测得的亮度]
+    answer: 1
+    explanation: 红外人体传感器用于感知人体。温度和亮度的变化不一定与是否有人有关。
+    profiles: [p3]
+    source: 自编
+  - id: sg-iot-p3-02
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把大棚监测系统中的任务与对应的层连起来。
+    pairs: [[测出棚内的温度, 感知层], [通过 Wi-Fi 把温度数据传到云平台, 网络层], [在手机 App 上显示温度变化, 应用层]]
+    explanation: 区分三层要看任务：感知层采集数据或执行动作，网络层传输数据，应用层处理数据或提供服务。
+    profiles: [p3]
+    source: 自编
+  - id: sg-iot-p3-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 智能窗帘的电机只负责拉动窗帘，不采集数据，所以它不属于感知层。
+    answer: false
+    explanation: 感知层既包括采集数据的传感器，也包括执行动作的设备。拉动窗帘的电机属于后者。
+    profiles: [p3]
+    source: 自编
+  - id: sg-iot-p3-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两个大棚分别把温度发布到 MQTT 主题“甲棚/温度”和“乙棚/温度”。手机只想接收乙棚温度，应怎么做？
+    options: [向“乙棚/温度”发布数据, 订阅“甲棚/温度”, 订阅“乙棚/温度”]
+    answer: 2
+    explanation: 发布是向主题发送数据，订阅才是接收该主题的数据。手机应订阅乙棚对应的主题。
+    profiles: [p3]
+    source: 自编
+  - id: sg-iot-p3-05
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 智慧路灯由云平台控制。把天色变暗后，从检测亮度到路灯点亮的步骤排好。
+    steps: [光照传感器测出当前亮度, 通过网络把亮度数据传到云平台, 云平台比较亮度与阈值，判定需要开灯, 云平台向路灯发送开灯指令, 路灯收到指令并点亮]
+    explanation: 云平台先收到测量数据，才能依据阈值作出判断；路灯收到控制指令后才执行动作。
+    profiles: [p3]
+    source: 自编
+  - id: sg-iot-p3-06
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 只有土壤湿度低于30%时，手机才收到提醒。四次读数依次为32%、29%、30%、26%，手机共收到几次提醒？
+    answers: ['2', 二, 两, 2次, 二次, 两次]
+    normalize: number
+    explanation: 32%高于阈值，不提醒；29%低于阈值，提醒；30%等于阈值，不提醒；26%低于阈值，提醒。共提醒2次。
+    profiles: [p3]
+    source: 自编
+  - id: sg-iot-p3-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 传感器已测出土壤湿度，但设备与云平台之间的通信中断了。要让云平台收到新读数，应优先做什么？
+    options: [恢复传输数据的网络连接, 调低云平台上的灌溉阈值, 更换手机上的湿度显示界面]
+    answer: 0
+    explanation: 读数已经产生，中断的是数据传输环节。调整阈值或显示界面都不能把新读数送到云平台。
+    profiles: [p3]
+    source: 自编
+  - id: sg-iot-p3-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 智能门锁装好后，即使默认密码能正常使用，也应该修改默认密码并及时升级固件。
+    answer: true
+    explanation: 能够正常开锁不等于设备安全。修改默认密码和及时升级固件有助于降低设备被他人远程控制的风险。
+    profiles: [p3]
+    source: 自编
+  - id: sg-iot-p3-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 大棚 App 已能显示土壤湿度。下面哪项改动能让系统从“只监测”变成“按湿度自动浇水”？
+    options: [把湿度数字改成折线图, 让手机更频繁地接收湿度读数, 让程序在湿度低于阈值时指令水泵启动]
+    answer: 2
+    explanation: 自动浇水既需要程序判断是否过干，也需要水泵执行动作。改变显示方式或提高接收频率仍然只是监测。
+    profiles: [p3]
+    source: 自编
+  - id: sg-iot-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 果园摄像头已能拍摄叶片并上传照片。哪项新增功能体现了人工智能对物联网的帮助？
+    options: [把照片传到另一块数据大屏, 程序从照片中自动识别病虫害, 让手机 App 按拍摄时间显示照片]
+    answer: 1
+    explanation: 从图像中自动识别病虫害，利用了人工智能的识别能力；传送和按时间显示照片不需要识别图像内容。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-iot-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 智能家居系统按感知层、网络层、应用层划分。下列哪项属于网络层的任务？
+    options: [将室温转换为电信号, 把室温读数从卧室传到云端, 根据室温判断是否需要降温]
+    answer: 1
+    explanation: 网络层负责传输数据；测量室温属于感知，按温度作出控制决策属于应用。
+    profiles: [p4]
+    source: 自编
+  - id: sg-iot-p4-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 温度计只需向一个主题发送读数，风机控制器和显示屏可各自订阅该主题。哪种协议最契合？
+    options: [HTTP, CoAP, MQTT]
+    answer: 2
+    explanation: MQTT 采用发布/订阅模式：温度计发布数据，订阅相应主题的设备就能接收数据。
+    profiles: [p4]
+    source: 自编
+  - id: sg-iot-p4-03
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 温室控制器在本地根据读数决定是否开风机，只把统计结果上传云端，这属于边缘计算的应用。
+    answer: true
+    explanation: 控制决策在靠近传感器的位置完成，不必等待云端返回结果；只上传统计结果也能减少带宽占用。
+    profiles: [p4]
+    source: 自编
+  - id: sg-iot-p4-04
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种感知或识别技术与它的工作方式配对。
+    pairs: [[温度传感器, 将温度转换为电信号], [RFID, 通过无线射频读取电子标签], [二维码, 用可扫描的二维图形标识物品]]
+    explanation: 温度传感器测量物理量；RFID 和二维码都能标识物品，但前者通过射频读取，后者通过扫描图形识别。
+    profiles: [p4]
+    source: 自编
+  - id: sg-iot-p4-05
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 温室采用云端控制风机。请从测温开始，排列一次降温与反馈的过程。
+    steps: [传感器采集当前温度，得到数字读数, 通过网络把本次读数上传云端, 云端判断温度超过开启阈值，下发开机指令, 风机接到指令后启动, 传感器再次测温，反馈风机启动后的温度]
+    explanation: 本次读数是云端作出决策的依据；风机动作后的温度又成为下一轮控制的输入，从而形成闭环。
+    profiles: [p4]
+    source: 自编
+  - id: sg-iot-p4-06
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 温室连续四次温度读数依次为29、30、33、30℃。只取最近三次计算滑动平均，结果是多少℃？
+    answers: ['31']
+    normalize: number
+    explanation: 窗口只保留最近的30、33、30，舍去最早的29。三个读数之和为93，平均值为93÷3＝31℃。
+    profiles: [p4]
+    source: 自编
+  - id: sg-iot-p4-07
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 风机起初关闭，高于30℃开启，低于26℃关闭，其余情况保持原状态。依次读到31、29、25℃后，状态依次是？
+    options: [开、关、关, 开、开、关, 开、开、开, 关、关、开]
+    answer: 1
+    explanation: 31℃超过开启阈值，风机开启；29℃处于两个阈值之间，保持开启；25℃低于关闭阈值，风机关闭。
+    profiles: [p4]
+    source: 自编
+  - id: sg-iot-p4-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 摄像头上传数据时启用了传输加密，因此保留默认弱口令也不会有口令被猜中的风险。
+    answer: false
+    explanation: 传输加密保护的是通信内容，不会让默认弱口令更难猜；设备仍需更换弱口令。
+    profiles: [p4]
+    source: 自编
+  - id: sg-iot-p4-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 农田监测点相隔较远，依靠电池供电，每次只上报少量读数。下列哪种技术属于适合该需求的广域低功耗通信？
+    options: [蓝牙, NFC, NB-IoT, Wi-Fi]
+    answer: 2
+    explanation: NB-IoT 属于广域低功耗通信技术，契合远距离、低功耗的需求；蓝牙和 NFC 用于短距离通信，Wi-Fi 通常用于局域网。
+    profiles: [p4]
+    source: 自编
+  - id: sg-iot-p4-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 图书馆的座位显示屏只需展示空位信息。按最小权限原则，应为它设置哪组权限？
+    options: [读取空位信息, 读取并修改座位状态, 读取空位信息并更新传感器固件]
+    answer: 0
+    explanation: 显示空位只需要读取相应信息；修改座位状态或更新固件都超出了显示屏的任务范围。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

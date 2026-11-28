@@ -56,7 +56,192 @@ items:
     profiles: [p1]
     lessons: [ys-xxkj-g3/u8-2]
     source: 自编
+  - id: sg-what-is-ai-p1-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小美问机器：“你想聊什么？”哪种反应算聊天？
+    options: [屏幕亮起来, 答“聊小猫吧”, 外壳热起来]
+    answer: 1
+    explanation: 机器接着小美的话作了回答，这就像两个人在聊天。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-ai-p1-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 想让机器练习认小猫，给它看什么最合适？
+    options: [一堆算术题, 一张儿歌单, 许多小猫照片]
+    answer: 2
+    explanation: 要练习认小猫，小猫照片就是合适的例子。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-ai-p1-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 手机相册里的照片，只能由人一张张分组。
+    answer: false
+    explanation: 手机相册也能认出照片里的人，自动把照片分组。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-ai-p1-09
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小明想知道两袋糖一共有几颗，可以请机器怎么帮忙？
+    options: [帮他认照片, 帮他算一算, 陪他说儿歌]
+    answer: 1
+    explanation: 知道每袋有几颗后，可以请机器帮忙算出总数。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-ai-p1-10
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 玩具车只要轮子会转，就说明它会“动脑筋”。
+    answer: false
+    explanation: 轮子转只是车子在动，不能说明它会判断该往哪里走。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-ai-p1-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 机器认照片时说“这是猫”。哪一步是在“看”？
+    options: [认出照片里的猫, 说出“这是猫”]
+    answer: 0
+    explanation: 认出照片里有什么，是机器在“看”；把答案讲出来，是机器在“说”。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-ai-p1-12
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 机器学认小狗，和你学认小狗哪里像？
+    options: [都要摸摸狗毛, 都要学小狗叫, 都能从例子中学]
+    answer: 2
+    explanation: 你见过许多小狗，会慢慢认出小狗。机器也可以看许多例子来学。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-ai-p1-13
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 相册想找出有妈妈的照片，应该看什么？
+    options: [照片里有谁, 手机壳的颜色, 手机响不响]
+    answer: 0
+    explanation: 要找妈妈的照片，就得认一认照片里的人是不是妈妈。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-ai-p1-14
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 一定要长得像人，机器才能学着跟人聊天。
+    answer: false
+    explanation: 聊天看的是机器能不能接着你的话作回答，不是看它长什么样。
+    profiles: [p1]
+    source: 自编
+  - id: sg-what-is-ai-p1-15
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 给每个小任务找一个合适的机器帮手。
+    pairs: [[找家人的照片, 会认人的相册], [点一首儿歌, 听得懂话的音箱], [打扫桌子旁边, 会绕路的扫地机]]
+    explanation: 相册能认人，音箱能听懂点歌的话，扫地机遇到桌腿能拐弯。
+    profiles: [p1]
+    source: 自编
   # --- scenegen p1 结束 ---
+
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-what-is-ai-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 人工智能的主要作用是什么？
+    options: [让屏幕显示得更亮, 让机器完成需要智能的任务, 让电池用得更久]
+    answer: 1
+    explanation: 看图识物、听懂语音都需要智能。人工智能让计算机也能完成这类任务。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-ai-p2-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 想用语音助手点歌，哪个部件负责接收声音？
+    options: [摄像头, 屏幕, 麦克风]
+    answer: 2
+    explanation: 麦克风像耳朵一样接收声音，这是感知环节。摄像头接收的是画面。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-ai-p2-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 哪种做法是让程序从例子中总结规律？
+    options: [用许多猫狗照片学认猫狗, 按固定时间播放铃声, 超过指定温度就开空调]
+    answer: 0
+    explanation: 猫狗照片是供程序学习的例子。后两种做法只需照着人定好的规则执行。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-ai-p2-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 导航软件说“预计八点到”，它在做什么？
+    options: [翻译目的地名称, 预估到达时间, 推荐路上听的歌]
+    answer: 1
+    explanation: “预计八点到”是对到达时间的估计，这是身边的人工智能应用。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-ai-p2-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 语音助手点歌时，哪一步属于判断？
+    options: [录下小雨的声音, 播放选好的歌曲, 分辨小雨想听歌还是问路]
+    answer: 2
+    explanation: 分辨小雨的意思，是根据收到的信息做判断。录音是感知，播放歌曲是行动。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-ai-p2-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只要空调能自动开启，就说明它会从例子中学习。
+    answer: false
+    explanation: 人可以写好“温度高于30度就开空调”的规则。照着这条规则自动开启，不需要从例子中学习。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-ai-p2-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 语音助手说出答案，也算是人工智能的“行动”。
+    answer: true
+    explanation: 行动不一定是转弯、走路。说出答案也是给出结果，属于行动。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-ai-p2-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种需求和合适的功能连起来。
+    pairs: [[看懂外文菜单, 拍照翻译], [刷到可能喜欢的视频, 短视频推荐], [让手机认出脸后开锁, 人脸解锁]]
+    explanation: 拍照翻译帮人读懂外文，短视频推荐帮人找到可能喜欢的内容，人脸解锁则用到了认脸的本领。
+    profiles: [p2]
+    source: 自编
+  - id: sg-what-is-ai-p2-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 机器人看路口转弯，给这三步排个序。
+    steps: [用摄像头接收路口画面, 根据画面决定向左转, 向左转弯]
+    explanation: 先感知路口的情况，再判断要往哪边走，最后按判断结果行动。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
 
   # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
   - id: sg-what-is-ai-p3-01
@@ -181,4 +366,258 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u1-2]
     source: 自编
+  - id: sg-what-is-ai-p3-13
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 音乐推荐系统不会走路，也没有机械手。它的哪项功能仍能体现人工智能？
+    options: [按文件名的笔画数排列歌曲, 根据听歌记录判断用户可能喜欢哪首歌, 按用户设定的音量播放歌曲]
+    answer: 1
+    explanation: 根据听歌记录判断用户的偏好，体现了智能决策。人工智能不一定要有机器人的身体。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-ai-p3-14
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 校园问答程序按人工编写的规则回答问题。换一种问法后，它就答不上来了。哪项检查最有针对性？
+    options: [检查扬声器的音量是否足够大, 检查显示答案的字号是否合适, 检查已有规则是否覆盖了新的问法]
+    answer: 2
+    explanation: 规则驱动的程序依赖人预先写好的规则。即使两种问法的意思相同，规则也可能只覆盖其中一种。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-ai-p3-15
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 想让程序从带答案的例子中学会区分鸟鸣和虫鸣，哪份资料最适合用来训练？
+    options: [许多段录音，每段都标明是鸟鸣还是虫鸣, 一份鸟类和昆虫的名称清单，没有录音, 一段自然环境录音，只标明总时长]
+    answer: 0
+    explanation: 每段录音都是一个输入例子，类别标注就是对应的答案。程序可以从这些配对的例子中学习声音与类别之间的规律。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-ai-p3-16
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两套系统都能分辨叶片照片。哪项信息最能说明其中一套采用了深度学习？
+    options: [它用像素更多的摄像头拍照, 它用多层神经网络从像素中自动提取特征, 它把识别结果和原照片显示在同一屏幕上]
+    answer: 1
+    explanation: 多层神经网络能从原始数据中自动提取特征，这是深度学习的特点。拍摄设备和显示方式不能说明系统用了哪种方法。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-ai-p3-17
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 自动驾驶汽车的模型已正确发出刹车指令，但刹车装置没有动作。问题直接出在哪个环节？
+    options: [感知：采集路况数据, 决策：判断是否刹车, 执行：让刹车装置按指令动作]
+    answer: 2
+    explanation: 模型已经作出正确判断，问题发生在把指令转化为实际动作的执行环节。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-ai-p3-18
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一个程序没有从样例中学习，而是根据专家写的规则进行推理，它也可以是人工智能系统。
+    answer: true
+    explanation: 规则驱动也是实现人工智能的一种思路。早期专家系统就能利用人写好的规则进行推理。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-ai-p3-19
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 介绍一个语音识别系统时，说它用了深度学习，就不能再说它用了机器学习。
+    answer: false
+    explanation: 深度学习是机器学习的一种，两种说法并不矛盾。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-ai-p3-20
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 语音转文字系统中，请将每个部件与它的作用配对。
+    pairs: [[麦克风, 采集说话声], [语音识别模型, 判断声音对应哪些文字], [显示屏, 呈现识别出的文字]]
+    explanation: 麦克风负责感知，识别模型负责分析判断，显示屏呈现结果。执行环节不一定要控制电机，也可以输出文字。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-ai-p3-21
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要用带类别标签的照片训练花朵识别模型，再让它识别新照片。请排列步骤。
+    steps: [准备一批已经标明花朵类别的照片, 让模型从照片和对应标签中学习规律, 把一张待识别的新照片输入训练好的模型, 由模型给出新照片中花朵的类别]
+    explanation: 模型先从有答案的例子中学习照片与类别的关系，再利用学到的规律判断新照片的类别。
+    profiles: [p3]
+    source: 自编
+  - id: sg-what-is-ai-p3-22
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 园艺建议系统能解释：“因为满足了第3条规则，所以建议浇水。”这体现了规则驱动系统的哪项优点？
+    answers: [可解释, 可解释性, 可解释性强, 便于解释, 易于解释, 容易解释]
+    explanation: 可以指出判断依据的是哪条规则，人就容易理解系统为什么给出这项建议。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-what-is-ai-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 宿舍门禁完成一次“刷脸”进门。哪个环节最能体现机器在做原本需要人来做的判断？
+    options: [摄像头拍下门前的画面, 系统比对人脸特征，判断来者身份, 扬声器播放预先录好的欢迎语, 电动门锁收到开门信号后解锁]
+    answer: 1
+    explanation: 拍下画面只是获取数据；利用画面中的人脸特征辨认来者，才体现了机器对人类识别能力的模拟。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-2]
+    source: 自编
+  - id: sg-what-is-ai-p4-02
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 在图灵测试中，评委仅凭文字对话分不清对方是人还是机器，这就足以证明机器具有意识。
+    answer: false
+    explanation: 测试考察的是机器的对话表现能否与人的表现相区分，不能仅凭这种外在表现断定机器具有意识。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-2]
+    source: 自编
+  - id: sg-what-is-ai-p4-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 陪护机器人要去老人身边送水。把每个环节与它在任务中的作用配对。
+    pairs: [[摄像头拍下前方走廊的画面, 获取环境信息], [从画面中辨认出挡路的椅子, 识别障碍物], [在可通行的路线中选出一条, 作出路径决策], [驱动车轮沿选定的路线前进, 执行移动动作]]
+    explanation: 获取画面不等于认出障碍，选定路线也不等于已经移动。机器人把感知、判断和行动联系起来，才能完成送水任务。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-2]
+    source: 自编
+  - id: sg-what-is-ai-p4-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 美颜应用要让眼镜贴图对准照片中的双眼。请按每一步所需的信息排列操作顺序。
+    steps: [读取待处理的照片, 在照片中找出人脸区域, 在人脸区域内定位双眼关键点, 依据双眼关键点放置眼镜贴图]
+    explanation: 先找到人脸区域，才能在该区域内定位双眼；贴图的位置取决于定位得到的关键点。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-2]
+    source: 自编
+  - id: sg-what-is-ai-p4-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 某系统能从照片中识别文字，却不会翻译这些文字。这并不妨碍它成为专用人工智能。
+    answer: true
+    explanation: 识别文字和翻译文字是不同的任务。专用人工智能可以只在特定任务上表现出智能，不必同时胜任其他任务。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-2]
+    source: 自编
+  - id: sg-what-is-ai-p4-06
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 从感知与行动的角度定义人工智能时，能感知环境并为实现目标而选择行动的系统称为____（agent）。
+    answers: [智能体]
+    explanation: 智能体不只是接收信息，还会结合目标选择行动，例如陪护机器人根据走廊情况选择绕行。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-2]
+    source: 自编
+  - id: sg-what-is-ai-p4-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 导航系统的目标是让乘客按时到站。它选的路线与多数司机不同，判断它的选择是否理性，关键看什么？
+    options: [路线是否符合多数司机的习惯, 根据当前路况，这条路线按时到站的机会是否最大, 系统解释路线时，说话方式是否像司机]
+    answer: 1
+    explanation: 理性智能体依据可感知的环境，选择最有利于实现目标的行动，而不必模仿人的习惯。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-ai-p4-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 园艺师能看出花卉生病了，却很难把判断依据逐条说清。这给依靠专家规则的诊断系统带来了什么困难？
+    options: [难以把专家经验写成可推理的规则, 难以把已有规则按顺序存储, 难以把推理结果显示为文字]
+    answer: 0
+    explanation: 系统可以用已有规则推理，但前提是先获得这些规则。难以说清的经验体现了符号主义的知识获取瓶颈。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-ai-p4-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 学校想预测食堂每天的用餐人数。哪种做法最能体现统计机器学习的原理？
+    options: [让值班老师逐日填写自己预测的人数, 把管理员给出的固定判断规则逐条录入, 利用历史天气和用餐记录估计预测模型的参数]
+    answer: 2
+    explanation: 统计机器学习从数据中估计模型参数，用学到的关系作出预测，而不是由人直接给出每个判断。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-ai-p4-10
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 两支团队都用多层神经网络识别图片。哪组条件最符合推动深度学习取得突破的关键支持因素？
+    options: [更详细的专家规则和更大的显示屏, 大量图像数据和充足的GPU算力, 更自然的语音提示和更快的图片打印速度]
+    answer: 1
+    explanation: 大量数据为多层神经网络的学习提供样例，GPU算力则支持训练所需的大量计算。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-ai-p4-11
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 有人认为，只要系统在所有可测试的行为上都与人无异，它就一定理解自己在做什么。应如何评价？
+    options: [行为相同已经证明内部的理解过程相同, 机器的行为越像人，就越能证明它不理解, 行为是否足以作为理解的证据，目前没有定论]
+    answer: 2
+    explanation: 争议在于，表现出与人相同的行为是否就意味着真正理解；行为相同本身并未消除这一分歧。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-ai-p4-12
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 系统即使选了当时看来成功机会最大的方案，这次行动也可能失败。
+    answer: true
+    explanation: 理性选择追求的是尽可能提高实现目标的机会，而不是保证每次行动都成功。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-ai-p4-13
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 若要考查系统的跨领域学习能力，只需在同一种棋类中不断提高对手水平。
+    answer: false
+    explanation: 提高对手水平考查的是同一领域内的能力，不能检验系统能否在不同领域学习和推理。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-ai-p4-14
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每项技术与最能体现其特点或作用的描述配对。
+    pairs: [[专家系统, 利用显式表示的专家知识进行逻辑推理], [决策树, 可从数据中学习，以树状结构作出判断], [Transformer, 推动大语言模型发展的网络架构]]
+    explanation: 专家系统强调知识表示和推理，决策树是统计机器学习的代表方法，Transformer则是推动大语言模型发展的深度学习架构。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-ai-p4-15
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 为人工智能发展展览布置时间线，请将这些代表性进展从早到晚排列。
+    steps: [专家系统成为符号主义的代表应用, 支持向量机等统计学习方法兴起, AlexNet在ImageNet图像识别任务上取得突破, Transformer架构问世]
+    explanation: 专家系统代表较早的符号主义阶段，随后统计机器学习兴起；AlexNet在2012年取得突破，早于2017年提出的Transformer。
+    profiles: [p4]
+    source: 自编
+  - id: sg-what-is-ai-p4-16
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 研究者希望同一系统能像人一样跨领域学习和推理。这个尚无公认实现的研究目标，英文缩写是____。
+    answers: [AGI, agi, Agi, aGi, agI, AGi, AgI, aGI]
+    explanation: 这一目标称为通用人工智能（AGI），强调跨领域的学习和推理能力。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

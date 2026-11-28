@@ -44,7 +44,193 @@ items:
     profiles: [p1]
     lessons: [ys-xxkj-g3/u1-3]
     source: 自编
+  - id: sg-speech-p1-05
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 轻轻摸着喉咙说“啊”，会有什么感觉？
+    options: [凉飕飕的, 一震一震的]
+    answer: 1
+    explanation: 说话发出声音时，喉咙会震动。
+    profiles: [p1]
+    source: 自编
+  - id: sg-speech-p1-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 隔着一点距离说话，什么把声音传到麦克风？
+    options: [抖动的空气, 照过来的光, 飘过去的字]
+    answer: 0
+    explanation: 喉咙震动时，周围的空气也跟着抖动，声音就这样传过去了。
+    profiles: [p1]
+    source: 自编
+  - id: sg-speech-p1-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 麦克风收到声音，机器把抖动记成什么？
+    options: [一张照片, 一串数字, 一幅彩图]
+    answer: 1
+    explanation: 机器用一长串数字记下声音的抖动。
+    profiles: [p1]
+    source: 自编
+  - id: sg-speech-p1-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 记下了声音的抖动，就一定认对了每个字。
+    answer: false
+    explanation: 记下声音不等于认对了字。机器有时也会听错。
+    profiles: [p1]
+    source: 自编
+  - id: sg-speech-p1-09
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 想让绘本把故事念给你听，该点哪个按钮？
+    options: [翻到下页, 放大图画, 朗读文字]
+    answer: 2
+    explanation: 点“朗读文字”，机器就把故事里的字变成声音，念给你听。
+    profiles: [p1]
+    source: 自编
+  - id: sg-speech-p1-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 让机器逐字念“小兔回家”。把“兔”改成“羊”呢？
+    options: [念“小兔回家”, 念“小羊回家”]
+    answer: 1
+    explanation: 机器照着文字念。字换成了“羊”，念出来的也就是“羊”。
+    profiles: [p1]
+    source: 自编
+  - id: sg-speech-p1-11
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 给每件事找个合适的小帮手。
+    pairs: [[收进说话声, 麦克风], [听你点歌, 智能音箱], [读出绘本故事, 会朗读的绘本]]
+    explanation: 声音能传进麦克风。智能音箱可以听你点歌，有的绘本还能把故事念给你听。
+    profiles: [p1]
+    source: 自编
+  - id: sg-speech-p1-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 想让机器听清楚，说话越快越好。
+    answer: false
+    explanation: 说得清楚一点、慢一点，机器更容易听懂。
+    profiles: [p1]
+    source: 自编
+  - id: sg-speech-p1-13
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 音箱把“听儿歌”听成“听二哥”。哪一步出了错？
+    options: [把声音认成字, 把字念出声]
+    answer: 0
+    explanation: 你说的是“儿歌”，音箱认出来的却是“二哥”，是听的时候认错了字。
+    profiles: [p1]
+    source: 自编
+  - id: sg-speech-p1-14
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 你说“讲故事”，机器认出这句话，再念故事。它怎样做的？
+    options: [只说不听, 先说再听, 先听再说]
+    answer: 2
+    explanation: 认出你说的话，是机器在“听”；把故事里的字念出来，是机器在“说”。
+    profiles: [p1]
+    source: 自编
   # --- scenegen p1 结束 ---
+
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-speech-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 手机把你说的话变成了文字，用的是什么技术？
+    options: [语音合成, 语音识别, 理解意图]
+    answer: 1
+    explanation: 把说话声变成文字叫语音识别。语音合成的方向正好相反。
+    profiles: [p2]
+    source: 自编
+  - id: sg-speech-p2-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 在吵闹的操场上用语音输入，怎样更容易识别准确？
+    options: [把话说得更快, 让同学一起说, 到安静的地方说]
+    answer: 2
+    explanation: 安静的地方背景噪音少，你的说话声不容易被其他声音盖住。
+    profiles: [p2]
+    source: 自编
+  - id: sg-speech-p2-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: “天气”和“天汽”读音相同，助手怎样选出正确的词？
+    options: [看哪个词笔画少, 看哪个词放进句子更通顺, 看说话的声音有多响]
+    answer: 1
+    explanation: 只听读音分不清这两个词。结合整句话，“今天天气很好”更符合语言习惯。
+    profiles: [p2]
+    source: 自编
+  - id: sg-speech-p2-04
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 合成语音时，“重新”和“重量”里的“重”应该读成同一个音。
+    answer: false
+    explanation: “重新”的“重”读 chóng，“重量”的“重”读 zhòng。合成语音前，要看多音字用在哪个词里。
+    profiles: [p2]
+    source: 自编
+  - id: sg-speech-p2-05
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把语音助手的工作和对应的例子连起来。
+    pairs: [[语音识别, 把口令转成文字], [理解意图, 判断你想设闹钟], [执行, 设好七点的闹钟], [语音合成, 把回复文字变成声音]]
+    explanation: 转成文字不等于明白你的要求。助手还要判断你想做什么，办好后再用声音回复。
+    profiles: [p2]
+    source: 自编
+  - id: sg-speech-p2-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 录下你说的话时，麦克风把声波变成什么？
+    options: [一串数字, 一句文字, 一个闹钟]
+    answer: 0
+    explanation: 录音时，声音先被记成一串数字。要得到文字，还需要进行识别。
+    profiles: [p2]
+    source: 自编
+  - id: sg-speech-p2-07
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 给语音识别的四步排个序。
+    steps: [录下说话声, 提取声音特征, 辨认读音并拼成字词, 结合整句话纠错]
+    explanation: 先录音，才能分析声音特征。模型根据特征辨认字词，最后结合语言习惯纠错。
+    profiles: [p2]
+    source: 自编
+  - id: sg-speech-p2-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 合成“你要出门吗？”时，哪种读法更像在提问？
+    options: [每个字后都长停顿, 把整句话越读越快, 让句尾的语调上扬]
+    answer: 2
+    explanation: 合成语音不只是读出每个字，还要决定语调。句尾上扬能帮助表达提问的语气。
+    profiles: [p2]
+    source: 自编
+  - id: sg-speech-p2-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 电话里的声音很像爸爸，也有可能是用AI模仿的。
+    answer: true
+    explanation: AI能模仿一个人的嗓音，所以不能只凭熟悉的声音判断来电者是谁。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
 
   # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
   - id: sg-speech-p3-01
@@ -109,4 +295,180 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u3-5]
     source: 自编
+  - id: sg-speech-p3-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 录音时，每个采样值都要用一个 16 位整数表示。这一步叫作什么？
+    options: [分帧, 量化, 分词, 采样]
+    answer: 1
+    explanation: 采样决定在哪些时刻取值，量化则把取到的信号幅度表示为有限个数值中的一个。
+    profiles: [p3]
+    source: 自编
+  - id: sg-speech-p3-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 在元音的频谱图上，想比较同一时刻哪些频率成分更强，应该怎么看？
+    options: [固定横轴位置，比较不同纵轴位置的颜色深浅, 固定纵轴位置，比较不同横轴位置的颜色深浅, 只看图中最右侧对应的时间, 只看图中最高处对应的频率]
+    answer: 0
+    explanation: 横轴表示时间，因此同一时刻对应图中的一列。这一列中，纵轴位置表示频率，颜色深浅表示相应频率成分的强度。
+    profiles: [p3]
+    source: 自编
+  - id: sg-speech-p3-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要训练一个把语音直接转为文字的端到端识别模型，哪组数据最合适？
+    options: [大量句子和每句的字数, 大量录音和每段的时长, 大量录音和每段对应的文字, 大量录音和每段的说话人数]
+    answer: 2
+    explanation: 训练时，模型需要从录音的声音特征学习对应的文字。时长和人数都不能告诉模型说了什么。
+    profiles: [p3]
+    source: 自编
+  - id: sg-speech-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 朗读“银行门口的行人”时，合成系统要为两个“行”选不同的读音。这是哪一步的任务？
+    options: [语音活动检测, 波形采样, 声码器生成波形, 文本分析]
+    answer: 3
+    explanation: “银行”的“行”读 háng，“行人”的“行”读 xíng。根据所在词语确定多音字的读音，属于文本分析。
+    profiles: [p3]
+    source: 自编
+  - id: sg-speech-p3-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两个识别系统转写同一组录音，甲的词错误率为 8%，乙为 15%。仅凭这一结果能得出什么结论？
+    options: [甲转写录音用时更短, 甲在这组录音上的转写更准确, 乙在这组录音上的转写更准确, 乙生成的朗读声更自然]
+    answer: 1
+    explanation: 在同一组录音上，词错误率越低，说明识别出的词序列越接近参考文本。这个指标不衡量速度或合成语音的自然度。
+    profiles: [p3]
+    source: 自编
+  - id: sg-speech-p3-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 语音活动检测给出“有人说话”的结果，就说明系统已经知道对方说了哪些词。
+    answer: false
+    explanation: 语音活动检测只判断有没有人在说话；要得到说话的内容，还需要语音识别。
+    profiles: [p3]
+    source: 自编
+  - id: sg-speech-p3-13
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 即使背景很安静，两个人同时说话也可能让语音识别变得困难。
+    answer: true
+    explanation: 两个人的语音会在录音中重叠，使系统更难分辨各自说了什么。背景噪声并不是识别错误的唯一原因。
+    profiles: [p3]
+    source: 自编
+  - id: sg-speech-p3-14
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 传统语音识别怎样从声音找到词句？把三个组成部分与各自的作用连起来。
+    pairs: [[声学模型, 根据语音帧推断音素], [发音词典, 查找与音素序列对应的词], [语言模型, 判断哪种词序列更通顺]]
+    explanation: 传统识别既要考虑声音像哪些音素、这些音素能组成哪些词，也要考虑词连在一起是否通顺。
+    profiles: [p3]
+    source: 自编
+  - id: sg-speech-p3-15
+    type: fill
+    difficulty: 3
+    tags: [concept, simulate]
+    question: 每帧长 25 毫秒，相邻两帧重叠 10 毫秒。第一帧从 0 毫秒开始，第三帧从第几毫秒开始？（填数字）
+    answers: ['30']
+    normalize: number
+    explanation: 每次向前移动 25−10＝15 毫秒。第二帧从第 15 毫秒开始，第三帧从第 15＋15＝30 毫秒开始。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-speech-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 统计式语音识别中，两段候选文本的声学模型得分相同且大于零。系统会优先选哪段？
+    options: [语言模型给出概率较高的文本, 对应录音采样率较高的文本, 包含的字较多的文本]
+    answer: 0
+    explanation: 系统比较声学模型与语言模型给出的概率之积。声学得分相同且大于零时，语言模型给出的概率越高，乘积就越大。
+    profiles: [p4]
+    source: 自编
+  - id: sg-speech-p4-02
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从采样后的语音信号出发，按顺序排列提取对数梅尔频谱的步骤。
+    steps: [分帧并加窗, 对每帧做傅里叶变换, 对变换结果取模平方，得到功率谱, 用梅尔滤波器组汇总各频带的能量, 对各频带的能量取对数]
+    explanation: 分帧加窗后，可以分析每个短时片段的频率成分。梅尔滤波器组处理的是功率谱，取对数在滤波之后。
+    profiles: [p4]
+    source: 自编
+  - id: sg-speech-p4-03
+    type: choice
+    difficulty: 3
+    tags: [concept, simulate]
+    question: CTC 先合并连续相同符号，再删除空白。哪组帧级输出能折叠成两个“人”字？
+    options: [人、人、空白, 空白、人、人, 人、空白、人, 人、人、人]
+    answer: 2
+    explanation: 在“人、空白、人”中，两个“人”不相邻，所以不会被合并；删除中间的空白后得到“人人”。
+    profiles: [p4]
+    source: 自编
+  - id: sg-speech-p4-04
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用 25 毫秒的窗和 10 毫秒的帧移分析语音时，相邻两帧覆盖的音频片段没有重叠。
+    answer: false
+    explanation: 下一帧的起点只向后移动了 10 毫秒，而上一帧覆盖 25 毫秒，因此相邻两帧重叠 15 毫秒。
+    profiles: [p4]
+    source: 自编
+  - id: sg-speech-p4-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 语音助手要在用户还没说完时就开始识别文字，哪种模型适合这个任务？
+    options: [用于比较声纹的 x-vector 模型, 适合流式识别的 RNN-T 模型, 用于把频谱变成波形的 HiFi-GAN 模型]
+    answer: 1
+    explanation: 边接收语音边识别属于流式识别，RNN-T 适合这种场景。声纹比较和波形合成都不负责把语音转成文本。
+    profiles: [p4]
+    source: 自编
+  - id: sg-speech-p4-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 朗读系统已用 Tacotron 2 把文本转换为梅尔频谱。要得到可播放的语音，下一步应做什么？
+    options: [用语言模型给候选文本打分, 用声纹嵌入计算余弦相似度, 用声码器将频谱转换为波形]
+    answer: 2
+    explanation: 梅尔频谱描述声音在各频带上的能量随时间的变化，还不是可播放的波形。声码器负责由谱生成语音波形。
+    profiles: [p4]
+    source: 自编
+  - id: sg-speech-p4-07
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 这些语音任务分别要判断什么？
+    pairs: [[语音活动检测, 当前片段中是否有人说话], [关键词唤醒, 是否说出了指定的唤醒词], [说话人验证, 说话者是否为所声称的人], [情感识别, 说话者表达了怎样的情绪]]
+    explanation: 同一段录音可以用于不同任务：检测有无语音、辨认特定词语、验证身份和判断情绪，关注的目标各不相同。
+    profiles: [p4]
+    source: 自编
+  - id: sg-speech-p4-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 为制作声音克隆演示，即使只采集同学 3 秒钟的语音，也应明确告知用途并征得同意。
+    answer: true
+    explanation: 短录音也可能被用于模仿音色。采集时间短不能代替对用途的告知和本人同意。
+    profiles: [p4]
+    source: 自编
+  - id: sg-speech-p4-09
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 两套合成系统朗读同一段文字。要比较听众觉得哪套系统的声音更自然，最适合哪种做法？
+    options: [让听众按 1～5 分评价自然程度，统计 MOS, 计算两段录音的声纹嵌入之间的余弦相似度, 把录音转写成文字，统计识别结果的词错误率]
+    answer: 0
+    explanation: MOS 汇总听众的主观评分，能直接反映他们对自然程度的感受。声纹相似或文字识别准确，都不等于听起来自然。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

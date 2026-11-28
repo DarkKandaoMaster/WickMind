@@ -64,4 +64,189 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u4-3]
     source: 自编
+  - id: sg-classification-regression-p3-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 想用监督学习预测公交车的行驶时间，应该选哪组记录来训练模型？
+    options: [每次行程的路程和天气，没有实际用时, 每次行程的路程和天气，配上该次实际用时, 每次行程的路程和天气，配上该车的颜色]
+    answer: 1
+    explanation: 要学的是行程条件与用时的关系，所以每次行程都要配上对应的实际用时作为答案。
+    profiles: [p3]
+    source: 自编
+  - id: sg-classification-regression-p3-08
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 三个模型都读取气温和降雨量。仅根据这些输入，能判断它们做的是分类还是回归吗？
+    options: [能，输入都是数值，所以都是回归, 能，输入只有两项，所以都是二分类, 不能，还要看要预测的是类别还是数量]
+    answer: 2
+    explanation: 任务类型取决于输出。同样的输入既可用来预测公园是否闭园，也可用来预测游客人数。
+    profiles: [p3]
+    source: 自编
+  - id: sg-classification-regression-p3-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 模型把路况判为“畅通、缓行、拥堵”之一。虽然这三个等级有顺序，这仍是分类任务。
+    answer: true
+    explanation: 模型要选出一个路况类别，而不是预测车辆速度等具体数值。类别有顺序并不改变这一点。
+    profiles: [p3]
+    source: 自编
+  - id: sg-classification-regression-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 用长度和宽度给叶片分类。每片叶子在图上是一个点，模型用一条线区分两类。训练要找什么？
+    options: [能把已知两类叶片尽量分到两侧的线, 经过最多叶片点的线, 让两侧叶片数量尽量相等的线]
+    answer: 0
+    explanation: 分类看的是线两侧的判定结果是否与已知类别一致，不要求两侧数量相等，也不要求线经过样本点。
+    profiles: [p3]
+    source: 自编
+  - id: sg-classification-regression-p3-11
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每个模型或评价指标与它的作用连起来。
+    pairs: [[线性回归模型, 用直线关系预测数值], [用分界线分类的模型, 根据点在线的哪一侧判断类别], [分类准确率, 表示判对类别的样本占比], [回归的平均误差, 表示预测值与真实值平均相差多少]]
+    explanation: 模型负责作出预测，指标负责评价结果。分类关注类别是否判对，回归关注数值相差多少。
+    profiles: [p3]
+    source: 自编
+  - id: sg-classification-regression-p3-12
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 模型预测水量（升）≈3×注水时间（分）＋2。注水4分钟时，预测值比实际的13升多还是少？
+    options: [少1升, 多1升, 多2升, 少2升]
+    answer: 1
+    explanation: 代入4分钟，预测水量为3×4＋2＝14升；14－13＝1，所以预测值多1升。
+    profiles: [p3]
+    source: 自编
+  - id: sg-classification-regression-p3-13
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从收集记录开始，用直线关系预测一支新蜡烛的燃烧时间。请排序。
+    steps: [记录多支同款蜡烛的长度和对应的实际燃烧时间, 用这些记录确定直线关系中的系数, 将新蜡烛的长度代入确定好的关系式, 算出新蜡烛的预计燃烧时间]
+    explanation: 先用配有真实答案的记录确定关系式，再用新输入求预测值。
+    profiles: [p3]
+    source: 自编
+  - id: sg-classification-regression-p3-14
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 模型预测食堂午餐需要多少份，因为份数只能取整数，所以这一定是分类任务。
+    answer: false
+    explanation: 份数表示实际数量，多估或少估几份都有明确意义。预测数量是回归任务，不要求答案必须带小数。
+    profiles: [p3]
+    source: 自编
+  - id: sg-classification-regression-p3-15
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 两次配送实际都用30分钟。甲预测为30、40分钟，乙预测为32、33分钟。按平均误差，哪个模型更好？
+    options: [甲，因为它有一次完全猜对, 两者一样，因为都高估过用时, 乙，因为它的预测与实际用时平均相差更少]
+    answer: 2
+    explanation: 甲的平均误差为（0＋10）÷2＝5分钟，乙的为（2＋3）÷2＝2.5分钟。按平均误差评价，应选乙。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-classification-regression-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 下列任务中，哪一个是回归任务？
+    options: [预测明天是晴天、阴天还是雨天, 预测明天的最高气温是多少摄氏度, 预测明天的气温是否超过30摄氏度]
+    answer: 1
+    explanation: 最高气温是可以连续变化的数值。天气类型和是否超过阈值都是离散标签。
+    profiles: [p4]
+    source: 自编
+  - id: sg-classification-regression-p4-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用0、1、2分别表示晴天、阴天、雨天后，预测天气类型就变成了回归任务。
+    answer: false
+    explanation: 这三个数字只是类别的代号。预测目标仍是天气属于哪一类，而不是某个量有多大。
+    profiles: [p4]
+    source: 自编
+  - id: sg-classification-regression-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 逻辑回归输出0.8。若正类是“垃圾邮件”，这个输出表示什么？
+    options: [测试集中有80%的邮件是垃圾邮件, 模型在测试集上的准确率是80%, 模型估计这封邮件是垃圾邮件的概率为80%]
+    answer: 2
+    explanation: sigmoid把这封邮件的线性得分转换为正类概率。单封邮件的预测概率不是整个测试集的准确率或类别占比。
+    profiles: [p4]
+    source: 自编
+  - id: sg-classification-regression-p4-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用逻辑回归判断一封邮件是否为垃圾邮件，请按预测过程排序。
+    steps: [输入这封邮件的特征向量x, 计算线性得分z＝wᵀx＋b, 将z代入sigmoid函数，得到正类概率, 比较正类概率与设定的阈值，给出类别]
+    explanation: 模型先由特征算出得分，再把得分转换为概率，最后用阈值把概率转换为类别。
+    profiles: [p4]
+    source: 自编
+  - id: sg-classification-regression-p4-05
+    type: choice
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 100封邮件中有1封垃圾邮件。若全部预测为正常，以垃圾邮件为正类，结果如何？
+    options: [准确率为99%，召回率为0%, 准确率为99%，召回率为99%, 准确率为1%，召回率为100%]
+    answer: 0
+    explanation: 99封正常邮件都判对了，准确率为99/100＝99%。唯一的垃圾邮件被漏掉，召回率为0/1＝0%。
+    profiles: [p4]
+    source: 自编
+  - id: sg-classification-regression-p4-06
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每个评价指标连到它所回答的问题。
+    pairs: [[精确率, 判为正类的样本中，有多大比例确实是正类？], [召回率, 实际是正类的样本中，有多大比例被找到了？], [AUC, 综合不同阈值来看，模型区分两类的能力如何？], [R², 与总是预测真实值的均值相比，平方误差总和减少了多大比例？]]
+    explanation: 精确率从预测正类出发，召回率从实际正类出发。AUC概括分类的判别能力，R²则比较回归模型与均值预测的平方误差。
+    profiles: [p4]
+    source: 自编
+  - id: sg-classification-regression-p4-07
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 线性回归模型为ŷ＝2x＋1。两个样本(x, y)分别为(1, 2)、(2, 8)，均方误差是多少？
+    answers: ['5', '5.0', 五]
+    normalize: number
+    explanation: 代入x得到预测值3和5，误差分别为3－2＝1和5－8＝－3。均方误差为(1²＋(－3)²)/2＝5。
+    profiles: [p4]
+    source: 自编
+  - id: sg-classification-regression-p4-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 若一组数据的真实值不全相同，而模型对每个样本都预测为这组真实值的均值，则R²＝0。
+    answer: true
+    explanation: 此时预测误差的平方和恰好等于真实值相对均值的离差平方和。由于真实值不全相同，分母不为零，所以R²＝1－1＝0。
+    profiles: [p4]
+    source: 自编
+  - id: sg-classification-regression-p4-09
+    type: choice
+    difficulty: 3
+    tags: [concept, simulate]
+    question: 逻辑回归的线性得分为2x₁－x₂＋1，以0.5为概率阈值。哪个点恰好位于决策边界上？
+    options: ['(1, 1)', '(1, 3)', '(2, 3)', '(0, 2)']
+    answer: 1
+    explanation: sigmoid(0)＝0.5，所以边界上的线性得分为0。四个点依次代入后得分为2、0、2、－1，只有(1, 3)满足条件。
+    profiles: [p4]
+    source: 自编
+  - id: sg-classification-regression-p4-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 预测年龄时，希望把20岁预测成60岁比预测成21岁受到更大惩罚。哪种方案直接体现这一要求？
+    options: [预测年龄段，只统计年龄段是否判对, 将每个年龄作为独立类别，只统计分类准确率, 直接预测年龄数值，用均方误差评价]
+    answer: 2
+    explanation: 两种预测的年龄误差分别为40岁和1岁，平方误差分别为1600和1。只统计类别是否判对，不能衡量两个错误预测相差多少岁。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

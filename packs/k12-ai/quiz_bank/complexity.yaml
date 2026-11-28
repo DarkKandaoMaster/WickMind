@@ -54,4 +54,298 @@ items:
     profiles: [p2]
     lessons: [ys-xxkj-g5/u4-2]
     source: 自编
+  - id: sg-complexity-p2-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 两种办法都能找到同一张卡。想比谁少看卡，该记什么？
+    options: [卡片的颜色, 翻看卡片的次数, 要找的卡号]
+    answer: 1
+    explanation: 每翻看一张就记一次。找到目标时，比较两个次数，就知道哪种办法看卡更少。
+    profiles: [p2]
+    source: 自编
+  - id: sg-complexity-p2-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪排号码可以直接用“看中间、排除一半”的办法找？
+    options: [2、9、4、7、1, 7、2、9、1、4, 1、2、4、7、9]
+    answer: 2
+    explanation: 第三排从小到大排列。看中间的号码，就能根据大小判断目标在哪一侧。
+    profiles: [p2]
+    source: 自编
+  - id: sg-complexity-p2-08
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 在2、4、6、8、10中找4，先看中间的6，接着在哪儿找？
+    options: [2、4中, 8、10中, 只看6]
+    answer: 0
+    explanation: 先把4和6比较，4比6小。号码从小到大排列，所以只留下6左边的2和4。
+    profiles: [p2]
+    source: 自编
+  - id: sg-complexity-p2-09
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 从第一张卡开始逐张找，目标在第一张也要看完全部卡。
+    answer: false
+    explanation: 看第一张时就已经找到了目标，不需要再看后面的卡。
+    profiles: [p2]
+    source: 自编
+  - id: sg-complexity-p2-10
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把做法和每一步的特点连起来。
+    pairs: [[顺序查找, 按顺序看一个数], [二分查找, 看当前范围的中间], [首尾配对求和, 把两端的数配成对]]
+    explanation: 顺序查找沿着队伍逐个看，二分查找总看剩余范围的中间。首尾配对则从两端取数凑成一对。
+    profiles: [p2]
+    source: 自编
+  - id: sg-complexity-p2-11
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 在1到7的升序号码中二分查找6，把动作排好。
+    steps: [看中间的4, 比较发现6比4大, 留下5、6、7, 看中间的6，找到]
+    explanation: 第一次看4，发现目标更大，就只在右边的5、6、7中找。第二次看这三个数的中间，正好是6。
+    profiles: [p2]
+    source: 自编
+  - id: sg-complexity-p2-12
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    question: 卡号依次为9、2、7、5。从头找7，要看几张卡？
+    answers: ['3', 三, 3张, 三张]
+    normalize: number
+    explanation: 第一张是9，第二张是2，都不是7。第三张是7，这时停下，一共看了3张。
+    profiles: [p2]
+    source: 自编
+  - id: sg-complexity-p2-13
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 顺序查找的卡片从30张增到60张，最多看的张数怎样变？
+    options: [仍是30张, 从30张变成60张, 从30张变成31张]
+    answer: 1
+    explanation: 目标若在最后，30张卡就得从第1张看到第30张。换成60张卡，最多要看到第60张，最多看的张数也翻倍了。
+    profiles: [p2]
+    source: 自编
+  - id: sg-complexity-p2-14
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 密码同样长，每位可选的字符越多，可能的密码就越多。
+    answer: true
+    explanation: 原来的组合仍然可以用，还能组成含有新字符的密码，所以可能的密码变多了。
+    profiles: [p2]
+    source: 自编
+  - id: sg-complexity-p2-15
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 在一百万个排好序的数里，为什么二分查找约20次就够？
+    options: [每次只排除一个数, 目标总在正中间, 每次没找到都能排除一半]
+    answer: 2
+    explanation: 每次看中间的数，没找到就只留下可能有目标的那一半。这样反复缩小范围，即使有一百万个数也不用逐个看。
+    profiles: [p2]
+    source: 自编
   # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-complexity-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 两种查找算法在不同电脑上测试。想比较它们随名单变长要做多少工作，哪种方案最合适？
+    options: [只比较两台电脑各查找一次所用的秒数, 在多种长度下，让两种算法查同一份名单中的同一目标，记录各检查几项, 只比较两种算法的程序各写了多少行]
+    answer: 1
+    explanation: 秒数会受电脑快慢影响。用相同的计数标准和查找任务，再改变名单长度，就能比较操作次数怎样增长。
+    profiles: [p3]
+    source: 自编
+  - id: sg-complexity-p3-02
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    question: 从左到右查找名单［12，5，18，7，9］中的 7，找到就停。共检查了几个数？
+    answers: ['4', 四]
+    normalize: number
+    explanation: 依次检查 12、5、18 都不相等，第 4 次检查到 7 就停止，不再检查 9。
+    profiles: [p3]
+    source: 自编
+  - id: sg-complexity-p3-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 在 80 个数中找最大值：先把第一个数当作当前最大值，再逐个比较。为什么只需比较 79 次？
+    options: [第一个数用于确定初值，剩下的每个数各比较一次, 最后一个数不用检查，因为前面已经有了当前最大值, 只有遇到比当前最大值更大的数才需要比较]
+    answer: 0
+    explanation: 当前最大值不需要和自己比较；其余 79 个数无论是否引起更新，都要和当前最大值比较一次。
+    profiles: [p3]
+    source: 自编
+  - id: sg-complexity-p3-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 在同一台电脑上，同一种顺序查找算法检查的项数也可能因目标位置不同而不同。
+    answer: true
+    explanation: 顺序查找从头逐项检查，找到就停。目标首次出现的位置越靠后，需要检查的项数就越多。
+    profiles: [p3]
+    source: 自编
+  - id: sg-complexity-p3-05
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每种操作次数的变化规律与对应的增长类型连起来。
+    pairs: [[数据量每翻一倍，操作次数只多 1 次, 对数增长 O(log n)], [每多一项数据，就多做 1 次操作, 线性增长 O(n)], [操作次数约为数据量平方的一半, 平方增长 O(n²)]]
+    explanation: 对数增长看数据量翻了几次倍，线性增长随项数增加，平方增长则随项数的平方增加。
+    profiles: [p3]
+    source: 自编
+  - id: sg-complexity-p3-06
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 在升序名单［2，4，6，8，10，12，14］中二分查找 12。把查找过程排好。
+    steps: [把整份名单作为候选范围, 检查中间的 8，发现它小于 12, 把候选范围缩到［10，12，14］, 检查新范围中间的 12，找到目标并停止]
+    explanation: 第一次检查 8 后，由于名单升序，8 及其左边的数都可以排除；第二次检查右半部分的中间项，就找到了 12。
+    profiles: [p3]
+    source: 自编
+  - id: sg-complexity-p3-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 名单没有排序时，只要中间的数小于目标，就可以像二分查找那样排除左半部分。
+    answer: false
+    explanation: 例如在［9，2，5］中找 9，中间的 2 小于 9，但 9 就在它左边。没有升序条件，这样缩小范围可能漏掉目标。
+    profiles: [p3]
+    source: 自编
+  - id: sg-complexity-p3-08
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 按二分查找的数据量每翻一倍最多检查项数多 1 项来估算，名单从 1000 项增至 8000 项，最多检查项数增加几项？
+    answers: ['3', 三]
+    normalize: number
+    explanation: 从 1000 到 2000、4000、8000，共翻了三次倍，因此最多检查项数增加 3 项。
+    profiles: [p3]
+    source: 自编
+  - id: sg-complexity-p3-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 按 n²/2 估算冒泡排序的比较次数。待排序的数据量变为原来的 3 倍，比较次数约变为原来的几倍？
+    options: [3 倍, 6 倍, 9 倍, 12 倍]
+    answer: 2
+    explanation: 把 n 换成 3n，得到 (3n)²/2＝9n²/2，是原估算值的 9 倍。
+    profiles: [p3]
+    source: 自编
+  - id: sg-complexity-p3-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 在百万项升序名单中查一个不存在的数。哪项对最坏情况下检查项数的估计合理？
+    options: [顺序查找约 20 项，二分查找约 100 万项, 顺序查找 100 万项，二分查找约 20 项, 两种查找都要检查 100 万项才能确认目标不存在]
+    answer: 1
+    explanation: 顺序查找遇不到目标，会一直检查到末尾。二分查找每次能把候选范围缩小约一半，百万项经过约 20 次检查就能排除完。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-complexity-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 两种算法都能算出全班总分。要比较人数增加时两种算法的效率变化，应重点看什么？
+    options: [某一次运行用时多少, 基本操作次数怎样随人数增长, 程序用了多少行代码]
+    answer: 1
+    explanation: 单次计时会受设备和输入等因素影响。比较操作次数随人数的增长趋势，更能反映算法本身的效率。
+    profiles: [p4]
+    source: 自编
+  - id: sg-complexity-p4-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 程序先扫描 n 条记录，做 3n 次操作，再汇总结果，做 20 次操作。哪个上界最紧？
+    options: [O(1), O(n), O(n²)]
+    answer: 1
+    explanation: 两个阶段依次执行，操作次数相加得到 3n＋20。忽略常数因子和常数项，增长趋势是线性的。
+    profiles: [p4]
+    source: 自编
+  - id: sg-complexity-p4-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每项任务与其基本操作次数的增长趋势连起来。
+    pairs: [[按下标读取数组中的一项, 常数增长], [在有序名单中用二分法查找，考虑最坏情况, 对数增长], [依次把 n 个分数加到总分里, 线性增长], [让 n 名同学中每两人握一次手, 平方增长]]
+    explanation: 按下标读取只需一次；二分查找每轮将范围缩小约一半。求和要处理 n 项，握手则有 n(n－1)/2 次。
+    profiles: [p4]
+    source: 自编
+  - id: sg-complexity-p4-04
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只要甲算法是 O(n)、乙算法是 O(n²)，就能断定在 n＝10 时甲的操作次数更少。
+    answer: false
+    explanation: 大 O 描述增长上界，不给出某个规模下的确切次数。例如甲做 20n 次、乙做 n² 次，n＝10 时甲反而做得更多。
+    profiles: [p4]
+    source: 自编
+  - id: sg-complexity-p4-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 从 n＝25 开始，只要 n＞1，就把 n 除以 2 并向下取整。一共执行几次除法？
+    answers: ['4', ４, 四]
+    normalize: number
+    explanation: 数值依次为 25→12→6→3→1。每个箭头代表一次除法，到 1 时停止，共 4 次。
+    profiles: [p4]
+    source: 自编
+  - id: sg-complexity-p4-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 逐一核对两个班之间的所有同名情况，每对跨班学生比较一次。两班人数都翻倍，比较次数变为原来的几倍？
+    options: [2 倍, 4 倍, 8 倍]
+    answer: 1
+    explanation: 设两班分别有 m、n 人，每个甲班学生都要与 n 个乙班学生比较。人数翻倍后，比较次数由 mn 变为 (2m)(2n)＝4mn。
+    profiles: [p4]
+    source: 自编
+  - id: sg-complexity-p4-07
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 外层循环执行 n 轮，第 i 轮内层做 i 次比较（i 从 1 到 n）。将推导比较次数增长趋势的步骤排序。
+    steps: [列出各轮比较次数：1、2、…、n, 把各轮次数相加：1＋2＋…＋n, 化简总次数：n(n＋1)/2, 保留最高阶，得到 O(n²)]
+    explanation: 内层次数不是固定值，必须先把各轮次数相加。总次数展开为 n²/2＋n/2，最高阶是平方项。
+    profiles: [p4]
+    source: 自编
+  - id: sg-complexity-p4-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 分析插入排序的最坏情况时，只统计它处理已有序数据的操作次数就够了。
+    answer: false
+    explanation: 已有序是插入排序的最好情况，只需线性次数的操作；逆序时操作次数按平方增长。只看已有序输入会低估最坏情况。
+    profiles: [p4]
+    source: 自编
+  - id: sg-complexity-p4-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 某排序算法除原数组外，还申请一个含 n 个位置的辅助数组和三个计数器。额外空间随 n 怎样增长？
+    options: [保持不变, 按对数增长, 按线性增长, 按平方增长]
+    answer: 2
+    explanation: 辅助数组所需空间与 n 成正比，三个计数器只占固定空间，因此额外空间为 O(n)。
+    profiles: [p4]
+    source: 自编
+  - id: sg-complexity-p4-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 某算法耗时与 n·log₂n 成正比。设备不变，n＝1024 时耗时 1 秒，n＝2048 时预计耗时多少？
+    options: [1.1 秒, 2 秒, 2.2 秒, 4 秒]
+    answer: 2
+    explanation: 规模翻倍，log₂n 也从 10 增至 11。耗时变为原来的 2×11/10＝2.2 倍，即 2.2 秒。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

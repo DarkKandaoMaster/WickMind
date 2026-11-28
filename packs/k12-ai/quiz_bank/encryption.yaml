@@ -105,4 +105,298 @@ items:
     profiles: [p2]
     lessons: [ys-xxkj-g5/u4-3]
     source: 自编
+  - id: sg-encryption-p2-11
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪种做法是在给纸条上的内容加密？
+    options: [把纸条折起来, 按约定的规则改写字母, 把字母写大一些]
+    answer: 1
+    explanation: 加密要按规则把明文变成密文。折纸条只是把字遮住，写大一些也没有改变字母。
+    profiles: [p2]
+    source: 自编
+  - id: sg-encryption-p2-12
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 下面哪个登录密码更难猜？
+    options: [自己的八位生日, 连续六个数字1, 无规律的十二位字母数字组合]
+    answer: 2
+    explanation: 较长又没有明显规律的字母数字组合更难猜。生日和重复数字都容易被猜到。
+    profiles: [p2]
+    source: 自编
+  - id: sg-encryption-p2-13
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用同一个密钥移位时，两个相同的字母加密后仍相同。
+    answer: true
+    explanation: 两个字母的起点相同，移动的位数也一样，所以会落在同一个字母上。
+    profiles: [p2]
+    source: 自编
+  - id: sg-encryption-p2-14
+    type: match
+    difficulty: 2
+    tags: [simulate]
+    prompt: 转动字母盘，把每种移法和终点连起来。
+    pairs: [[从Y往后移2位, A], [从A往前移2位, Y], [从Z往后移2位, B]]
+    explanation: 从Y往后走是Y→Z→A，从A往前走是A→Z→Y，从Z往后走是Z→A→B。走到字母表一端后，要接着从另一端走。
+    profiles: [p2]
+    source: 自编
+  - id: sg-encryption-p2-15
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 密信把W往后移成了B，用的密钥是几？
+    answers: ['5', ５, 五]
+    normalize: number
+    explanation: 从W出发，依次走到X、Y、Z、A、B，共走了5步，所以密钥是5。
+    profiles: [p2]
+    source: 自编
+  - id: sg-encryption-p2-16
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 纸条按固定位数后移。已知D变成G，哪处抄错了？
+    options: [H变成K, M变成O, Z变成C]
+    answer: 1
+    explanation: D→E→F→G走了3步。H后移3位是K，Z后移3位是C，而M→N→O→P，所以M应变成P。
+    profiles: [p2]
+    source: 自编
+  - id: sg-encryption-p2-17
+    type: order
+    difficulty: 3
+    tags: [concept]
+    prompt: 想用字母出现的次数猜移位密钥，该怎么做？
+    steps: [数出密文中各字母的次数, 找出次数最多的密文字母, 猜它是由E移来的, 从E往后数到它，猜出位数]
+    explanation: 英文里E通常出现得最多，可以用它来猜移了几位。不过具体到一封信，出现最多的明文字母不一定是E。
+    profiles: [p2]
+    source: 自编
+  - id: sg-encryption-p2-18
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 把字母随便换一换，就是按固定位数移位。
+    answer: false
+    explanation: 固定移位要求每个字母都按同一方向移动相同的位数，不能想到哪个字母就换成哪个。
+    profiles: [p2]
+    source: 自编
+  - id: sg-encryption-p2-19
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 纸条只写了密文K。密钥可能是1或2，明文可能是什么？
+    options: [L或M, J或L, J或I]
+    answer: 2
+    explanation: 解密要反着移：K往前1位到J，往前2位则是K→J→I。两个密钥给出了不同的明文。
+    profiles: [p2]
+    source: 自编
+  - id: sg-encryption-p2-20
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 保护银行卡信息时，为什么不用简单的移位密码？
+    options: [可试的移法太少, 密文不能变回明文, 每个字母只能移一次]
+    answer: 0
+    explanation: 简单移位只有25种不同的非零移法，全部试一遍并不难。保护银行卡信息要用更复杂的加密方法。
+    profiles: [p2]
+    source: 自编
   # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-encryption-p3-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把移位加密例子中的三项内容与各自的角色配对。
+    pairs: [[准备发送的原文 CAT, 明文], [约定的移位量 2, 密钥], [加密后的字母串 ECV, 密文]]
+    explanation: CAT 是要保护的信息；按密钥 2 把每个字母向后移两位，就得到了密文 ECV。
+    profiles: [p3]
+    source: 自编
+  - id: sg-encryption-p3-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 即使加密算法公开，也不能据此断定密钥已经泄露。
+    answer: true
+    explanation: 算法说明怎样加密，密钥决定具体怎样变换。公开算法不等于公开密钥。
+    profiles: [p3]
+    source: 自编
+  - id: sg-encryption-p3-03
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 用凯撒密码加密 YAK，每个字母向后移 3 位，Z 之后回到 A。密文是什么？
+    options: [V X H, BDN, CDN, BDK]
+    answer: 1
+    explanation: Y 依次经过 Z、A 到 B；A 移到 D，K 移到 N。按原顺序拼起来是 BDN。
+    profiles: [p3]
+    source: 自编
+  - id: sg-encryption-p3-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 发送方和接收方已约定移位量。把从准备消息到读出原文的步骤排好。
+    steps: [发送方写好明文, 发送方按约定的移位量加密明文, 发送方把得到的密文传给接收方, 接收方把密文字母反向移回相同位数，读出原文]
+    explanation: 传输的是加密后的密文；接收方拿到密文后，反向移位就能还原明文。
+    profiles: [p3]
+    source: 自编
+  - id: sg-encryption-p3-05
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 对 26 个英文字母做循环移位，排除字母位置不变的情况，有多少种不同的移位效果？
+    answers: ['25', 二十五]
+    normalize: number
+    explanation: 移 1 至 25 位的效果各不相同。移 26 位就回到原位，再多移也只会重复已有的效果。
+    profiles: [p3]
+    source: 自编
+  - id: sg-encryption-p3-06
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 一封长信采用固定的一一替换。为什么统计密文字母出现的次数，能为猜测原文提供线索？
+    options: [出现最多的字母在加密时会被跳过, 所有字母都按相同的位数移动, 同一明文字母总换成同一密文字母，出现次数被保留下来]
+    answer: 2
+    explanation: 例如，一个明文字母出现了 30 次，替代它的密文字母也出现 30 次。把这种分布与原语言的字母频率规律比较，就能推测部分对应关系。
+    profiles: [p3]
+    source: 自编
+  - id: sg-encryption-p3-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两人已有同一把保密密钥，要快速加密大量数据。哪种方案最合适？
+    options: [采用 AES，用共享密钥加密和解密, 采用 RSA，把同一把公钥同时用于加密和解密, 采用凯撒密码，依靠移位量难以试完来保护数据]
+    answer: 0
+    explanation: AES 属于对称加密，加密和解密使用同一把密钥，速度快，适合处理大量数据。
+    profiles: [p3]
+    source: 自编
+  - id: sg-encryption-p3-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小雨想用非对称加密给小林发保密消息。小林应当公开哪把钥匙，又用哪把钥匙解密？
+    options: [公开私钥，用公钥解密, 公开公钥，用私钥解密, 公开公钥，用同一把公钥解密]
+    answer: 1
+    explanation: 小雨用小林的公钥加密消息，小林用与之配对的私钥解密。小林不需要把私钥交给小雨。
+    profiles: [p3]
+    source: 自编
+  - id: sg-encryption-p3-09
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只要网址以 https 开头，就可以放心在不可信的网站输入账号密码。
+    answer: false
+    explanation: HTTPS 保护的是传输中的数据，并不意味着接收密码的网站值得信任。
+    profiles: [p3]
+    source: 自编
+  - id: sg-encryption-p3-10
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 聊天消息通过服务器转发。采用端到端加密时，下面哪项描述正确？
+    options: [服务器必须先读出明文才能转发消息, 服务器和接收方都只能看到密文, 服务器不能读出消息内容，但接收方可以解密阅读]
+    answer: 2
+    explanation: 端到端加密让消息在通信两端之间保持受保护的状态。服务器可以转发密文，不必看到明文。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-encryption-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小林设计了一套加密系统。哪项要求符合“算法可以公开”的安全原则？
+    options: [只有把加密步骤保密，系统才能安全, 即使别人知道加密步骤，没有密钥也应难以恢复明文, 只要每次都更换算法，密钥就可以公开]
+    answer: 1
+    explanation: 系统的安全性应依赖密钥保密，而不是依赖别人不知道算法。
+    profiles: [p4]
+    source: 自编
+  - id: sg-encryption-p4-02
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 用 0～25 表示 A～Z。凯撒密码把明文编号 24 加上密钥 5 后对 26 取余，密文编号是多少？
+    answers: ['3', ３, 三]
+    normalize: number
+    explanation: 先算 24＋5＝29，再算 29－26＝3，因此密文编号是 3。
+    profiles: [p4]
+    source: 自编
+  - id: sg-encryption-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 简单替换密码有 26! 种字母映射。为什么分析一篇较长的英文密文时，不必逐一尝试所有映射？
+    options: [密文中每个字母的编号都比明文字母大同一个数, 出现最多的密文字母一定就是对应的明文字母, 固定替换保留了出现频率，可据此推测字母的对应关系]
+    answer: 2
+    explanation: 同一个明文字母总被换成同一个密文字母，出现次数并未改变。频率能提供推测线索，但不能直接确定对应关系。
+    profiles: [p4]
+    source: 自编
+  - id: sg-encryption-p4-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 如果用某个密钥加密后，再按规定解密却不能还原明文，那么这次结果不满足加解密的正确性要求。
+    answer: true
+    explanation: 正确性要求解密抵消加密的作用，得到原来的明文，即 Dₖ(Eₖ(p))＝p。
+    profiles: [p4]
+    source: 自编
+  - id: sg-encryption-p4-05
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种方法与它在信息保护中的作用连起来。
+    pairs: [[对称加密, 用同一把密钥加密和解密数据], [数字签名, 验证消息来源并检查内容是否被篡改], [哈希, 把不同长度的数据映射为固定长度的摘要]]
+    explanation: 加密强调持有相应密钥即可还原明文；签名用于验证，哈希则生成摘要，不以还原原文为目的。
+    profiles: [p4]
+    source: 自编
+  - id: sg-encryption-p4-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 浏览器与网站没有预先共享密钥，又要传输大量数据。哪种做法兼顾密钥协商与传输效率？
+    options: [先用非对称方法协商会话密钥，再用对称加密传输数据, 先公开发送对称密钥，再用它加密全部数据, 只传输数据的哈希摘要，让接收方从摘要还原数据]
+    answer: 0
+    explanation: 非对称方法用于协商会话密钥，对称加密速度快，适合处理后续的大量数据。
+    profiles: [p4]
+    source: 自编
+  - id: sg-encryption-p4-07
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 网站已保存用户的盐和口令校验值。将一次登录验证按数据依赖关系排序。
+    steps: [根据本次登录的用户名，取出该用户的盐和校验值, 用取出的盐和本次输入的口令，按注册时的方法计算新校验值, 比较新校验值与取出的校验值, 根据比较结果判断口令是否通过验证]
+    explanation: 必须先取得注册时使用的盐，才能按相同方法重算校验值；登录验证依靠比较，而不是解密已存的校验值。
+    profiles: [p4]
+    source: 自编
+  - id: sg-encryption-p4-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 哈希函数具有抗碰撞性，是指两个不同的输入绝不可能得到同一个摘要。
+    answer: false
+    explanation: 固定长度的摘要只有有限种，而输入可以是任意长度。抗碰撞指难以找到一对摘要相同的不同输入，并非这样的输入不存在。
+    profiles: [p4]
+    source: 自编
+  - id: sg-encryption-p4-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 网站用 PBKDF2 重复计算许多次，而不是只做一次快速哈希，主要目的是什么？
+    options: [让网站能够从校验值解密出口令, 让每次猜测并检验一个口令都要付出更多计算成本, 让最终校验值的长度等于口令长度乘以计算次数]
+    answer: 1
+    explanation: 验证每个候选口令时都要完成相同的重复计算，因此大量逐个猜测口令所需的计算量随之增加。
+    profiles: [p4]
+    source: 自编
+  - id: sg-encryption-p4-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 假设未来量子计算机能用 Shor 算法高效分解 RSA 使用的大整数，这为什么会威胁 RSA？
+    options: [它会使两个大素数无法相乘, 它会直接缩短 AES 的密钥长度, 它会让从乘积求出素因子这项原本困难的计算变得可行]
+    answer: 2
+    explanation: 大素数相乘容易，而从乘积求出素因子很难，这是 RSA 安全性的重要基础。高效分解会削弱这一基础。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

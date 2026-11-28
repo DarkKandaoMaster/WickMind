@@ -1,0 +1,9 @@
+# scenegen 生成（tools/scenegen/images.py）：浙教版 选必 4 第三章 智能之力：赋能之术 闯关地图
+image: img/map-u3.webp
+style: teen
+intro: 欢迎来到灵感空岛！挖出数据里的线索，认出星图的规律，再织一只云兽飞上天！
+levels:
+- {lesson: u3-1, x: 28.0, y: 78.0}
+- {lesson: u3-2, x: 57.0, y: 54.0}
+- {lesson: u3-3, x: 78.0, y: 34.0}
+chest: {x: 85.0, y: 41.0}

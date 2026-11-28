@@ -1,0 +1,101 @@
+# scenegen 生成（tools/scenegen/quiz.py）：卷积神经网络 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: cnn
+items:
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-cnn-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要识别照片中不同位置的车轮，哪种设计既利用了局部像素关系，又不必为每个位置单独学习权重？
+    options: [把整张照片展平，为每个像素分别学习权重, 用同一个小卷积核在照片上滑动, 为每个局部窗口分别学习一个卷积核]
+    answer: 1
+    explanation: 小卷积核一起处理相邻像素；在不同位置复用同一组权重，就能用同一种规则寻找特征。
+    profiles: [p4]
+    source: 自编
+  - id: sg-cnn-p4-02
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 一个窗口的三行都是 [2, 2, 8]，卷积核的三行都是 [-1, 0, 1]。偏置为 0，卷积输出是多少？
+    options: ['6', '-18', '18', '24']
+    answer: 2
+    explanation: 每行对应元素相乘再相加，得到 2×(-1)+2×0+8×1=6。三行合计为 18，再加零偏置，结果仍为 18。
+    profiles: [p4]
+    source: 自编
+  - id: sg-cnn-p4-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 如果没有人为指定哪一列权重为正、哪一列为负，卷积核就无法学会检测竖直边缘。
+    answer: false
+    explanation: 卷积核的权重可以通过训练学出来，不需要事先规定哪一列取正值或负值。
+    profiles: [p4]
+    source: 自编
+  - id: sg-cnn-p4-04
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 输入为 16×16×3，用 8 个 3×3 卷积核，四周各填充 1 圈，步长为 2。输出尺寸是多少？
+    options: [7×7×8, 8×8×3, 9×9×8, 8×8×8]
+    answer: 3
+    explanation: 填充后边长为 18，输出边长为 (18−3)/2 向下取整再加 1，即 8。每个卷积核产生一张特征图，因此输出有 8 个通道。
+    profiles: [p4]
+    source: 自编
+  - id: sg-cnn-p4-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 在同一个 2×2 最大池化窗口内，只改变四个数的排列顺序，该窗口的池化输出不变。
+    answer: true
+    explanation: 最大池化保留的是窗口内的最大值，而不是最大值所在的位置。
+    profiles: [p4]
+    source: 自编
+  - id: sg-cnn-p4-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 把分类网络加深到上百层后，训练变得困难。借鉴 ResNet 的思路，应优先尝试哪种改动？
+    options: [在网络中加入残差连接, 继续堆叠小卷积核，不改变层间连接, 增加最后一层输出的类别数]
+    answer: 0
+    explanation: ResNet 用残差连接为信息提供跨层通路，使很深的网络也能训练。单纯堆叠小卷积核不是这项设计的关键。
+    profiles: [p4]
+    source: 自编
+  - id: sg-cnn-p4-07
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把图像分类网络中的操作与它的作用配对。
+    pairs: [[ReLU, 负值变为零，非负值不变], [最大池化, 保留局部窗口中的最大响应], [全连接层, 综合展平后的特征，给出各类别得分], [Softmax, 把各类别得分转为概率]]
+    explanation: ReLU 和最大池化分别对响应做非线性变换和局部汇总；分类时，全连接层先给出得分，再由 Softmax 转为概率。
+    profiles: [p4]
+    source: 自编
+  - id: sg-cnn-p4-08
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 搭建一个先提取特征、再做分类的典型 CNN。请从输入图像到输出概率排列操作。
+    steps: [用卷积核滑动提取局部特征, 对卷积输出应用 ReLU, 对激活后的特征图做最大池化, 展平特征并用全连接层计算类别得分, 用 Softmax 将得分转为概率]
+    explanation: 卷积、激活和池化完成一次特征提取与压缩。全连接层综合这些特征，Softmax 再把得分转为概率。
+    profiles: [p4]
+    source: 自编
+  - id: sg-cnn-p4-09
+    type: fill
+    difficulty: 3
+    tags: [simulate, concept]
+    question: 输入有 3 个通道，一层用 6 个覆盖全部输入通道的 3×3 卷积核，每个核有 1 个偏置。共有多少个可训练参数？
+    answers: ['168', １６８, 一百六十八]
+    normalize: number
+    explanation: 每个核有 3×3×3=27 个权重，加偏置共 28 个参数。参数在各位置共享，所以总数是 6×28=168，不用再乘滑动的位置数。
+    profiles: [p4]
+    source: 自编
+  - id: sg-cnn-p4-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 观察车辆分类网络的特征图，哪种现象最符合从浅层到深层逐步组合图像特征的过程？
+    options: [浅层识别完整车轮，深层只区分单个像素的颜色, 浅层对明暗边缘响应强，深层对组成车轮的特征组合响应强, 浅层与深层都只能检测同一种竖直边缘]
+    answer: 1
+    explanation: 浅层通常提取边缘、颜色等简单特征，后续层可把它们组合成纹理、部件等更复杂的特征。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

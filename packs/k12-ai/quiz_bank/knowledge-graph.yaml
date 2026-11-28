@@ -1,6 +1,104 @@
 # scenegen 生成（tools/scenegen/quiz.py）：知识图谱 题库（schema 见 backend/app/agent/quizbank.py）。
 topic: knowledge-graph
 items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-knowledge-graph-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 想把校园里的知识连成一张图谱，哪种画法合适？
+    options: [把地点名按笔画排列, 用带关系的箭头连接实体, 给每个人名涂上颜色]
+    answer: 1
+    explanation: 箭头把实体连起来，箭头上的词说明它们有什么关系。例如，可以把小雨和她所在的社团连起来。
+    profiles: [p2]
+    source: 自编
+  - id: sg-knowledge-graph-p2-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 在“小雨—加入→合唱团”中，哪一项是关系？
+    options: [小雨, 合唱团, 加入]
+    answer: 2
+    explanation: 小雨和合唱团是两个实体，“加入”说明小雨和合唱团是怎样联系起来的。
+    profiles: [p2]
+    source: 自编
+  - id: sg-knowledge-graph-p2-03
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: “小林参观了科技馆。”哪条连线符合句意？
+    options: [小林—参观→科技馆, 科技馆—参观→小林, 小林—建造→科技馆]
+    answer: 0
+    explanation: 先找出参观的人，是小林；再找出参观的地点，是科技馆。所以“参观”的箭头从小林指向科技馆。
+    profiles: [p2]
+    source: 自编
+  - id: sg-knowledge-graph-p2-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 搜索诗人时，哪条卡片信息能用“作品”关系表示？
+    options: [诗人的出生年月, 诗人写的诗, 诗人的家人]
+    answer: 1
+    explanation: 可以从诗人画一条标着“作品”的箭头，指向他写的诗。出生年月和家人也能出现在卡片里，但不是作品。
+    profiles: [p2]
+    source: 自编
+  - id: sg-knowledge-graph-p2-05
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 图中只有“小禾—作品→《春雨》”，能答哪一问？
+    options: [小禾在哪里写诗？, 《春雨》有几行？, 《春雨》是谁写的？]
+    answer: 2
+    explanation: 从《春雨》沿“作品”线往回找，就能找到作者小禾。图里没有写作地点，也没有诗的行数。
+    profiles: [p2]
+    source: 自编
+  - id: sg-knowledge-graph-p2-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 同一个人既能连向他的作品，也能连向他的朝代。
+    answer: true
+    explanation: 一个实体可以有多条关系线。例如，从李白出发，“作品”线指向《静夜思》，“朝代”线指向唐朝。
+    profiles: [p2]
+    source: 自编
+  - id: sg-knowledge-graph-p2-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只看“小星→小月”这支箭头，就能确定两人是同学。
+    answer: false
+    explanation: 这支箭头没写关系。两人到底是同学还是别的关系，只看箭头不能确定。
+    profiles: [p2]
+    source: 自编
+  - id: sg-knowledge-graph-p2-08
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 给每句话配上合适的箭头标签。
+    pairs: [[小岚写了《晨光》, 作品], [小岚是诗人, 身份], [小岚住在柳村, 居住地]]
+    explanation: 写了什么说的是作品，是什么人说的是身份，住在哪里说的是居住地。
+    profiles: [p2]
+    source: 自编
+  - id: sg-knowledge-graph-p2-09
+    type: order
+    difficulty: 3
+    tags: [simulate]
+    prompt: 小南是画家，画了《山花》。从画名出发，怎样查作者的身份？
+    steps: [找到《山花》, 沿作品线回到小南, 沿身份线找到画家]
+    explanation: 先从画找到画这幅画的人，再从这个人找到他的身份。经过小南，两条线就接起来了。
+    profiles: [p2]
+    source: 自编
+  - id: sg-knowledge-graph-p2-10
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 画图谱时，圆圈里的“小河村”“小林”统称为____。
+    answers: [实体]
+    explanation: 地点和人物都可以是实体，实体之间的联系才叫关系。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
   # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
   - id: sg-knowledge-graph-p3-01
     type: choice
@@ -63,4 +161,261 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u4-2]
     source: 自编
+  - id: sg-knowledge-graph-p3-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要把“青禾书屋位于河畔公园”存成一条有向边，哪种画法准确？
+    options: [河畔公园 → 青禾书屋，边上写“位于”, 青禾书屋 → 河畔公园，边上写“位于”, 青禾书屋 → 位于，边上写“河畔公园”]
+    answer: 1
+    explanation: 从箭头起点读起，应当读成“青禾书屋位于河畔公园”。两个地点是顶点，“位于”是边表示的关系。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knowledge-graph-p3-08
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪条记录描述的是场馆自身的属性，而不是它与另一个实体的关系？
+    options: [（科技馆，位于，中心广场）, （科技馆，举办，星空展）, （科技馆，面积，约两万平方米）]
+    answer: 2
+    explanation: “约两万平方米”是科技馆的面积值；中心广场和星空展则分别是与科技馆有关的地点和展览。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knowledge-graph-p3-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 从“林夕创作的《云帆》在青禾书屋展出”中提取了三个实体。哪条关系有原文依据？
+    options: [（林夕，创作，《云帆》）, （林夕，创建，青禾书屋）, （青禾书屋，创作，《云帆》）]
+    answer: 0
+    explanation: “林夕创作的《云帆》”明确了创作者和作品。书屋是展出地点，原文没有说明谁创建了书屋。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knowledge-graph-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 读者买了《山风》。系统要推荐同一作者的另一本书，下面哪组记录足以支持推荐？
+    options: [《山风》和《听雨》都在青禾书屋出售, 《山风》和《听雨》的作者都是林夏, 林夏写了《山风》，也买过《听雨》]
+    answer: 1
+    explanation: 第二组记录让两本不同的书通过“作者”关系连到同一人。同店出售或被作者买过，都不能说明两本书的作者相同。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knowledge-graph-p3-11
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 图谱已有（荷塘，位于，青禾公园）。按地点包含关系推理，还需哪条记录才能推出荷塘位于云城？
+    options: [（云城，位于，青禾公园）, （石桥，位于，云城）, （青禾公园，位于，云城）]
+    answer: 2
+    explanation: 要把荷塘的位置从公园推到城市，必须知道该公园位于这座城市。补上第三条记录，两个“位于”才连成方向正确的路径。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knowledge-graph-p3-12
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 发现两条记录中的社团名称不同，就能断定它们指的是两个不同的社团。
+    answer: false
+    explanation: 同一个实体可能有不同说法，例如社团的全称和简称。需要核实它们是否指同一社团，不能只凭名称不同就下结论。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knowledge-graph-p3-13
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 机器学习模型自动抽取的关系，可以再由人对照原文审核。
+    answer: true
+    explanation: 自动抽取和人工审核可以配合使用。审核时可以检查模型给出的关系是否与原文一致。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knowledge-graph-p3-14
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每个图谱应用场景与它所使用知识的方式连起来。
+    pairs: [[搜索结果中的场馆卡片, 集中展示场馆的位置、面积等信息], [智能问答, 根据提问查找关系，返回所问的实体], [图书推荐, 利用共同作者找到读者可能喜欢的作品], [医疗辅助诊断, 关联症状、疾病等信息供医生参考]]
+    explanation: 场馆卡片侧重展示，问答侧重回应问题；推荐和辅助诊断则分别利用作品之间、医学实体之间的联系。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knowledge-graph-p3-15
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 把校园新闻转换成社团图谱。按“先抽取、再融合、最后存储”的思路排列操作。
+    steps: [标出新闻里出现的社团名和活动名, 判断哪个社团举办了哪项活动, 核实并合并指向同一社团的全称和简称, 把融合后的记录存入图数据库]
+    explanation: 先识别实体，才有对象可供抽取关系。融合时统一同一实体的不同说法，最后保存整理好的记录。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knowledge-graph-p3-16
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 两条记录是（星河社，举办，观星夜）和（星河天文社，举办，星图展）。两个社名指同一社团，融合后共有几个实体顶点？
+    answers: ['3', 三, 三个, 3个]
+    normalize: number
+    explanation: 先把两个社名合并为一个社团顶点，再加上观星夜、星图展两个活动顶点，共有 1＋2＝3 个。“举办”是边，不计入顶点数。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-knowledge-graph-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 从“沃森可以回答知识竞赛问题”中抽取事实，哪个三元组保留了原句的关系和方向？
+    options: [（沃森，提出，知识竞赛问题）, （沃森，能回答，知识竞赛问题）, （知识竞赛问题，能回答，沃森）]
+    answer: 1
+    explanation: 沃森是回答者，知识竞赛问题是回答的对象。“提出”改变了关系，交换两个实体则颠倒了方向。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-02
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 图谱记录了（苏格拉底，属于，人）。结合规则“人都会死”，系统可以推出“苏格拉底会死”。
+    answer: true
+    explanation: 已知事实说明苏格拉底满足规则中“是人”这一条件，因此可以把一般规则应用到这个具体的人。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-03
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 为“机器定理证明”问答系统建知识图谱。请把操作与对应的构建环节连线。
+    pairs: [[从教材中提取（吴方法，应用于，机器定理证明）, 知识抽取], [将指向吴文俊本人的两条人物记录合并, 知识融合], [规定“提出方法”关系的起点是人物、终点是方法, 知识加工], [图谱发布后，增量加入一条已核实的新事实, 知识更新]]
+    explanation: 从文本得到三元组是抽取，合并同一实体的记录是融合。规定关系两端的类型是在构建本体，向已有图谱增量加入事实则是更新。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 参照沃森先生成候选答案、再评分的流程，将图谱问答系统的作答步骤排序。
+    steps: [分析问题，确定要查找的实体和关系, 按实体和关系检索图谱，得到候选答案, 依据检索到的事实，为各候选答案评分, 给出评分最高的答案和支持它的三元组]
+    explanation: 先明确查什么，才能沿相应关系找出候选答案；对候选答案评分后，才能选出最高分答案并展示依据。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-05
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    question: 图谱中只有“吴方法—应用于→机器定理证明—可用于→程序验证”这条路径。从吴方法出发查到程序验证，需经过几条关系边？
+    answers: ['2', 二, 两, 2条, 两条, 二条]
+    normalize: number
+    explanation: 第一步沿“应用于”到达机器定理证明，第二步沿“可用于”到达程序验证，共经过2条关系边。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-06
+    type: truefalse
+    difficulty: 3
+    tags: [concept]
+    statement: 系统知道“沃森能回答知识竞赛问题”，但在图谱中查不到“小度能回答知识竞赛问题”，据此就能断定小度不能回答这类问题。
+    answer: false
+    explanation: 图谱覆盖的事实有限。“查不到小度能回答”的记录表示当前缺少支持证据，不是“小度不能回答”的证据。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要查找“位于杭州的所有场馆”，还要区分场馆和城市，哪种建图方式最合适？
+    options: [只保存场馆和城市的名称，不记录它们之间的关系, 标注场馆和城市的类型，用从场馆指向城市的“位于”边表示位置, 将出现在同一句话中的名称相连，把所有边都标为“位于”, 只把名称分为场馆和城市两类，不记录每个场馆的位置]
+    answer: 1
+    explanation: 类型用于区分场馆和城市，“位于”边则把每个场馆与其所在城市关联起来。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 某图谱规定：“创作”的起点必须是诗人，终点必须是诗作。哪条记录符合这两项约束？
+    options: [（诗作甲，创作，诗人乙）, （诗人乙，创作，诗人丙）, （诗人乙，创作，诗作甲）, （诗作甲，创作，诗作丁）]
+    answer: 2
+    explanation: 关系的定义域约束起点类型，值域约束终点类型。只有从诗人指向诗作的记录同时符合两项要求。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 档案中有两位同名的“林晨”。要判断一条获奖记录中的“林晨”指谁，哪种做法最合适？
+    options: [比较获奖记录中的学校、作品与两人的档案, 把两人的档案合并，因为他们的姓名完全相同, 把获奖记录同时关联到两人，因为姓名都匹配, 选择关系边较多的人，因为他的档案更丰富]
+    answer: 0
+    explanation: 同名不等于同一实体。实体消歧要借助学校、作品等上下文信息来区分候选对象。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-10
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 从甲到乙有一条有向路径，即使不看边的关系类型，也能断定“甲位于乙”。
+    answer: false
+    explanation: 路径可能包含“创作”等与位置无关的关系。要推出“位于”，路径上的关系必须符合相应的推理规则。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-11
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把建图或使用图谱时的任务与适合它的方法连线。
+    pairs: [[标出文本中出现的场馆名, 命名实体识别], [从句子中识别场馆与城市之间的联系, 关系抽取], [从介绍中提取场馆的占地面积, 属性抽取], [在已建图谱中检索位于某市的场馆, SPARQL 查询]]
+    explanation: 实体识别找名称，关系抽取找实体之间的联系，属性抽取找对象的特征值；图谱建好后可以用查询语言检索事实。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-12
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用 TransE 为（甲，位于，？）推荐一个尾实体。将下面的计算步骤按先后排序。
+    steps: [取出头实体“甲”的向量和关系“位于”的向量, 将取出的两个向量相加，得到预测位置, 计算各候选尾实体的向量到预测位置的距离, 推荐距离最小的候选尾实体]
+    explanation: TransE 希望头实体向量与关系向量之和接近尾实体向量，因此要先求和，再比较候选实体与该和的距离。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-13
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 在一维 TransE 模型中，头实体向量为 3，关系向量为 −2。哪个候选尾实体的向量最接近预测位置？
+    options: [甲：−5, 乙：−1, 丙：4, 丁：2]
+    answer: 3
+    explanation: 预测位置是 3＋(−2)＝1。甲、乙、丙、丁到 1 的距离依次是 6、2、3、1，因此丁最接近。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-14
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用知识图谱为大模型提供可核查事实时，图谱的覆盖范围仍会限制它能提供哪些事实。
+    answer: true
+    explanation: 检索增强可以为回答提供事实依据，但不能保证图谱涵盖用户所问的全部内容。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-15
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 两份资料各含 5 个互不重复的三元组。实体对齐后，有 2 个三元组为两份资料共有。合并去重后共有几个三元组？
+    answers: ['8', 八]
+    normalize: number
+    explanation: 先合计得到 5＋5＝10 条记录。共有的 2 个三元组各被多算一次，因此合并后的事实集合有 10−2＝8 个三元组。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knowledge-graph-p4-16
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 图谱只标注甲地属于“城市”，本体规定“城市⊂地点”。查询所有地点时，怎样避免漏掉甲地？
+    options: [只返回直接标注为“地点”的实体, 按概念层次把属于“城市”的实体也纳入结果, 把所有“地点”都改标为“城市”后再查询, 只返回名称中带有“地点”二字的实体]
+    answer: 1
+    explanation: “城市⊂地点”表示每个城市都是地点，但不表示每个地点都是城市。查询上位类型时应纳入其下位类型的实例。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

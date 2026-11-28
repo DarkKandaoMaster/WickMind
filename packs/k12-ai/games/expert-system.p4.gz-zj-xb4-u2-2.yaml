@@ -1,0 +1,22 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 选必 4 2.2 逻辑推理 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 演出判断台
+  intro: 今天只有一条已知规则：如果下雨，户外演出就取消。每张卡都是独立的情况，请判断卡上的结论能不能从规则和卡上的消息推出。
+  praise:
+  - 你分清了规则保证什么，也分清了它没保证什么。
+  - 消息不足时保留判断，也是严谨的推理。
+  hints:
+  - 试着设想没下雨、演出却取消的情形，它违反规则吗？
+  - 如果演出没有取消，再假设下了雨，看看会不会矛盾。
+  baskets:
+  - {id: valid, label: 一定能推出}
+  - {id: unsupported, label: 不能确定}
+  cards:
+  - {text: 已知下雨，断定演出取消。, basket: valid}
+  - {text: 已知演出取消，断定下雨。, basket: unsupported}
+  - {text: 已知没下雨，断定演出不取消。, basket: unsupported}
+  - {text: 已知演出没取消，断定没下雨。, basket: valid}
+  - {text: 已知没下雨，断定演出取消。, basket: unsupported}
+  - {text: 只凭规则，断定不可能既下雨又不取消演出。, basket: valid}

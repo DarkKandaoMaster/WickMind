@@ -95,4 +95,298 @@ items:
     profiles: [p2]
     lessons: [ys-xxkj-g5/u7-2]
     source: 自编
+  - id: sg-shortest-path-p2-10
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要算家到球场的路程，哪项可以不画进图里？
+    options: [路边的花色, 道路连接的地点, 每段路的长度]
+    answer: 0
+    explanation: 花的颜色不影响路程。算路程要知道哪些地点有路相连，还要知道路有多长。
+    profiles: [p2]
+    source: 自编
+  - id: sg-shortest-path-p2-11
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把校园里的信息和点线图上的画法连起来。
+    pairs: [[体育馆, 一个写着地名的点], [直通操场的小路, 连接两地点的线], [小路长五十米, 线旁标注的距离]]
+    explanation: 地点画成点，道路画成线，路的长度写在线旁。
+    profiles: [p2]
+    source: 自编
+  - id: sg-shortest-path-p2-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一笔画要求每条线只走一次，但可以再次经过同一个点。
+    answer: true
+    explanation: 不能重复走的是线。只要换一条还没走过的线，就可以再次经过原来的点。
+    profiles: [p2]
+    source: 自编
+  - id: sg-shortest-path-p2-13
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 三条小路围成三角形。哪种走法恰好把每条路走一次？
+    options: [甲→乙→甲→丙, 甲→乙→丙→甲, 甲→丙→乙→丙]
+    answer: 1
+    explanation: 从甲到乙，再到丙，最后回甲，正好走过三条不同的小路。另两种走法都走了回头路。
+    profiles: [p2]
+    source: 自编
+  - id: sg-shortest-path-p2-14
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 四条路是甲—乙、乙—丙、丙—甲、甲—丁。甲连着几条路？
+    answers: ['3', 三, 3条, 三条]
+    normalize: number
+    explanation: 从甲出发，有路分别通向乙、丙、丁，所以甲连着3条路。乙—丙不连着甲，不能算进去。
+    profiles: [p2]
+    source: 自编
+  - id: sg-shortest-path-p2-15
+    type: choice
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 三条路都从广场通向不同的死胡同。为什么不能一笔走完？
+    options: [广场没有和路相连, 路的长度不一样, 共有四个奇点]
+    answer: 2
+    explanation: 广场连着3条路，三个死胡同的尽头各连着1条路，四个点都是奇点。连通图有四个奇点，就不能一笔走完。
+    profiles: [p2]
+    source: 自编
+  - id: sg-shortest-path-p2-16
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 从家直达书店只走一段路，所以一定比经过公园的路线短。
+    answer: false
+    explanation: 路段少不一定路程短。例如直达要5千米，经过公园的两段路各长2千米，加起来只要4千米。
+    profiles: [p2]
+    source: 自编
+  - id: sg-shortest-path-p2-17
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 仅有家到桥2米、家到亭7米、桥到亭3米。按离家从近到远排列。
+    steps: [家, 桥, 亭]
+    explanation: 家是起点，距离是0米；到桥是2米。经桥到亭是2＋3＝5米，比直达的7米短，所以三个距离依次是0、2、5米。
+    profiles: [p2]
+    source: 自编
+  - id: sg-shortest-path-p2-18
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 家到池边4米、到亭子6米。池边到花坛3米，下一处确定哪里？
+    options: [花坛, 亭子, 池边和花坛同时]
+    answer: 1
+    explanation: 先确定最近的池边是4米，再算经池边到花坛要4＋3＝7米。亭子是6米，比7米近，所以下一处确定亭子。
+    profiles: [p2]
+    source: 自编
+  - id: sg-shortest-path-p2-19
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 到山顶只有两条路：过桥走4米再走6米，穿林走7米再走2米。最短几米？
+    answers: ['9', 九, 9米, 九米]
+    normalize: number
+    explanation: 过桥共走4＋6＝10米，穿林共走7＋2＝9米。比较两条路线，穿林的9米更短。
+    profiles: [p2]
+    source: 自编
   # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-shortest-path-p3-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 用图表示步行路线，把校园里的事物或数据与图中的概念连起来。
+    pairs: [[图书馆、食堂等地点, 顶点], [连接两个地点的小路, 边], [走完一条小路所需的分钟数, 边的权值]]
+    explanation: 地点之间的连接关系用边表示；把步行时间标在对应的边上，就得到了带权图。
+    profiles: [p3]
+    source: 自编
+  - id: sg-shortest-path-p3-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 导航有“路程最短”和“用时最少”两种模式。切换模式时，应怎样调整道路图？
+    options: [把出发地换成离终点最近的路口, 把边的权值从路段长度换成预计通行时间, 只保留经过路口最少的路线]
+    answer: 1
+    explanation: 最短路径比较的是沿途权值之和。权值用长度时比较总路程，用时间时比较总用时。
+    profiles: [p3]
+    source: 自编
+  - id: sg-shortest-path-p3-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 有一条边的权值是 0，其余边的权值都是正数，这样的图仍满足迪杰斯特拉算法对权值的要求。
+    answer: true
+    explanation: 算法要求边的权值不为负数，0 也符合要求。
+    profiles: [p3]
+    source: 自编
+  - id: sg-shortest-path-p3-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用迪杰斯特拉算法计算起点到各顶点的最短距离，将步骤按执行顺序排列。
+    steps: [把起点的距离记为 0，其余顶点的距离记为 ∞, 从未确定的顶点中选出当前距离最小的一个，标为已确定, 检查经过刚确定的顶点到邻居是否更近，更近就更新邻居的距离, 重复选点和更新，直到所有顶点都已确定]
+    explanation: 先设置距离的初值，再由近及远逐个确定顶点；每确定一个顶点，就用它检查能否缩短到邻居的距离。
+    profiles: [p3]
+    source: 自编
+  - id: sg-shortest-path-p3-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 下面三个图都连通。要恰好走过每条边一次，哪个图符合一笔画条件？
+    options: [有 4 个奇数度顶点的图, 有 6 个奇数度顶点的图, 有 2 个奇数度顶点的图]
+    answer: 2
+    explanation: 连通图中，奇数度顶点的个数为 0 或 2 时可以一笔画。
+    profiles: [p3]
+    source: 自编
+  - id: sg-shortest-path-p3-06
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 双向边及权值为 SA=6、SB=2、BA=1。从 S 出发，仅用 S 更新完邻居时，A、B 的距离记录分别是多少？
+    options: [6、2, 3、2, 0、0]
+    answer: 0
+    explanation: S 的距离是 0，沿 SA、SB 分别得到 0+6=6、0+2=2。此时还没用 B 更新 A，所以 A 的记录还不是 3。
+    profiles: [p3]
+    source: 自编
+  - id: sg-shortest-path-p3-07
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 刚确定的顶点 P 距起点 4，边 PQ 的权值是 3。若 Q 原来的距离记录是 9，用 P 更新后，Q 的记录是多少？
+    answers: ['7', ７, 七]
+    normalize: number
+    explanation: 经过 P 到 Q 的距离是 4+3=7，比原来的 9 小，所以改记为 7。
+    profiles: [p3]
+    source: 自编
+  - id: sg-shortest-path-p3-08
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 未确定顶点 B、C、D 距起点的记录分别是 5、3、6。C 到 B、D 的边权分别是 4、1。接下来依次确定哪两个顶点？
+    options: [C、B, C、D, B、C]
+    answer: 1
+    explanation: 先确定距离为 3 的 C；经过 C 到 B 是 3+4=7，不如原来的 5，而到 D 是 3+1=4，比原来的 6 小。此时 D 的 4 小于 B 的 5，所以下一个确定 D。
+    profiles: [p3]
+    source: 自编
+  - id: sg-shortest-path-p3-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 路由器之间的一条链路断开后，只要其他链路的权值没变，原先经过这条链路的路线就仍然可用。
+    answer: false
+    explanation: 链路断开意味着对应的边不再可走。路由器需要根据剩下的连接重新计算路线。
+    profiles: [p3]
+    source: 自编
+  - id: sg-shortest-path-p3-10
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 从 S 到 T 只有三条路线，用时分别为：直达 9 分钟，经 A 为 3+5 分钟，经 B 为 4+2 分钟。若 B 到 T 增至 6 分钟，哪条最快？
+    options: [从 S 直达 T, 从 S 经 B 到 T, 从 S 经 A 到 T]
+    answer: 2
+    explanation: 变化后，经 B 用时为 4+6=10 分钟，经 A 仍为 3+5=8 分钟，直达仍为 9 分钟。三者中 8 分钟最少，所以应选经 A 的路线。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-shortest-path-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要在校园地图上寻找用时最少的路线，同时遵守单向通行规则，哪种建模方式最合适？
+    options: [地点作点，道路作无向边，边权为通行时间, 地点作点，道路按通行方向连边，边权为通行时间, 地点作点，道路按通行方向连边，边权为道路长度]
+    answer: 1
+    explanation: 边的方向表示允许的通行方向，路径上各边的时间之和表示总用时。路程最短不一定用时最少。
+    profiles: [p4]
+    source: 自编
+  - id: sg-shortest-path-p4-02
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 迪杰斯特拉算法中，未确定点甲、乙、丙的估计值依次为8、5、9。若乙→丙权为2，下一轮会怎样？
+    options: [确定乙，把丙的估计值改为2, 确定甲，丙的估计值保持9, 确定乙，把丙的估计值改为7]
+    answer: 2
+    explanation: 先比较8、5、9，选出估计值最小的乙。经乙到丙的代价为5＋2＝7，小于原估计值9，因此更新为7。
+    profiles: [p4]
+    source: 自编
+  - id: sg-shortest-path-p4-03
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 一条从甲到丁的最短路线依次经过乙、丙，那么其中乙到丙的那一段也是乙到丙的最短路线。
+    answer: true
+    explanation: 如果能换成更短的乙到丙路线，甲到丁的总长度也会变小，这与原路线最短矛盾。
+    profiles: [p4]
+    source: 自编
+  - id: sg-shortest-path-p4-04
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 用迪杰斯特拉算法求源点到各点的最短距离，请排列操作顺序。
+    steps: [将已确定集合置空，源点估计值设为0，其余设为无穷大, 从未确定点中选出距离估计值最小的点, 将选出的点加入已确定集合, 用该点的出边松弛相邻点的估计值, 若还有估计值有限的未确定点，返回选点步骤；否则结束]
+    explanation: 先初始化，再反复选点、确定距离并松弛出边。若剩余点的估计值都是无穷大，它们从源点不可达。
+    profiles: [p4]
+    source: 自编
+  - id: sg-shortest-path-p4-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 有向图仅有以下边：S→A权6，S→B权2，B→A权1，A→T权3，B→T权8。从S到T的最短距离是多少？
+    answers: ['6', 六]
+    normalize: number
+    explanation: 从S出发，A、B的估计值分别为6、2；确定B后，A更新为2＋1＝3，T更新为2＋8＝10。再确定A，T更新为3＋3＝6，随后确定T。
+    profiles: [p4]
+    source: 自编
+  - id: sg-shortest-path-p4-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 即使图中有负权边，只要源点到各点都存在最短路线，迪杰斯特拉算法就一定能求对所有最短距离。
+    answer: false
+    explanation: 负权边可能使一条经过未确定点的路线反而更短，因此当前估计值最小的点不一定可以安全地确定。
+    profiles: [p4]
+    source: 自编
+  - id: sg-shortest-path-p4-07
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 在A*导航搜索中，把每个量与它表示的代价连起来。
+    pairs: [[g(n), 沿当前路线从起点走到n的已走代价], [h(n), 从n到终点的预计剩余代价], [f(n), 已走代价与预计剩余代价之和]]
+    explanation: A*按f(n)＝g(n)＋h(n)比较候选点，既考虑已经走了多远，也考虑预计还要走多远。
+    profiles: [p4]
+    source: 自编
+  - id: sg-shortest-path-p4-08
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 候选点甲的已走代价为3、预计剩余代价为6，乙的两项代价分别为5、2。仅有这两点待选，两种搜索各先扩展谁？
+    options: [一致代价搜索选甲，A*选乙, 一致代价搜索选乙，A*选甲, 两种搜索都选甲, 两种搜索都选乙]
+    answer: 0
+    explanation: 一致代价搜索比较已走代价，3＜5，选甲。A*比较两项之和，甲为3＋6＝9，乙为5＋2＝7，选乙。
+    profiles: [p4]
+    source: 自编
+  - id: sg-shortest-path-p4-09
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 某路网有n个地点、3n条有向边，边权非负。用迪杰斯特拉算法时，哪项对时间复杂度的判断正确？
+    options: [数组逐轮找最小值只需O(n)，因为每个点只确定一次, 二叉堆实现需O(n log n)，适合这种稀疏路网, 二叉堆实现需O(n² log n)，因为每轮都要扫描所有边]
+    answer: 1
+    explanation: 把点数n和边数3n代入二叉堆实现的复杂度，得到O((n＋3n) log n)＝O(n log n)。数组逐轮找最小值则需O(n²)。
+    profiles: [p4]
+    source: 自编
+  - id: sg-shortest-path-p4-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 某点到终点的真实最小代价为8。以下哪项对A*在该点的估计值h的判断正确？
+    options: [h＝9满足不高估条件，因为它与8只差1, h＝8不满足不高估条件，因为估计值必须严格小于真实值, h＝6满足不高估条件，因为6不大于8]
+    answer: 2
+    explanation: 不高估是指预计剩余代价不超过真实最小剩余代价。在这个点，6和8都符合条件，9不符合。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

@@ -1,0 +1,17 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 选必 4 4.2 自然语言理解：机器翻译 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 例句检索台
+  intro: 双语库里的中英文例句已经配好对了。请排好检索步骤，让平板从一句待译中文找到候选英文译文。
+  praise:
+  - 排对了！你先用中文找到了相似的中文例句，再顺着配对关系取出了英文。
+  - 这是一份候选译文，还要核对它有没有漏掉原句的意思。
+  hints:
+  - 要用共有词来比较句子，得先知道句子里有哪些词。
+  - 先选定中文例句，才能确定该取哪句英文。
+  steps:
+  - {id: segment, text: 把待译中文句子分成词}
+  - {id: compare, text: 与库中已分词的中文例句逐句比较，记录共有词数}
+  - {id: select, text: 按共有词数选出最相似的中文例句}
+  - {id: retrieve, text: 取出与所选例句配对的英文，作为候选译文}

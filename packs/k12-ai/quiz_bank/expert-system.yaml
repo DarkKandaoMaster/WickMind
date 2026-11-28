@@ -1,0 +1,225 @@
+# scenegen 生成（tools/scenegen/quiz.py）：知识表示与专家系统 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: expert-system
+items:
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-expert-system-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 系统要记录“每辆轿车都有车轮”。Car(x)表示x是轿车，Wheel(x)表示x有车轮。应写入哪条规则？
+    options: [∀x（Wheel(x) → Car(x)）, ∀x（Car(x) → Wheel(x)）, ∃x（Car(x) ∧ Wheel(x)）]
+    answer: 1
+    explanation: “每辆”要求使用全称量词；“是轿车”是前提，“有车轮”是结论。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-2]
+    source: 自编
+  - id: sg-expert-system-p4-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 已知“如果昨天下雨，昨天的户外演出就会取消”。只要查到演出确实取消了，就能断定昨天下过雨。
+    answer: false
+    explanation: 演出也可能因其他原因取消。由结论成立反推前提成立，属于无效的“肯定后件”。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-2]
+    source: 自编
+  - id: sg-expert-system-p4-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 动物识别专家系统处理一次观察记录时，各项任务分别由哪个部件承担？
+    pairs: [[保存专家编写的动物识别规则, 知识库], [暂存本次观察到的特征和中间结论, 综合数据库（工作内存）], [匹配已知特征与规则，推出新结论, 推理机], [向用户说明识别结论的依据, 解释器]]
+    explanation: 知识库保存领域知识，工作内存记录当前问题的事实。推理机运用规则得出结论，解释器说明推理依据。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-2]
+    source: 自编
+  - id: sg-expert-system-p4-04
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 已知某动物有羽毛、不会飞且会游泳。规则为“有羽毛→鸟”“鸟且不会飞且会游泳→企鹅”。按正向推理顺序排列操作。
+    steps: [把三项观察事实写入工作内存, 匹配到“有羽毛→鸟”，将“鸟”加入工作内存, 用新增的“鸟”和另外两项观察事实匹配第二条规则, 将“企鹅”加入工作内存]
+    explanation: 起初缺少“鸟”，只有第一条规则的条件满足。推出“鸟”后，第二条规则的三个条件才全部满足，可推出“企鹅”。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-2]
+    source: 自编
+  - id: sg-expert-system-p4-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 系统反向验证“这只动物是企鹅”时，找到一条以“企鹅”为结论的规则，还需要验证该规则的条件。
+    answer: true
+    explanation: 找到规则只说明有一条可能的推理途径。反向推理把规则的条件作为子目标，不能直接把待验证的结论当作事实。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-2]
+    source: 自编
+  - id: sg-expert-system-p4-06
+    type: fill
+    difficulty: 3
+    tags: [simulate]
+    question: 知识库有p→q、q→r、r→s三条规则。已知¬s，连续使用否定后件，每次只用一条原规则，最少几次能推出¬p？
+    answers: ['3', 三, 3次, 三次]
+    normalize: number
+    explanation: 由¬s和r→s推出¬r，再由¬r和q→r推出¬q，最后由¬q和p→q推出¬p。每次只能沿一条原规则回推一步，共需3次。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-2]
+    source: 自编
+  - id: sg-expert-system-p4-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 郊游助手将天气记为0（晴）或1（阴）。要让它根据天气给出带伞建议，还需补充哪类知识？
+    options: [每种天气编码在屏幕上的显示颜色, 每条天气记录在数据库中的存放位置, 天气编码与带伞建议之间的判断规则, 天气记录按日期排列的先后顺序]
+    answer: 2
+    explanation: 编码能表示当前是什么天气，但不能说明该怎样行动。“若天气编码为1，则建议带伞”这样的规则才能把状态与建议联系起来。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-2]
+    source: 自编
+  - id: sg-expert-system-p4-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为校园导览系统中的每种知识描述匹配相应的表示方法。
+    pairs: [[若展厅闭馆，则建议改日参观, 产生式规则], [用“图书馆—位于→教学区”连接两个结点, 语义网络], [用名称、楼层、座位数等槽描述一间阅览室, 框架], [以机器人的位置为状态，以移到相邻路口为操作, 状态空间法]]
+    explanation: 规则突出条件和结论，语义网络突出实体间的关系，框架用槽和值描述属性，状态空间法则描述状态及改变状态的操作。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-2]
+    source: 自编
+  - id: sg-expert-system-p4-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 八数码中，只要两个棋盘的空格位置相同，即使数字排列不同，也应把它们视为同一状态。
+    answer: false
+    explanation: 状态要描述整个棋盘的排列。空格位置相同只说明可以朝相同方向移动空格，并不说明各棋子所处的位置相同。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-2]
+    source: 自编
+  - id: sg-expert-system-p4-10
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用A*算法搜索八数码的解。已知起点不是目标，按执行顺序排列首次扩展到选取下一节点的操作。
+    steps: [将起点放入空的OPEN表，记起点的移动代价为0, 从OPEN表取出起点，放入CLOSED表, 枚举起点处的合法走法，生成后继棋盘, 将后继棋盘加入OPEN表，并计算各自的估价值, 从OPEN表选取估价值最小的一个棋盘]
+    explanation: 首次选取时OPEN表里只有起点。扩展起点得到后继棋盘后，才能依据它们的估价值选择下一节点。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-2]
+    source: 自编
+  - id: sg-expert-system-p4-11
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 用A*搜索八数码，某棋盘距起点已走3步。上两行与目标相同，末行是“□ 7 8”，目标末行是“7 8 □”。以错位棋子数为h，f是多少？
+    answers: ['5', ５, 五]
+    normalize: number
+    explanation: 已走3步，所以g=3。只有棋子7和8错位，空格不是棋子，因此h=2，f=g+h=5。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-2]
+    source: 自编
+  - id: sg-expert-system-p4-12
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 专家系统只有“闭馆日→不开放”和“设备检修→不开放”两条规则。已知今天设备检修，即使不清楚今天是否为闭馆日，也能推出今天不开放。
+    answer: true
+    explanation: 两条规则各自都能推出“不开放”。已知事实满足第二条规则的条件，就可以使用这条规则，不必同时满足第一条。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-2]
+    source: 自编
+  - id: sg-expert-system-p4-13
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 食堂助手已收到今天的全部食材清单，要列出规则能推出的所有可做菜品。哪种策略最贴合任务？
+    options: [先猜一道菜，只验证这道菜需要的食材, 从现有食材出发，反复匹配规则，直到不再得到新结论, 把每条规则提到的食材都补进今天的清单]
+    answer: 1
+    explanation: 任务从一批已知事实出发，要找出所有能推出的结论，适合用数据驱动的正向推理。
+    profiles: [p4]
+    source: 自编
+  - id: sg-expert-system-p4-14
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 已知“归还图书→更新借阅记录”“更新借阅记录→重新计算可借数量”。哪条规则可由两者合成？
+    options: [重新计算可借数量→归还图书, 更新借阅记录→归还图书, 归还图书→重新计算可借数量]
+    answer: 2
+    explanation: 第一条规则的结论正好是第二条的前提。用假言三段论可将两条规则连接起来，方向不变。
+    profiles: [p4]
+    source: 自编
+  - id: sg-expert-system-p4-15
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 反向推理时，如果目标本身已是工作内存中的已知事实，就不必再寻找能推出它的规则。
+    answer: true
+    explanation: 反向推理是为了验证目标；目标与已知事实相符时，验证已经完成。
+    profiles: [p4]
+    source: 自编
+  - id: sg-expert-system-p4-16
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 图书馆用知识图谱记录图书信息。将每条记录与它直接表达的“起点—关系—终点”连线。
+    pairs: [[小林借阅了《星图》, 小林—借阅—《星图》], [《星图》的作者是陈老师, 《星图》—作者是—陈老师], [《星图》存放在阅览室, 《星图》—存放于—阅览室]]
+    explanation: 结点表示人、书或场所等实体，带方向的边表示它们之间的关系。读图时，关系名称要和起点、终点的顺序一起理解。
+    profiles: [p4]
+    source: 自编
+  - id: sg-expert-system-p4-17
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 过河问题的状态记录了人和船各在哪一岸。图中两个状态之间有一条有向边，应表示什么？
+    options: [从起点状态执行一次合法操作就能到达终点状态, 两个状态中一定有一个是整个问题的目标, 两个状态中留在左岸的人数一定相同]
+    answer: 0
+    explanation: 状态图的结点记录局面，边记录一次合法操作引起的局面变化。沿多条边形成的路径可以表示一串操作。
+    profiles: [p4]
+    source: 自编
+  - id: sg-expert-system-p4-18
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要把维修专家的一条口头经验用于新设备报警判断，请排列从获取知识到给出解释的步骤。
+    steps: [请专家说出哪些现象同时出现时应报警, 把这些现象与报警结论整理成规则，存入知识库, 用新设备的观测事实匹配该规则，得到报警结论, 指出本次报警依据的观测事实和命中的规则]
+    explanation: 先获取经验并写成机器能用的规则，再用规则处理当前事实；解释应说明本次推理实际用了哪些依据。
+    profiles: [p4]
+    source: 自编
+  - id: sg-expert-system-p4-19
+    type: fill
+    difficulty: 3
+    tags: [simulate]
+    question: 初始事实只有A；规则为A→B、B→A、B→C、C→B。正向推理直到没有新事实，共新增几个不同事实？
+    answers: ['2', 二, 两, 2个, 两个]
+    normalize: number
+    explanation: 由A新增B；由B可得A和C，但A已有，只新增C。再由C得到的B也已有，所以共新增B、C两个事实。
+    profiles: [p4]
+    source: 自编
+  - id: sg-expert-system-p4-20
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只要规则是从数据中学出来的，就不能用“如果……那么……”的形式向使用者解释。
+    answer: false
+    explanation: 规则从哪里来和规则能否被读懂是两回事。例如，决策树中从根到叶的一条路径就能写成一条“如果……那么……”规则。
+    profiles: [p4]
+    source: 自编
+  - id: sg-expert-system-p4-21
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 系统要区分“每个社团都有指导教师”和“有一个社团有指导教师”。谓词逻辑中的哪一组工具最适合表达这种差别？
+    options: [表示“并且”和“或者”的连接词, 表示“所有”和“存在”的量词, 表示开始和结束的状态]
+    answer: 1
+    explanation: 差别在于断言针对全部社团，还是只要求至少有一个社团符合；这正是全称量词和存在量词区分的内容。
+    profiles: [p4]
+    source: 自编
+  - id: sg-expert-system-p4-22
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 排班规则“周五→社团活动”遇到例外：考试周的周五不安排活动。为避免仍由原规则误排，最合适的修改是什么？
+    options: [保留原规则，每次将其结论重复写入工作内存, 保留原规则，改从“社团活动”反向查找依据, 把原规则的条件改为“周五且不是考试周”]
+    answer: 2
+    explanation: 原规则的问题是适用条件太宽，而不是推理方向不对。把例外排除在条件之外，原规则就不会在考试周触发。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

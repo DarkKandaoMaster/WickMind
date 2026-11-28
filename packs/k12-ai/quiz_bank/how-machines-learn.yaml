@@ -1,6 +1,105 @@
 # scenegen 生成（tools/scenegen/quiz.py）：机器是怎么学习的 题库（schema 见 backend/app/agent/quizbank.py）。
 topic: how-machines-learn
 items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-how-machines-learn-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪种做法是让机器自己找规律？
+    options: [规定尖耳朵的都是猫, 让它从标好的照片里学]
+    answer: 1
+    explanation: 第一种做法是人先定好判断规则。第二种做法只给例子和答案，由机器找规律。
+    profiles: [p2]
+    source: 自编
+  - id: sg-how-machines-learn-p2-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要教机器分辨猫和狗，狗照片该配哪个标签？
+    options: [猫, 狗, 照片]
+    answer: 1
+    explanation: 标签要告诉机器这张照片的正确答案。“照片”没有说清里面是猫还是狗。
+    profiles: [p2]
+    source: 自编
+  - id: sg-how-machines-learn-p2-03
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只要照片够多，把许多猫标成狗也没关系。
+    answer: false
+    explanation: 机器会把标签当作答案来学。许多标签都标错了，机器就可能学错规律。
+    profiles: [p2]
+    source: 自编
+  - id: sg-how-machines-learn-p2-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 训练时，机器把猫猜成了狗。它该怎么学？
+    options: [把猫的标签改成狗, 以后每张都猜猫, 对照标签调整自己]
+    answer: 2
+    explanation: 机器要根据正确标签调整自己的判断，让以后猜对的次数变多。
+    profiles: [p2]
+    source: 自编
+  - id: sg-how-machines-learn-p2-05
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 给教机器认动物时用到的词配上意思。
+    pairs: [[例子, 供机器学习的动物照片和答案], [规律, 从许多例子里找到的判断方法], [预测, 用学到的方法猜新照片的答案]]
+    explanation: 机器先从例子中找出规律，再用规律判断没见过的照片。
+    profiles: [p2]
+    source: 自编
+  - id: sg-how-machines-learn-p2-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 为什么“耳朵尖的就是猫”这条规则不可靠？
+    options: [有些狗的耳朵也尖, 猫狗的耳朵都尖, 只有狗的耳朵尖]
+    answer: 0
+    explanation: 遇到一只尖耳朵的狗，这条规则就会把它错认成猫。
+    profiles: [p2]
+    source: 自编
+  - id: sg-how-machines-learn-p2-07
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从准备例子到认出新照片，排一排。
+    steps: [给练习用的猫狗照片标好答案, 让机器从标好的照片中找规律, 给学完的机器看一张新照片, 让机器用学到的规律猜答案]
+    explanation: 先准备带答案的例子，让机器训练。训练完再给新照片，让机器预测。
+    profiles: [p2]
+    source: 自编
+  - id: sg-how-machines-learn-p2-08
+    type: fill
+    difficulty: 3
+    tags: [simulate]
+    question: 超过3千克就猜是西瓜。3、4、5千克的水果中，有几个会被猜是西瓜？
+    answers: ['2', 二, 两, 2个, 两个]
+    normalize: number
+    explanation: 3千克刚好等于3千克，不算超过；4千克和5千克都超过了，所以共有2个。
+    profiles: [p2]
+    source: 自编
+  - id: sg-how-machines-learn-p2-09
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 机器判断水果时，可以同时用重量和其他线索。
+    answer: true
+    explanation: 重量只是一条线索。机器可以从例子中学习怎样结合多条线索来判断。
+    profiles: [p2]
+    source: 自编
+  - id: sg-how-machines-learn-p2-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 机器说一张新照片里是猫，这说明什么？
+    options: [照片里一定是猫, 它以前见过这张照片, 它用学到的规律猜是猫]
+    answer: 2
+    explanation: 这是机器对新照片的预测。预测是根据规律猜出的答案，不保证每次都对。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
   # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
   - id: sg-how-machines-learn-p3-01
     type: choice
@@ -63,4 +162,198 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u1-4]
     source: 自编
+  - id: sg-how-machines-learn-p3-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 两种程序都能估算房价。哪项描述最能说明其中一种用了机器学习？
+    options: [能在输入面积后立刻显示估价, 能从以往的成交记录中学出估价规律, 能按人写好的固定单价计算总价]
+    answer: 1
+    explanation: 关键在于估价规律从哪里来：机器学习从数据中学规律，而不是由人直接写好完整的估价规则。
+    profiles: [p3]
+    source: 自编
+  - id: sg-how-machines-learn-p3-08
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 商店没有给顾客标注类型，想让程序按购物记录找出购买习惯相似的几群人。哪种方式合适？
+    options: [监督学习, 强化学习, 无监督学习]
+    answer: 2
+    explanation: 没有现成的顾客类别作为答案，程序要自己发现分组，这属于无监督学习中的聚类。
+    profiles: [p3]
+    source: 自编
+  - id: sg-how-machines-learn-p3-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 用历年的借阅记录训练模型，预测明天图书馆会借出多少本书。这个预测任务属于什么类型？
+    options: [回归，因为要估计一个数量, 分类，因为要判断图书属于哪一类, 聚类，因为要把相似的图书分组]
+    answer: 0
+    explanation: 要预测的是借出本数这个数值，而不是类别，所以这是回归任务。
+    profiles: [p3]
+    source: 自编
+  - id: sg-how-machines-learn-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 某估价模型只看面积。两套房面积相同、位置不同，实际成交价相差很大。哪种改动能让模型利用这种位置差异？
+    options: [把两套房的面积都换算成平方厘米, 把两套房的记录各复制一份, 把房屋所在的位置也作为输入]
+    answer: 2
+    explanation: 只看面积时，这两套房给模型的输入相同。加入位置这个特征后，模型才有线索区分它们。
+    profiles: [p3]
+    source: 自编
+  - id: sg-how-machines-learn-p3-11
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 某房成交价为150万元。模型调整前估价130万元，调整后估价155万元。估价与成交价的差距怎样变化？
+    options: [增大了5万元, 缩小了15万元, 缩小了25万元]
+    answer: 1
+    explanation: 调整前低估了150－130＝20万元，调整后高估了155－150＝5万元。差距从20万元变成5万元，缩小了15万元。
+    profiles: [p3]
+    source: 自编
+  - id: sg-how-machines-learn-p3-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用已经训练好的房价模型给一套新房估价时，必须先告诉模型这套房的实际成交价。
+    answer: false
+    explanation: 训练时用已知成交价来调整模型；预测时输入新房的特征，就能得到估价，不需要先知道答案。
+    profiles: [p3]
+    source: 自编
+  - id: sg-how-machines-learn-p3-13
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 游戏程序可以靠反复试玩和输赢得分来学习，不必有人为每一步标出正确走法。
+    answer: true
+    explanation: 强化学习通过试错和奖励来学习。输赢得分就能提供反馈，不同于逐步给出标准答案。
+    profiles: [p3]
+    source: 自编
+  - id: sg-how-machines-learn-p3-14
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 用面积和已知成交价训练估价模型。把每项内容与它在训练中的角色配对。
+    pairs: [[每套房的面积, 输入特征], [记录中的实际成交价, 标签], [估价公式中可调整的系数, 参数], [估价与实际成交价的差距, 预测误差]]
+    explanation: 模型用特征算出估价，再与标签比较得到误差。训练时调整的是参数，而不是房屋的实际成交价。
+    profiles: [p3]
+    source: 自编
+  - id: sg-how-machines-learn-p3-15
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要做一个房价估算工具，并在检验效果后才投入使用。请按基本流程排列。
+    steps: [收集房屋面积和成交价记录，留出一部分供检验, 选择一个根据面积估价的模型, 用训练记录调整模型参数, 用留出的记录检验估价效果, 用通过检验的模型为待售房屋估价]
+    explanation: 先准备数据、选择模型，再训练参数。留出的记录有已知成交价，可以在正式使用前检验模型对新数据的预测效果。
+    profiles: [p3]
+    source: 自编
+  - id: sg-how-machines-learn-p3-16
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 模型从旧数据中学到的规律，在没见过的同类数据上也适用。我们说模型的____能力好。
+    answers: [泛化]
+    explanation: 泛化能力看的是模型能否把学到的规律用于新数据，而不只是答对训练时见过的例子。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-how-machines-learn-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 用房屋面积预测房价时，哪种做法让模型从例子中学到了规律？
+    options: [由人按面积划分档位，给每档写死一个价格, 根据历史成交样本调整直线的斜率和截距，使预测误差变小, 输入新房屋的面积，用已经固定的直线算出价格]
+    answer: 1
+    explanation: 利用有标签的样本调整模型参数是训练。按人写死的规则定价没有学习参数，而用固定模型计算新房价是预测。
+    profiles: [p4]
+    source: 自编
+  - id: sg-how-machines-learn-p4-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 用“清晨的天空”预测原句“清晨的天空很蓝”中紧接着的词“很”。为什么这是自监督学习？
+    options: [因为模型只需把意思相近的句子聚成一类, 因为每次选词后都由人给出奖励, 因为输入片段和目标词都能从原句中取得]
+    answer: 2
+    explanation: 截取前文作为输入，用原文中紧随其后的词作标签，就能构造训练样本，不必请人逐例标注目标词。
+    profiles: [p4]
+    source: 自编
+  - id: sg-how-machines-learn-p4-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种任务与它采用的学习范式连起来。
+    pairs: [[用标好类别的图像学习分类, 监督学习], [把没有标签的样本按相似性分组, 无监督学习], [用文本前文预测原文中的下一个词, 自监督学习], [根据游戏奖励学习动作策略, 强化学习]]
+    explanation: 类别标签、无标签数据中的结构、从输入自身构造的标签、交互中的奖励，分别对应这四种任务的学习依据。
+    profiles: [p4]
+    source: 自编
+  - id: sg-how-machines-learn-p4-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用一批样本训练线性模型时，把一次梯度更新的操作按先后排序。
+    steps: [用当前参数对这批样本作预测, 用预测值与标签的差求出各样本的误差项, 用这些误差项和输入计算这批样本的均方误差梯度, 从当前参数中减去学习率与梯度的乘积]
+    explanation: 预测值决定误差项，误差项用于计算梯度；得到梯度后，才能沿负梯度方向更新参数。
+    profiles: [p4]
+    source: 自编
+  - id: sg-how-machines-learn-p4-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 参数当前为2，损失对它的梯度为−4，学习率为0.1。按梯度下降更新一次后，参数是多少？
+    answers: ['2.4', '2.40']
+    normalize: number
+    explanation: 学习率乘以梯度是0.1×(−4)=−0.4。新参数为2−(−0.4)=2.4，梯度为负时这一步使参数增大。
+    profiles: [p4]
+    source: 自编
+  - id: sg-how-machines-learn-p4-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只要模型在训练集上的损失为零，它在未见样本上的损失就一定为零。
+    answer: false
+    explanation: 训练损失只衡量模型对已有样本的拟合程度。模型可能过拟合，在未见样本上仍然出错。
+    profiles: [p4]
+    source: 自编
+  - id: sg-how-machines-learn-p4-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 在同一任务上，直线模型的训练和测试误差都很大，换成曲线模型后两者都明显下降。原模型更可能有什么问题？
+    options: [欠拟合：直线不足以表示数据中的规律, 过拟合：直线把训练样本拟合得过于精细, 泛化良好：只要训练误差与测试误差接近就足够]
+    answer: 0
+    explanation: 直线连训练数据都拟合不好，而更灵活的模型在两组数据上都有改善，这支持原模型过于简单的判断。
+    profiles: [p4]
+    source: 自编
+  - id: sg-how-machines-learn-p4-08
+    type: choice
+    difficulty: 3
+    tags: [simulate, concept]
+    question: 甲、乙的平均训练损失分别为0.2、0.3，正则项分别为0.6、0.2。若λ=0.5，哪个模型的训练目标值更小？
+    options: [甲，因为甲的平均训练损失更小, 乙，因为乙的训练目标值是0.4，小于甲的0.5, 两者相等，因为正则项使用了相同的权重]
+    answer: 1
+    explanation: 目标值是平均训练损失加上λ倍的正则项：甲为0.2+0.5×0.6=0.5，乙为0.3+0.5×0.2=0.4。
+    profiles: [p4]
+    source: 自编
+  - id: sg-how-machines-learn-p4-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用随机梯度下降训练时，可以每次只用一小批样本估计梯度并更新参数。
+    answer: true
+    explanation: 一小批样本算出的梯度可以作为整个训练集梯度的估计，不必每一步都遍历全部样本。
+    profiles: [p4]
+    source: 自编
+  - id: sg-how-machines-learn-p4-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 同一种局部图案出现在图像的不同位置时，都有助于分类。为什么可以优先尝试卷积网络？
+    options: [只要图像有类别标签，就不必考虑模型对规律形态的假设, 卷积网络适合图像，因此在所有学习任务上都最优, 任务规律与卷积网络对局部结构、图案平移的归纳偏置相符]
+    answer: 2
+    explanation: 选模型要看它内置的假设是否符合任务规律。卷积网络适合利用不同位置上的局部图案，但这不意味着它对所有问题都最优。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

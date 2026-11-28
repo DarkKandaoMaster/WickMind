@@ -115,4 +115,199 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u2-4]
     source: 自编
+  - id: sg-attention-p3-12
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 把“晴天”的词向量画成一个箭头。用余弦相似度比较时，哪个箭头与它的相似度最高？
+    options: [与它垂直的箭头, 与它方向相同的箭头, 与它方向相反的箭头]
+    answer: 1
+    explanation: 余弦相似度看的是两个向量的方向有多一致。方向相同时，相似度最高。
+    profiles: [p3]
+    source: 自编
+  - id: sg-attention-p3-13
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 给“怎样照顾幼猫？”推荐相关问题。即使没有相同的字，哪一问也最值得推荐？
+    options: [宠物店几点开门？, 动物园门票多少钱？, 小奶喵该喂什么？]
+    answer: 2
+    explanation: 给小猫喂食是照顾幼猫的一部分。按语义推荐时，关注的是问题的意思，而不只是有没有相同的字。
+    profiles: [p3]
+    source: 自编
+  - id: sg-attention-p3-14
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 按词预测时，即使最终要写的是一段话，模型也可以先只预测下一个词。
+    answer: true
+    explanation: 生成长文本可以拆成连续的小步：每一步预测一个词，把它接在前文后，再继续预测。
+    profiles: [p3]
+    source: 自编
+  - id: sg-attention-p3-15
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 给定开头“雨后”，模型逐词续写出“出现／彩虹”。请把这次续写的操作排好。
+    steps: [根据“雨后”预测出“出现”, 把“出现”接到“雨后”的末尾, 根据“雨后出现”预测出“彩虹”, 把“彩虹”接到“雨后出现”的末尾]
+    explanation: 上一轮生成的词要先加入前文，下一轮才能以更新后的前文为依据。
+    profiles: [p3]
+    source: 自编
+  - id: sg-attention-p3-16
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两段话开头分别约定“暗号是星星”和“暗号是月亮”，末尾都是“请说出暗号”。只看最后两个词有什么局限？
+    options: [看不到两段话中决定答案的不同约定, 不能把末尾的词变成向量, 只能回答两个词组成的暗号]
+    answer: 0
+    explanation: 两段话的末尾相同，区别却在开头。只看最近两个词，就无法依据开头的约定区分答案。
+    profiles: [p3]
+    source: 自编
+  - id: sg-attention-p3-17
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 某一步只给三个前文词分配注意力权重。前两个分别为0.25和0.45，第三个是多少？
+    answers: ['0.3', '0.30', '.3', '.30']
+    normalize: number
+    explanation: 前两个权重之和是0.25＋0.45＝0.70。三个权重之和为1，所以第三个是1－0.70＝0.30。
+    profiles: [p3]
+    source: 自编
+  - id: sg-attention-p3-18
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用注意力汇集前文信息时，只要某个词的权重不是最大，它的信息就不参与汇集。
+    answer: false
+    explanation: 注意力按权重汇集信息，不是只选第一名。权重较小但大于零的词，其信息也会参与汇集。
+    profiles: [p3]
+    source: 自编
+  - id: sg-attention-p3-19
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每项任务与最直接对应的做法连起来。
+    pairs: [[让计算机能对词义进行计算, 把词表示成向量], [判断两个词的意思有多接近, 比较两个词向量的相似度], [让相关线索在当前位置影响更大, 按注意力权重汇集前文信息], [把半句话继续写下去, 根据前文预测下一个词]]
+    explanation: 向量用于表示词义，相似度用于比较意思。注意力为当前位置汇集线索，逐词预测则让文本不断延长。
+    profiles: [p3]
+    source: 自编
+  - id: sg-attention-p3-20
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 模型读到“盒子装不下皮球，因为它太小了”。理解“它”时应重点联系哪个词，才能解释装不下的原因？
+    options: [皮球, 盒子, 因为]
+    answer: 1
+    explanation: 盒子太小能解释为什么装不下皮球，皮球太小却不能。相关线索不一定是离“它”最近的物品名称。
+    profiles: [p3]
+    source: 自编
+  - id: sg-attention-p3-21
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 续写“雨停了，天边出现一道”时，模型重点参考了“雨”。这是否表示下一个词一定是“雨”？
+    options: [是，权重最大的前文词就是要输出的词, 否，重点参考的词不能再次输出, 否，重点参考的词提供线索，不一定被输出]
+    answer: 2
+    explanation: 注意力权重说明模型从哪里获取线索，不直接指定输出哪个词。“雨”可以为预测“彩虹”提供线索。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-attention-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 某查询词的嵌入为 (1,0)。按余弦相似度检索，哪个候选向量得分最高？
+    options: ['(3,4)', '(2,0)', '(0,5)']
+    answer: 1
+    explanation: 查询向量的长度为 1。三个候选向量与它的点积依次为 3、2、0，分别除以候选向量的长度 5、2、5，得到 0.6、1、0，故 (2,0) 得分最高。
+    profiles: [p4]
+    source: 自编
+  - id: sg-attention-p4-02
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为注意力计算中的三个角色连上各自的作用。
+    pairs: [[查询 Q, 表示当前位置要寻找什么信息], [键 K, 供查询比较，参与计算匹配分数], [值 V, 提供按权重汇总的信息]]
+    explanation: 查询与各个键的点积用于计算匹配分数；分数转为权重后，被加权求和的是各个值。
+    profiles: [p4]
+    source: 自编
+  - id: sg-attention-p4-03
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 已得到 Q、K、V，不使用掩码时，请排列缩放点积注意力的计算步骤。
+    steps: [计算每个查询与各个键的点积, 将点积除以键向量维数的平方根, 对每个查询的缩放分数做 softmax, 用所得权重对值向量加权求和]
+    explanation: 缩放在 softmax 之前进行，以免点积过大使权重过于集中；归一化得到的权重用于汇总信息。
+    profiles: [p4]
+    source: 自编
+  - id: sg-attention-p4-04
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 某查询对两个位置的注意力权重依次为 0.25、0.75，对应的一维值为 8、4。输出是多少？
+    answers: ['5', 五]
+    normalize: number
+    explanation: 两个位置的贡献分别是 0.25×8＝2 和 0.75×4＝3，相加得到 5。
+    profiles: [p4]
+    source: 自编
+  - id: sg-attention-p4-05
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 使用因果掩码时，即使第 4 个词元的键与第 2 个词元的查询很匹配，第 2 个位置也不能读取第 4 个位置的值。
+    answer: true
+    explanation: 第 4 个位置在第 2 个位置的未来。因果掩码会屏蔽这个位置，不会因为匹配分数高而放行。
+    profiles: [p4]
+    source: 自编
+  - id: sg-attention-p4-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: “猫追狗”和“狗追猫”用词相同，意思却不同。哪种设计专门给模型提供词元的顺序信息？
+    options: [用 softmax 归一化匹配分数, 增加注意力头的数量, 为输入加入位置编码]
+    answer: 2
+    explanation: 位置编码让同一个词元在不同位置获得不同的位置线索，而归一化分数或增加头数本身不提供位置编码。
+    profiles: [p4]
+    source: 自编
+  - id: sg-attention-p4-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 读“小林拿起雨伞，把它撑开”时，模型既要联系“它”和“雨伞”，又要分析动作关系。多头注意力如何帮助建模？
+    options: [各头用不同的查询、键和值映射，可侧重不同关系, 各头共用同一组权重，只把加权结果重复多次, 每个头固定负责一个词元，只处理这个词元自身]
+    answer: 0
+    explanation: 不同头可以对同一句话形成不同的注意力分布，从而捕捉指代、句法等不同关系，但不要求某个头固定负责某类关系。
+    profiles: [p4]
+    source: 自编
+  - id: sg-attention-p4-08
+    type: choice
+    difficulty: 3
+    tags: [concept, simulate]
+    question: 给定同一前文，下一词是“风”的概率为 0.4；接上“风”后，再接“起”的概率为 0.5。连续生成“风”“起”的概率是多少？
+    options: ['0.9', '0.2', '0.5', '0.4']
+    answer: 1
+    explanation: 先生成“风”的概率为 0.4，在这个条件下生成“起”的概率为 0.5。按自回归分解，两步都发生的概率为 0.4×0.5＝0.2。
+    profiles: [p4]
+    source: 自编
+  - id: sg-attention-p4-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只要提高采样温度，原本得分最高的词就一定不会被选中。
+    answer: false
+    explanation: 提高温度会使不同得分对应的采样概率更接近，而不是排除最高分词；该词仍可能被抽中。
+    profiles: [p4]
+    source: 自编
+  - id: sg-attention-p4-10
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 若每个位置的查询都与所有位置的键计算一次点积，序列从 10 个词元增至 30 个，点积次数变为原来的几倍？
+    options: [3 倍, 6 倍, 9 倍, 30 倍]
+    answer: 2
+    explanation: 原来要计算 10×10＝100 次，增加后要计算 30×30＝900 次。查询数和键数都变为 3 倍，因此点积次数变为 9 倍。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

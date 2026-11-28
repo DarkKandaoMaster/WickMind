@@ -64,4 +64,199 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u6-4]
     source: 自编
+  - id: sg-face-recognition-p3-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两张照片拍的是同一个人，一张脸小而且歪，另一张脸大而且正。提取特征前，怎样处理更便于比对？
+    options: [只把两张照片的背景调成同一种颜色, 根据眼角等关键点把脸转正，并缩放到统一大小, 把两张整幅照片裁成一样大，不调整其中的人脸]
+    answer: 1
+    explanation: 需要对齐的是人脸，而不是整幅照片。利用关键点调整脸的方向和大小，可以减少拍摄姿势带来的差异。
+    profiles: [p3]
+    source: 自编
+  - id: sg-face-recognition-p3-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 亮亮两次刷脸得到的数字串略有不同。系统依据什么判断两次拍到的是否为同一个人？
+    options: [两个数字串是否一样长, 两个数字串的第一位是否相同, 两个数字串的相似度是否高于设定的阈值]
+    answer: 2
+    explanation: 同一个人在不同光线或姿势下得到的特征向量不必完全相同。系统比较向量的相似程度，而不是只看长度或某一位。
+    profiles: [p3]
+    source: 自编
+  - id: sg-face-recognition-p3-09
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 门禁已经算出较高的相似度，为什么还可能请刷脸者转一下头？
+    options: [检查镜头前是否是真人在响应, 让数据库中的登记照片也转过头, 根据转头的方向决定使用谁的登记特征]
+    answer: 0
+    explanation: 相似度回答的是“像不像”，转头等活体检测关注的是“是不是真人在镜头前”，有助于防范用照片或视频冒充。
+    profiles: [p3]
+    source: 自编
+  - id: sg-face-recognition-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一个只提供答题计时的应用，要求先上传正脸照才能开始。最恰当的做法是什么？
+    options: [先上传，只要不填写姓名就没有隐私风险, 先上传，等照片泄露后再像换密码一样更换人脸, 先不上传，弄清收集目的以及计时为什么需要人脸]
+    answer: 2
+    explanation: 人脸信息属于敏感个人信息，收集它要有特定目的和充分必要性。不能仅因为应用要求上传，就认定它确实需要人脸。
+    profiles: [p3]
+    source: 自编
+  - id: sg-face-recognition-p3-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 门禁的登记库暂时无法读取，但摄像头和特征提取功能正常。此时哪项操作会直接受阻？
+    options: [在当前画面中找到鼻尖, 把当前人脸的特征与已登记的特征作比对, 把当前画面中的人脸转正]
+    answer: 1
+    explanation: 定位鼻尖和对齐可以针对当前画面进行；要判断当前人脸是否与登记者匹配，还需要读取登记特征。
+    profiles: [p3]
+    source: 自编
+  - id: sg-face-recognition-p3-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 把人脸特征称作“数字身份证”，是指提取特征时会读出刷脸者的身份证号码。
+    answer: false
+    explanation: “数字身份证”是比喻。特征向量用一串数字表示人脸的特点，并不是个人的证件号码。
+    profiles: [p3]
+    source: 自编
+  - id: sg-face-recognition-p3-13
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 同一位已登记用户在暗处刷脸失败、到亮处刷脸成功，这两个结果并不矛盾。
+    answer: true
+    explanation: 光线变化可能影响提取到的特征，使两次相似度分别落在阈值的两侧。一次未通过不一定表示这个人没有登记。
+    profiles: [p3]
+    source: 自编
+  - id: sg-face-recognition-p3-14
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 记录员既知道刷脸者是否已登记，也看到了门禁结果。请给每条记录分类。
+    pairs: [[已登记的本人被放行, 正确放行], [未登记的陌生人被当作登记者放行, 误识], [已登记的本人未被认出, 拒识], [未登记的陌生人因不匹配而未被放行, 正确拦下]]
+    explanation: 要结合真实身份和系统判断来分类：把陌生人错当成本人是误识，把本人挡在门外是拒识。
+    profiles: [p3]
+    source: 自编
+  - id: sg-face-recognition-p3-15
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用眼角连线把照片中歪着的脸转正。把这个对齐操作的三个小步骤排序。
+    steps: [在脸上定位左右眼角, 根据两个眼角的连线判断脸向哪边倾斜, 按判断出的方向把脸转正]
+    explanation: 先有眼角的位置，才能利用连线判断倾斜方向；知道怎样倾斜，才能有针对性地转正。
+    profiles: [p3]
+    source: 自编
+  - id: sg-face-recognition-p3-16
+    type: fill
+    difficulty: 3
+    tags: [simulate]
+    question: 门禁只放行相似度高于阈值的人。本人得分为0.90和0.84，陌生人为0.83和0.80。要全部判对，阈值最高可取多少（保留两位小数）？
+    answers: ['0.83', '.83']
+    normalize: number
+    explanation: 要拦下两个陌生人，阈值至少是0.83；要放行两个本人，阈值必须小于0.84。保留两位小数时，最高可取0.83。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-face-recognition-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 门禁先读取校园卡号，再把现场人脸只与该卡号对应的人脸特征比对。这一步属于什么？
+    options: [人脸检测, '1:1 验证', '1:N 辨识']
+    answer: 1
+    explanation: 卡号已经指明要核验的身份，系统只需判断“是不是这位持卡人”，不需要在全库中寻找身份。
+    profiles: [p4]
+    source: 自编
+  - id: sg-face-recognition-p4-02
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 从拍到画面到判断能否解锁，把手机刷脸识别的四步按先后排列。
+    steps: [在画面中定位人脸, 根据人脸关键点对齐人脸, 将对齐后的人脸转换为特征向量, 与已录入的特征向量比较，判断是否通过]
+    explanation: 先定位和对齐人脸，再提取能表示人脸的特征，最后才能用特征进行匹配。
+    profiles: [p4]
+    source: 自编
+  - id: sg-face-recognition-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 训练人脸识别模型时，甲有两张不同表情的照片，乙有一张照片。哪种向量分布符合训练目标？
+    options: [三张照片的向量都尽量靠近, 甲的两个向量彼此远离，分别靠近乙的向量, 甲的两个向量彼此靠近，与乙的向量远离]
+    answer: 2
+    explanation: 向量要表示人的身份，而不是表情。同一人的不同照片应有相近的向量，不同人的向量应易于区分。
+    profiles: [p4]
+    source: 自编
+  - id: sg-face-recognition-p4-04
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 系统取相似度最高者，且仅当最高分大于0.95时才报告姓名。甲、乙、丙依次得0.91、0.95、0.89，结果是什么？
+    options: [报告甲, 报告乙, 报告丙, 报告“陌生人”]
+    answer: 3
+    explanation: 先比较三人的得分，最高分是乙的0.95。它等于阈值，不满足“大于0.95”的条件，因此系统报告“陌生人”。
+    profiles: [p4]
+    source: 自编
+  - id: sg-face-recognition-p4-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 一天有5000次验证尝试，其中4800次是本人验证。若拒识率为2%，预计有多少次本人验证被拒绝？
+    answers: ['96', 九十六]
+    normalize: number
+    explanation: 拒识率针对本人验证，应先选取4800次本人尝试，再算4800×0.02＝96次，不能用全部5000次作基数。
+    profiles: [p4]
+    source: 自编
+  - id: sg-face-recognition-p4-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 门禁按“相似度超过阈值就通过”放行。若优先减少陌生人被误放，哪种调整及其可能代价合理？
+    options: [提高阈值，但更多本人可能被拒绝, 提高阈值，但更多陌生人可能被放行, 降低阈值，但更多本人可能被拒绝]
+    answer: 0
+    explanation: 提高阈值后，原本刚能通过的比对可能不再通过。这能挡住部分误匹配，也可能拒绝原本能通过的本人。
+    profiles: [p4]
+    source: 自编
+  - id: sg-face-recognition-p4-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 在1:N辨识中，即使模型和阈值不变，扩大人员库也会给陌生人与库中某人误匹配提供更多机会。
+    answer: true
+    explanation: 候选人越多，陌生人的特征就有越多机会与某个候选人的特征达到匹配阈值。
+    profiles: [p4]
+    source: 自编
+  - id: sg-face-recognition-p4-08
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每个问题与最直接针对它的措施配对。
+    pairs: [[担心系统把照片当成现场真人, 增加活体检测], [需要量化两个人脸向量的方向有多接近, 计算余弦相似度], [某些人群错误率偏高，怀疑与训练样本有关, 检查训练数据中不同人群的比例]]
+    explanation: 活体检测关注是否为现场真人，余弦相似度衡量向量方向的接近程度。人群间的错误率差异则可能与训练数据比例失衡有关。
+    profiles: [p4]
+    source: 自编
+  - id: sg-face-recognition-p4-09
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 在公共场所安装人脸图像采集设备，只要设置显著提示标识，就无需论证是否为维护公共安全所必需。
+    answer: false
+    explanation: 提示标识用于告知公众，不能替代对安装必要性的论证。
+    profiles: [p4]
+    source: 自编
+  - id: sg-face-recognition-p4-10
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 社团打算为自愿参加刷脸签到的成员录入人脸信息。针对这项敏感个人信息的处理，哪种做法符合要求？
+    options: [把成员加入社团视为已经同意录入, 就人脸信息处理取得成员的单独同意, 用签到模型的准确率报告代替征求同意]
+    answer: 1
+    explanation: 人脸信息属于敏感个人信息，处理时须取得单独同意。加入社团不等于同意录入人脸，识别准确率也不能替代同意。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

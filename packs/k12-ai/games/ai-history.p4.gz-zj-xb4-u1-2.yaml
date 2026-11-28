@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 选必 4 1.2 人工智能的现状与发展 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 叶子识别工作台
+  intro: 把步骤卡排成一条从拍照到播报的流程。留意程序要到哪一步，才有依据决定是否请人重拍。
+  praise:
+  - 流程接通了，图像先送去分类，判断才有依据。
+  - 你还给不确定的结果留了出口，没有让程序硬猜。
+  hints:
+  - 先想清楚分类接口需要接收什么，再看它会返回什么。
+  - 要等类别和置信度返回，程序才能决定播报哪条消息。
+  steps:
+  - {id: capture, text: 用摄像头拍下叶子}
+  - {id: prepare, text: 把照片缩放到接口要求的尺寸}
+  - {id: classify, text: 提交处理好的照片，获取类别和置信度}
+  - {id: decide, text: 按置信度阈值选择类别名称或重拍提示}
+  - {id: speak, text: 用语音播报选定的消息}

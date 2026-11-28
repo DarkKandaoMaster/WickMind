@@ -115,4 +115,360 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u5-3]
     source: 自编
+  - id: sg-human-ai-future-p3-12
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 运动会筹备组想先请 AI 分担一项任务。哪项任务规则最明确，适合交给 AI 批量处理？
+    options: [协调两个班对比赛时间的分歧, 把报名表按已填的比赛项目分类, 安慰因受伤而退赛的同学]
+    answer: 1
+    explanation: 按已填项目分类，可以对每份表重复使用同一条规则；协调和安慰则需要理解当事人的想法。
+    profiles: [p3]
+    source: 自编
+  - id: sg-human-ai-future-p3-13
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: AI 一次生成了十张读书节海报草图。哪项工作最能体现人的审美判断？
+    options: [把十张草图调整到相同尺寸, 按生成时间给十张草图编号, 选出最能表现阅读乐趣的一张，并说明画面好在哪里]
+    answer: 2
+    explanation: 生成许多草图不等于知道哪张好。结合活动主题欣赏和取舍，才体现了审美判断。
+    profiles: [p3]
+    source: 自编
+  - id: sg-human-ai-future-p3-14
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小禾想练习“用例子支持观点”，已经写好一段话。她怎样向 AI 提问最符合自己的练习目标？
+    options: [我的例子能支持第一句的观点吗？请指出理由，先别替我改写。, 请围绕同一主题另写一段，让我直接换上。, 请数一数这段话有多少字，再列出最长的句子。]
+    answer: 0
+    explanation: 好问题应指向自己的学习目标。请 AI 分析例子与观点的关系，既能得到针对性反馈，又保留了自己修改的机会。
+    profiles: [p3]
+    source: 自编
+  - id: sg-human-ai-future-p3-15
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小组请 AI 为班级活动提建议，两位同学对建议有分歧。哪种做法最能发挥人的沟通能力？
+    options: [让 AI 再生成几遍，采用出现次数最多的建议, 让双方说出各自的顾虑，再一起商量调整方案, 比较双方发给 AI 的提问，采用提问较长的一方的方案]
+    answer: 1
+    explanation: 沟通需要倾听具体顾虑，再寻找双方能接受的办法。建议出现的次数和提问的长短都不能代替协商。
+    profiles: [p3]
+    source: 自编
+  - id: sg-human-ai-future-p3-16
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 志愿者遇到一位因迷路而焦急的游客。即使 AI 已给出路线，为什么仍需要志愿者参与？
+    options: [只有志愿者能把路线整理成文字, 游客一旦着急，AI 给出的路线就一定错误, 志愿者可以倾听游客的困难，并根据对方的反应解释路线]
+    answer: 2
+    explanation: 给出路线和帮助焦急的人理解路线是不同的任务，后者需要观察、倾听和灵活沟通。
+    profiles: [p3]
+    source: 自编
+  - id: sg-human-ai-future-p3-17
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 即使 AI 能生成一篇通顺的作文，自己练习写作仍有助于学会组织和表达想法。
+    answer: true
+    explanation: 写作的收获不仅是一篇成文，也包括在构思和修改时练习思考与表达。
+    profiles: [p3]
+    source: 自编
+  - id: sg-human-ai-future-p3-18
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只要注明“由 AI 生成”，就可以把嘲笑同学的图片发到班级群。
+    answer: false
+    explanation: 注明来源不能抵消对同学的伤害。使用者仍要对自己发布的内容负责。
+    profiles: [p3]
+    source: 自编
+  - id: sg-human-ai-future-p3-19
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把协作场景与最贴切的分工模式连起来。
+    pairs: [[AI 拟好通知，班长逐句修改后发布, AI 做初稿，人来把关], [AI 按规则处理普通订单，店员专门查看异常订单, AI 处理常规任务，人处理例外], [程序员写代码时，AI 随时给出下一行的补全建议, AI 当副驾驶，人在操作中选用建议]]
+    explanation: 区分三种模式，可以看 AI 是先交出初稿、筛出例外，还是在人操作时随时提供提示。
+    profiles: [p3]
+    source: 自编
+  - id: sg-human-ai-future-p3-20
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 小宁想用 AI 检查自己的解题思路。把从独立尝试到修改答案的步骤排好。
+    steps: [独立解题，写下自己的推理过程, 把这份推理交给 AI，请它指出可能有问题的步骤, 对照题目条件，判断 AI 指出的问题是否成立, 根据自己的判断修改答案]
+    explanation: 先独立思考，再用 AI 检查；修改的依据应是自己核实后的判断，而不是 AI 的意见本身。
+    profiles: [p3]
+    source: 自编
+  - id: sg-human-ai-future-p3-21
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 从“审美判断、持续学习、人际沟通”中选词填空：工具不断更新，小雨也不断学习新的用法，这体现了她的____能力。
+    answers: [持续学习]
+    explanation: 工具会变化，持续学习能帮助人适应变化，而不只是记住某一种工具的操作。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-human-ai-future-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 道路临时施工，车道线与现场指挥手势不一致。哪种分工最能体现人—车共驾的互补优势？
+    options: [车辆继续跟随原车道线，驾驶员只记录沿途情况, 车辆提示车道线变化，驾驶员结合现场指挥判断如何通行, 驾驶员关闭车辆提示，独自观察车道线和现场指挥]
+    answer: 1
+    explanation: 车辆可以辅助感知道路状态，驾驶员则能结合现场情境理解指挥意图，在情况变化时作出判断。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-8]
+    source: 自编
+  - id: sg-human-ai-future-p4-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 达芬奇手术机器人的手术刀定位精确，这就足以说明它能独立决定复杂手术中下一步该做什么。
+    answer: false
+    explanation: 精确执行动作不等于能判断该做什么。教材中的复杂手术依靠医生运用经验指挥机器人。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-8]
+    source: 自编
+  - id: sg-human-ai-future-p4-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 城市大脑需要了解道路通行情况。请将各参与方与其职责连线。
+    pairs: [[出行者, 使用导航应用，留下出行的数字痕迹], [路侧传感器, 感知道路上的车辆流量], [无线网络, 把各处采集的数据传到云端], [云端服务器, 汇聚并处理不同地点的数据]]
+    explanation: 人的活动和物联网感知提供了不同来源的数据，网络负责传输，云端机器负责汇聚和处理。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-8]
+    source: 自编
+  - id: sg-human-ai-future-p4-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 利用多个路口的车流数据形成全市路况概览。请按数据从产生到使用的顺序排列。
+    steps: [路侧设备采集各路口的车流数据, 无线网络将采集的数据送至云端, 云端汇总各路口的数据，形成路况概览, 交通管理人员查看概览，判断哪些区域需要关注]
+    explanation: 先有现场观测数据，才能传输并汇总。管理人员查看的是汇总后的全市路况，而非某一个路口的读数。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-8]
+    source: 自编
+  - id: sg-human-ai-future-p4-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 使用外骨骼机器人踢球时，即便踢球时机由人选择、动作由设备辅助完成，也体现了混合增强智能。
+    answer: true
+    explanation: 人的判断和设备的动作辅助共同服务于踢球任务，并不要求设备脱离人独立完成任务。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-8]
+    source: 自编
+  - id: sg-human-ai-future-p4-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 客服中心让 AI 回答有固定答复的咨询，由客服员处理复杂申诉。由此能得出什么结论？
+    options: [客服员人数会按 AI 接手的咨询比例减少, 同一岗位中，不同任务受 AI 的影响可以不同, 客服员今后的主要职责是记住更多固定答复]
+    answer: 1
+    explanation: 固定答复容易标准化，复杂申诉仍需要沟通与判断。部分任务被接手，不能直接推出岗位人数会减少多少。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-6]
+    source: 自编
+  - id: sg-human-ai-future-p4-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 学生用 AI 生成实验方案后，如果长期只看方案而不亲手操作，动手能力可能会衰退。
+    answer: true
+    explanation: AI 可以节省拟订方案的时间，但阅读方案不能替代动手练习。长期依赖工具可能使实践能力得不到锻炼。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-6]
+    source: 自编
+  - id: sg-human-ai-future-p4-08
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 校刊编辑部试用 AI 助手。将每种做法与它最直接体现的用机原则连线。
+    pairs: [[在文末标注哪些段落经 AI 润色, 透明], [不向公共 AI 服务上传受访者的家庭住址, 隐私], [检查 AI 推荐的采访名单是否总漏掉某一群体, 公平], [发现已刊发的 AI 辅助稿件有误，由编辑部负责更正, 问责]]
+    explanation: 透明关注是否说明工具的参与，隐私关注个人信息保护；公平关注群体是否受到不利影响，问责关注谁对结果负责。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-6]
+    source: 自编
+  - id: sg-human-ai-future-p4-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 社区服务站要改造咨询岗位，再依据新的分工培训员工。将下列工作按先后依赖关系排序。
+    steps: [列出咨询岗位目前的各项任务, 从清单中标出标准化、重复性的任务, 依据标记确定哪些任务交给 AI，哪些由员工负责, 针对员工在新分工中承担的任务开展培训]
+    explanation: 先弄清岗位包含哪些任务，才能判断哪些适合交给 AI；分工确定后，培训才能对准员工实际需要的技能。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-6]
+    source: 自编
+  - id: sg-human-ai-future-p4-10
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只要观察到某些工种因 AI 而消失，就足以断定全社会的就业岗位总数减少了。
+    answer: false
+    explanation: 工种消失只反映了替代效应。判断就业岗位总数的变化，还要考虑同期创造了多少新岗位。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-6]
+    source: 自编
+  - id: sg-human-ai-future-p4-11
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 医生原本发现了报告中的矛盾，却因为“系统都这样建议了”而放弃核查。这种过度信任自动系统建议的倾向叫作什么？
+    answers: [自动化偏见, 自动化偏差, 自动化偏误]
+    explanation: 问题不在于医生参考了 AI，而在于他因信任系统而忽略了已有疑点。高风险决策中的人工确认需要实质性核查。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-6]
+    source: 自编
+  - id: sg-human-ai-future-p4-12
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 在能源论坛上，同传系统能听清发言，却常把专业词译成日常含义。哪项改进最有针对性？
+    options: [改进语音识别，减少听错字词的情况, 利用能源领域的资料，使系统适应该领域的词义, 改进智能断句，使字幕按完整语句显示, 去除口头语，使译文更加简洁]
+    answer: 1
+    explanation: 问题不在于没听清，而在于选错了词义。领域自适应有助于系统结合会议主题处理专业表达。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-2]
+    source: 自编
+  - id: sg-human-ai-future-p4-13
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只要同一套系统集成了语音识别、断句和翻译技术，它就从弱人工智能变成了强人工智能。
+    answer: false
+    explanation: 多种技术可以共同完成会议同传这一特定任务，但这不能证明系统在其他任务中也具有人类的智能。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-2]
+    source: 自编
+  - id: sg-human-ai-future-p4-14
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 一台果园机器人能识别并采摘成熟果实。请将下列各项与其所属层面连线。
+    pairs: [[采集果实图像的传感器, 基础层], [识别成熟果实的计算机视觉技术, 技术层], [为果农提供采摘服务的机器人整机, 应用层]]
+    explanation: 传感器提供数据，计算机视觉技术分析图像，机器人整机则把这些硬件和技术集成起来，完成实际采摘任务。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-2]
+    source: 自编
+  - id: sg-human-ai-future-p4-15
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 新生首次使用个性化学习系统。请按各步所需信息的先后关系，排列从摸底到推荐练习的过程。
+    steps: [让新生完成一组摸底题, 根据摸底作答情况判断哪些知识尚未掌握, 针对尚未掌握的知识设定学习目标, 向新生推荐与该目标对应的练习]
+    explanation: 系统先通过测试了解学习者的起点，再依据发现的学习需要确定目标、选择练习。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-2]
+    source: 自编
+  - id: sg-human-ai-future-p4-16
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 工厂让机器人进入有害环境巡检，工人留在控制室分析异常。即使巡检用时不变，这种改造也有价值。
+    answer: true
+    explanation: 人工智能改变生产方式的价值不只体现在提速，还体现在减少人员进入危险环境的需要。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-2]
+    source: 自编
+  - id: sg-human-ai-future-p4-17
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 研究发现，一些高学历岗位对生成式 AI 的“暴露度”较高。这里的“暴露度较高”指什么？
+    options: [岗位中的写作、分析等任务较可能受 AI 影响, 从业者较可能失去整份工作, 从业者使用 AI 后的收入涨幅较大, 岗位对专业判断能力的要求较低]
+    answer: 0
+    explanation: 暴露度描述的是工作任务受 AI 影响的程度，不能直接用来判断岗位是否消失或收入如何变化。
+    profiles: [p4]
+    source: 自编
+  - id: sg-human-ai-future-p4-18
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 某项实验中，新手每小时完成的合格工单从 10 份增至 15 份，熟手从 20 份增至 22 份。结果支持哪项判断？
+    options: [新手使用助手后，效率已经超过熟手, 熟手从助手那里获得的效率提升更多, 两组效率都有提升，且效率差距缩小, 换到其他工作，两组也会获得相同增幅]
+    answer: 2
+    explanation: 新手每小时多完成 5 份，熟手多完成 2 份；两组的差距从每小时 10 份缩小到 7 份。
+    profiles: [p4]
+    source: 自编
+  - id: sg-human-ai-future-p4-19
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 学校试用 AI 辅助评定助学金。小林怀疑系统误读了他的材料。哪项安排最能保障他质疑评定结果的权利？
+    options: [公布系统在往年申请中的总体准确率, 让小林对申请页面的易用程度打分, 通知小林评定结果已由工作人员签收, 向小林说明评定依据，并允许他提交材料申请复核]
+    answer: 3
+    explanation: 可解释意味着申请人能知道与本人有关的评定理由，可争议意味着申请人有渠道指出错误并请求复核。
+    profiles: [p4]
+    source: 自编
+  - id: sg-human-ai-future-p4-20
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 班级要分析一份含姓名和健康信息的问卷，但无法确认在线 AI 服务会怎样保存输入。哪种做法最合适？
+    options: [上传原表，再要求 AI 在回答中隐去姓名, 不上传个人记录，只用虚构样例请 AI 建议分析方法, 通过班级公共账号上传原表，不用个人账号, 分批上传个人记录，让每次输入的条数更少]
+    answer: 1
+    explanation: 隐私保护要关注输入的数据。只改变输出格式、账号或上传批次，都没有阻止敏感记录进入不受控的服务。
+    profiles: [p4]
+    source: 自编
+  - id: sg-human-ai-future-p4-21
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 企业引入 AI 后，每周能用更少工时完成原有订单。哪项讨论最直接涉及“生产率红利如何分配”？
+    options: [比较两种助手在同一订单上的错误率, 分析系统为何在某类订单上耗时较长, 协商把节省的成本用于员工培训、奖金还是其他投入, 检查订单资料是否存放在获准使用的服务器上]
+    answer: 2
+    explanation: 分配关注效率提升带来的收益流向谁、用于什么，而不只是工具本身的表现。
+    profiles: [p4]
+    source: 自编
+  - id: sg-human-ai-future-p4-22
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 校规允许用 AI 检查错别字，但不允许用它代写正文。学生注明“正文由 AI 生成”，仍不符合这项规定。
+    answer: true
+    explanation: 说明 AI 的参与程度体现了透明，但披露使用情况不能代替遵守学术诚信规定。
+    profiles: [p4]
+    source: 自编
+  - id: sg-human-ai-future-p4-23
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 银行用 AI 辅助审核贷款，只要工作人员在系统自动拒贷后签收通知，就算由人作出了最终确认。
+    answer: false
+    explanation: 签收只是得知结果。高风险决策中的人应能审查 AI 的建议，并在决定生效前确认或更正它。
+    profiles: [p4]
+    source: 自编
+  - id: sg-human-ai-future-p4-24
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 研究小组用 AI 辅助调查。将每个行动与它最直接体现的能力配对。
+    pairs: [[把“了解校园生活”改成“比较不同年级的午休时长”, 问题定义], [查阅原始资料，核实 AI 引用的调查结论, 批判性思维], [回顾自己在哪些步骤依赖提示，据此调整学习计划, 元认知与学习力], [与组员商量分工，解决对成果展示方式的分歧, 沟通与协作]]
+    explanation: 明确要研究什么、判断证据是否可靠、反思自己的学习以及协调团队行动，分别对应四种不同的能力。
+    profiles: [p4]
+    source: 自编
+  - id: sg-human-ai-future-p4-25
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 学校想知道提供免费 AI 工具能否缩小学生使用机会的差距。请按试点各步所需的信息排序。
+    steps: [调查试点前各组学生使用 AI 工具的机会，作为比较基准, 依据调查结果选定服务时段，开放免费工具, 试点结束时按原调查口径再次收集各组数据, 对照两次调查中的组间差距，决定是否调整服务时段]
+    explanation: 先建立比较基准，再实施试点；用同一口径收集试点后的数据，才能比较差距的变化并据此调整。
+    profiles: [p4]
+    source: 自编
+  - id: sg-human-ai-future-p4-26
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 学习助手被设定为追求点击次数，却忽视学生是否学会。让 AI 追求的目标符合人的真实意图和价值，这称为目标什么？
+    answers: [对齐, 目标对齐, 价值对齐]
+    explanation: 点击次数不等于学习效果。对齐关注系统追求的目标是否符合人真正看重的结果。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

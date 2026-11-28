@@ -64,4 +64,251 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u6-3]
     source: 自编
+  - id: sg-ai-platform-p3-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 社团没有训练模型所需的大量数据，却想给程序加上翻译功能。哪种做法最合适？
+    options: [收集大量双语材料，从头训练模型, 调用开放平台已有的机器翻译接口, 调用语音合成接口，把原文朗读一遍]
+    answer: 1
+    explanation: 开放平台把训练好的能力做成接口，程序可以直接调用，不必自行训练翻译模型。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-platform-p3-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 文字识别接口要求提交图片。程序却只提交了“请识别海报上的文字”这句话，应怎样修改？
+    options: [在这句话里补上海报的文件名, 把“请识别”改成“请仔细识别”, 按接口规定的格式提交海报图片]
+    answer: 2
+    explanation: 文字识别接口需要读取实际的图片内容。文件名和任务说明都不能代替接口要求的图片。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-platform-p3-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 温湿度传感器的读数正确，但模型总是生成很长的播报稿。想让提醒更简短，应优先改哪里？
+    options: [在发给模型的请求中注明“只用一句话提醒”, 换一个温湿度传感器，仍发送相同读数, 保留整篇播报稿，用语音合成接口再读一次]
+    answer: 0
+    explanation: 读数告诉模型当前环境怎样，任务要求告诉模型怎样表达。想改变播报稿的篇幅，应把长度要求写清楚。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-platform-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小组准备把试用成功的语音助手推广到全校。为了判断能否这样使用、经费是否够用，应查看什么？
+    options: [试用时生成的第一段音频, 平台的使用条款和收费规则, 程序界面的按钮和配色]
+    answer: 1
+    explanation: 试用成功只能说明功能可以运行。推广前还要确认使用方式符合平台条款，并按收费规则估算费用。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-platform-p3-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要测试语音识别，只需一句普通问候。哪种测试材料最合适？
+    options: [未经同意录下的同学课间对话, 同学同意上传的含家庭住址的自我介绍, 同学专门录制并同意上传的“大家好”]
+    answer: 2
+    explanation: 上传录音前要征得同意，也要尽量避免上传敏感信息。一句普通问候已能满足这次测试的需要。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-platform-p3-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 调用开放平台的图像识别接口时，识别可以由平台服务器完成，自己的程序负责提交图片和接收结果。
+    answer: true
+    explanation: 接口把调用程序和平台服务连接起来，程序不必在本机运行图像识别模型。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-platform-p3-13
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 图像识别接口返回“猫，可信度95%”，就表示这张图片一定拍的是猫。
+    answer: false
+    explanation: 可信度不是正确性的保证。即使可信度较高，识别结果也可能出错。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-platform-p3-14
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为参观助手的每项任务连到最合适的接口。
+    pairs: [[把访客说出的中文问题转成文字, 语音识别], [把展牌照片上的字提取成文字, 文字识别], [把中文介绍译成英文, 机器翻译], [把写好的讲解词读给访客听, 语音合成]]
+    explanation: 选择接口时要看输入和目标输出：声音转文字与文字转声音方向相反，提取图片中的字也不同于翻译文字。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-platform-p3-15
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 校刊要用模型起草活动通知，并由编辑核对后发布。请按先后排列编辑的操作。
+    steps: [把确定好的活动信息和写作要求提交给模型, 接收模型返回的通知草稿, 对照活动信息核查草稿，改正其中的错误, 发布核查后的通知]
+    explanation: 先提供依据和要求，模型才能生成草稿。活动通知会影响读者的安排，发布前要由人核对。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-platform-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 陪伴机器人要在断网的活动室里拍照识物，照片不能离开设备。哪种方案符合要求？
+    options: [用开放平台的 SDK 将照片发给云端模型识别, 在设备上部署能识物的小模型，直接处理照片, 在设备上缩小照片，再调用云端识物接口]
+    answer: 1
+    explanation: 本地模型不需要把照片发到云端，断网时也能工作。使用 SDK 或先缩小照片，都不能消除云端调用对网络的依赖。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-1]
+    source: 自编
+  - id: sg-ai-platform-p4-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 提交语音对话模块的代码供全班交流时，可以保留读取环境变量的语句，而不提交接口密钥本身。
+    answer: true
+    explanation: 读取密钥的语句和密钥本身是两回事。程序运行时从环境变量取值，就不需要把密钥写进提交的代码。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-1]
+    source: 自编
+  - id: sg-ai-platform-p4-03
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 小组搭建陪伴机器人时，把每项任务连到对应的开发阶段。
+    pairs: [[访谈使用者，确认他们能接受多长的等待时间, 需求分析], [画图标明识物模块的结果如何传给播报模块, 总体设计], [编写程序，将识物接口接入机器人, 实现], [测量从拍照到开始播报实际用了多久, 测试与评估]]
+    explanation: 询问可接受的等待时间是在确定需求，实测等待时间是在检验成品；规划模块间的数据流属于设计，用代码接通模块属于实现。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-1]
+    source: 自编
+  - id: sg-ai-platform-p4-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 陪伴机器人要拍照识物并播报。请按数据流排出一次识物的步骤。
+    steps: [用摄像头采集一张照片, 把照片缩放到接口要求的尺寸, 调用识物接口，取得类别和置信度, 根据置信度决定播报类别还是提示“看不清”, 用语音播报选定的内容]
+    explanation: 接口处理的是预处理后的照片；只有拿到识别结果，程序才能按置信度选定播报内容。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-1]
+    source: 自编
+  - id: sg-ai-platform-p4-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 对话接口已在时限内返回数据，就可以跳过格式校验，直接把返回数据当作回复文本来播报。
+    answer: false
+    explanation: 按时返回只说明这次调用没有超时，不保证数据中含有预期的回复文本。程序仍需校验返回格式。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-1]
+    source: 自编
+  - id: sg-ai-platform-p4-06
+    type: fill
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 测试对话模块时，每次调用都超时。程序规定首次调用后最多重试2次，并用完重试机会。共调用几次？
+    answers: ['3', ３, 三, 3次, ３次, 三次]
+    normalize: number
+    explanation: 首次调用计1次，第一次重试后累计2次，第二次重试后累计3次并停止。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-1]
+    source: 自编
+  - id: sg-ai-platform-p4-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小组准备开发校园问答助手。在选择平台前，最应先弄清什么？
+    options: [请求数据用哪个字段名, 谁会使用助手、想解决什么问题、预算是多少, 用哪种颜色显示回复]
+    answer: 1
+    explanation: 先明确用户、目标和成本约束，才能判断平台的能力和费用是否符合需求。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-platform-p4-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 校史问答助手要先查学校提供的资料，再根据查到的内容作答。哪组平台能力最适合？
+    options: [语音识别与语音播报, 图像分类与语音播报, 知识库检索与对话生成]
+    answer: 2
+    explanation: 知识库检索负责找到相关校史资料，对话生成负责根据资料组织回答。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-platform-p4-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 更换语音识别平台后，程序按原平台的地址和字段发送请求，调用失败。应优先怎么做？
+    options: [对照新平台文档核对接口地址和请求字段, 保留原请求，只延长等待时间, 保留原请求，只增加重试次数]
+    answer: 0
+    explanation: 不同平台的接口地址和字段要求可能不同；等待或重试不能纠正请求本身的错误。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-platform-p4-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 接口要求识别准确率至少为90%，平均响应时间不超过2秒。哪组测试结果同时达标？
+    options: [准确率95%，平均响应2.3秒, 准确率89%，平均响应1.2秒, 准确率90%，平均响应2秒, 准确率88%，平均响应2.1秒]
+    answer: 2
+    explanation: “至少”和“不超过”都包含边界值，因此90%和2秒恰好同时满足要求。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-platform-p4-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 问答助手偶尔没有回复。为了分清是接口超时还是平台返回错误码，哪种记录最有用？
+    options: [记录每天使用助手的总人数, 逐次记录调用状态，标明超时或返回的错误码, 记录每周新增了哪些提问主题]
+    answer: 1
+    explanation: 逐次调用日志能把一次失败与对应的超时或错误码联系起来，便于排查。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-platform-p4-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 云端接口按调用量计费时，只知道用户人数，不知道每人调用多少次，也能确定总费用。
+    answer: false
+    explanation: 相同人数可能产生不同的调用量，因此仅凭人数不能确定按调用量计算的费用。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-platform-p4-13
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 语音助手上线后，根据用户反馈调整交互提示，属于部署后的维护与改进。
+    answer: true
+    explanation: 上线不是开发工作的终点，还应收集反馈并持续改进应用。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-platform-p4-14
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把三种开发需求与最符合其描述的平台形态连起来。
+    pairs: [[下载模型，在自己的电脑上微调, 开源框架与模型库], [通过 REST API 按次使用现成的语音识别服务, 云端 AI 开放平台], [把对话、知识库检索和函数调用编排成多步任务, 大模型服务与智能体平台]]
+    explanation: 三种需求的重点分别是本地微调、通过接口使用现成能力，以及编排多步骤的智能体应用。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-platform-p4-15
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 程序已备好待发送的数据。按先后顺序排列一次成功的 JSON 接口调用操作。
+    steps: [把待发送的数据转成 JSON 文本并编码为字节, 用这些字节作为请求体，构造带鉴权信息的请求, 发送请求，获得平台响应, 读取响应内容，解码并解析为程序可用的数据]
+    explanation: 构造请求需要先准备请求体；只有发送请求并获得响应后，才能读取和解析返回内容。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-platform-p4-16
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 置信度低于0.80就提示重拍。四次识别的置信度依次为0.79、0.80、0.92、0.63，共提示重拍几次？
+    answers: ['2', 二, 两, 2次, 两次, 二次]
+    normalize: number
+    explanation: 0.79低于阈值，提示重拍；0.80等于阈值，0.92高于阈值，都不提示。最后的0.63低于阈值，所以共提示2次。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

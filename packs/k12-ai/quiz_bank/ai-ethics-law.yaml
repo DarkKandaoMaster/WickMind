@@ -53,4 +53,432 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u5-4]
     source: 自编
+  - id: sg-ai-ethics-law-p3-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 社区打算用 AI 帮居民办事。要判断这个项目是否以人为本，最该先问什么？
+    options: [系统能同时运行多少个模型？, 居民办事时遇到的困难能得到缓解吗？, 系统界面能展示多少种动画？]
+    answer: 1
+    explanation: 以人为本要从人的实际需要出发。模型数量和界面效果都不能直接说明居民是否受益。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-ethics-law-p3-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 校报想用 AI 了解同学们爱看哪些栏目。哪份材料既能回答问题，又能保护隐私？
+    options: [附有姓名和联系方式的读者问卷, 同学们谈论校报的私人聊天记录, 不含个人信息的各栏目得票数]
+    answer: 2
+    explanation: 各栏目的得票数就能反映阅读偏好，没必要把个人信息交给 AI。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-ethics-law-p3-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 班级用了三个月的 AI 值日排班系统，后来发现安排有误，却查不到是谁确认了排班表。最需要改进哪一点？
+    options: [记录每次排班由谁审核确认, 让 AI 多生成几份备选排班表, 把每周的排班表印成不同颜色]
+    answer: 0
+    explanation: 记录审核确认的人，能让决定有据可查，出现问题时可以追溯责任。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-ethics-law-p3-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 视频应用把用户连续观看的时间越长当作推荐效果越好。只用这个标准有什么问题？
+    options: [观看时间长，说明内容没有按兴趣推荐, 观看时间长，不能说明推荐有益，还可能是用户沉迷了, 观看时间长，说明视频一定是 AI 生成的]
+    answer: 1
+    explanation: 推荐效果不能只看用户是否一直观看，还要考虑推荐对人的影响。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-ethics-law-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 语音助手测试时只听过一种口音，给其他口音的同学使用时常常听错。哪种做法最有助于促进公平？
+    options: [只公布所有同学合在一起的平均识别成绩, 让经常被听错的同学自己练习改变口音, 反馈不同口音的识别差异，请开发者改进]
+    answer: 2
+    explanation: 测试数据有偏差，可能让一部分人得不到同样好的服务。反馈群体间的差异有助于发现和改进问题。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-ethics-law-p3-11
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 普通同学不开发 AI，也需要学习怎样合乎伦理地使用 AI。
+    answer: true
+    explanation: 提升伦理素养是对每个参与者的要求，使用者也不例外。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-ethics-law-p3-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只要使用 AI 的目的是为大家做好事，就可以不考虑个人信息的使用是否合法。
+    answer: false
+    explanation: 服务公共利益不能代替合法使用个人信息的要求，做好事也要保护隐私。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-ethics-law-p3-13
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 校园 AI 展上出现了三个问题，请为每个问题选出直接针对它的改进措施。
+    pairs: [[地图助手把图书馆的位置标错了, 向维护人员反馈标错的地点], [讲解机器人启动后，人就无法让它停下, 为工作人员提供随时中止讲解的操作方式], [现场用伪造的校长声音为展品作推荐, 撤下冒充校长的语音，由展品作者自己介绍]]
+    explanation: 事实错误需要反馈，不能中止说明人缺少控制权，冒用他人的声音则应停止。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-ethics-law-p3-14
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 班委准备参考 AI 建议制定活动计划。请排好从提出任务到公布计划的顺序。
+    steps: [把活动目标和同学们的需求告诉 AI, 阅读 AI 针对这些需求给出的建议, 班委讨论这些建议，决定哪些写入最终计划, 向全班公布已经确定的计划]
+    explanation: AI 可以根据需求提供建议，但建议是否合适，要由人判断；确定计划后再公布。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-ethics-law-p3-15
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 在 AI 的设计和使用中，伦理原则指明方向，法律法规划出什么？（填两个字）
+    answers: [底线]
+    explanation: 伦理原则引导人们向善，法律法规则明确哪些界限不能越过。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-ethics-law-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 学校准备用智能系统辅助分配社团名额。哪种做法兼顾了激励发展与合理规制？
+    options: [将分配速度作为推广系统的唯一依据, 在试点前评估分配规则是否公平，再根据试点结果改进系统, 为避免系统出错，今后只考虑人工分配方案]
+    answer: 1
+    explanation: 分配名额既是技术应用，也关系到学生获得机会是否公平。试点前预判风险、试点后改进规则，既能发挥技术潜力，也能防范风险。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-1]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 两套没有实体机身的智能调度系统相互协调时，它们之间应遵守的准则也属于人工智能伦理的研究范围。
+    answer: true
+    explanation: 人工智能伦理中的“机”可以是算法或系统，不限于实体机器人。系统之间协作时应遵守什么准则，是机与机之间的伦理问题。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-1]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-03
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 将每个问题与它在教材中对应的研究视角连起来。
+    pairs: [[日常交往中，人们应怎样对待彼此？, 传统伦理：人与人相处的准则], [规划水电站工程时，应维护哪些道德价值？, 工程伦理：工程项目中的价值取舍], [自动驾驶系统面临事故时，应如何权衡乘客与路人的安全？, 人工智能伦理：智能系统决策中的价值取舍]]
+    explanation: 区分这三个视角，要看问题的重点是一般社会关系、具体工程项目，还是智能系统参与决策时应遵守的准则。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-1]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 团队想把“公平分配预约机会”嵌入智能预约系统。按各步所需的前提排序。
+    steps: [明确什么样的预约结果符合公平要求, 依据这一要求制定算法可执行的分配规则, 用典型预约情境检验执行该规则后的结果, 根据检验中发现的偏差调整规则]
+    explanation: 有了公平标准，才能把标准转化为算法规则并检验执行结果；针对偏差的调整要以检验结果为依据。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-1]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-05
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 自动驾驶系统能自主作出部分决定，就不再需要用法律规范明确相关责任。
+    answer: false
+    explanation: 自主决策不等于免于问责。仍需法律规范和相应的技术手段，使系统行为透明、相关责任可追究。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-1]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 同学拟用收集人脸照片的方式测试识别程序。按照最小必要原则，制定方案时首先应考虑什么？
+    options: [测试项目越多越好，每项都收集同样多的照片, 每项测试是否确需人脸信息，需要时只收集必要的数据, 只要不公布测试结果，就可以保留所有照片备用]
+    answer: 1
+    explanation: 人脸等生物识别信息属于敏感个人信息。最小必要原则要求根据测试目的限定收集范围，而不是因为数据可能有用就收集。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-3]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 人脸识别程序在强光、戴墨镜等测试中均未出错，安全评估报告就可以断言它在所有条件下都正确。
+    answer: false
+    explanation: 测试通过只能说明程序在已测用例中没有出错，不能排除未覆盖的条件下出现错误。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-3]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-08
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 为误导识别程序，有人给熊猫图像加入噪声。加入干扰后用于误导程序的整幅图像称为什么？
+    answers: [对抗样本, 对抗性样本, adversarial example]
+    explanation: 对抗样本是被特意加入干扰、用来诱使模型误判的样本。在这个例子中，它指叠加噪声后的熊猫图像，而不是噪声本身。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-3]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-09
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 制作并在网上发布 AI 生成的自动驾驶安全演示视频时，将各项措施与其直接目的配对。
+    pairs: [[在画面上显著提示“AI 生成”, 让观众观看时就能辨别内容来源], [在文件元数据中写入生成合成标识, 让文件携带可供读取的隐式来源信息], [由人员核对视频中对误判原因的解说, 减少模型编造的解释被当作事实传播的风险]]
+    explanation: 显式标识面向观众，隐式标识写入元数据。标识说明内容来源，不证明内容正确，因此不能代替事实核对。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-3]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-10
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 设计测试来检查人脸识别程序在强光下是否可靠。将从识别风险到验证改进的步骤排序。
+    steps: [在需求分析阶段指出强光可能导致漏识别人脸, 针对该风险选取强光下的人脸图像作为测试用例, 运行这些用例，将输出与预期结果对照并记录误判, 根据记录改进程序，再用相应用例复测]
+    explanation: 先明确要防范的风险，才能有针对性地选取用例；改进要依据实际测试结果，并通过复测检查效果。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-3]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-11
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 自动驾驶系统漏识别停车标志并引发事故时，应结合事故日志调查设计、制造和使用环节，再分析责任归属。
+    answer: true
+    explanation: 漏识别是调查线索，不能仅凭这一结果认定某一方负责。事故日志有助于还原过程，分析各环节与事故的关系。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-3]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-12
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 平台能根据消费记录预测顾客愿意支付的价格。下列哪种做法属于大数据“杀熟”？
+    options: [按顾客偏好推荐不同价位的房型，同一房型的报价规则不变, 在交易条件相同的情况下，仅因老顾客不常比价就向其报出更高房价, 按是否含早餐为客房定价，并向所有顾客说明价差]
+    answer: 1
+    explanation: 关键不在于顾客看到的价格是否不同，而在于平台是否利用用户画像，在相同交易条件下实施不合理的差别待遇。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-2]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-13
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只要事故发生时车辆处于自动驾驶模式，就可以不调查系统设计、车辆设置和人员操作，直接由算法担责。
+    answer: false
+    explanation: 自动驾驶模式只说明当时由系统控制车辆，不能说明事故由谁造成。归责还需根据事故记录，调查设计者、厂商和使用者等相关方的行为。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-2]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-14
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 一个招聘平台用 AI 辅助筛选简历。把各项措施与其最直接体现的伦理要求配对。
+    pairs: [[检查同等条件的应聘者是否因性别不同而被区别对待, 公平公正], [向应聘者说明影响其筛选结果的主要因素, 透明可解释], [允许审核员暂停自动筛选并接管审核, 人可干预、系统可控], [只收集筛选岗位所必需的个人信息, 尊重隐私]]
+    explanation: 四项措施分别回答了四个问题：是否区别对待、为何得出结果、人能否接管、哪些个人信息有必要收集。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-2]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-15
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 自动驾驶测试开始前，团队要把“人能及时接管”落到实处。请按后一步依赖前一步的关系排序。
+    steps: [在需求分析时识别驾驶员可能来不及接管的情形, 针对识别出的情形制定接管提示规则, 按提示规则制作可操作的原型, 用原型验证驾驶员能否及时接管]
+    explanation: 先识别伦理风险，才能针对风险制定规则；再把规则做成原型，才能检验它是否真正支持人的干预。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-2]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-16
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用户同意把个人资料用于生成自己的社交画像，不等于同意平台把资料交给第三方分析其政治倾向。
+    answer: true
+    explanation: 两种用法的目的和资料接收方都不同。对前一种用途的同意不能直接当作对后一种用途的授权。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-2]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-17
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: AI 合成视频的画面上已有可见提示。按生成合成内容标识要求，写入文件元数据的另一类标识称为哪种标识？
+    answers: [隐式标识, 隐式]
+    explanation: 画面上供观众直接识别的提示属于显式标识；写入文件元数据、可由软件读取的标识属于隐式标识。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u5-2]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-18
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 阅读平台用算法推荐文章。小林不想再按自己的阅读兴趣接收推荐，平台应提供哪项功能？
+    options: [调整不同兴趣标签的权重, 关闭个性化推荐, 隐藏文章下方的推荐理由, 减少每次显示的推荐篇数]
+    answer: 1
+    explanation: 算法推荐服务应允许用户关闭个性化推荐。调整标签权重或减少篇数，都没有让用户退出按兴趣推荐的模式。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-19
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 团队为公众开发生成式 AI 写作服务时，网页文章可以免费阅读，并不足以证明将它用作训练数据是合法的。
+    answer: true
+    explanation: 生成式 AI 服务应使用来源合法的训练数据。能否免费阅读与能否合法用于训练，是两个不同的问题。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-20
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 商场想用室内送货机器人穿过露天广场。该型号只通过了室内运行评估，哪种安排符合应用安全规范？
+    options: [选择晴天按室内路线的评估结果运行, 在广场张贴试用告示后按原计划运行, 先限定在室内运行，经室外安全评估确认适用后再扩展路线]
+    answer: 2
+    explanation: 应用范围应与安全评估确认的条件相符。选择晴天或张贴告示不能代替对新环境的评估。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-21
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 将每项工作与教材中最直接对应的规则类别配对。
+    pairs: [[在编写算法时排除歧视性决策条件, 设计规则], [在服务运行期间保护用户提交的个人数据, 应用规则], [明确产品致损时的问责和赔偿机制, 责任规则], [面向公众开设智能设备安全使用课程, 教育规则]]
+    explanation: 区分类别可以看工作直接针对什么：算法如何设计、服务如何使用数据、造成损害后如何担责，还是公众如何学会安全使用。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-22
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 平台用算法判定某篇投稿不予展示。作者要针对判定理由提出申诉，请按信息依赖关系排列流程。
+    steps: [平台向作者说明判定结果和理由, 作者针对该理由提交异议和相关材料, 复核人员依据异议材料核查原判定, 平台将复核结论反馈给作者]
+    explanation: 作者先了解理由，才能有针对性地提出异议；复核人员收到材料并完成核查后，平台才能反馈复核结论。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-23
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 制定人工智能算法的监管标准时，问责属于事故发生后的工作，不应纳入标准的制定范围。
+    answer: false
+    explanation: 算法监管标准不仅包括性能标准和设计标准，还包括责任标准。预先明确责任，有助于问题发生后开展问责。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-24
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 用正确文本核对语音转写结果，发现系统对某种口音的误判率较高。哪项检查最能判断这是否与训练数据的代表性有关？
+    options: [统计所有测试录音的平均时长, 比较各类口音在训练录音中的占比与在实际使用中的占比, 比较各类口音的用户修改转写结果所需的时间, 检查转写界面是否提供错误反馈按钮]
+    answer: 1
+    explanation: 如果某种口音在实际使用中常见，在训练数据中却很少，就有理由进一步调查数据代表性不足是否造成了误判差距。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-25
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 平台让用户把私人日记输入生成式 AI，以便生成摘要。哪项措施最直接针对用户输入信息的隐私风险？
+    options: [在生成的摘要旁标注“AI 生成”, 让用户给摘要的准确程度打分, 限制对日记原文的访问，不向无关人员展示, 检查不同长度日记的摘要效果]
+    answer: 2
+    explanation: 日记原文属于用户输入的信息，限制访问能减少隐私泄露。给摘要加标识是说明内容来源，不能代替对原文的保护。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-26
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 某项 AI 应用被判定为高风险，但不属于不可接受风险。按欧盟《人工智能法》的分级监管思路，应如何对待？
+    options: [针对高风险系统提出严格要求, 按不可接受风险应用予以禁止, 仅按普通应用管理，待造成损害再提高要求]
+    answer: 0
+    explanation: 分级监管区分高风险和不可接受风险：前者面临严格要求，后者受到禁止。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-27
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 城市拟用 AI 辅助制定应急物资配送规则。对于不同社区需求冲突时的优先次序，哪种做法最能体现公众参与？
+    options: [由工程师选定次序，向社区演示系统运行速度, 沿用历史配送次序，让系统自动学习既有安排, 由开发团队投票决定，事后公布各方案得票数, 说明备选规则对各社区的影响，听取居民意见后再确定规则]
+    answer: 3
+    explanation: 优先次序涉及不同社区的利益。公众参与不仅是知道结果，还意味着受影响的人能在决定形成前了解取舍、表达意见。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-28
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 为判断贷款审核模型是否公平，只要知道模型对所有申请人的总体判断准确率，就不必检查不同群体的误判情况。
+    answer: false
+    explanation: 总体准确率可能掩盖某个群体中集中的误判。公平性审计需要检查不同群体是否受到系统性不利影响。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-29
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 学校用 AI 辅助认定资助资格时，让审核人员在结果生效前核对材料并有权纠正模型判断，体现了“人在回路”。
+    answer: true
+    explanation: 审核人员能够在决策生效前实质干预，模型提供建议而不取代人的最终判断。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-30
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 将每种现象与它最直接体现的社会影响连起来。
+    pairs: [[用户长期只接触与自己观点相近的推荐内容, 信息茧房], [缺乏上网设备的家庭难以使用在线智能服务, 数字鸿沟], [企业减少重复录入岗位，增设模型维护岗位, 就业结构变化], [作者与平台就 AI 作品是否侵犯原作著作权发生争议, 知识产权问题]]
+    explanation: 判断时要区分受影响的对象：接触到的信息范围、获得数字服务的机会、岗位构成和作品权利是不同的问题。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-31
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从读到 AI 生成的实验报告摘要开始，按信息依赖关系排列核查步骤。
+    steps: [从摘要中找出需要核实的实验结论, 针对该结论，在原报告中查找对应的实验记录, 把找到的记录与摘要中的结论逐项比较, 根据比较结果，保留有依据的表述并纠正不符之处]
+    explanation: 生成内容可能有误。先明确要查什么，再找原始依据，才能通过比较判断哪些表述需要修改。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-32
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: AI 问答系统编出一篇并不存在的论文，还给出了看似可信的标题。这种生成貌似真实却无事实依据内容的现象称为什么？
+    answers: [模型幻觉, 幻觉, AI幻觉, AI 幻觉, 人工智能幻觉]
+    explanation: 模型能生成流畅、具体的文字，却不保证所述事实存在；虚构论文就是模型幻觉的例子。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-ethics-law-p4-33
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: AI 预警系统漏发了通知。调查组要区分“模型未触发预警”和“预警已触发但通知未发出”，哪份材料最有用？
+    options: [该模型上线前的平均准确率报告, 事发时按时间关联的模型输出与通知发送日志, 用户对通知界面是否易用的评价, 开发团队对预警流程的设计说明]
+    answer: 1
+    explanation: 关联日志能还原事发时模型和发送环节各自实际发生了什么。设计说明只能描述预期流程，不能证明当时是否按流程运行。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

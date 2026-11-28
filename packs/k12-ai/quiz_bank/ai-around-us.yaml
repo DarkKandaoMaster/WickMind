@@ -1,6 +1,204 @@
 # scenegen 生成（tools/scenegen/quiz.py）：身边的人工智能 题库（schema 见 backend/app/agent/quizbank.py）。
 topic: ai-around-us
 items:
+  # --- scenegen p1 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-around-us-p1-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 想听故事，你可以对智能音箱说什么？
+    options: [前方左转, 讲个故事, 回去充电]
+    answer: 1
+    explanation: 你说“讲个故事”，智能音箱就会按你的话讲故事。
+    profiles: [p1]
+    source: 自编
+  - id: sg-ai-around-us-p1-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪样东西能帮你把小狗的照片放在一起？
+    options: [手机相册, 智能音箱, 扫地机器人]
+    answer: 0
+    explanation: 手机相册能“看”出哪些照片里有小狗，把这些照片放在一起。
+    profiles: [p1]
+    source: 自编
+  - id: sg-ai-around-us-p1-03
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 扫地机器人碰到墙，会怎么走？
+    options: [一直往墙上顶, 拐个弯再走]
+    answer: 1
+    explanation: 前面的路被墙挡住了，扫地机器人会换个方向走。
+    profiles: [p1]
+    source: 自编
+  - id: sg-ai-around-us-p1-04
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 人脸识别闸机要“看”哪里来认出你？
+    options: [你的书包, 你的鞋子, 你的脸]
+    answer: 2
+    explanation: 人脸识别闸机靠“看”脸认人，认出你就开门。
+    profiles: [p1]
+    source: 自编
+  - id: sg-ai-around-us-p1-05
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 坐车时，哪句话是导航在指路？
+    options: [前方左转, 故事开始啦, 该充电啦]
+    answer: 0
+    explanation: “前方左转”告诉开车的人接下来往哪边走。
+    profiles: [p1]
+    source: 自编
+  - id: sg-ai-around-us-p1-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 扫地机器人电量低了，只能等人抱回去充电。
+    answer: false
+    explanation: 不用等人抱，扫地机器人电量低时会自己回去充电。
+    profiles: [p1]
+    source: 自编
+  - id: sg-ai-around-us-p1-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 音箱能照你说的做，是因为它会“做”什么？
+    options: [看照片, 听你说话, 认你的脸]
+    answer: 1
+    explanation: 你用声音告诉音箱想做什么，它要先“听”你说话。
+    profiles: [p1]
+    source: 自编
+  - id: sg-ai-around-us-p1-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 相册找小狗和闸机认人，都用到了“看”的本领。
+    answer: true
+    explanation: 相册“看”的是照片里的小狗，闸机“看”的是人的脸。
+    profiles: [p1]
+    source: 自编
+  - id: sg-ai-around-us-p1-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 扫地机器人说的“想”，指的是哪件事？
+    options: [想听哪个故事, 想看哪张照片, 决定下一步怎么走]
+    answer: 2
+    explanation: 这里的“想”是说机器人会根据情况选下一步，比如碰到墙就拐弯。
+    profiles: [p1]
+    source: 自编
+  - id: sg-ai-around-us-p1-10
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 你想做的事，可以请谁帮忙？
+    pairs: [[想知道怎么走, 导航], [想找小狗照片, 手机相册], [想听个故事, 智能音箱]]
+    explanation: 导航能指路，相册能把小狗的照片放在一起，音箱能按你的话讲故事。
+    profiles: [p1]
+    source: 自编
+  # --- scenegen p1 结束 ---
+
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-around-us-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 你说“设个闹钟”，手机把这句话转成文字，靠的是什么？
+    options: [语音识别, 人脸识别, 语义理解]
+    answer: 0
+    explanation: 语音识别负责把说话声变成文字。弄清你想设闹钟，才是语义理解的任务。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-around-us-p2-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 用脸解锁时，手机把刚拍下的脸和什么比对？
+    options: [相册里所有人的脸, 登记过的人脸, 手机屏幕的壁纸]
+    answer: 1
+    explanation: 手机看刚拍下的脸和登记过的脸是否足够相似，以此判断是否解锁。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-around-us-p2-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 导航估算“还要15分钟”，会参考哪条信息？
+    options: [路上乘客爱听的歌, 司机以前点过的赞, 许多车辆的实时速度]
+    answer: 2
+    explanation: 许多车辆上报的速度能反映路上行驶得快不快，帮助导航估算还要走多久。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-around-us-p2-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 空调会根据房间人数自动调温。哪一步是“程序决策”？
+    options: [感知房间里有几人, 决定把温度调到几度]
+    answer: 1
+    explanation: 感知人数是收集信息，程序根据人数决定怎样调温，才是在做决策。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-around-us-p2-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小雨常给画画视频点赞，为什么又收到了画画视频？
+    options: [系统从点赞猜她的喜好, 系统在比对她的人脸, 系统在估算她的路程]
+    answer: 0
+    explanation: 点赞是推荐系统猜测喜好的线索。小雨常给画画视频点赞，系统就可能多推这类视频。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-around-us-p2-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 如果总是只收到喜欢的那类视频，就可能少看到其他内容。
+    answer: true
+    explanation: 推荐内容如果集中在你喜欢的一类，其他类型的内容就不容易出现在你面前。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-around-us-p2-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 出行时，AI只能用来导航，不能帮打车软件派单。
+    answer: false
+    explanation: 除了导航，打车软件给司机派单、共享单车的调度也可以用到AI。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-around-us-p2-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把应用和它要完成的任务连起来。
+    pairs: [[校门人脸考勤机, 比对登记过的脸], [音乐推荐, 猜想听哪首歌], [共享单车调度, 安排单车调往哪里]]
+    explanation: 人脸考勤要判断来的是谁，音乐推荐要猜用户的喜好，单车调度要安排车辆。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-around-us-p2-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 天暗了，智能灯怎样自动亮起来？按先后排序。
+    steps: [传感器感知天色变暗, 程序决定开灯, 灯亮起来]
+    explanation: 传感器先感知天色，程序再根据天色决定开灯，最后灯才亮起来。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-around-us-p2-10
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 语音助手弄清“叫我起床”是要设闹钟，这叫语义____。
+    answers: [理解]
+    explanation: “语义理解”指弄清一句话表达的意思，也就是明白你想让助手做什么。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
   # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
   - id: sg-ai-around-us-p3-01
     type: choice
@@ -124,4 +322,412 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u5-1]
     source: 自编
+  - id: sg-ai-around-us-p3-13
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 想让语音助手听懂更多方言，补充哪种训练数据最有针对性？
+    options: [更多人朗读普通话的录音, 人们用不同方言说话的录音, 更多乐器在不同场地演奏的录音]
+    answer: 1
+    explanation: 语音识别从录音中学习。训练数据包含多种方言，系统就有机会学到这些方言的语音特点。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-around-us-p3-14
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两段视频都被点开了一次。推荐系统还可以参考哪条记录，了解用户观看两段视频时的差别？
+    options: [两段视频各自的总时长, 两段视频各自的发布时间, 用户在每段视频上的停留时长]
+    answer: 2
+    explanation: 停留时长记录了用户实际在内容上停留了多久。视频本身的总时长不等于用户的停留时长。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-around-us-p3-15
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 医生要查看一批 X 光片。哪种做法体现了 AI 在辅助阅片，而不只是存储或显示图像？
+    options: [识别片中的图像特征，供医生参考, 按拍摄日期保存每张片子, 按医生选定的大小显示片子]
+    answer: 0
+    explanation: 辅助阅片用到了图像识别，能帮助医生分析片中的内容；保存和调整显示大小本身不需要识别内容。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-around-us-p3-16
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 邮箱判断一封来信是否属于垃圾邮件，是在做文本分类。
+    answer: true
+    explanation: 系统分析邮件文本，判断它属于垃圾邮件还是正常邮件，这就是文本分类。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-around-us-p3-17
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 同一次刷脸通行中，把每条设备记录连到对应的环节。
+    pairs: [[摄像头拍下了人脸, 感知], [系统判断人脸与登记记录相符, 决策], [闸门已打开, 执行]]
+    explanation: 拍摄是获取信息，比对并判断是利用信息作出决定，打开闸门是落实决定。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-around-us-p3-18
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 导航要估算某路段现在是否拥堵。哪组数据最能直接反映这一路段的通行情况？
+    options: [沿途各路口的名称和编号, 当前许多车辆的位置和速度, 目的地附近停车场的名称和地址]
+    answer: 1
+    explanation: 位置说明车辆在哪段路上，速度反映车辆行进的快慢。汇集许多车辆的数据有助于估算路况。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-around-us-p3-19
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用拍照翻译读懂一块外文路牌，把处理过程按先后排列。
+    steps: [拍下路牌，得到图片, 从图片中识别出外文文字, 把识别出的文字翻译成中文, 在路牌图片上显示中文译文]
+    explanation: 图片要先经过文字识别，得到的文字才能交给机器翻译；有了译文才能显示。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-around-us-p3-20
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 银行系统把一笔交易标为“可疑”，就说明这笔交易已被证实有问题。
+    answer: false
+    explanation: 异常检测给出的是可疑提示；发现异常和证实有问题不是一回事。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-around-us-p3-21
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 农业无人机拍下田间画面。哪项工作最能体现它在识别病虫害？
+    options: [把画面按拍摄时间存好, 把画面传送到地面的屏幕上, 分析画面，指出疑似有病虫害的作物]
+    answer: 2
+    explanation: 识别病虫害需要分析画面中的作物并作出判断，而保存、传送画面并不要求理解画面内容。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-around-us-p3-22
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 录音、人脸照片、点击记录的形式不同，但都可供 AI 学习。用于训练系统的这些材料统称为训练____。
+    answers: [数据]
+    explanation: 这些材料都是训练数据。系统可以从中学习语音、人脸特征或用户行为的规律。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-around-us-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 学校想借助“智能＋教育”实现个性化学习。哪种做法最符合这一目标？
+    options: [把全班统一的练习册扫描成电子版, 根据每名学生的学习情况推荐练习, 把同一段讲课视频投放到各班屏幕上]
+    answer: 1
+    explanation: 个性化学习的关键是让学习内容适应学生之间的差异，而不只是改变材料的载体或播放方式。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-02
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只要导航软件找到了里程最短的路线，就可以断定这条路线的通行时间也最短。
+    answer: false
+    explanation: 里程和通行时间不是同一指标。较短的路线可能更拥堵，因此导航软件还会利用历史与实时轨迹预测通行时间。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 将各领域的智能系统与它所支持的工作连起来。
+    pairs: [[智能农业, 统筹农产品种植、销售和服务], [智能医疗, 为医生处理疑难病症提供参考方案], [智能司法, 辅助法官分析案例], [智能交通, 结合路况、人流和车流提高通行效率]]
+    explanation: “智能＋X”的作用取决于具体场景：农业关注农产品全链条管理，医疗和司法为专业人员提供辅助，交通则综合多种信息改善通行。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 按教材中的智能制造流程，将一辆定制汽车从提出需求到投产的环节排序。
+    steps: [消费者选定外观和性能参数，将需求发布到云端, 智能工厂接收订单，分解生产任务, 在虚拟工厂中重构生产线并进行仿真验证, 投入实际生产]
+    explanation: 订单为任务分解提供依据；先在虚拟工厂验证生产安排，再进入实际生产。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-05
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用户说“帮我订餐”时，语音助手把这句话准确转成文字，就已经完成了订餐。
+    answer: false
+    explanation: 把语音转成文字只是语音识别。助手还要理解订餐意图，必要时询问餐品等信息，再办理订餐。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小组设计的音乐应用用协同过滤推荐歌曲。哪条理由最能解释它为什么向小林推荐某首新歌？
+    options: [这首歌的曲风与小林收藏的歌相近, 与小林听歌喜好相近的用户喜欢这首歌, 这首歌在全站新歌榜上排名第一]
+    answer: 1
+    explanation: 协同过滤利用喜好相似的用户的行为来推荐歌曲；比较歌曲本身的曲风则属于基于内容的推荐。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 小组的人脸解锁原型在明亮教室里测试准确，就足以说明它在昏暗楼道里也能准确验证身份。
+    answer: false
+    explanation: 明亮教室里的测试没有覆盖弱光条件。要判断系统对光照变化是否稳健，还需要在弱光场景中测试。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-08
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 测试智能家居语音助手时，小组记录了四个正确的中间结果。把每个结果与产生它的环节连起来。
+    pairs: [[屏幕上显示出用户说的原话“帮我开灯”, 自动语音识别], [从文字中提取出操作是“打开”、设备是“灯”, 自然语言理解], [因尚未指定房间，决定追问“打开哪间屋的灯？”, 对话管理], [把拟好的追问文字读出声, 语音合成]]
+    explanation: 识别解决“说了什么”，理解解决“想做什么”；对话管理决定下一句怎么回应，语音合成把回应的文字变成声音。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 小组观察到视频推荐会影响用户后续看到的内容。从平台首次展示推荐结果开始，排列一轮反馈过程。
+    steps: [平台向用户展示选出的视频, 用户从展示的视频中选择感兴趣的观看, 平台把这次观看行为记入下一轮训练数据, 系统利用更新后的模型生成新一轮推荐]
+    explanation: 用户从系统展示的内容中作出选择，这些选择又成为训练数据，因此上一轮推荐会影响下一轮推荐。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-10
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 小组打算用同学的真实出行轨迹改进导航应用，应在收集前说明用途并征得同意。
+    answer: true
+    explanation: 出行轨迹涉及个人隐私。即使收集数据是为了改进通行时间预测，也应尊重数据提供者的知情同意。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-11
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 考勤应用不知道镜头前的人是谁，需在全班 N 名同学的档案中查找。用“1:1”或“1:N”表示这种比对方式。
+    answers: ['1:N', 1：N, '1:n', 1：n]
+    explanation: 系统要用一张待识别人脸在多人的档案中查找身份，属于 1:N 识别；只与指定人员的档案核对才是 1:1 验证。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-12
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小组体验了音乐推荐功能。哪条活动记录既描述了使用场景，又说明了推荐的特点？
+    options: [我用手机选歌，首页的推荐歌单和搜索框排在同一行。, 我想找新歌，平台推荐了与我常听的民谣风格相近的歌曲。, 我打开推荐歌单，点播放键后，页面显示了歌曲的播放进度。]
+    answer: 1
+    explanation: 第二条既交代了找新歌的需求，又指出推荐结果与用户常听歌曲的内容有关；另两条只描述了界面或播放功能。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-13
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 小组获准拍摄同学的照片用于班级合影，就等于也获准把照片上传到人脸识别平台做测试。
+    answer: false
+    explanation: 合影和上传识别是不同的数据用途。改变用途前，应向同学说明照片将怎样使用，并征得同意。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-14
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 小组要展示一次语音助手体验。把每项任务连到最适合负责的分工。
+    pairs: [[资料搜集, 查找介绍语音识别功能的资料], [体验反馈, 在安静和嘈杂环境中试用，记下识别差异], [报告制作, 把试用记录整理成对比图，配上文字说明], [汇报展示, 向全班演示使用过程，回答同学的提问]]
+    explanation: 这四项分工分别侧重查找资料、记录实际表现、整理成果和交流成果。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-15
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 小组发现，平台推荐的篮球视频会影响同学接下来点开什么，而这些点击又可能影响下一轮推荐。
+    answer: true
+    explanation: 推荐结果会影响用户行为，新的行为记录又成为后续推荐的数据，这就形成了反馈回路。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-16
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 小组选择手机人脸解锁作为体验对象。按本课项目从准备到交流的过程排序。
+    steps: [组内确定谁查资料、谁体验、谁制作报告、谁汇报, 试用人脸解锁，记录使用场景和观察到的现象, 结合体验记录与资料，完成图文报告, 向全班展示报告，交流体验发现]
+    explanation: 先明确分工，再取得体验记录；报告以记录和资料为依据，完成后用于展示交流。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-1]
+    source: 自编
+  - id: sg-ai-around-us-p4-17
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 同一款翻译软件既能拍菜单，也能听顾客说话。把两种输入交给文字翻译模块前，分别要做什么？
+    options: [从照片中识别菜名；把顾客的语音转成文字, 从照片中识别菜名；把文字合成为顾客的语音, 从照片中识别人脸；把顾客的语音转成文字, 从照片中识别人脸；把文字合成为顾客的语音]
+    answer: 0
+    explanation: 菜单照片和顾客的语音是两种不同的输入。前者需要识别图中的文字，后者需要用语音识别得到文字。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-4]
+    source: 自编
+  - id: sg-ai-around-us-p4-18
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用户在校外点一下手机，家里的空调就开机了。仅凭这一现象，就能判断空调学会了用户的作息。
+    answer: false
+    explanation: 远程开机只表明设备能通过网络接收并执行指令，不能说明它分析过用户的行为数据。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-4]
+    source: 自编
+  - id: sg-ai-around-us-p4-19
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 这些交通功能分别利用什么信息作出判断？请配对。
+    pairs: [[调整路口的红绿灯时长, 高峰时段各方向的车流情况], [预测某路段的通行时间, 该路段的历史与实时行车轨迹], [为起点和终点找出一条可行路线, 地图中各路口和道路的连接关系]]
+    explanation: 信号控制关注路口车流，耗时预测利用行车轨迹，路径搜索则要知道哪些道路相通。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-4]
+    source: 自编
+  - id: sg-ai-around-us-p4-20
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 机主已录入人脸。从这次拍摄开始，把手机刷脸解锁的步骤按先后排序。
+    steps: [摄像头采集当前的人脸图像, 神经网络从图像中提取人脸特征向量, 计算该向量与机主已录入向量的相似度, 根据比对结果决定是否解锁]
+    explanation: 手机做的是一对一验证：先把当前人脸表示成特征向量，再与机主的特征向量比对。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-4]
+    source: 自编
+  - id: sg-ai-around-us-p4-21
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 平台多推荐篮球视频后，用户可能因此多点了几次篮球视频；这些点击又可能影响下一轮推荐。
+    answer: true
+    explanation: 推荐结果会改变用户看到的内容，而用户对这些内容的反应又成为新的推荐依据，这就形成了反馈回路。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-4]
+    source: 自编
+  - id: sg-ai-around-us-p4-22
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小夏常读月球探测报道。哪条推荐理由体现了系统在利用文章的内容特征？
+    options: [这篇文章很受阅读记录与小夏相似的用户欢迎, 这篇文章与小夏常读的报道都讨论月球采样, 这篇文章是今天全站点击次数最多的一篇]
+    answer: 1
+    explanation: 基于内容的推荐利用主题等物品特征。参考相似读者的阅读记录则属于协同过滤。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-around-us-p4-23
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小宇说“把卧室灯调暗”，屏幕显示的文字完全正确，系统却把目标房间记成客厅。应优先检查哪个环节？
+    options: [自动语音识别, 语音合成, 自然语言理解]
+    answer: 2
+    explanation: 文字已识别正确，错误出在从文字中提取指令的目标房间。这是自然语言理解环节的任务。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-around-us-p4-24
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 同一段路的长度没有变化，但刚刚通过的车辆普遍变慢。导航系统应怎样利用这条信息？
+    options: [把车速下降换算成这段路新增的实际长度, 把车辆减速的位置直接标记为道路终点, 用实时轨迹更新对这段路通行时间的预测]
+    answer: 2
+    explanation: 近期轨迹反映了当前通行状况，可以与历史数据一起用于预测通行时间；减速并不改变道路的长度或终点。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-around-us-p4-25
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 为评估自动驾驶系统遇到罕见场景时的鲁棒性，哪种测试最有针对性？
+    options: [在模拟环境中加入训练时少见的暴雪场景，与常见天气下的表现作比较, 在同一段晴天录像上重复测试，统计每次运行所需的时间, 增加普通晴天路段的测试数量，只汇总这些路段的平均表现]
+    answer: 0
+    explanation: 鲁棒性测试需要关注系统在条件变化时能否维持表现。加入训练时少见的场景，才有机会发现常规测试未暴露的问题。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-around-us-p4-26
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 代码编辑器用大语言模型补全尚未写完的函数。哪种描述最符合这个功能？
+    options: [根据其他用户常打开的文件，推荐一个代码文件, 根据已经写下的代码，生成可能接在后面的内容, 按文件修改时间排序，显示最近保存的函数]
+    answer: 1
+    explanation: 基于 Transformer 的生成式模型可以利用已有内容生成后续代码，而不是只对现有文件做推荐或排序。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-around-us-p4-27
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 系统预测某视频更容易被点开，就意味着它也预测用户点开后会看得更久。
+    answer: false
+    explanation: 点击率和停留时长是不同的预测目标。用户可能很想点开某个视频，却在看了几秒后就退出。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-around-us-p4-28
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 人脸识别系统可以比较两张照片各自的特征向量，不要求两张照片的每个像素都相同。
+    answer: true
+    explanation: 神经网络把人脸映射为特征向量，系统比较的是向量的相似程度，而不是检验照片是否逐像素相同。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-around-us-p4-29
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 在写作、刷脸和导航三个功能中，把每项技术与它承担的任务配对。
+    pairs: [[基于 Transformer 的生成式模型, 根据开头续写一段文字], [用于人脸识别的卷积神经网络, 将人脸图像映射为特征向量], [A* 图搜索算法, 在道路网络中规划路线]]
+    explanation: 生成模型产生新的内容，人脸特征网络提取用于比对的表示，图搜索算法则在相连的道路中寻找路径。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-around-us-p4-30
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 阅读应用用模型预测点击率，并优先展示预测值高的文章。从整理输入到展示结果，任务应怎样排序？
+    steps: [整理用户阅读记录和候选文章的特征, 用模型预测该用户点击每篇候选文章的概率, 把候选文章按预测值从高到低排列, 在首页展示排在前面的文章]
+    explanation: 模型先根据用户与文章的信息给出预测值，应用才能依据这些值排序，并展示靠前的文章。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-around-us-p4-31
+    type: fill
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 某人脸比对系统规定：相似度不低于0.80即通过。三次结果为0.79、0.80、0.86，共有几次通过？
+    answers: ['2', 二, 两, 2次, 两次, 二次]
+    normalize: number
+    explanation: 0.79低于门槛，不通过；0.80恰好达到门槛，0.86高于门槛，后两次均通过，共2次。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

@@ -1,0 +1,23 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 选必 4 5.3 人工智能安全 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 核验记录归档
+  intro: 把每条记录拖进对应的档案篮。看清它是在试具体输入、用逻辑覆盖所有输入，还是在检查系统能否抵御故意误导。
+  praise:
+  - 归档准确！你分清了具体用例和覆盖所有输入的逻辑理由。
+  - 你也认出了专门检查系统能否抵御故意误导的记录。
+  hints:
+  - 再多的具体例子也还是测试，证明要说明为什么没有遗漏。
+  - 检查对抗样本时，关注的是系统面对刻意干扰的表现。
+  baskets:
+  - {id: test, label: 常规用例测试}
+  - {id: proof, label: 形式化证明环节}
+  - {id: robust, label: 对抗可靠性检查}
+  cards:
+  - {text: 输入两个相等的数，检查程序是否返回其中一个值。, basket: test}
+  - {text: 记录求较大值程序的输入前提和输出必须满足的逻辑条件。, basket: proof}
+  - {text: 用已有的熊猫对抗样本，核对分类结果是否仍为熊猫。, basket: robust}
+  - {text: 输入强光下拍摄的人脸照片，核对识别结果。, basket: test}
+  - {text: 论证两个分支覆盖全部大小关系，且各分支返回值都满足输出条件。, basket: proof}
+  - {text: 核查语音系统面对刻意误导的录音时是否会误执行命令。, basket: robust}

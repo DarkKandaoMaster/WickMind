@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：人教版 选必 4 主题学习项目 智能技术初体验 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 功能与处理方法
+  intro: 把每个手机功能连到对应的处理方法。先想想用户想得到什么结果，再选方法。
+  praise:
+  - 连对了，你找到了这个手机功能背后的处理方法。
+  - 你注意到了，找一条路线和估计通行时间是两个不同的任务。
+  hints:
+  - 路线由一段段相连的道路组成，剩余用时则是一个需要估计的数值。
+  - 刷脸解锁时，手机要判断眼前的人脸与已录入的人脸是否相符。
+  pairs:
+  - {left: 给宠物照片标上猫或狗, right: 用带类别标签的照片训练分类模型，再对新照片分类}
+  - {left: 规划到学校的路线, right: 在道路构成的图中搜索路径}
+  - {left: 估计到学校还需多久, right: 用历史和实时通行数据预测剩余用时}
+  - {left: 刷脸验证机主身份, right: 比较当前人脸与已录入人脸的特征}
+  - {left: 推荐可能喜欢的视频, right: 结合用户偏好与视频特征预测兴趣}

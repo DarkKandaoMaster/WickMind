@@ -53,6 +53,102 @@ items:
     profiles: [p2]
     lessons: [ys-xxkj-g5/u8-2]
     source: 自编
+  - id: sg-llm-p2-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 模型从哪里学到丰富的词语搭配？
+    options: [一张词语表, 大量网页和书里的文字, 一个人说的口令]
+    answer: 1
+    explanation: 模型在大量文字中反复练习猜词，逐渐学到哪些词常常一起出现。
+    profiles: [p2]
+    source: 自编
+  - id: sg-llm-p2-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: “放学时下起了雨，小雨撑开了____。”接哪个词最合适？
+    options: [水杯, 铅笔, 雨伞]
+    answer: 2
+    explanation: “下起了雨”和“撑开了”都是线索。结合这两处，“雨伞”最合适。
+    profiles: [p2]
+    source: 自编
+  - id: sg-llm-p2-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 模型接出一个合适的词，说明它一定读过一模一样的句子。
+    answer: false
+    explanation: 模型可以利用学到的语言规律和常识接词，不必见过原句。
+    profiles: [p2]
+    source: 自编
+  - id: sg-llm-p2-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 模型把球赛比分说错了，可句子很通顺。为什么？
+    options: [接得通顺不等于查过比分, 说得越通顺就越容易错, 比分不能用文字表示]
+    answer: 0
+    explanation: “三比二”和“二比一”读起来都很自然。光靠猜词，不能确定球赛的真实比分。
+    profiles: [p2]
+    source: 自编
+  - id: sg-llm-p2-10
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 从“窗外”接到“窗外飘着雪花”，排排这些动作。
+    steps: [读到开头“窗外”, 猜出“飘着”并接上, 根据“窗外飘着”猜出“雪花”, 接上“雪花”]
+    explanation: 先接上“飘着”，开头就变成了“窗外飘着”。下一次猜词时，刚接上的词也能提供线索。
+    profiles: [p2]
+    source: 自编
+  - id: sg-llm-p2-11
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 从“我”开始，每次接一个词，依次接上“喜欢”“画画”，共接了几次？
+    answers: ['2', 二, 两, 2次, 两次]
+    normalize: number
+    explanation: “我”是已有的开头，不算一次。接“喜欢”是第一次，接“画画”是第二次。
+    profiles: [p2]
+    source: 自编
+  - id: sg-llm-p2-12
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 给每个开头接上最合适的词。
+    pairs: [[雪人在阳光下慢慢, 融化], [雨点落进池塘，水面泛起, 波纹], [风从窗外吹进来，窗帘轻轻, 摆动]]
+    explanation: 阳光下的雪人会融化，落水的雨点会激起波纹，风能吹动窗帘。模型学到的常识也能帮助它接词。
+    profiles: [p2]
+    source: 自编
+  - id: sg-llm-p2-13
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 给“这碗汤真”接词时，“烫”和“鲜”都说得通。
+    answer: true
+    explanation: “烫”说的是温度，“鲜”说的是味道。一个开头可以有多个合理的接法。
+    profiles: [p2]
+    source: 自编
+  - id: sg-llm-p2-14
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 接“果汁真”时，甜占六成，酸占三成，苦占一成。哪个词最可能被接上？
+    options: [酸, 甜, 苦]
+    answer: 1
+    explanation: 六成比三成多，三成又比一成多，所以“甜”的可能性最大，但不是一定选它。
+    profiles: [p2]
+    source: 自编
+  - id: sg-llm-p2-15
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 想体验前文怎样影响接词，哪组开头最适合比较？
+    options: [同一句话抄两遍, 同一开头换种字体, “天热想喝”和“天冷想喝”]
+    answer: 2
+    explanation: 两个开头都以“想喝”结尾，只改了冷热这一条线索。比较接出的饮品，就能观察模型有没有用上这条线索。
+    profiles: [p2]
+    source: 自编
   # --- scenegen p2 结束 ---
 
   # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
@@ -240,4 +336,199 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u4-5]
     source: 自编
+  - id: sg-llm-p3-19
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 某次续写中，模型给“晴天”的概率是60%。这表示什么？
+    options: [整篇续写中，60%的词会是“晴天”, 按这个分布抽取下一个词元，有60%的机会抽到“晴天”, 模型判断现实中有60%的可能会放晴, 按这个分布连续抽取十次，一定有六次抽到“晴天”]
+    answer: 1
+    explanation: 这个概率描述的是当前这一步会抽到什么词元，不是天气预报。抽样有随机性，十次的结果不一定恰好是六次。
+    profiles: [p3]
+    source: 自编
+  - id: sg-llm-p3-20
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 两段中文的字数相同，经过同一模型的词元切分后，词元数也一定相同。
+    answer: false
+    explanation: 词元不总是与汉字一一对应。常见词可能整体成为一个词元，生僻词可能被拆开，所以只数字数不能确定词元数。
+    profiles: [p3]
+    source: 自编
+  - id: sg-llm-p3-21
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 某模型的上下文上限是100个词元，输入已占76个。若保留全部输入，回答最多还能占多少个词元？
+    answers: ['24', 二十四]
+    normalize: number
+    explanation: 先从总容量中扣除要保留的输入，剩余100－76＝24个词元，可用于回答。
+    profiles: [p3]
+    source: 自编
+  - id: sg-llm-p3-22
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要查本周刚调整的校运会日期，怎样用语言模型最合适？
+    options: [让模型按往年日期推测，采用概率最高的日期, 把温度调低，让模型凭已有知识给出固定答案, 让模型先读取学校最新通知，再从中提取日期, 请模型把回答写得更详细，以便它回忆起调整结果]
+    answer: 2
+    explanation: 训练数据有截止日期，可能不含本周的调整。先取得学校最新通知，就能让回答依据当前资料，而不是猜测。
+    profiles: [p3]
+    source: 自编
+  - id: sg-llm-p3-23
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为每项任务选出最符合要求的文本处理方式。
+    pairs: [[把通知的五段说明提炼成三条要点, 总结], [把中文邀请函写成意思相同的英文, 翻译], [保留原意，把正式用语换成日常说法, 改写], [为读书节提出六种不同的活动构想, 头脑风暴]]
+    explanation: 总结重在提取要点，翻译重在转换语言，改写重在调整表达，头脑风暴重在提出多种想法。
+    profiles: [p3]
+    source: 自编
+  - id: sg-llm-p3-24
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要用人类反馈让模型更倾向于给出受欢迎的回答，把操作按先后排序。
+    steps: [让模型针对同一个问题给出多个候选回答, 请评审阅读这些候选回答并分别打分, 用得到的评分训练模型，使它更倾向于给出受好评的回答]
+    explanation: 先有候选回答，评审才有比较和打分的对象；评分随后成为调整模型回答倾向的反馈。
+    profiles: [p3]
+    source: 自编
+  - id: sg-llm-p3-25
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 模型能续写社团通知，却常把“请列三条建议”也当作通知开头来续写。哪种训练最直接？
+    options: [提供“请求—合要求的回答”示例，让模型练习按请求作答, 提供更多通知正文，让模型继续练习预测下一个词元, 把同一段通知切成更多词元，让模型练习处理长输入]
+    answer: 0
+    explanation: 问题不在于不会续写，而在于没有按指令完成任务。指令微调用请求和好回答配对，直接展示收到这类请求后应该怎么答。
+    profiles: [p3]
+    source: 自编
+  - id: sg-llm-p3-26
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 若训练主要奖励人们更喜欢的回答，模型可能更讨人喜欢，却仍会把人物的事迹说错。
+    answer: true
+    explanation: 偏好评分反映人们喜欢哪种回答，并不等于逐项核查事实。受欢迎的表达仍可能包含事实错误。
+    profiles: [p3]
+    source: 自编
+  - id: sg-llm-p3-27
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一段很长的对话中，最初的角色设定已超出当前上下文。想让模型接着按原设定写，哪种做法最有针对性？
+    options: [降低采样温度，使开头的设定重新进入上下文, 让模型先多写几段，再从自己的新段落中找回原设定, 只提醒模型“必须遵守最初的设定”，不重述设定内容, 把最初设定中的关键要求简要写入当前提示]
+    answer: 3
+    explanation: 模型生成时能利用的上下文有限。重新提供关键设定，能让这些要求再次成为本轮预测的依据。
+    profiles: [p3]
+    source: 自编
+  - id: sg-llm-p3-28
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 模型直接写出一个大数乘法的积，但算错了。为什么改为先列部分积再相加，有时会有帮助？
+    options: [分步书写会自动把语言模型切换为精确计算器, 已写出的部分积能作为后续计算的上下文，但仍需核算, 输出的词元越多，最后一个数就一定越接近正确结果]
+    answer: 1
+    explanation: 后续生成可以利用前面列出的中间结果，不必一次给出整个积。但部分积或求和仍可能出错。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-llm-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 一段文本被切成“雨／停／了”三个词元。训练时，模型看到“雨／停”，这个位置的正确标签来自哪里？
+    options: [人工给出的天气类别, 原文中紧接着的词元“了”, 模型自己预测的最高概率词元]
+    answer: 1
+    explanation: 原文已经给出了实际出现的下一个词元，不需要人工另加标签，这就是自监督学习。
+    profiles: [p4]
+    source: 自编
+  - id: sg-llm-p4-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 模型处理“钥匙掉在地上，它很快被捡起来了”时，哪种机制能让“它”的表示更多地参考“钥匙”？
+    options: [词元化把句子切成子词, 位置编码为“它”标记位置, 自注意力根据查询与键的相似度分配权重]
+    answer: 2
+    explanation: 自注意力允许不同位置获得不同权重。“它”对“钥匙”所在位置的注意力权重越大，该位置的值向量对本次加权求和的贡献系数就越大。
+    profiles: [p4]
+    source: 自编
+  - id: sg-llm-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 训练时让模型读整句，同时预测各位置的下一个词元。若不使用因果掩码，会出现什么问题？
+    options: [模型可能看到右侧本应由它预测的词元, 原句无法再被切分为词元, 模型无法利用左侧已经出现的词元]
+    answer: 0
+    explanation: 因果掩码阻止当前位置读取右侧信息，否则训练时可能提前看到答案，而实际生成时没有这些未来词元。
+    profiles: [p4]
+    source: 自编
+  - id: sg-llm-p4-04
+    type: fill
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 首词元为甲的概率是0.5；给定甲，下一词元为乙的概率是0.4。前两个词元依次为甲、乙的概率是多少？用小数作答。
+    answers: ['0.2', '0.20', '.2']
+    normalize: number
+    explanation: 按链式分解，先取甲出现的概率，再乘上甲之后出现乙的条件概率，得到0.5×0.4＝0.2。
+    profiles: [p4]
+    source: 自编
+  - id: sg-llm-p4-05
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 两段中文的汉字数相同，用同一种子词分词器处理后，得到的词元数不一定相同。
+    answer: true
+    explanation: 子词分词器并不按“一字一个词元”切分。不同的字串可能有不同的切分结果。
+    profiles: [p4]
+    source: 自编
+  - id: sg-llm-p4-06
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从学习文本规律到完成对话模型的偏好对齐，将三个训练环节按先后排序。
+    steps: [用海量文本训练模型预测下一个词元, 用人工编写的指令与回答示例进行监督微调, 用人类对候选回答的偏好进一步优化模型]
+    explanation: 预训练先学习语言规律，监督微调再示范如何回应指令，偏好对齐则引导模型给出更符合人类偏好的回答。
+    profiles: [p4]
+    source: 自编
+  - id: sg-llm-p4-07
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 有人虚构了一项奖，模型却报出了具体的获奖者。从预训练目标看，哪项解释最合理？
+    options: [只要训练数据有一处矛盾，模型就会拒绝回答, 像获奖报道的续写可能有较高概率，即使奖项不存在, 模型给出具体名字，说明它已检索到获奖记录]
+    answer: 1
+    explanation: 预训练奖励模型为原文的后续词元分配高概率，并不直接检验事实。模型学到获奖报道的表达规律后，也可能用它来续写虚构的问题。
+    profiles: [p4]
+    source: 自编
+  - id: sg-llm-p4-08
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 为每个任务匹配最直接的方法。
+    pairs: [[根据刚发布的公告回答问题，并标出依据, 检索增强生成（RAG）], [准确计算一串数的乘积, 调用计算器], [在提示中示范三组输入与期望输出, 少样本示例], [训练模型在缺乏依据时不编造答案, 拒答训练]]
+    explanation: 公告和算式分别需要外部资料与计算工具。少样本示例在当前提示中展示做法，拒答训练则改变模型面对证据不足的问题时的回答倾向。
+    profiles: [p4]
+    source: 自编
+  - id: sg-llm-p4-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 使用KV缓存后，自回归模型就能跳过逐词元生成，一次确定后面所有词元。
+    answer: false
+    explanation: KV缓存复用前面位置已经算出的键和值，减少重复计算；下一步预测仍要根据刚生成的词元更新上下文。
+    profiles: [p4]
+    source: 自编
+  - id: sg-llm-p4-10
+    type: choice
+    difficulty: 3
+    tags: [concept, simulate]
+    question: 某步候选甲、乙、丙的概率分别为0.45、0.35、0.20。用top-p采样，取累计概率至少为0.75的最小高概率集合，应保留谁？
+    options: [仅甲, 甲和丙, 甲、乙和丙, 甲和乙]
+    answer: 3
+    explanation: 从高到低先取甲，0.45还不到0.75；再取乙，累计概率为0.45＋0.35＝0.80，已达到阈值，因此不再加入丙。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

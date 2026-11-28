@@ -1,0 +1,200 @@
+# scenegen 生成（tools/scenegen/quiz.py）：图灵测试与智能测试 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: turing-test
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-turing-test-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 图灵把“机器能思考吗”换成了一个可以用实验检验的问题。这个问题是什么？
+    options: [机器做算术题能比人快多少？, 提问者能否通过文字对话分辨人和机器？, 机器内部处理信息的方式是否和人一样？]
+    answer: 1
+    explanation: “思考”很难精确定义，而提问者对交谈对象的判断是否准确，是可以观察的。
+    profiles: [p3]
+    source: 自编
+  - id: sg-turing-test-p3-02
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 从布置测试到作出判断，把一次“模仿游戏”的步骤排好。
+    steps: [安排一位人类答题者和一台机器，不让提问者看到他们, 提问者通过键盘向两个对象提问, 提问者在屏幕上阅读回答，并继续交谈, 提问者判断哪个对象是人、哪个是机器]
+    explanation: 先隐藏交谈对象的身份，再让提问者收集对话线索，最后由提问者作出判断。
+    profiles: [p3]
+    source: 自编
+  - id: sg-turing-test-p3-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 班里有一位提问者把机器认成了人。要判断机器是否通过图灵测试，还应关注什么？
+    options: [机器能不能解释自己为何这样回答, 这位提问者觉得哪一句回答最有趣, 许多提问者能不能稳定地分辨出人和机器]
+    answer: 2
+    explanation: 一次误判可能是偶然的。判断机器是否通过测试，要看许多提问者的辨别表现。
+    profiles: [p3]
+    source: 自编
+  - id: sg-turing-test-p3-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 两个程序生成回答的方法不同，但在图灵测试中，都可以只根据它们的对话表现来评判。
+    answer: true
+    explanation: 图灵测试关注提问者从对话中能否分辨人和机器，不要求程序采用特定的内部实现方法。
+    profiles: [p3]
+    source: 自编
+  - id: sg-turing-test-p3-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一个程序遇到难题就说“我的中文不太好”。为什么这可能让提问者误判？
+    options: [提问者可能把答不出的原因当成语言不熟练, 提问者只能问与中文学习有关的问题, 程序只要不回答，就会被记录为人类]
+    answer: 0
+    explanation: 回避难题的说辞可能听起来很像真人给出的理由，从而掩盖程序回答问题时的不足。
+    profiles: [p3]
+    source: 自编
+  - id: sg-turing-test-p3-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 机器瞬间算对了好几道复杂的心算题，反而暴露了身份。这体现了图灵测试的哪项局限？
+    options: [文字对话不能用来提算术题, 测试以人为标准，超出常人的表现也可能成为破绽, 测试只看回答是否正确，不考虑其他线索]
+    answer: 1
+    explanation: 提问者要分辨谁更像人，而不是选出谁的计算能力更强。因此算得又快又准，反而可能让人猜到对方是机器。
+    profiles: [p3]
+    source: 自编
+  - id: sg-turing-test-p3-07
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 除了文字聊天，还可以设计其他任务。把任务和它直接考查的能力连起来。
+    pairs: [[从图片中找出雨伞, 看], [分辨录音中是雨声还是掌声, 听], [把桌上的雨伞撑开, 动手]]
+    explanation: 识别图片需要看，分辨声音需要听，操作实物需要动手。这些能力都不是文字对话直接检验的。
+    profiles: [p3]
+    source: 自编
+  - id: sg-turing-test-p3-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 大语言模型聊天时措辞自然，就说明它不会犯常识性错误。
+    answer: false
+    explanation: 措辞自然反映的是语言表现，不保证内容正确。大语言模型即使说得很像人，也可能犯常识性错误。
+    profiles: [p3]
+    source: 自编
+  - id: sg-turing-test-p3-09
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 不算提问者，在一次模仿游戏中，分别以人和机器身份接受提问的对象共有几个？
+    answers: ['2', 二, 两, 两个, 2个]
+    normalize: number
+    explanation: 接受提问的一方是人，另一方是机器，共有两个对象；负责判断的提问者不算在内。
+    profiles: [p3]
+    source: 自编
+  - id: sg-turing-test-p3-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 甲组只看匿名文字回答，乙组还能看到答题者敲键盘的视频。为什么甲组的设计更符合图灵测试？
+    options: [匿名后，提问者就不会受到回答内容的影响, 只看文字，能保证两组提问者作出相同判断, 看不到答题者，提问者就不能靠外观识别身份]
+    answer: 2
+    explanation: 若能看到答题者，提问者可能不看回答就认出人。隐藏外观，才能把判断依据限定在对话表现上。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-turing-test-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 图灵用“模仿游戏”把“机器能思考吗”转化成了哪个可观察的问题？
+    options: [机器作答时是否有意识？, 询问者能否根据文字对话区分机器和人？, 机器与人是否用相同的方法得出答案？]
+    answer: 1
+    explanation: 询问者的判断及其正确率都可以记录，无须先定义什么是“思考”。
+    profiles: [p4]
+    source: 自编
+  - id: sg-turing-test-p4-02
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 要用多轮模仿游戏评估询问者辨别人和机器的表现，请排列步骤。
+    steps: [安排一名人类和一台机器作为身份保密的对话对象, 让询问者在规定时间内与双方进行文字对话, 请询问者根据对话判断哪一方是机器, 汇总各轮判断，对照真实身份统计正确率]
+    explanation: 询问者先在不知道身份的条件下取得对话证据，再作判断；核对多轮结果才能得到总体识别正确率。
+    profiles: [p4]
+    source: 自编
+  - id: sg-turing-test-p4-03
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    question: 每轮有甲、乙两个终端，只有一个连着机器。不看对话，等概率随机选一个，选中机器的概率是百分之几？
+    answers: ['50', 50%, ５０, ５０％, 五十, 百分之五十]
+    normalize: number
+    explanation: 两个等可能的选择中只有一个正确，所以概率是 1÷2＝50%。这是解读识别正确率时的随机猜测水平。
+    profiles: [p4]
+    source: 自编
+  - id: sg-turing-test-p4-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 中文屋里的人不懂中文，却能依照手册拼出恰当的中文回答。塞尔借此质疑哪项推断？
+    options: [遵循规则有可能产生恰当的回答, 屋外的人可以依据回答判断对话表现, 只要按规则答得恰当，就必然理解回答的意义]
+    answer: 2
+    explanation: 塞尔区分了按规则操作符号的“句法”和理解意义的“语义”，质疑的是从前者必然推出后者。
+    profiles: [p4]
+    source: 自编
+  - id: sg-turing-test-p4-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 面对中文屋论证，一种反驳是：即便执行规则的人不懂中文，也应考虑由人和手册组成的整个系统是否理解中文。
+    answer: true
+    explanation: 这种反驳把讨论对象从执行规则的个人转向整个系统，提出的是一种可能性，并没有为争论下定论。
+    profiles: [p4]
+    source: 自编
+  - id: sg-turing-test-p4-06
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种测试与它的具体做法配对。
+    pairs: [[反向图灵测试, 网站用验证码判断访问者是不是人], [图像分类基准测试, 让模型给标准题库中的图片分类，统计准确率], [维诺格拉德模式挑战, 让模型根据常识判断句中的代词指谁], [人工对战排名, 让人比较两个模型的回答，汇总各模型的胜率]]
+    explanation: 验证码关注访问者的身份，图像分类和指代消歧考查特定能力，人工对战则依据人们对回答的比较结果排名。
+    profiles: [p4]
+    source: 自编
+  - id: sg-turing-test-p4-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: “奖杯放不进箱子，因为它太大了。”若把“太大了”改为“太小了”，两句话中的“它”最合理的指代依次是什么？
+    options: [奖杯、箱子, 箱子、奖杯, 箱子、箱子, 奖杯、奖杯]
+    answer: 0
+    explanation: 放不进去可以是因为被装的奖杯太大，也可以是因为用来装它的箱子太小。仅凭代词与哪个名词更近，不能解释指代的变化。
+    profiles: [p4]
+    source: 自编
+  - id: sg-turing-test-p4-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 即使确认模型没见过测试题，只要它在标准数学题库中得分很高，就足以断定它在开放环境中也可靠。
+    answer: false
+    explanation: 排除背题后，高分能说明模型在这套题上的表现，但标准题库不能覆盖开放环境中的各种任务。
+    profiles: [p4]
+    source: 自编
+  - id: sg-turing-test-p4-09
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 两个模型参加同一场阅读测试，甲得分更高，但甲的训练数据里有测试原题。怎样更好地比较它们处理新题的能力？
+    options: [把原题打乱顺序，让两个模型重做, 只比较两个模型在原题上的答题速度, 用两者都没见过的同类题，按同一标准评分]
+    answer: 2
+    explanation: 未见过的同类题能减少记住原题带来的优势，统一评分标准便于比较；换题序并没有换掉原题。
+    profiles: [p4]
+    source: 自编
+  - id: sg-turing-test-p4-10
+    type: choice
+    difficulty: 3
+    tags: [concept, simulate]
+    question: 20轮五分钟对话中，询问者有14轮认对了机器。只与图灵预言的“不超过70%”相比，哪项解读正确？
+    options: [机器被误认的比例是70%，符合预言, 询问者认对的比例恰为70%，未超过预言中的数值, 询问者认对的比例为70%，说明机器有意识]
+    answer: 1
+    explanation: 识别正确率是14÷20＝70%，误认率是6÷20＝30%。预言中的数值指识别正确率，不是判断机器有无意识的标准。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

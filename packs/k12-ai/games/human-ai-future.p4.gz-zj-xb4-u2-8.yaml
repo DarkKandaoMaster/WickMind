@@ -1,0 +1,24 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 选必 4 2.8 混合增强智能 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 路口任务分派
+  intro: 城市研究站要分析路口车流。把每张任务卡拖给负责这一环节的成员。
+  praise:
+  - 你把感知、传输、处理和判断区分开了。
+  - 车流数据能为决定提供证据，却不能替人决定谁的需要更重要。
+  hints:
+  - 留意数据是刚被采集，正在传送，还是已经到达云端等待处理。
+  - 涉及目标、利益权衡和最终责任时，谁来作主？
+  baskets:
+  - {id: sensor, label: 感知设备}
+  - {id: network, label: 无线网络}
+  - {id: cloud, label: 云端服务器}
+  - {id: human, label: 决策人员}
+  cards:
+  - {text: 在路口采集过往车辆的流量数据, basket: sensor}
+  - {text: 把路口采集的数据传送到云端, basket: network}
+  - {text: 汇总各路口上传的车流记录, basket: cloud}
+  - {text: 批量比较各路口上传的车流数据, basket: cloud}
+  - {text: 权衡行人和司机的需要，确定通行目标, basket: human}
+  - {text: 核实建议并对最终通行方案负责, basket: human}

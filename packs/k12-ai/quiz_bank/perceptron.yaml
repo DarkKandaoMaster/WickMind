@@ -1,0 +1,163 @@
+# scenegen 生成（tools/scenegen/quiz.py）：感知机 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: perceptron
+items:
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-perceptron-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 用感知机判断是否适合郊游。若想让“路程远”降低出游得分，应怎样设置？
+    options: [路程远记为1、近记为0，给这一项正权重, 路程远记为1、近记为0，给这一项负权重, 路程远记为1、近记为0，给这一项零权重]
+    answer: 1
+    explanation: 其他输入不变时，路程由近变远，这一项对得分的贡献由0变为它的权重。只有负权重会使得分降低。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-7]
+    source: 自编
+  - id: sg-perceptron-p4-02
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 感知机从带标签的郊游记录中学习。将学习规则中的符号与含义配对。
+    pairs: [[x, 一条记录中的天气、路程等输入特征], [y, 该记录标注的正确类别], [w, 各项输入在加权求和时使用的权重], [η, 控制每次更新幅度的学习率]]
+    explanation: 感知机用权重对输入特征加权求和；需要更新时，正确类别决定调整方向，学习率控制调整幅度。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-7]
+    source: 自编
+  - id: sg-perceptron-p4-03
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 按先后顺序排列感知机处理一条带标签样本的步骤。设该样本的加权和不等于阈值。
+    steps: [用当前权重对各项输入加权求和, 比较加权和与阈值，得到预测类别, 比较预测类别与样本标签, 若预测错误则更新参数，否则保留参数]
+    explanation: 先用当前参数预测，再借助标签判断是否分错；标签不参与预测时的加权求和。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-7]
+    source: 自编
+  - id: sg-perceptron-p4-04
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 感知机仅有一个输入，得分为wx+b。已知w=1、b=0，样本x=2、y=−1。学习率为1，按错分规则更新后，该样本得分为多少？
+    answers: ['-3', −3, 负三]
+    normalize: number
+    explanation: 原得分为1×2+0=2，预测为正，与负标签不符。更新后w=1+1×(−1)×2=−1，b=0+1×(−1)=−1，新得分为(−1)×2−1=−3。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-7]
+    source: 自编
+  - id: sg-perceptron-p4-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 对异或的四种输入，只要增加训练轮数，单层感知机最终就能用同一条直线将两类完全分开。
+    answer: false
+    explanation: 把四种输入画成正方形的四个顶点，同类点位于对角。没有一条直线能将这两类分开，增加训练轮数也不能改变这一点。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-7]
+    source: 自编
+  - id: sg-perceptron-p4-06
+    type: truefalse
+    difficulty: 3
+    tags: [concept]
+    statement: 两个隐藏神经元分别判断“至少有一个输入为1”和“两个输入不全为1”。输出层仅在两项都成立时输出1，就能实现二值输入的异或。
+    answer: true
+    explanation: 第一个条件排除(0,0)，第二个条件排除(1,1)。两项都成立时只剩下(0,1)和(1,0)，恰好是异或应输出1的两种输入。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-7]
+    source: 自编
+  - id: sg-perceptron-p4-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要用带标签的样本设计分类器，感知机相对早期 M-P 神经元的关键进步是什么？
+    options: [能把多个输入加权求和, 能根据样本自动调整权重, 能把得分与阈值比较]
+    answer: 1
+    explanation: M-P 神经元已经能加权求和并做阈值判断；感知机的进步在于能从数据中学习权重。
+    profiles: [p4]
+    source: 自编
+  - id: sg-perceptron-p4-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 分界线原为 2x₁+x₂−3=0。只把偏置从 −3 改为 −1，分界线会怎样变化？
+    options: [绕原点旋转, 位置和方向都不变, 平行移动]
+    answer: 2
+    explanation: 两条直线可写成 x₂=−2x₁+3 和 x₂=−2x₁+1，斜率相同而截距不同。
+    profiles: [p4]
+    source: 自编
+  - id: sg-perceptron-p4-09
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 规定得分≥0时输出+1。模型得分为 x₁−2x₂+1，对(0,0)、(1,1)、(0,1)有几个输出+1？
+    answers: ['2', 二, 两, 两个, 2个]
+    normalize: number
+    explanation: 三个得分依次为 0−0+1=1、1−2+1=0、0−2+1=−1。前两个得分非负，所以有两个输出 +1。
+    profiles: [p4]
+    source: 自编
+  - id: sg-perceptron-p4-10
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 初始 w=(0,0)、b=0，学习率为1。依次输入负样本(0,0)、正样本(1,0)，按 y(w·x+b)≤0 更新。最终参数是？
+    options: ['w=(1,0)，b=0', 'w=(0,0)，b=−1', 'w=(1,0)，b=1']
+    answer: 0
+    explanation: 首个样本得分为 0，触发更新，但输入是零向量，只有 b 变为 −1。第二个样本得分为 −1，也触发更新，w 增至 (1,0)，b 回到 0。
+    profiles: [p4]
+    source: 自编
+  - id: sg-perceptron-p4-11
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 若训练规则是在 y(w·x+b)≤0 时更新，那么正样本即使已被预测为+1，也可能触发更新。
+    answer: true
+    explanation: 当得分恰好为 0 时，预测按约定为 +1，但标签与得分的乘积也是 0，仍满足更新条件。
+    profiles: [p4]
+    source: 自编
+  - id: sg-perceptron-p4-12
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每个概念与它所描述的问题连起来。
+    pairs: [[线性可分, 能否用一个超平面把两类样本分开], [感知机收敛定理, 数据线性可分时，学习规则能否在有限步内找到分界面], [万能逼近定理, 具有非线性激活的多层网络能逼近怎样的连续函数], [反向传播算法, 怎样把输出误差信息传回前层以训练多层网络]]
+    explanation: 线性可分描述数据，收敛定理描述学习保证；万能逼近定理讨论网络的表达能力，反向传播服务于网络训练。
+    profiles: [p4]
+    source: 自编
+  - id: sg-perceptron-p4-13
+    type: order
+    difficulty: 3
+    tags: [concept]
+    prompt: 异或中输入相同为负类、不同为正类。把利用边中点判断单条直线能否分类的推理排好序。
+    steps: [假设存在一条直线，可按得分是否非负把四个点正确分类, '底边从(0,0)到(1,0)得分由负变为非负，顶边从(0,1)到(1,1)则相反', 线性得分在每条边的中点等于两端得分的平均值；改看两条对角线，也有此性质, 两条对角线共享中点，但按负类两端算得中点得分为负，按正类两端算却非负，故假设不成立]
+    explanation: 决定性的矛盾来自两条对角线：同一个中点只能有一个得分，不可能既为负又非负。
+    profiles: [p4]
+    source: 自编
+  - id: sg-perceptron-p4-14
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 二值输入的两层网络采用0/1输出：隐藏单元甲判断“恰有一个或两个1”，乙判断“恰有两个1”。怎样组合甲、乙可得异或？
+    options: [得分为甲+乙，达到1输出1, 得分为甲−乙，达到1输出1, 得分为乙−甲，达到1输出1]
+    answer: 1
+    explanation: 输入含 0、1、2 个 1 时，甲与乙的输出分别为 (0,0)、(1,0)、(1,1)。甲−乙依次为 0、1、0，只选中输入不同的情况。
+    profiles: [p4]
+    source: 自编
+  - id: sg-perceptron-p4-15
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 感知机对训练样本完整扫描一轮而没有更新参数，就说明平面上只有这一条直线能分开这些样本。
+    answer: false
+    explanation: 一轮没有更新只说明当前分界线能正确分开训练样本，并不排除其他分界线也能做到。
+    profiles: [p4]
+    source: 自编
+  - id: sg-perceptron-p4-16
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 同一组输入特征(1,2)在两条训练记录中的标签分别为+1和−1。对这两条记录，哪种判断正确？
+    options: [把学习率减小就能同时分对, 加入隐藏层就能同时分对, 只用这组特征计算得分，无法同时分对]
+    answer: 2
+    explanation: 参数固定时，相同输入在同一网络中的得分和输出都相同。增加隐藏层也不能让同一输入同时得到两个相反的预测。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

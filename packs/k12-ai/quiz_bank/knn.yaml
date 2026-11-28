@@ -1,0 +1,190 @@
+# scenegen 生成（tools/scenegen/quiz.py）：k 近邻分类 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: knn
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-knn-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 按近邻思路给小林推荐歌曲，应该优先看哪条信息？
+    options: [所有听众播放次数最多的是哪些歌, 与小林口味相近的听众喜欢哪些歌, 与小林同一天注册的听众喜欢哪些歌]
+    answer: 1
+    explanation: 这里的“近”指听歌口味相似，不是注册时间接近。近邻推荐参考的是相似听众的喜好。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knn-p3-02
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要根据重量和颜色给水果分类。已选好 k，投票不会平票，请排列操作步骤。
+    steps: [把已知水果和新水果的各项特征按同一套规则缩放到相同范围, 计算新水果与每个已知水果的距离, 按距离从小到大选出前 k 个已知水果, 统计选中水果的类别，把新水果判为得票最多的类别]
+    explanation: 先统一特征尺度，算出的距离才不会被数值范围大的特征主导。选出最近的 k 个样本后，只统计它们的票。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knn-p3-03
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 新样本的坐标是 (2,3)，一个已知样本的坐标是 (5,7)。它们的欧氏距离是多少？
+    answers: ['5', 五]
+    normalize: number
+    explanation: 两个坐标方向上的差分别是 3 和 4，平方和为 9＋16＝25。对 25 开平方，得到距离 5。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knn-p3-04
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 各样本到新样本的距离：甲类为 1、6、7，乙类为 2、3。取 k＝3，哪项判断正确？
+    options: [判为甲类，因为距离最近的样本是甲类, 判为甲类，因为全部样本中甲类更多, 判为乙类，因为最近的三个样本中乙类更多]
+    answer: 2
+    explanation: 距离从小到大是 1、2、3、6、7。前三个样本依次属于甲、乙、乙，乙类以 2 票对 1 票胜出。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knn-p3-05
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用 k 近邻分类时，保存已知样本及其类别就可以用于预测，不必先训练出分类规则。
+    answer: true
+    explanation: 预测时才查找与新样本最接近的已知样本，并用它们的类别投票。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knn-p3-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 颜色值在 0 到 1 之间，重量用克表示。两种水果颜色不同、重量相差 50 克，直接算距离会怎样？
+    options: [重量差对距离的影响远大于颜色差, 颜色差对距离的影响远大于重量差, 两个特征各占一个坐标，对距离的影响就一样大]
+    answer: 0
+    explanation: 重量差的平方是 2500，颜色差的平方最多是 1。在欧氏距离的平方和中，重量这一项占了绝大部分。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knn-p3-07
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每种情况与它对分类最直接的影响连起来。
+    pairs: [[只看一个邻居，且它的类别标错了, 这张错票会独自决定结果], [k 大到连很远的样本也被选中, 不太相似的样本也会参与投票], [k 不变，保存的已知样本增多, 逐个计算距离时要做的计算增多]]
+    explanation: k 决定有多少邻居参与投票，而已知样本总数决定逐个比较时要计算多少个距离。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knn-p3-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只有甲、乙两类时，如果 5 个邻居各投一票，甲、乙两类仍可能平票。
+    answer: false
+    explanation: 如果两类票数相同，总票数一定是偶数。5 是奇数，不可能把这 5 票平分给两类。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knn-p3-09
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 新样本在 (0,0)。甲类样本在 (4,1)，乙类样本在 (3,3)。只看这两个样本，取 k＝1，哪项正确？
+    options: [判为乙类，因为乙类的横坐标较小, 判为甲类，因为甲类的距离平方为 17，小于乙类的 18, 无法分类，因为两个类别各有一个样本]
+    answer: 1
+    explanation: 甲的距离平方是 4²＋1²＝17，乙的是 3²＋3²＝18。开平方后甲的距离仍较小，k＝1 时只有甲投票。
+    profiles: [p3]
+    source: 自编
+  - id: sg-knn-p3-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 一组已知样本中，甲类比乙类多。若把 k 设为已知样本总数，不同位置的新样本会怎样分类？
+    options: [离乙类样本最近的新样本会被判为乙类, 离两类样本都很远的新样本不会得到类别, 所有新样本都会被判为甲类]
+    answer: 2
+    explanation: 此时每次投票都选中全部已知样本，无论新样本在哪里，甲类的票数都比乙类多。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-knn-p4-01
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 已选好k并完成特征缩放。请排列用k近邻多数投票预测类别的步骤。
+    steps: [计算新样本到每个训练样本的距离, 选出距离最小的k个训练样本, 统计所选样本中各类别的票数, 输出票数最多的类别（假设无平票）]
+    explanation: 距离决定谁能参与投票；确定邻居后，才根据它们的类别计票。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knn-p4-02
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 新样本为(0,0)，甲样本为(3,0)，乙样本为(2,2)。取k=1，不做缩放，两种距离分别会选谁？
+    options: [欧氏距离选甲，曼哈顿距离选乙, 两种距离都选乙, 欧氏距离选乙，曼哈顿距离选甲]
+    answer: 2
+    explanation: 到甲、乙的欧氏距离分别为3和√8，乙更近；曼哈顿距离分别为3和2+2=4，甲更近。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knn-p4-03
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用重量和甜度计算欧氏距离时，只把重量单位从克改为千克而不做缩放，最近邻就有可能改变。
+    answer: true
+    explanation: 换成千克后，重量差的数值缩小为原来的千分之一，甜度差却不变，两项对距离的相对影响随之改变。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knn-p4-04
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 训练样本的重量最小为100克、最大为180克。按此范围归一化，120克对应的数值是多少？
+    answers: ['0.25', '.25', '0.250', 1/4, ¼, 25%]
+    normalize: number
+    explanation: 先算出120比最小值多20，再除以极差180−100=80，得到20÷80=0.25。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knn-p4-05
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 3个邻居的类别和距离为甲(1)、乙(3)、乙(4)。若每票权重为距离的倒数，加权结果与多数投票结果分别是什么？
+    options: [加权判甲，多数投票判乙, 加权判乙，多数投票判甲, 两种方法都判乙, 两种方法都判甲]
+    answer: 0
+    explanation: 甲的权重为1，乙的总权重为1/3+1/4=7/12，因此加权判甲。不加权时乙有2票，多于甲的1票。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knn-p4-06
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 给每个建模需求匹配相应的方法。
+    pairs: [[比较几个候选k的预测表现, 交叉验证], [加快邻居查找, 用KD树组织样本], [减少参与距离计算的特征个数, 特征选择], [用邻居的数值目标预测新数值, 取邻居目标值的平均数]]
+    explanation: 交叉验证用于选参，KD树用于加速查找。特征选择减少维数，而对邻居的目标值取平均可用于回归。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knn-p4-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 特征维数很高时，样本间的距离往往更容易拉开，因此最近邻更容易区分。
+    answer: false
+    explanation: 高维空间中，样本间的距离可能趋于相近，使最近邻的区分作用减弱，这正是维数灾难的一种表现。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knn-p4-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 取k=1时，一个标错的样本就可能决定附近新样本的类别。适当增大k为什么可能缓解这个问题？
+    options: [它会自动删除标错的样本, 它会把标错的样本移到更远处, 更多邻居参与投票，单个错标不再独自决定结果]
+    answer: 2
+    explanation: 增大k不改变训练样本，而是让更多邻居共同决定类别，使预测更平滑；但k过大也可能掩盖局部差异。
+    profiles: [p4]
+    source: 自编
+  - id: sg-knn-p4-09
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 为什么说直接存储训练样本、预测时逐个计算距离的k近邻方法是“惰性学习”？
+    options: [因为训练时已为所有新样本算好类别, 因为主要计算留到新样本到来时才进行, 因为预测时只需知道k，不再需要训练样本]
+    answer: 1
+    explanation: 训练阶段只存储样本；要预测时，才根据当前新样本计算距离、寻找邻居并投票。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

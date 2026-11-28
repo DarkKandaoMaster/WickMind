@@ -106,4 +106,298 @@ items:
     profiles: [p2]
     lessons: [ys-xxkj-g5/u7-4]
     source: 自编
+  - id: sg-searching-p2-11
+    type: choice
+    difficulty: 1
+    tags: [simulate]
+    question: 卡片依次是8、3、6、2。从头顺序查找6，要翻几张？
+    options: [2张, 3张, 4张]
+    answer: 1
+    explanation: 先翻到8，再翻到3，都不是6。第三张就是6，找到就可以停了。
+    profiles: [p2]
+    source: 自编
+  - id: sg-searching-p2-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 按学号从小到大排好的名册，也可以从头顺序查找。
+    answer: true
+    explanation: 排好序后可以用二分查找，也可以一项一项地找。
+    profiles: [p2]
+    source: 自编
+  - id: sg-searching-p2-13
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 哪一排卡片能按从小到大的顺序做二分查找？
+    options: [2、8、5、9、12, 2、5、9、8、12, 2、5、8、9、12]
+    answer: 2
+    explanation: 只有第三排从头到尾都是从小到大的。这样，看过中间那张后，才能根据大小排除一边。
+    profiles: [p2]
+    source: 自编
+  - id: sg-searching-p2-14
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 在1～19中猜数，猜10得到提示“小了”，还剩几个数可选？
+    answers: ['9', 九, ９]
+    normalize: number
+    explanation: 10小了，1～10都可以排除。从11数到19，还剩9个数。
+    profiles: [p2]
+    source: 自编
+  - id: sg-searching-p2-15
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 卡片依次是2、4、6、8、10。找2时，哪种方法翻得少？
+    options: [从头顺序查找, 从中间二分查找, 两种翻得一样多]
+    answer: 0
+    explanation: 从头翻，第一张就是2。二分查找第一张翻到的是6，还得继续找，所以这一次顺序查找翻得少。
+    profiles: [p2]
+    source: 自编
+  - id: sg-searching-p2-16
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 在3、6、9、12、15、18、21中二分查找15，给动作排队。
+    steps: [翻到正中间的12, 留下15、18、21, 翻到这三张中间的18, 翻开剩下的15]
+    explanation: 12比15小，只留下右边三张。三张中间的18又比15大，于是只剩它左边的15。
+    profiles: [p2]
+    source: 自编
+  - id: sg-searching-p2-17
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 搜“怎样给金鱼喂食”，只看内容，哪个网页最该靠前？
+    options: [金鱼折纸步骤, 金鱼喂食指南, 金鱼照片集]
+    answer: 1
+    explanation: 三个网页都提到金鱼，但只有喂食指南直接回答了怎样喂食。
+    profiles: [p2]
+    source: 自编
+  - id: sg-searching-p2-18
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 网页排在搜索结果第一位，就一定对我最有用。
+    answer: false
+    explanation: 排名是算法打分的结果，有人还会作弊刷排名。排在第一位不保证最有用。
+    profiles: [p2]
+    source: 自编
+  - id: sg-searching-p2-19
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种做法和它的名称连起来。
+    pairs: [[从第一张起逐张找, 顺序查找], [在有序卡片中折半找, 二分查找], [把查到的网页按分数排队, 网页排名]]
+    explanation: 前两种做法都是为了找到目标，翻卡片的办法不同。给查到的网页排队，则是为了决定先显示哪个。
+    profiles: [p2]
+    source: 自编
+  - id: sg-searching-p2-20
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两个网页和问题同样相关，只看推荐情况，哪个更应靠前？
+    options: [被更多可靠网页链接的, 被更少可靠网页链接的, 没有被网页链接的]
+    answer: 0
+    explanation: 可靠网页链接到某个网页，就像给它一份推荐。内容同样相关时，得到更多可靠推荐的网页更应靠前。
+    profiles: [p2]
+    source: 自编
   # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-searching-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 报名表按报名先后记录姓名，没有按拼音排序。只想查一次“小林是否报名”，哪种做法最合适？
+    options: [从中间的姓名开始，按拼音判断该查哪一半, 从第一个姓名起依次核对，找到小林或查完整张表就停止, 先把整张表按拼音排序，再做二分查找]
+    answer: 1
+    explanation: 顺序查找不要求姓名有序。只查一次，依次核对即可，不必专门排序。
+    profiles: [p3]
+    source: 自编
+  - id: sg-searching-p3-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 在从小到大排列的学号中查找 36，中间的学号是 42。为什么可以只查左半边？
+    options: [因为学号 36 一定在名单里, 因为左半边的学号都小于 36, 因为 42 及其右边的学号都大于 36]
+    answer: 2
+    explanation: 右边的学号都不小于 42，不可能是 36。如果 36 在名单里，它只能在 42 左边。
+    profiles: [p3]
+    source: 自编
+  - id: sg-searching-p3-03
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 用二分查找在 [2, 5, 8, 11, 14, 17, 20] 中找 14，依次查看了哪些数？
+    options: [11、17、14, 11、8、14, 11、14]
+    answer: 0
+    explanation: 先看 11，目标更大，剩下 [14, 17, 20]；再看 17，目标更小，最后查看 14，找到目标。
+    profiles: [p3]
+    source: 自编
+  - id: sg-searching-p3-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一份无序的图书编号清单本学期不再改动。每天都要查很多次，哪种方案能利用这一特点减少后续查找次数？
+    options: [每次都从第一个编号开始逐个核对, 只在开始时排序一次，以后每次用二分查找, 保持原有顺序，每次都用中间编号排除一半]
+    answer: 1
+    explanation: 清单不变，排一次序就能供多次查找使用。之后每次查看中间编号，都可以找到目标或缩小查找范围。
+    profiles: [p3]
+    source: 自编
+  - id: sg-searching-p3-05
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 有序名单从 1 万个学号增至 100 万个。为什么二分查找最坏只需从查看 14 个学号增至查看 20 个？
+    options: [因为二分查找总能在名单前 20 个位置找到目标, 因为名单越长，目标越靠近中间, 因为每次未命中时，剩余范围都至少缩小一半]
+    answer: 2
+    explanation: 二分查找每次都能排除约一半的候选学号，不是每增加一个学号就要多查一次。
+    profiles: [p3]
+    source: 自编
+  - id: sg-searching-p3-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 顺序查找时，如果目标不在名单中，需要核对完最后一项才能确认它不存在。
+    answer: true
+    explanation: 只要还有一项没有核对，那一项就可能是目标。
+    profiles: [p3]
+    source: 自编
+  - id: sg-searching-p3-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 对升序表做二分查找时，如果范围内只剩一个数且还没查看，就应直接判定目标不存在。
+    answer: false
+    explanation: 剩下的这个数仍可能等于目标。没有找到目标且查找范围已空时，才能判定目标不存在。
+    profiles: [p3]
+    source: 自编
+  - id: sg-searching-p3-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把查找程序中的标记与它表示的含义连起来。
+    pairs: [[lo, 当前查找范围的最左下标], [hi, 当前查找范围的最右下标], [mid, 本轮要查看的中间下标], [返回值 -1, 未找到目标]]
+    explanation: lo 和 hi 标出当前范围的两端，mid 由两端下标计算得到。查找结束仍未命中时，程序返回 -1。
+    profiles: [p3]
+    source: 自编
+  - id: sg-searching-p3-09
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 在 [3, 6, 9, 12, 15, 18, 21] 中用二分查找找 6。请按实际执行顺序排列操作。
+    steps: [查看整张表的中间数 12, '因为 6 小于 12，把范围缩小到 [3, 6, 9]', 查看新范围的中间数 6, 确认等于目标，返回它的下标]
+    explanation: 先比较 12，排除它和它右边的数；再比较左半边的中间数 6，命中后结束查找。
+    profiles: [p3]
+    source: 自编
+  - id: sg-searching-p3-10
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    question: 从头顺序查找 [8, 4, 9, 4, 6] 中的 4，遇到第一个 4 就停止。一共比较了几次？
+    answers: ['2', 二, 两, 2次, 两次, 二次]
+    normalize: number
+    explanation: 第 1 次比较 8，没有命中；第 2 次比较 4，已经命中，不必再看后面的数。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-searching-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 社团有一张未排序的名单，只有12人。只核对一次某位同学是否在名单中，哪种做法无需预处理？
+    options: [先按姓名排序，再做二分查找, 从头逐个核对，找到就停止, 先把所有姓名存入哈希表，再查表]
+    answer: 1
+    explanation: 顺序查找不要求名单有序，也不必另建索引，适合小规模的一次性查找。
+    profiles: [p4]
+    source: 自编
+  - id: sg-searching-p4-02
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 在升序数组[2,5,8,11,14,17,20]中二分查找14。每次取中间元素，依次会比较哪些数？
+    options: [11、14, 11、8、14, 11、17、14, 2、5、8、11、14]
+    answer: 2
+    explanation: 先比较11，因14更大，保留[14,17,20]；再比较17，因14更小，只剩14，第三次比较命中。
+    profiles: [p4]
+    source: 自编
+  - id: sg-searching-p4-03
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 在有序数组中，既然能用二分查找快速定位插入位置，插入元素并保持有序的最坏时间复杂度也是O(log n)。
+    answer: false
+    explanation: 定位只需O(log n)，但若插在最前面，原有元素都要后移，因此插入的最坏时间复杂度是O(n)。
+    profiles: [p4]
+    source: 自编
+  - id: sg-searching-p4-04
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每项查找任务与对应的操作连起来。
+    pairs: [[精确查询某个键是否在哈希表中, 通过哈希函数定位，再核对键], [用朴素k近邻找相似样本, 逐个扫描样本，比较与目标的距离], [用向量检索找语义相近的段落, 在段落向量中查找近邻], [用决策树做出预测, 沿树逐层比较，选择对应的分支]]
+    explanation: 哈希查找按键定位，朴素k近邻逐个比较样本，段落向量检索按语义相似性找近邻，决策树则沿分支做判断。
+    profiles: [p4]
+    source: 自编
+  - id: sg-searching-p4-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 系统频繁增删成绩，还要查询某个分数段内的所有成绩。哪种结构兼顾高效更新和范围查询？
+    options: [有序数组, 哈希表, 无序数组, 平衡二叉搜索树]
+    answer: 3
+    explanation: 平衡二叉搜索树的插入和删除都是O(log n)，且能按序查找分数段；有序数组更新时可能需要移动大量元素。
+    profiles: [p4]
+    source: 自编
+  - id: sg-searching-p4-06
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 在非空升序数组中二分查找，目标值大于首轮中间值。将首轮操作按执行顺序排列。
+    steps: [把查找区间设为整个数组, 根据区间左右端点计算中间下标, 比较中间元素与目标值, 把左端点移到中间下标的后一位]
+    explanation: 数组按升序排列，中间值小于目标值时，它和它左边的元素都不可能命中，右端点无需改变。
+    profiles: [p4]
+    source: 自编
+  - id: sg-searching-p4-07
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 对31个升序元素做二分查找，每轮与一个中间元素比较。最坏情况下要比较多少轮？
+    answers: ['5', 五]
+    normalize: number
+    explanation: 每次未命中后，剩余元素数依次从31变为15、7、3、1。第5轮比较最后一个元素后，就能确定结果。
+    profiles: [p4]
+    source: 自编
+  - id: sg-searching-p4-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 若整数阈值越大越容易达标，且达标后不会再变为不达标，就可以在给定的有限阈值区间内用二分法寻找最小达标值。
+    answer: true
+    explanation: 达标条件具有单调性：中点不达标时可排除它及更小的值；中点达标时可保留它，并继续寻找更小的达标值。
+    profiles: [p4]
+    source: 自编
+  - id: sg-searching-p4-09
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 在升序数组中，L是第一个≥x的位置，R是第一个>x的位置；不存在的位置记为数组长度。x出现了多少次？
+    options: [R−L, R−L+1, L+R, R−L−1]
+    answer: 0
+    explanation: 等于x的元素恰好占据从L开始、到R之前的位置，因此个数是R−L。若x不存在，两个边界重合，结果为0。
+    profiles: [p4]
+    source: 自编
+  - id: sg-searching-p4-10
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 搜索系统已找到多个相关段落，希望用户先看到与问题最相似的段落。接下来应怎样处理？
+    options: [按段落编号从小到大排列, 按与问题的相似程度从高到低排列, 按段落长度从短到长排列]
+    answer: 1
+    explanation: 查找决定哪些段落进入候选集合，排序决定它们的展示顺序；要让最相似的段落优先，就应按相似程度降序排列。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

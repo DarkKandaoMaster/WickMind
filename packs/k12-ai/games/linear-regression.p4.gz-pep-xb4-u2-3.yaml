@@ -1,0 +1,17 @@
+# scenegen 生成（tools/scenegen/games.py）：人教版 选必 4 2.2 回归算法 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 蛋糕估价工作单
+  intro: 平板上的工作单打乱了。把卡片拖回正确顺序，让店员从一份价目表出发，得到新尺寸的估价。
+  praise:
+  - 工作单排好了，你先用已有报价训练了模型。
+  - 你还把测试和使用分开了：先检查估价误差，再给新尺寸报价。
+  hints:
+  - 还没有尺寸和实际售价的配对记录时，能拟合直线吗？
+  - 检验模型要有实际售价可供比较，待估价的蛋糕则还没有报价。
+  steps:
+  - {id: collect, text: 收集同款蛋糕的尺寸和售价，留出部分记录供测试}
+  - {id: train, text: 用训练记录拟合尺寸与售价的关系式}
+  - {id: test, text: 用留出的尺寸估价，与对应的实际售价比较}
+  - {id: use, text: 确认误差可以接受后，为尚未报价的尺寸估价}

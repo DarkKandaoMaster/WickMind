@@ -1,0 +1,279 @@
+# scenegen 生成（tools/scenegen/quiz.py）：二进制与编码 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: binary
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-binary-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 用1表示开、0表示关。两盏灯一开一关，按先开后关记录是哪串？
+    options: ['01', '10', '11']
+    answer: 1
+    explanation: 先记开着的灯，写1；再记关着的灯，写0，连起来就是10。
+    profiles: [p2]
+    source: 自编
+  - id: sg-binary-p2-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一张彩色照片存进计算机后，也是用0和1表示的。
+    answer: true
+    explanation: 图片和文字一样，在计算机里都要用一串0和1来表示。
+    profiles: [p2]
+    source: 自编
+  - id: sg-binary-p2-03
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 二进制数100里，最左边的1代表几？
+    options: ['1', '2', '4']
+    answer: 2
+    explanation: 从右往左，三位分别代表1、2、4。最左边的1在代表4的位置上。
+    profiles: [p2]
+    source: 自编
+  - id: sg-binary-p2-04
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每个词和它的意思连起来。
+    pairs: [[比特, 一位0或1], [字节, 八个比特一组], [字符编码, 字符与编号的对应规则]]
+    explanation: 比特和字节说的是数据的多少；字符编码规定哪个编号代表哪个字符。
+    profiles: [p2]
+    source: 自编
+  - id: sg-binary-p2-05
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 手指游戏中，只竖起代表8和2的手指，表示几？
+    options: ['6', '10', '82']
+    answer: 1
+    explanation: 竖起的两根手指分别算8和2，收回的手指都算0。把8和2相加，得到10。
+    profiles: [p2]
+    source: 自编
+  - id: sg-binary-p2-06
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 把下面四个二进制数从小到大排列。
+    steps: ['11', '100', '101', '110']
+    explanation: 按位相加：11是2＋1＝3，100是4，101是4＋1＝5，110是4＋2＝6。按3、4、5、6的顺序排就行。
+    profiles: [p2]
+    source: 自编
+  - id: sg-binary-p2-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 按A对应65、B对应66的规则存入B，该把哪个数写成二进制？
+    options: ['65', '66', '8']
+    answer: 1
+    explanation: 先找要存的字符对应的编号。B对应66，所以要把66写成二进制。
+    profiles: [p2]
+    source: 自编
+  - id: sg-binary-p2-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用一个字节表示0到255中的数时，0也能表示。
+    answer: true
+    explanation: 一个字节的八位全写0，就是00000000，表示的数正是0。
+    profiles: [p2]
+    source: 自编
+  - id: sg-binary-p2-09
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 二进制数111再加1，结果是哪一个？
+    options: ['112', '1000', '1111']
+    answer: 1
+    explanation: 最右边的1加1，满二就写0并向左进1。接下来两位也都是1，都要写0并进1，最后在最左边添上1，得到1000。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-binary-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 从硬件设计看，计算机采用二进制的主要原因是什么？
+    options: [同一个数写成二进制后，位数总比十进制少, 电路只需区分高、低两种电平，可靠且成本低, 每个文字都能用一个二进制位表示]
+    answer: 1
+    explanation: 用高、低两种电平分别表示 0 和 1，电路就不必区分十种不同的电平。
+    profiles: [p3]
+    source: 自编
+  - id: sg-binary-p3-02
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 一个计数器显示二进制数 10110，对应的十进制数是多少？
+    options: ['11', '19', '22', '26']
+    answer: 2
+    explanation: 从右往左，各位的权值依次是 1、2、4、8、16。把值为 1 的位所对应的权值相加，得到 16＋4＋2＝22。
+    profiles: [p3]
+    source: 自编
+  - id: sg-binary-p3-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一个字节有 256 种不同的取值，因此用它表示从 0 开始的连续整数时，最大能表示 256。
+    answer: false
+    explanation: 一个字节有 8 位，共有 256 种取值。从 0 开始数，第 256 个整数是 255。
+    profiles: [p3]
+    source: 自编
+  - id: sg-binary-p3-04
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 用除以 2 取余数的方法把十进制数 6 转成二进制。请按计算顺序排列。
+    steps: [用 6 除以 2，得商 3，记下余数 0, 用 3 除以 2，得商 1，记下余数 1, 用 1 除以 2，得商 0，记下余数 1, 把记下的余数倒序排列，得到 110]
+    explanation: 每次用上一次的商继续除以 2，直到商为 0。先得到的是最低位，所以要把余数 0、1、1 倒过来读。
+    profiles: [p3]
+    source: 自编
+  - id: sg-binary-p3-05
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把名称与对应的编码特点配对。
+    pairs: [[ASCII, 用 7 位给英文字母、数字、标点等编号], [GBK, 早期中文编码，每个汉字占 2 字节], [Unicode, 为世界各地的文字统一编号], [UTF-8, Unicode 的一种存储方式，汉字通常占 3 字节]]
+    explanation: 区分 Unicode 和 UTF-8 的关键是：前者规定字符的编号，后者规定怎样把编号存成字节。
+    profiles: [p3]
+    source: 自编
+  - id: sg-binary-p3-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一个中文文本文件在一台电脑上显示正常，复制后却在另一台电脑上显示为乱码。应优先检查什么？
+    options: [两台电脑的屏幕像素数是否一致, 文字是否按字符编号从小到大排列, 读取文件时选用的编码是否与写入时一致]
+    answer: 2
+    explanation: 同一串字节按不同的编码读取，可能被解释成不同的字符。乱码不一定意味着文件内容被改动。
+    profiles: [p3]
+    source: 自编
+  - id: sg-binary-p3-07
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 一幅 RGB 图像有 4 行，每行 5 个像素，每个颜色分量占 1 字节。只存像素值需要多少字节？
+    options: ['20', '27', '60', '160']
+    answer: 2
+    explanation: 共有 4×5＝20 个像素。每个像素要存红、绿、蓝三个分量，因此需要 20×3＝60 字节。
+    profiles: [p3]
+    source: 自编
+  - id: sg-binary-p3-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 记录声音时，“每秒采样 44100 次”说明每秒记录多少个采样值，并不说明每个值占多少位。
+    answer: true
+    explanation: 采样次数描述每秒记录多少次；每次记录一个 16 位整数时，16 位才是一个采样值所占的位数。
+    profiles: [p3]
+    source: 自编
+  - id: sg-binary-p3-09
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 一块存储空间有 2 KB。若每个声音采样值占 16 位，只存采样值，最多能存多少个？
+    options: ['128', '512', '1024', '2048']
+    answer: 2
+    explanation: 2 KB＝2048 字节，每个采样值占 16÷8＝2 字节。因此最多能存 2048÷2＝1024 个采样值。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-binary-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept, simulate]
+    question: 一盏指示灯有 9 种状态。给每种状态分配不同的等长二进制码，至少需要几位？
+    options: [3 位, 4 位, 5 位, 9 位]
+    answer: 1
+    explanation: 3 位只能区分 2³＝8 种状态，不够用；4 位能区分 2⁴＝16 种状态，因此最少需要 4 位。
+    profiles: [p4]
+    source: 自编
+  - id: sg-binary-p4-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 同一个 8 位串 11111111，按无符号整数和有符号补码解读，得到的十进制数依次是什么？
+    options: [−1 和 255, 255 和 127, 255 和 −1, 127 和 −1]
+    answer: 2
+    explanation: 按无符号整数解读，8 位全为 1 表示最大值 2⁸−1＝255；按 8 位补码解读，该位串表示 −1。
+    profiles: [p4]
+    source: 自编
+  - id: sg-binary-p4-03
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 计数器当前存着 11111110，每次加 1 后只保留最低 8 位。连续加两次后存着什么？
+    options: ['11111111', '10000000', '00000001', '00000000']
+    answer: 3
+    explanation: 第一次加 1 得 11111111，第二次加 1 得 100000000。最高的进位不保留，最低 8 位全是 0。
+    profiles: [p4]
+    source: 自编
+  - id: sg-binary-p4-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一段文本只含 ASCII 字符。与每个字符固定占 4 字节相比，UTF-8 为什么更省空间？
+    options: [它用 1 字节表示每个 ASCII 字符, 它只保存每种字符第一次出现的位置, 它把每四个 ASCII 字符合成一个码点]
+    answer: 0
+    explanation: UTF-8 是变长编码，ASCII 字符沿用原编码值，每个只占 1 字节，不必为每个字符都预留 4 字节。
+    profiles: [p4]
+    source: 自编
+  - id: sg-binary-p4-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 在 Python 中，为什么表达式 0.1 + 0.2 == 0.3 的结果是 False？
+    options: [比较时只看两边写了几个数字, 浮点加法会把小数部分全部舍去, 有限位二进制浮点数只能近似表示这些小数]
+    answer: 2
+    explanation: 0.1、0.2 和 0.3 都不能用有限位二进制小数精确表示。前两个近似值相加并舍入后，结果与 0.3 对应的浮点数不同。
+    profiles: [p4]
+    source: 自编
+  - id: sg-binary-p4-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 把二进制数改写为十六进制时，从右向左每 3 位二进制对应 1 位十六进制。
+    answer: false
+    explanation: 2⁴＝16，所以每 4 位二进制对应 1 位十六进制；每 3 位分一组对应的是八进制。
+    profiles: [p4]
+    source: 自编
+  - id: sg-binary-p4-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用 8 位补码表示整数时，最小值的绝对值比最大值大 1。
+    answer: true
+    explanation: 8 位补码的范围是 −128 到 127，最小值的绝对值是 128，比 127 大 1。
+    profiles: [p4]
+    source: 自编
+  - id: sg-binary-p4-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每个术语与它描述的编码规则或处理方式配对。
+    pairs: [[ASCII, 用 7 位编码表示 128 个字符], [Unicode, 为字符分配唯一码点], [UTF-8, 把码点编码成 1 至 4 个字节], [词元化, 把文本切成词元并映射为整数编号]]
+    explanation: ASCII 规定了一套较小的字符编码，Unicode 统一分配码点，UTF-8 规定码点怎样写成字节。词元化处理的单位则是词元，不一定是单个字符。
+    profiles: [p4]
+    source: 自编
+  - id: sg-binary-p4-09
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 从十进制数 6 出发，用“取反再加 1”的方法求 −6 的 8 位补码，请排列步骤。
+    steps: [把 6 写成 8 位二进制数 00000110, 将这 8 位逐位取反，得到 11111001, 给取反结果加 1，得到 11111010]
+    explanation: 先固定为 8 位，才能确定哪些位需要取反。00000110 取反后是 11111001，再加 1 就是 −6 的 8 位补码。
+    profiles: [p4]
+    source: 自编
+  - id: sg-binary-p4-10
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 已知“中”的 UTF-8 编码是 E4 B8 AD。仅保存字符串“A中A”的 UTF-8 编码需要几个字节？
+    answers: ['5', 五]
+    normalize: number
+    explanation: E4、B8、AD 各是 1 字节，所以“中”占 3 字节。两个 A 都是 ASCII 字符，各占 1 字节，合计 1＋3＋1＝5 字节。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

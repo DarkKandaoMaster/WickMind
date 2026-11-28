@@ -399,3 +399,191 @@ items:
     lessons: [ys-xxkj-g5/u5-5]
     source: 自编
   # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-sorting-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 报名名单中可能有重复学号。先把学号从小到大排序，为什么有助于去重？
+    options: [排序会自动删除重复学号, 相同的学号会排在一起, 重复的学号都会排到末尾]
+    answer: 1
+    explanation: 排序只改变位置，不删除学号。排序后，相同学号连在一起，依次检查相邻项就能发现重复。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sorting-p3-02
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 把 3、5、2、1 从小到大冒泡排序。从左向右完成第一轮相邻比较后，顺序是什么？
+    options: [5、3、2、1, 1、3、2、5, 3、2、1、5, 3、2、5、1]
+    answer: 2
+    explanation: 3 和 5 不交换；5 和 2 交换，得到 3、2、5、1；再交换 5 和 1，得到 3、2、1、5。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sorting-p3-03
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 把 6、4、7、2 从小到大选择排序。找到最小值并与首项交换后，顺序是什么？
+    options: [2、4、7、6, 2、6、4、7, 4、6、2、7, 2、4、6、7]
+    answer: 0
+    explanation: 从 6 开始找，看到 4 就把候选最小值改为 4，看到 7 不变，看到 2 再改为 2。交换 2 和首项 6，中间的 4 和 7 不动。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sorting-p3-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 从小到大选择排序时，交换次数少，就说明比较次数也少。
+    answer: false
+    explanation: 每轮只需把选出的最小值换到位，但为了确定谁最小，仍要检查整个未排序部分。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sorting-p3-05
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 对 2、5、8、4 做插入排序，前三项已有序。请排出把 4 插入有序区的操作顺序。
+    steps: [暂存待插入的数 4, 将 8 向右移一格, 将 5 向右移一格, 在 2 后面的空位写入 4]
+    explanation: 从有序区右端往左比，8 和 5 都大于 4，要依次右移；2 小于 4，不用移动，插入后得到 2、4、5、8。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sorting-p3-06
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 按从小到大排序，把算法与它完成一轮处理的方式连起来。
+    pairs: [[冒泡排序, 从左到右比较相邻项，把当前最大值推到未排序区末尾], [选择排序, 找出未排序区的最小值，把它放到该区开头], [插入排序, 取出下一项，把它插到前面有序区中的合适位置]]
+    explanation: 冒泡靠相邻交换让大数逐步后移，选择先找最小值再放到位，插入则为下一项在有序区中找位置。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sorting-p3-07
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 对 4 个数做冒泡排序，不提前停止，每轮跳过末尾已就位的数。总共比较多少次相邻项？
+    answers: ['6', 六]
+    normalize: number
+    explanation: 第一轮在 4 个数中比较 3 次，第二轮在剩下的 3 个数中比较 2 次，最后两个数比较 1 次，共 3＋2＋1＝6 次。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sorting-p3-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一列数原本从小到大排列，只有末尾的小数需要向前挪两格。为什么插入排序处理它很快？
+    options: [只要比较首项和末项，就能确定每个数的位置, 前面各项都要重新从头寻找最小值, 末项一定是最小值，可以直接放到开头, 前面各项无须移动，插入末项时也只需右移两项]
+    answer: 3
+    explanation: 处理前面各项时，与左邻比较就知道它已在合适的位置。处理末项时，只需让比它大的两项右移。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sorting-p3-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 冒泡排序若不提前停止，即使输入已经从小到大排好，也会执行各轮相邻比较。
+    answer: true
+    explanation: 是否交换取决于相邻两数的大小，但没有提前停止机制时，没有发生交换也不会跳过下一轮比较。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sorting-p3-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 按比较次数约为 n²/2 估算，待排序的数从 1000 个增至 2000 个，比较次数约变为原来的几倍？
+    options: [2 倍, 4 倍, 8 倍]
+    answer: 1
+    explanation: 数量变为原来的 2 倍，平方就变为原来的 4 倍；两次估算都除以 2，不影响这个倍数。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-sorting-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要找出离小林家最近的三所图书馆，已知各馆到他家的距离。哪种排序方法能让他直接取前三项？
+    options: [按馆名的拼音升序排列, 按距离从小到大排列, 按距离从大到小排列]
+    answer: 1
+    explanation: 把距离作为排序键并按升序排列，排在前三位的就是距离最小的三项。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sorting-p4-02
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 对 [5, 2, 4, 1] 从左向右做一轮冒泡，遇到左大右小就交换。轮末序列是什么？
+    options: ['[1, 2, 4, 5]', '[2, 5, 4, 1]', '[2, 4, 1, 5]', '[2, 4, 5, 1]']
+    answer: 2
+    explanation: 5 与 2 交换得到 [2, 5, 4, 1]，再与 4 交换得到 [2, 4, 5, 1]，最后与 1 交换得到 [2, 4, 1, 5]。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sorting-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一批记录交换一次的代价很高。哪种方法通过每轮选定最小项再放到位，将总交换次数限制在 O(n)？
+    options: [选择排序, 冒泡排序, 归并排序]
+    answer: 0
+    explanation: 选择排序先在未排序区找出最小项，再决定是否与该区首项交换。每轮至多交换一次，但寻找最小项仍需要比较。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sorting-p4-04
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 插入排序要把末项 3 插入有序段 [2, 5, 8]。请排列操作步骤。
+    steps: [暂存待插入的 3, 比较 8 与 3，把 8 右移一格, 比较 5 与 3，把 5 右移一格, 比较 2 与 3，把 3 放入 2 后面的空位]
+    explanation: 从有序段末尾向前找位置，8、5 都比 3 大，依次右移；2 比 3 小，不必移动，插入后得到 [2, 3, 5, 8]。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sorting-p4-05
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 甲比乙先提交作品，两人得分相同。若作品原先按提交时间排列，再按得分稳定排序，甲仍排在乙前面。
+    answer: true
+    explanation: 稳定排序保留排序键相等的记录之间的原有次序。这里排序键是得分，甲和乙同分。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sorting-p4-06
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把算法与它组织待排序数据的方式连起来。
+    pairs: [[归并排序, 将序列分半排序，再合并两个有序段], [快速排序, 选定基准，分区后递归处理两侧], [Timsort, 利用已有的有序段，结合归并与插入]]
+    explanation: 归并排序的重点是合并有序段，快速排序的重点是按基准分区。Timsort 则能利用输入中已经有序的部分。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sorting-p4-07
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 快速排序处理互不相同的数时，若每轮都选中当前最小值作为基准，为什么可能很慢？
+    options: [两侧几乎等长，每轮都要合并, 一侧为空，另一侧仅比原序列少一项, 基准必须与每项交换一次才能分区]
+    answer: 1
+    explanation: 最小值左侧没有更小的项，剩余问题的规模依次为 n−1、n−2、……，每轮仍要扫描待分区的序列，总工作量为 O(n²)。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sorting-p4-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 给一批取值仅为 0～100 的整数成绩做计数排序，也必定受比较排序的最坏比较次数下界约束。
+    answer: false
+    explanation: 该下界针对靠元素间比较来确定顺序的算法。计数排序可直接统计各分值的出现次数，不必通过两两比较来区分排列。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sorting-p4-09
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 三个互不相同的元素有 6 种排列。用二叉决策树表示比较排序，哪项能说明最坏情况下至少要比较 3 次？
+    options: [有 6 种排列，所以每次排序都必须比较 6 次, 一次比较涉及两个元素，所以两次比较就能区分 6 种排列, 两次比较最多产生 4 条结果路径，不足以区分 6 种排列]
+    answer: 2
+    explanation: 元素互不相同时，每次比较只有两种结果。若每条路径都不超过两次比较，最多只能有 2²＝4 个叶节点，因此至少一条路径需要第三次比较。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

@@ -1,0 +1,421 @@
+# scenegen 生成（tools/scenegen/quiz.py）：传感器、过程与控制 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: sensors-control
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-sensors-control-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 空调要知道房间里有几度，靠什么？
+    options: [光线传感器, 温度传感器, 碰撞传感器]
+    answer: 1
+    explanation: 温度传感器能测出房间里的温度。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sensors-control-p2-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 麦克风能帮机器收集声音，所以也是传感器。
+    answer: true
+    explanation: 传感器可以收集不同种类的信息。麦克风收集的就是声音信息。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sensors-control-p2-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 给扫地机器人的传感器连上对应的信息。
+    pairs: [[碰撞传感器, 是否撞到东西], [悬崖传感器, 前方是否有落差], [电量传感器, 还剩多少电]]
+    explanation: 碰撞传感器能发现碰撞，悬崖传感器能发现楼梯边这样的落差，电量传感器能测出剩余电量。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sensors-control-p2-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 机器人避开障碍物时，哪一步是“决策”？
+    options: [测到前方有障碍, 轮子开始转动, 程序选定向左转]
+    answer: 2
+    explanation: 测到障碍是感知，选定怎么走才是决策。轮子转动时，机器人已经在执行了。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sensors-control-p2-05
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 有人走近关着的自动门，开门的三步怎样排？
+    steps: [红外传感器发现有人, 程序判断需要开门, 电机拉开门]
+    explanation: 自动门先感知有人靠近，再决定开门，最后由电机执行开门动作。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sensors-control-p2-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 扫地机器人发现电量低，应该去哪儿？
+    options: [充电座, 楼梯边, 房间角落]
+    answer: 0
+    explanation: 电量低时，机器人需要回到充电座补充电量。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sensors-control-p2-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 自动门只要一瞬间没看到人，就会立刻关门。
+    answer: false
+    explanation: 自动门要等几秒都没发现人，才会关门。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sensors-control-p2-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 机器人撞到柜子后，怎样做能换个方向走？
+    options: [继续朝柜子前进, 后退再转个角度, 停在原地吸尘]
+    answer: 1
+    explanation: 后退能让机器人离开柜子，接着转个角度，就能朝新的方向走。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sensors-control-p2-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 路灯自动亮起来了。哪一项是“执行”？
+    options: [测出天色变暗, 判断需要开灯, 灯发出光]
+    answer: 2
+    explanation: 测亮暗是感知，判断要不要开灯是决策。灯真正发出光，才是执行。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sensors-control-p2-10
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 机器执行后再感知，一圈圈重复，叫作什么控制？
+    answers: [闭环, 闭环控制]
+    explanation: 执行后不是结束：机器还会感知新的情况，再决定下一步怎么做。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-sensors-control-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 扫地机器人要在碰到墙之前测出自己离墙还有多远。哪种传感器最适合？
+    options: [温度传感器, 超声波传感器, 光敏电阻]
+    answer: 1
+    explanation: 超声波传感器能测量距离，机器人可根据距离决定是否转向。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sensors-control-p3-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 哪一项是开关量，只区分两种状态，而不表示大小？
+    options: [恒温箱内的温度, 小车到墙面的距离, 自动门入口的红外光束是否被遮挡]
+    answer: 2
+    explanation: “是否被遮挡”只有两种状态。温度和距离则可以连续变化，测量值能表示大小。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sensors-control-p3-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 汽车定速巡航时，哪种做法利用了车速反馈？
+    options: [反复比较实际车速和设定车速，根据偏差调整油门, 按出发前设定的时间表调整油门, 开始时调好油门，之后一直保持油门不变]
+    answer: 0
+    explanation: 反馈控制要测量实际结果，再与目标比较。只按时间表操作或保持油门不变，都没有利用实际车速。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sensors-control-p3-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 自动门检测到入口有人，按固定规则打开。下列哪一项属于“决策”？
+    options: [红外传感器检测入口有无遮挡, 控制器根据检测结果选择开门, 电机带动门扇移动]
+    answer: 1
+    explanation: 决策是根据感知结果选择动作。检测遮挡是感知，带动门扇移动是执行。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sensors-control-p3-05
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 小车仅在距离小于20厘米时左转，否则前进。连续三次读数为21、20、19厘米，动作依次是什么？
+    options: [前进、左转、左转, 左转、前进、前进, 前进、前进、左转]
+    answer: 2
+    explanation: 21大于20，小车前进；20等于阈值，不满足“小于20”，仍前进；19小于20，小车才左转。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sensors-control-p3-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 洒水器每天定时喷水，不测土壤干湿。即使某次喷水后土壤湿度恰好合适，它仍是开环控制。
+    answer: true
+    explanation: 开环与闭环的区别是控制器有没有利用结果调整动作，而不是某次结果是否恰好合适。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sensors-control-p3-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 自动路灯按预先写好的明暗规则开灯，说明它一定用到了从数据中学习的人工智能。
+    answer: false
+    explanation: 固定规则就能实现这种自动化，不需要从数据中学习决策。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sensors-control-p3-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每项检测任务与适合的传感器连起来。
+    pairs: [[检测路边光照强弱, 光敏电阻], [测量恒温箱内温度, 温度传感器], [感知手机姿态变化, 加速度计], [采集说话声, 麦克风]]
+    explanation: 选择传感器时，先确定要测什么：光照、温度、姿态和声音需要不同的感知器件。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sensors-control-p3-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 空调正在制冷。从首次测温开始，将一次调节到下一次测温的步骤排序。
+    steps: [测量当前室温, 将测得的室温与设定温度比较, 根据温度偏差调节制冷强弱, 再次测量调节后的室温]
+    explanation: 先测温才能比较，比较后才能按偏差调节。再次测温把调节结果带回下一轮控制。
+    profiles: [p3]
+    source: 自编
+  - id: sg-sensors-control-p3-10
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 某灯的光照读数低于30时亮，否则灭。初始灯灭，读数依次为28、25、30、29，灯从灭变亮几次？
+    answers: ['2', 二, 两, 2次, 两次]
+    normalize: number
+    explanation: 读到28时灯第一次点亮，25时保持亮；读到30时熄灭，29时再次点亮。因此从灭变亮共2次。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-sensors-control-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 仓储搬运机器人用雷达测量前方距离，距离小于设定值时发出停车指令。哪项是开关量？
+    options: [雷达测得的距离, 是否发出停车指令, 机器人当前的行驶速度]
+    answer: 1
+    explanation: 距离和速度都是连续量。将距离与阈值比较后，“是否发出停车指令”只有是、否两种状态。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-4]
+    source: 自编
+  - id: sg-sensors-control-p4-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 倒车雷达能随障碍物距离变化发出警告，即使刹车始终由驾驶员操作，也说明雷达在自动控制刹车。
+    answer: false
+    explanation: 警告是给驾驶员的信息，不是给制动执行器的指令。能感知危险并不等于能自动刹车。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-4]
+    source: 自编
+  - id: sg-sensors-control-p4-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为无人驾驶车的每项任务匹配相应的部件。
+    pairs: [[采集图像供系统识别路标文字, 视频摄像头], [从车顶对周围环境进行三维激光扫描, 激光扫描系统], [接收卫星信号以确定车辆位置, GPS信号接收器], [综合感知信息，决定如何调整行驶状态, 控制器]]
+    explanation: 摄像头、激光扫描系统和GPS信号接收器分别提供图像、三维环境和定位信息；控制器利用这些信息作出决策。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-4]
+    source: 自编
+  - id: sg-sensors-control-p4-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 巡航中的汽车上坡后车速低于目标值。从首次测得降速开始，排列这一次闭环调节的步骤。
+    steps: [传感器测得当前车速并传给控制器, 控制器比较目标车速与测量值，发出增大驱动力的指令, 执行器按指令增大驱动力, 传感器再次测量车速，反馈调节后的结果]
+    explanation: 控制器根据测量值与目标值的偏差作出决策。执行后再测量，才能知道这次调节是否使车速接近目标值。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-4]
+    source: 自编
+  - id: sg-sensors-control-p4-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 巡航目标车速为50千米/时，调节后实测为52千米/时。按“目标值－实测值”计算，此时偏差为多少千米/时？
+    answers: ['-2', −2, －2, '-2.0']
+    normalize: number
+    explanation: 用目标值减去实测值，得到50－52＝－2千米/时。负号表示当前车速高于目标值。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-4]
+    source: 自编
+  - id: sg-sensors-control-p4-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 仓储机器人按规划路线驶向充电位时，可以用位置反馈修正偏离路线的误差，而不必重新选择充电位。
+    answer: true
+    explanation: 规划给出要跟踪的路线，控制器利用位置反馈调整机器人的运动。修正跟踪误差不等于更换目的地。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-4]
+    source: 自编
+  - id: sg-sensors-control-p4-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 酒店送物机器人用摄像头观察前方，但摄像头拍不到紧贴车身的矮箱。哪项改进能让控制器知道保险杠是否已碰到箱子？
+    options: [提高摄像头拍摄同一区域的频率, 在保险杠上加装触觉传感器并读取其信号, 把行走电机换成输出力矩更大的型号]
+    answer: 1
+    explanation: 触觉传感器能提供接触信息，补充摄像头看不到的信息。提高拍摄频率并不会扩大摄像头的视野。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-6]
+    source: 自编
+  - id: sg-sensors-control-p4-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 扫地机器人的边刷每次都按固定指令转动，不测实际转速。即使它能预约启动，也不能据此判定边刷采用了转速闭环控制。
+    answer: true
+    explanation: 预约决定何时启动；转速闭环控制则需要把实际转速反馈给控制器，用于调节电机。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-6]
+    source: 自编
+  - id: sg-sensors-control-p4-09
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 酒店摊煎饼机器人要让煎板保持在设定温度。请把系统部件与它在温控过程中的作用连起来。
+    pairs: [[温度传感器, 测量煎板的实际温度], [控制器, 根据温度偏差决定加热功率], [电热元件, 按控制指令把电能转化为热量], [煎板, 被调节温度的对象]]
+    explanation: 煎板是被控对象，电热元件是执行器。控制器利用传感器反馈的板温调节加热功率。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-6]
+    source: 自编
+  - id: sg-sensors-control-p4-10
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 工业机械臂搬运零件时，先规划运动，再开始执行。将从确定任务到首次利用位置反馈修正动作的过程排序。
+    steps: [确定零件要从哪个位置搬到哪个位置, 规划两点之间的运动路径和各路径点的速度, 按规划发出初始指令，电机带动关节运动, 测量运动后的关节位置，与此刻的期望位置比较, 根据位置偏差调整电机指令]
+    explanation: 运动规划给出要怎样移动，运动控制负责实现它。比较实际位置和期望位置后，控制器才有依据修正动作。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-6]
+    source: 自编
+  - id: sg-sensors-control-p4-11
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 快递机器人用最近3次测距的平均值平滑噪声。读数依次为38、34、31、28厘米，第4次采样后的平滑值是多少厘米？
+    answers: ['31']
+    normalize: number
+    explanation: 第4次采样后，最早的38移出窗口，只保留34、31、28。平均值为（34＋31＋28）÷3＝31厘米。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-6]
+    source: 自编
+  - id: sg-sensors-control-p4-12
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 摊煎饼机器人的煎板升温时，若PID控制器的积分项已累积为正值，那么板温刚达到设定值时，积分项会因当前偏差为零而立即清零。
+    answer: false
+    explanation: 积分项累积的是过去的偏差。当前偏差为零只表示这一刻没有新增的偏差积累，并不会抹去已有的累积值。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-6]
+    source: 自编
+  - id: sg-sensors-control-p4-13
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 房间持续向室外散热，加热功率仅由比例项决定。为什么室温可能稳定在略低于设定值的位置？
+    options: [室温一旦稳定，比例项就不再输出功率, 即使偏差为零，比例项也会保留先前的功率, 需要保留正偏差，比例项才能提供抵消散热的功率]
+    answer: 2
+    explanation: 室温稳定只说明加热与散热达到平衡，不代表偏差为零。若功率仅由比例项提供，就需要正偏差来维持加热。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sensors-control-p4-14
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两台电机的目标转速相同，实际转速都略低于目标。一台转速正快速上升，另一台转速不变。哪一项直接反映这种趋势差异？
+    options: [比例项, 积分项, 微分项]
+    answer: 2
+    explanation: 目标不变时，第一台电机的偏差正快速减小，第二台的偏差不变。微分项依据偏差的变化率计算。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sensors-control-p4-15
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 控制器每轮将“本轮偏差×采样间隔”加到积分累计值中。初值为0，每轮间隔2秒，前两轮偏差为3、−1。第二轮末累计值是多少？
+    answers: ['4', '4.0', ４]
+    normalize: number
+    explanation: 第一轮末累计值为0＋3×2＝6；第二轮的偏差为负，累计值变为6＋(−1)×2＝4。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sensors-control-p4-16
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 传感器要记录最高频率为12赫兹的振动。以下哪种采样率高于该频率的两倍？
+    options: [每秒18次, 每秒24次, 每秒30次]
+    answer: 2
+    explanation: 12的两倍是24；每秒24次恰好等于这个值，只有每秒30次高于它。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sensors-control-p4-17
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 机器人用惯性测量单元估计位置时，误差可能随时间累积；融合GPS位置读数有助于纠正这种漂移。
+    answer: true
+    explanation: 惯性测量适合跟踪短时运动，GPS则提供不依赖先前运动推算的位置参考，两者可以互补。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sensors-control-p4-18
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每种控制方法与它产生控制动作的方式连起来。
+    pairs: [[PID控制, 根据当前偏差、偏差累计值和变化率计算输出], [模型预测控制, 利用模型在线比较未来若干步的方案，求出最优控制序列], [强化学习控制, 通过试错学习策略，以获得更高的累计奖励], [端到端学习控制, 用学到的映射从传感器输入直接得到控制输出]]
+    explanation: PID利用偏差信息，模型预测控制向前看多步。强化学习强调如何利用奖励学习策略，端到端学习强调输入到输出的直接映射。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sensors-control-p4-19
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 车辆已完成自身定位，正接近一名准备过街的行人。按信息依赖关系排列本轮处理步骤。
+    steps: [从摄像头画面中检测并跟踪行人, 根据跟踪结果预测行人接下来的运动, 结合预测结果规划车辆的减速轨迹, 调节制动，使车辆跟踪规划的轨迹]
+    explanation: 预测需要感知提供的跟踪结果；规划利用预测结果决定怎样行驶，控制再让车辆跟踪该轨迹。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sensors-control-p4-20
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 自动驾驶系统检测到主测距传感器故障，备用传感器只能覆盖部分区域。哪种处理最合理？
+    options: [使用备用读数，并根据剩余感知能力限速或安全停车, 用故障前的最后一次读数代替后续读数，照常行驶, 只要备用传感器有输出，就按完整覆盖时的速度行驶]
+    answer: 0
+    explanation: 备用传感器提供冗余，但覆盖不足时不能视为完全恢复。系统应根据故障后剩余的能力降级运行。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sensors-control-p4-21
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 强化学习以累计奖励为目标，因此某个动作的即时奖励较低，并不能单凭这一点判定它较差。
+    answer: true
+    explanation: 动作会影响后续状态和奖励；即时奖励较低的动作仍可能带来更高的累计奖励。
+    profiles: [p4]
+    source: 自编
+  - id: sg-sensors-control-p4-22
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 端到端驾驶系统能从图像直接输出转向指令，因此只看指令数值就能确定它依据了画面中的哪个物体。
+    answer: false
+    explanation: 转向指令只表明系统给出了什么动作，并不说明决策依据。输入直接映射到输出不等于决策过程容易解释。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

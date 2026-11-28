@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 选必 4 1.1 人工智能的起源 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 起源线索配对
+  intro: 把每条线索连到它对应的思想、模型或事件。留意哪些线索说的是计算，哪些说的是智能表现。
+  praise:
+  - 你没有把纸带计算和对话测试混在一起。
+  - 你也找到了从逻辑推理到人工智能学科诞生的线索。
+  hints:
+  - 看到两个前提，想想它们怎样支持一个结论。
+  - 同样以图灵命名，纸带上的读写操作和对话中的判断却不是一回事。
+  pairs:
+  - {left: 孟子论智, right: 把辨别是非看作智慧的开端}
+  - {left: 演绎三段论, right: 结合大前提和小前提推出结论}
+  - {left: 图灵机, right: 按规则读写纸带并改变状态}
+  - {left: 图灵测试, right: 通过对话考察机器的智能表现}
+  - {left: 达特茅斯会议, right: 标志着人工智能学科诞生}

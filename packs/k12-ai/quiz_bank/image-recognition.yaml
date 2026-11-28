@@ -1,0 +1,262 @@
+# scenegen 生成（tools/scenegen/quiz.py）：图像识别 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: image-recognition
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-image-recognition-p3-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 同一张猫的照片，要求的输出不同。请把输出与对应的图像识别任务连起来。
+    pairs: [[给整张照片标上“猫”这个类别, 分类], [用方框圈出猫所在的位置, 检测], [逐个标出哪些像素属于猫, 分割]]
+    explanation: 分类回答“是什么”，检测指出物体在哪里，分割则要把属于物体的像素区分出来。
+    profiles: [p3]
+    source: 自编
+  - id: sg-image-recognition-p3-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 一个卷积核对“左暗右亮”的区域反应很大。把它放在哪个区域，最能发挥它的作用？
+    options: [上半部分是黑板，下半部分是白墙, 左半部分是黑板，右半部分是白墙, 整个窗口内都是亮度均匀的白墙]
+    answer: 1
+    explanation: 左侧黑板和右侧白墙之间有一条竖直边缘，跨过这条边缘时，亮度正好从左到右增大。
+    profiles: [p3]
+    source: 自编
+  - id: sg-image-recognition-p3-03
+    type: choice
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 一个2×2窗口的两行像素是[2,8]、[3,7]，卷积核的两行都是[-1,1]。此处的卷积结果是多少？
+    options: ['20', '6', '10', '4']
+    answer: 2
+    explanation: 按位置相乘再相加：第一行得到−2＋8＝6，第二行得到−3＋7＝4，整个窗口的结果是6＋4＝10。
+    profiles: [p3]
+    source: 自编
+  - id: sg-image-recognition-p3-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 同一个3×3卷积核扫描更大的单通道图片时，需要扫描的位置更多，但核内仍然只有9个数。
+    answer: true
+    explanation: 卷积核在各个位置重复使用同一组数；扫描位置变多，不等于要为每个位置增添一组参数。
+    profiles: [p3]
+    source: 自编
+  - id: sg-image-recognition-p3-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一个卷积核扫完整张图片后，输出的特征图保留了什么信息？
+    options: [每个扫描位置对这个核的反应有多大, 每个扫描位置的像素属于哪种动物, 每个扫描位置使用的是哪一组不同的核参数]
+    answer: 0
+    explanation: 每个位置都用同一个核计算出一个数。把这些数按扫描位置排列起来，就能看出哪些地方的特征反应较强。
+    profiles: [p3]
+    source: 自编
+  - id: sg-image-recognition-p3-06
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: CNN怎样从照片中的像素逐层识别出猫？请把下面的处理过程按从浅层到深层的顺序排列。
+    steps: [从像素中提取边缘和颜色块, 把边缘组合成角和弧线, 进一步组合出耳朵、眼睛等局部特征, 综合局部特征，判断图中是否有猫]
+    explanation: 浅层先提取简单的视觉特征，更深的层再组合这些特征，逐渐形成对局部结构和整个物体的判断。
+    profiles: [p3]
+    source: 自编
+  - id: sg-image-recognition-p3-07
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    question: 特征图中一个2×2区域的两行数值是[3,5]和[8,6]。做最大池化后，这个区域输出几？
+    answers: ['8', 八]
+    normalize: number
+    explanation: 第一行较大的数是5，第二行较大的数是8；再比较5和8，整个区域的最大值是8。
+    profiles: [p3]
+    source: 自编
+  - id: sg-image-recognition-p3-08
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 一个亮点在同一2×2池化区域内从左上角移到右上角，四个数只交换了位置。为什么最大池化的输出不变？
+    options: [池化前先把亮点移回区域中心, 池化只读取区域左上角的数, 池化会为新位置重新训练卷积核, 池化只保留最大值，不记录它在区域内的位置]
+    answer: 3
+    explanation: 四个数没有变，其中最大的数也没变。这说明最大池化能让网络对某些小位移不那么敏感。
+    profiles: [p3]
+    source: 自编
+  - id: sg-image-recognition-p3-09
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 要让CNN学会检测毛发纹理，必须由人事先算好检测这种纹理所需的卷积核数值。
+    answer: false
+    explanation: CNN可以在训练中学出卷积核的数值，不需要人事先为每种纹理算好一个核。
+    profiles: [p3]
+    source: 自编
+  - id: sg-image-recognition-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 训练照片里的猫总是朝左，而且光线明亮。想让网络也能识别朝右或光线较暗的猫，哪种做法最有针对性？
+    options: [把原照片多复制几份，保持朝向与亮度不变, 加入水平翻转或适当变暗的照片，仍标为猫, 把朝右的猫改标为另一类，只让朝左的猫保留原标签]
+    answer: 1
+    explanation: 翻转或适当变暗会改变像素，却不改变猫的类别。用这些不同外观的样本训练，有助于网络在相应变化下仍能认出猫。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-image-recognition-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 程序把人脸上的局部暗点当作眼睛，再根据眼睛的位置找鼻子。戴上深色眼镜后，程序把镜框当作眼睛。为什么鼻子也可能被定位错？
+    options: [眼镜会改变鼻子在脸上的实际位置, 找鼻子的规则依赖先前得到的眼睛位置, 只有鼻子也是局部暗点时，程序才会找错]
+    answer: 1
+    explanation: 程序以检测到的眼睛位置为参照来搜索鼻子。参照位置出错，即使鼻子没有被遮挡，后续搜索也可能偏离目标。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-2]
+    source: 自编
+  - id: sg-image-recognition-p4-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用均值人脸检测人脸时，待测人脸的每个关键点都必须与未经变形的均值人脸完全重合。
+    answer: false
+    explanation: 均值人脸是可以通过参数调整形状的模板。检测时看调整后的模板能否拟合待测关键点，而不是要求与原模板完全重合。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-2]
+    source: 自编
+  - id: sg-image-recognition-p4-03
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 某灰度图的3×3区域中，中心像素值为90，其余八个均为18。用权重全为1的滤波器取平均后，中心像素值是多少？
+    answers: ['26', '26.0', 二十六]
+    normalize: number
+    explanation: 八个邻点的像素值之和为8×18＝144，加上中心值得234，再除以9得26。原本突出的亮点经过平滑后，与周围的亮度更接近。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-2]
+    source: 自编
+  - id: sg-image-recognition-p4-04
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 将猫图像分类网络中的操作与它在本例中完成的任务连起来。
+    pairs: [[卷积, 用同一组权重在不同位置寻找局部边缘], [ReLU, 把负响应变为零，正响应保持不变], [最大池化, 用每个子块中的最强响应代表该子块], [用于分类的全连接层, 综合提取到的特征，给出各类别的得分]]
+    explanation: 卷积提取局部模式，ReLU进行非线性变换，最大池化压缩局部信息；分类层再综合这些特征来判断类别。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-2]
+    source: 自编
+  - id: sg-image-recognition-p4-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 在猫的照片中，若两个位置的3×3像素块完全相同，用同一个3×3卷积核和相同偏置分别计算，所得卷积响应相同。
+    answer: true
+    explanation: 同一卷积核在不同位置共享权重。两次计算中，对应的像素值、权重和偏置都相同，结果也就相同。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-2]
+    source: 自编
+  - id: sg-image-recognition-p4-06
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 一个网络根据耳朵轮廓和毛发纹理等线索判断照片中是否有猫。把从输入到判断的过程排好。
+    steps: [读入照片的像素值, 浅层卷积提取不同方向的边缘等局部模式, 后续层组合局部模式，形成纹理、耳朵轮廓等特征, 分类层综合特征，判断照片中是否有猫]
+    explanation: 单条边缘不足以判断照片中是否有猫。网络逐层组合局部模式，使分类层能够依据更大范围内的特征作出判断。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-2]
+    source: 自编
+  - id: sg-image-recognition-p4-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要统计照片中树叶占画面的比例，哪种模型输出最适合直接用于计数？
+    options: [整张照片属于“有树叶”类别的概率, 每片树叶的矩形边框, 每个像素是否属于树叶]
+    answer: 2
+    explanation: 分割模型逐像素标注类别，用标为树叶的像素数除以总像素数即可。矩形边框内还可能包含背景。
+    profiles: [p4]
+    source: 自编
+  - id: sg-image-recognition-p4-08
+    type: choice
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 一个卷积核把右列像素之和减去左列像素之和，偏置为0。哪种3×3图块的响应最大？
+    options: [每一行从左到右都是10、10、90, 每一行从左到右都是90、10、10, 所有像素都是90]
+    answer: 0
+    explanation: 三个图块的响应依次为3×90−3×10＝240、3×10−3×90＝−240、3×90−3×90＝0。这个核对从左暗到右亮的竖直边缘产生较大的正响应。
+    profiles: [p4]
+    source: 自编
+  - id: sg-image-recognition-p4-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 同一卷积层处理宽、高均变为原来两倍的图像时，只要输入通道数不变，就不必增加卷积参数。
+    answer: true
+    explanation: 图像变大后，卷积核要在更多位置计算，但这些位置共享同一组权重和偏置。
+    profiles: [p4]
+    source: 自编
+  - id: sg-image-recognition-p4-10
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 输入特征图宽为8，左右各填充1列，用宽为3的核以步长2卷积。输出宽为多少？
+    answers: ['4', 四]
+    normalize: number
+    explanation: 填充后共有10列，从第1列开始，核可依次在第1、3、5、7列起步。若从第9列起步就放不下完整的核，因此输出宽为4。
+    profiles: [p4]
+    source: 自编
+  - id: sg-image-recognition-p4-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一个亮点在同一2×2池化窗口内移动，像素值和窗口内其他像素值均未改变。为什么最大池化输出不变？
+    options: [池化会输出亮点在窗口内的坐标, 池化只保留窗口内的最大值, 池化会把窗口内的像素值相加]
+    answer: 1
+    explanation: 最大池化取决于最大值是多少，而不取决于它在窗口内的具体位置。
+    profiles: [p4]
+    source: 自编
+  - id: sg-image-recognition-p4-12
+    type: order
+    difficulty: 3
+    tags: [concept, simulate]
+    prompt: 连续三层3×3卷积，步长均为1，无池化。从第三层中心的一个输出点向输入回溯，依次需覆盖哪些区域？
+    steps: [第三层的1个输出点, 第二层输出中的3×3区域, 第一层输出中的5×5区域, 输入图像中的7×7区域]
+    explanation: 回溯一层时，相邻位置所看的区域互有重叠，所需区域的边长只增加2。因此边长从1依次变为3、5、7。
+    profiles: [p4]
+    source: 自编
+  - id: sg-image-recognition-p4-13
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 将训练方法与体现其原理的做法配对。
+    pairs: [[数据增强, 对训练照片做随机裁剪或颜色抖动], [批归一化, 对层的输入做标准化以加速收敛], [迁移学习, 用少量花卉照片微调预训练网络]]
+    explanation: 三种方法分别从增加训练样本的变化、调整层输入的数值分布、复用已学特征入手。
+    profiles: [p4]
+    source: 自编
+  - id: sg-image-recognition-p4-14
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 残差模块的输出为y＝F(x)＋x。若希望模块原样传递输入，F(x)应接近什么？
+    options: [输入x, 输入的相反数−x, 零]
+    answer: 2
+    explanation: 当F(x)接近零时，输出就接近x，因为恒等路径已经把输入直接加到了输出中。
+    profiles: [p4]
+    source: 自编
+  - id: sg-image-recognition-p4-15
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 模型把雪地上的白狗判为北极熊。想检查这次判断是否主要关注了雪地，应优先查看什么？
+    options: [针对“北极熊”类别生成的Grad-CAM热区, 模型可识别的类别总数, 第一层卷积核的参数量]
+    answer: 0
+    explanation: Grad-CAM用类别相关的梯度对特征图加权，能提示图中哪些区域对这次类别判断较重要。
+    profiles: [p4]
+    source: 自编
+  - id: sg-image-recognition-p4-16
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只要人眼看不出两张图像的差别，卷积网络就一定会给出相同的分类结果。
+    answer: false
+    explanation: 对抗样本表明，人眼难以察觉的微小扰动也可能改变模型的判断，因为模型所依赖的特征与人的感知并不完全一致。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

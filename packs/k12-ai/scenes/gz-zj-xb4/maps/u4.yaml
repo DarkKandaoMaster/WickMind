@@ -1,0 +1,12 @@
+# scenegen 生成（tools/scenegen/images.py）：浙教版 选必 4 第四章 智能之用：服务社会 闯关地图
+image: img/map-u4.webp
+style: teen
+intro: 欢迎来到智联未来城！跟小灯闯过六关，看看人工智能怎样改变生活吧！
+levels:
+- {lesson: u4-1, x: 14.3, y: 80.8}
+- {lesson: u4-2, x: 35.7, y: 67.7}
+- {lesson: u4-3, x: 48.3, y: 55.7}
+- {lesson: u4-4, x: 60.9, y: 43.1}
+- {lesson: u4-5, x: 73.0, y: 34.2}
+- {lesson: u4-6, x: 88.3, y: 29.3}
+chest: {x: 96.0, y: 39.0}

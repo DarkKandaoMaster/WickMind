@@ -64,4 +64,199 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u3-1]
     source: 自编
+  - id: sg-features-p3-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 每行记录一个水果的颜色、直径和品种。要根据前两项预测品种，哪项是标签？
+    options: [颜色, 直径, 品种]
+    answer: 2
+    explanation: 颜色和直径是用来判断的线索，即特征；品种是要预测的结果，即标签。
+    profiles: [p3]
+    source: 自编
+  - id: sg-features-p3-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两只苹果的表皮粗糙度都是0.2，两只橙子都是0.8，四个水果的直径相同。哪条规则能把它们分对？
+    options: [粗糙度小于0.5判为苹果，否则判为橙子, 粗糙度大于0.5判为苹果，否则判为橙子, 直径相同的水果判为同一类]
+    answer: 0
+    explanation: 两只苹果的粗糙度都小于0.5，两只橙子的都大于0.5。直径在这四个样本中没有差别，不能用来区分类别。
+    profiles: [p3]
+    source: 自编
+  - id: sg-features-p3-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 记录圆形徽章时，哪一对特征表达的信息重复，保留一个就能知道另一个？
+    options: [直径和颜色, 直径和周长, 周长和图案]
+    answer: 1
+    explanation: 圆的周长等于直径乘以圆周率，因此直径和周长可以互相算出。
+    profiles: [p3]
+    source: 自编
+  - id: sg-features-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要预测明天是否下雨，今天就要收集线索。哪项既能在今天观察到，又与天气有关？
+    options: [记录员的座位号, 明天实际有没有下雨, 今天傍晚天空的云量]
+    answer: 2
+    explanation: 云量是预测前就能观察到的天气特征。明天实际是否下雨是要预测的标签，而座位号并不描述天气。
+    profiles: [p3]
+    source: 自编
+  - id: sg-features-p3-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要把“红、绿、蓝”编码成一个数字，并能从数字认出原来的颜色。按红、绿、蓝的顺序，应选哪组？
+    options: [0、1、2, 0、1、1, 2、2、0]
+    answer: 0
+    explanation: 三种颜色各用不同的数字表示，才能根据数字确定颜色。数字在这里只代表类别。
+    profiles: [p3]
+    source: 自编
+  - id: sg-features-p3-12
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 一只苹果和一只橙子输入模型的所有特征值都相同。只要分类规则足够复杂，就能凭这些值把它们分别判对。
+    answer: false
+    explanation: 把完全相同的特征值交给同一条分类规则，得到的判断也相同。要分开这两个样本，需要能体现它们差别的线索。
+    profiles: [p3]
+    source: 自编
+  - id: sg-features-p3-13
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 把留言中“足球”出现的次数直接作为一项特征，不需要人工先给每条留言找一个不同的数。
+    answer: true
+    explanation: 特征值描述样本的某个方面，不是样本编号。两条留言中“足球”出现的次数可以相同。
+    profiles: [p3]
+    source: 自编
+  - id: sg-features-p3-14
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种特征加工操作与它产生的结果配对。
+    pairs: [[根据生日算出到今天满了多少周岁, 年龄], [用体重和身高计算身体质量指数, BMI], [逐个统计留言里各个词出现了几次, 各词的出现次数], [约定红记为0、绿记为1、蓝记为2, 颜色的类别编码]]
+    explanation: 这些操作都属于特征工程：人把原始记录加工成适合任务使用的特征值。
+    profiles: [p3]
+    source: 自编
+  - id: sg-features-p3-15
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 网络学习识别猫时，按从底层到高层的顺序排列可能学到的特征。
+    steps: [边缘和颜色块, 眼睛和耳朵等局部结构, 整只猫的外观]
+    explanation: 较简单的边缘和颜色块可以组合成局部结构，局部结构再组合成整体外观。
+    profiles: [p3]
+    source: 自编
+  - id: sg-features-p3-16
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 按“云、雨、风”的顺序记录词的出现次数。记录“风 云 风 雨 风”得到的第三个特征值是多少？
+    answers: ['3', ３, 三]
+    normalize: number
+    explanation: 第三个特征对应“风”。它出现在第1、3、5个位置，共3次，因此这组特征值是（1，1，3）。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-features-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 用“长度”和“宽度”区分两类叶片。在这两个特征构成的平面上，一片叶子对应什么？
+    options: [一个点，两个坐标分别是它的长度和宽度, 一条线，把两类叶片分开, 一条坐标轴，表示它所属的类别]
+    answer: 0
+    explanation: 每片叶子的两个测量值组成一个特征向量，对应平面上的一个点。区分不同类别的界线才是决策边界。
+    profiles: [p4]
+    source: 自编
+  - id: sg-features-p4-02
+    type: choice
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 用欧氏距离找最近邻。与待分类样本相比，甲的两项特征差值为（0，100），乙为（1，0）。不缩放时谁更近？
+    options: [甲，因为第一项特征完全相同, 乙，因为它与待分类样本的距离更小, 一样近，因为都只有一项特征不同]
+    answer: 1
+    explanation: 甲的距离是 √(0²+100²)=100，乙的距离是 √(1²+0²)=1，因此乙更近。若差值的悬殊来自量纲不同，可先标准化再比较。
+    profiles: [p4]
+    source: 自编
+  - id: sg-features-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要按占地面积区分大小展台，现有每个长方形展台的长和宽。构造哪项特征最直接？
+    options: [长与宽的比值, 长与宽的差, 长与宽的乘积]
+    answer: 2
+    explanation: 长与宽的乘积就是占地面积。比值更能反映形状，例如大小不同的正方形展台长宽比都是 1。
+    profiles: [p4]
+    source: 自编
+  - id: sg-features-p4-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 把红、绿、蓝分别编码为 1、2、3，再按数值差计算颜色间的距离，会引入什么问题？
+    options: [三种颜色会被当成同一种颜色, 红与蓝会仅因编号而显得比红与绿更远, 每增加一种颜色，特征向量就自动增加一维]
+    answer: 1
+    explanation: 编号之差让红与蓝的距离变成 2，红与绿的距离变成 1，但无序类别的编号并不代表相似程度。独热编码可以避免引入这种虚假的远近关系。
+    profiles: [p4]
+    source: 自编
+  - id: sg-features-p4-05
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 希望把几十项测量值变成三个新坐标，并尽量保留样本的方差。哪种做法最符合目标？
+    options: [把每项测量值都缩放到 0 至 1, 对每项测量值分别分箱, 用 PCA 将样本投影到前三个主成分上]
+    answer: 2
+    explanation: PCA 用主成分作为新坐标，选择前三个主成分可在三维线性投影中尽量保留方差。逐项缩放或分箱不会将几十项特征合成三个坐标。
+    profiles: [p4]
+    source: 自编
+  - id: sg-features-p4-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 预训练语言模型输出的句子向量，可以作为文本分类任务的输入特征。
+    answer: true
+    explanation: 句子向量是模型从文本中学习到的表示，可迁移到分类等下游任务，而不必为每个任务重新手工设计全部特征。
+    profiles: [p4]
+    source: 自编
+  - id: sg-features-p4-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 样本数不变时，增加特征维度一定能让样本更密集地覆盖特征空间。
+    answer: false
+    explanation: 维度增加时，需要覆盖的空间通常也随之扩大；同样数量的样本反而可能变得稀疏。这是维度灾难的表现。
+    profiles: [p4]
+    source: 自编
+  - id: sg-features-p4-08
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把三种特征选择方法与各自的典型做法连起来。
+    pairs: [[过滤法, 按特征与目标的相关系数筛选], [包裹法, 反复训练模型并递归消除特征], [嵌入法, 用 L1 正则在训练中使部分权重变为零]]
+    explanation: 过滤法依据统计指标筛选，包裹法借助反复训练来取舍特征，嵌入法则把选择过程融入模型训练。
+    profiles: [p4]
+    source: 自编
+  - id: sg-features-p4-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 已训练好预测销量的模型。用置换重要性检验它对“气温”的依赖程度，按先测基准的流程排序。
+    steps: [在原始评估数据上记录模型得分, 仅打乱评估数据中气温这一列的样本顺序, 用同一模型在打乱后的数据上重新评分, 比较两次得分，计算得分下降了多少]
+    explanation: 打乱气温列保留了这列的取值，却破坏了气温与原样本的对应关系。在得分越高越好的评价方式下，下降越多通常表示模型越依赖气温。
+    profiles: [p4]
+    source: 自编
+  - id: sg-features-p4-10
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 一组气温的均值为 20，标准差为 4。将其中的气温 14 按 z=(x−μ)/σ 标准化，结果是多少？
+    answers: ['-1.5', −1.5, '-1.50', -3/2]
+    normalize: number
+    explanation: 先减去均值，得到 14−20=−6；再除以标准差，得到 −6÷4=−1.5，表示该气温比均值低 1.5 个标准差。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

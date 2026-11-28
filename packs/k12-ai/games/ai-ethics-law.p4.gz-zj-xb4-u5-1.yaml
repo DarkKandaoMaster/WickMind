@@ -1,0 +1,23 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 选必 4 5.1 概述 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 路口评议会
+  intro: 把评议记录拖进对应的栏目。先看记录是在追问决策准则，还是已经指出了安全风险的来源。
+  praise:
+  - 你分清了该怎么决定和为什么出错。
+  - 面对同一种误判，你也能根据原因区分内部隐患和外部威胁。
+  hints:
+  - 如果讨论的是谁的权益要被考虑、谁该负责，重点就是伦理。
+  - 如果说的是故障原因，留意是技术自身有局限，还是有人蓄意干扰。
+  baskets:
+  - {id: ethics, label: 伦理准则}
+  - {id: internal, label: 内部安全隐患}
+  - {id: external, label: 外部攻击威胁}
+  cards:
+  - {text: 制定避险准则时，要不要听取行人和乘客的意见？, basket: ethics}
+  - {text: 识别模型自身有局限，漏掉了路边的行人。, basket: internal}
+  - {text: 有人蓄意干扰车辆的感知系统，导致误判。, basket: external}
+  - {text: 决定造成损害时，设计者和使用者应如何分担责任？, basket: ethics}
+  - {text: 有人恶意篡改系统发出的信号，导致车辆接收错误信息。, basket: external}
+  - {text: 没有受到外界攻击，系统却因算法缺陷错误判断了路况。, basket: internal}

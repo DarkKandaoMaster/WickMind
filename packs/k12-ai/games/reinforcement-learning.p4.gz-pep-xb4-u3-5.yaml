@@ -1,0 +1,24 @@
+# scenegen 生成（tools/scenegen/games.py）：人教版 选必 4 3.4 博弈决策 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 给吃瓜游戏建模
+  intro: 把平板上的卡片分成三组。分清智能体感知到了什么、做了什么，以及环境给了什么分数。
+  praise:
+  - 你把探测到的距离和走出的动作分清了。
+  - 吃到东西后的加分或扣分才是奖励，这个区别是建模的关键。
+  hints:
+  - 距离是做决定时用的信息，转向前进才是智能体作出的选择。
+  - 留意加分和扣分，它们会影响智能体以后更愿意做什么。
+  baskets:
+  - {id: state, label: 状态信息}
+  - {id: action, label: 可选动作}
+  - {id: reward, label: 奖励信号}
+  cards:
+  - {text: 前方探测方向上到墙壁的距离, basket: state}
+  - {text: 直走, basket: action}
+  - {text: 吃到西瓜获得的加分, basket: reward}
+  - {text: 侧方探测方向上到西瓜的距离, basket: state}
+  - {text: 转较大角度后前进较短距离, basket: action}
+  - {text: 吃到毒药受到的扣分, basket: reward}
+  - {text: 转较小角度后前进较长距离, basket: action}

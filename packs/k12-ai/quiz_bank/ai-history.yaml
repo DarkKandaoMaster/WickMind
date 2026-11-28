@@ -1,0 +1,371 @@
+# scenegen 生成（tools/scenegen/quiz.py）：人工智能的发展简史 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: ai-history
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-history-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 同学们设计了三种测试。哪一种最符合图灵测试的思路？
+    options: [让人和机器分别做算术题，比较谁用时更短, 让人隔着屏幕聊天，判断对方是人还是机器, 让机器给图片分类，统计它认对了多少张]
+    answer: 1
+    explanation: 图灵测试关注的是人在对话中能否分辨对方是人还是机器，而不是机器算得多快或认图多准。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-history-p3-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 科技馆要为达特茅斯会议配一句解说词，哪一句最合适？
+    options: [这次会议通常被看作人工智能学科诞生的标志, 这次会议展示了深度神经网络在图像识别上的突破, 这次会议让大语言模型走进了大众生活]
+    answer: 0
+    explanation: 1956 年的达特茅斯会议以“人工智能”为主题，这一年通常被看作人工智能学科的诞生之年。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-history-p3-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要让程序识别图片，哪种做法体现了从“人写规则”到“机器学习”的转变？
+    options: [请专家补写规则，让更多图片能匹配到规则, 换用更快的计算机，执行原来写好的规则, 提供大量已分类的图片，让程序从中学习规律]
+    answer: 2
+    explanation: 转变的关键在于规律的来源：机器学习让程序从数据中学习，而不是让人逐条写出判断规则。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-history-p3-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一个只按已有规则工作的专家系统，即使遇到没有任何规则适用的情况，也能靠这些规则给出可靠判断。
+    answer: false
+    explanation: 专家系统依靠“如果……那么……”规则作判断，没有适用规则的情况正是这类系统的局限。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-history-p3-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 早期程序已经能证明一些数学定理，为什么人工智能研究仍经历了第一次“寒冬”？
+    options: [深度学习在图像识别上领先，研究经费因此被削减, 计算机速度和数据量有限，许多承诺未能兑现，经费随之减少, 大语言模型已能与人对话，人们因此不再需要其他程序]
+    answer: 1
+    explanation: 早期程序在部分任务上的成功提高了人们的期望，但当时的算力和数据不足以支撑许多承诺。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-history-p3-06
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每个系统与它的代表性表现连起来。
+    pairs: [[深蓝, 在国际象棋比赛中击败世界冠军], [AlexNet, 在图像识别比赛中大幅领先], [AlphaGo, 在围棋比赛中击败世界冠军], [ChatGPT, 让大众通过对话使用大语言模型]]
+    explanation: 深蓝和 AlphaGo 的突破发生在不同棋类上，AlexNet 和 ChatGPT 的代表性表现则分别与图像识别和语言对话有关。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-history-p3-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 深蓝击败国际象棋世界冠军，主要依靠强大的搜索计算能力。
+    answer: true
+    explanation: 深蓝利用算力搜索可能的走法，这是它能在国际象棋对局中取胜的关键。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-history-p3-08
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 为人工智能历史展布置时间线，请将这些展板按从早到晚的顺序排列。
+    steps: [图灵提出用对话测试机器智能的思路, 专家系统在医疗诊断、化学分析中取得成功, AlexNet 在图像识别比赛中大幅领先, ChatGPT 发布，大语言模型走进大众生活]
+    explanation: 图灵在 1950 年提出测试思路，专家系统在 20 世纪 80 年代兴盛；AlexNet 和 ChatGPT 的这两项进展分别出现在 2012 年和 2022 年。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-history-p3-09
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 推动人工智能突破的三个因素是更多数据、更强算力和更好的什么？（填两个字）
+    answers: [算法]
+    explanation: 数据提供学习材料，算力支持计算，而算法决定程序怎样利用这些条件来解决问题。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-history-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 把多次研究热潮、低谷和后来的突破放在一起看，哪种说法最符合人工智能的发展历程？
+    options: [一项程序在某个任务上成功，就说明其他任务也能解决, 一旦某类方法遇到困难，人工智能研究就不会再有进展, 成果会带来期望，局限可能引起失望，新条件又可能促成突破]
+    answer: 2
+    explanation: 人工智能的发展不是一路顺利的直线，而是多次经历“期望—失望—突破”的循环。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-history-p4-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 古人怎样理解“智”？将引文与它强调的能力配对。
+    pairs: [[知人者智, 了解他人], [知者不惑, 不被疑惑所困], [是非之心，智之端也, 分辨是非]]
+    explanation: 三句引文分别从了解他人、不惑和辨别是非的角度谈论人的智慧，还没有涉及怎样用机器模拟这些能力。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u1-1]
+    source: 自编
+  - id: sg-ai-history-p4-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 已知“有些导演留大胡子”。补充哪一项，一定能推出“有些留大胡子的导演是大嗓门”？
+    options: [有些导演是大嗓门, 所有大嗓门的人都是导演, 所有导演都是大嗓门]
+    answer: 2
+    explanation: 如果所有导演都是大嗓门，那么已知的那些留大胡子的导演也一定是大嗓门。仅知道“有些导演是大嗓门”，不能确定他们与留大胡子的导演有重合。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u1-1]
+    source: 自编
+  - id: sg-ai-history-p4-03
+    type: order
+    difficulty: 1
+    tags: [simulate]
+    prompt: 按教材中图灵机计算“12＋8”的示意过程，排列机器头的操作。
+    steps: [读到“12”，右移一格, 读到“＋”，再右移一格, 读到“8”，按加法指令算出结果, 把“20”写入原来存放“8”的方格]
+    explanation: 机器头先后读到“12”和“＋”，两次右移后读到“8”。执行加法得到12＋8＝20，再将20写入结果方格。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u1-1]
+    source: 自编
+  - id: sg-ai-history-p4-04
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 在图灵机模型中，机器按规则处理输入，得到结果后不再执行下一步。这种停止运行的情形称为____。
+    answers: [停机, 图灵机停机, 图灵停机]
+    explanation: 停机表示本次计算结束。在教材的加法示例中，此时可以从纸带上读出计算结果。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u1-1]
+    source: 自编
+  - id: sg-ai-history-p4-05
+    type: truefalse
+    difficulty: 3
+    tags: [concept]
+    statement: 某台图灵机计算“3乘以5”时一直循环，没有停机。这足以说明“3乘以5”不可计算。
+    answer: false
+    explanation: 一个程序不停机，不代表没有别的程序能算出结果。例如，把3个5相加：5＋5＝10，10＋5＝15，就能在有限步内得到答案。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u1-1]
+    source: 自编
+  - id: sg-ai-history-p4-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一套专家系统能按规则回答某领域的问题。若想把它扩展成能回答任何问题的“知识大脑”，主要会遇到什么困难？
+    options: [知识库一旦加入新规则，原有规则就会全部失效, 很难把人类的全部知识完整收集并写成机器可用的规则, 机器即使得到完整规则，也不能按规则进行推理]
+    answer: 1
+    explanation: 专家系统可以利用已有规则推理，瓶颈在于获取和表达知识。一个领域的规则可用，不意味着所有领域的知识都能被完整地写成规则。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u1-2]
+    source: 自编
+  - id: sg-ai-history-p4-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 莱特希尔报告认为当时一些研究的进展不及预期，随后研究经费受到削减。这说明预期与实际成果的落差会影响研究支持。
+    answer: true
+    explanation: 报告对当时英国人工智能研究成效的负面评价影响了经费支持，成为研究进入低谷的重要因素。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u1-2]
+    source: 自编
+  - id: sg-ai-history-p4-08
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 为三项人工智能研究成果连上各自取得突破的技术途径。
+    pairs: [[深蓝战胜国际象棋冠军, 借助强大算力搜索可能的走法], [AlexNet 在图像识别竞赛中夺冠, 用大量图像训练深度神经网络来识别类别], [AlphaGo 战胜围棋冠军, 把深度学习、强化学习与蒙特卡洛树搜索结合]]
+    explanation: 深蓝和 AlphaGo 都使用搜索，但 AlphaGo 还用学习得到的模型引导搜索。AlexNet 的突破则体现在视觉识别上。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u1-2]
+    source: 自编
+  - id: sg-ai-history-p4-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 展览从“怎样判断机器是否智能”讲到“生成式 AI 走向大众”。请按事件发生的先后排列展板。
+    steps: [图灵提出通过问答区分人和机器的测试方案, 达特茅斯会议推动人工智能成为一门学科, 反向传播算法得到推广，用于训练多层神经网络, Transformer 架构提出，为大语言模型奠定基础, ChatGPT 发布，让大众接触到生成式 AI]
+    explanation: 图灵测试方案（1950 年）早于达特茅斯会议（1956 年）。此后依次是反向传播的推广（1986 年）、Transformer 的提出（2017 年）和 ChatGPT 的发布（2022 年）。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u1-2]
+    source: 自编
+  - id: sg-ai-history-p4-10
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 反向传播算法早已得到推广。到了深度学习兴起时，大规模数据集提供了训练样本，GPU 的普及则增强了训练所需的____。
+    answers: [算力, 计算能力, 计算力, 运算能力]
+    explanation: 训练多层神经网络需要进行大量运算。GPU 提供的算力与大规模数据集相配合，让已有训练方法更能发挥作用。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u1-2]
+    source: 自编
+  - id: sg-ai-history-p4-11
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 从深蓝到 AlphaGo，机器先后在两种棋类中战胜人类冠军；仅凭这两项成绩，就能判定 AlphaGo 具有与人类相同的通用智能。
+    answer: false
+    explanation: 棋赛检验的是系统在特定任务中的能力。即使棋力超过人类冠军，也不能据此推断系统在语言交流等其他任务上同样具有人类水平。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u1-2]
+    source: 自编
+  - id: sg-ai-history-p4-12
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 达特茅斯会议前，已经有人研究机器能否表现出智能。为什么仍把这次会议视为学科诞生的标志？
+    options: [会议首次提出了判断机器是否智能的图灵测试, 会议以“人工智能”为名，正式确立了这一研究领域, 会议展示了第一个具有实用价值的专家系统]
+    answer: 1
+    explanation: 相关研究可以早于学科的正式确立。1956 年的达特茅斯会议使“人工智能”成为一门有明确名称的学科。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-3]
+    source: 自编
+  - id: sg-ai-history-p4-13
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 单层感知机无法解决异或问题，这一结果也证明了增加网络层数仍不可能解决异或问题。
+    answer: false
+    explanation: 这一结果针对的是单层感知机，不能推广到所有神经网络。多层神经网络可以解决异或问题。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-3]
+    source: 自编
+  - id: sg-ai-history-p4-14
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要解释专家系统为何在第二次发展浪潮中兴盛，请按因果关系排列展板上的三句话。
+    steps: [研究者发现，仅有通用推理规则，还缺少解决专业问题所需的知识, 研究者把特定领域的专家知识引入推理系统, 系统得以处理更专业的实际问题，推动了专家系统的发展]
+    explanation: 关键变化是在原有推理框架中加入领域知识，这使推理能够用于解决具体的专业问题。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-3]
+    source: 自编
+  - id: sg-ai-history-p4-15
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 2012 年，AlexNet 在一项要求计算机判断图片中物体类别的竞赛中获胜。这标志着深度学习在____领域取得突破。
+    answers: [图像识别, 图像分类, 计算机视觉, 视觉识别, 视觉, 图片识别, 图片分类]
+    explanation: 判断图片中的物体类别属于图像识别任务。AlexNet 在这项竞赛中的表现成为深度学习发展历程中的标志性成果。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-3]
+    source: 自编
+  - id: sg-ai-history-p4-16
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 我国人工智能成果展要给三个展项布置展区，请将展项与对应的展区连线。
+    pairs: [[百度与金龙汽车合作研发的小巴, 自动驾驶], [杭州调度路口信号灯的城市大脑, 智能交通管理], [用于筛查食管癌的腾讯觅影, 智慧医疗]]
+    explanation: 无人小巴控制车辆行驶，城市大脑协调路网通行，腾讯觅影辅助疾病筛查。前两项都涉及交通，但控制对象不同。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-3]
+    source: 自编
+  - id: sg-ai-history-p4-17
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 把 Transformer 的提出和 ChatGPT 的发布分别标注为“大语言模型的基础架构进展”和“生成式人工智能走向大众”，符合两者的历史意义。
+    answer: true
+    explanation: Transformer 的意义在于为大语言模型提供基础架构；ChatGPT 的发布则让更多普通用户能够直接体验生成式人工智能。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u1-3]
+    source: 自编
+  - id: sg-ai-history-p4-18
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 从人工神经元模型到感知机，哪一项进展最能体现从“描述计算”到“能够学习”的变化？
+    options: [用数学模型描述一个简单单元怎样处理输入, 让网络根据样本调整输入对判断结果的影响, 把专家作判断的经验逐条写成逻辑规则]
+    answer: 1
+    explanation: 人工神经元模型给出了简单单元的数学描述；感知机则可以根据样本调整权重，而不必由人预先定好每个输入的影响大小。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-history-p4-19
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要把“机器能思考吗”转化为可观察的测试，哪种设计最符合图灵测试的思路？
+    options: [让评判者阅读程序，判断其中是否写入了人的思考步骤, 让机器与人完成相同的算术题，比较双方用时, 让评判者通过文字交谈，判断看不见的对话者是人还是机器]
+    answer: 2
+    explanation: 图灵测试关注机器在交谈中表现得是否难以与人区分，不要求先弄清其内部过程是否与人相同。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-history-p4-20
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 看同样多步时，围棋比国际象棋更难靠逐一列举后续走法来选棋。主要原因是什么？
+    options: [围棋每步通常有更多候选落点，连续多步后要考察的路线数增长更快, 围棋中的合法落点必须靠学习发现，不能按规则列出, 国际象棋只要列出下一步，就能确定整局胜负]
+    answer: 0
+    explanation: 每个候选走法又会分出许多后续走法。每步的分支越多，向前看相同步数所要考察的路线通常就越多。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-history-p4-21
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 学生用神经网络控制游戏角色，让它在反复行动中根据得分改进策略。为什么这体现了两种学派的思路？
+    options: [角色和环境分别运行在两台设备上, 得分规则和行动策略都是由人逐条写好的, 网络靠相互连接的单元计算，策略的改进又依赖与环境交互]
+    answer: 2
+    explanation: 神经网络体现连接主义；角色通过行动获得反馈并据此改进策略，体现行为主义。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-history-p4-22
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 两套系统即使给出相同的分类结果，也可能一套依靠显式规则，另一套依靠从样本中学习的神经网络。
+    answer: true
+    explanation: 相同的结果不等于相同的机制。按规则推理和利用神经网络进行判断，是实现同一任务的不同途径。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-history-p4-23
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 2006年深度信念网络的提出，标志着研究者第一次有了训练多层神经网络的方法。
+    answer: false
+    explanation: 早在1986年，反向传播算法就已得到推广，可用于训练多层网络。深度信念网络是后来的进展，而不是多层网络训练的起点。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-history-p4-24
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 以下研究困境分别缺少什么条件？请连线。
+    pairs: [[网络能处理图像，却缺少足够多的图片供它练习, 训练数据], [训练用的样本已经备齐，设备却无法及时完成运算, 计算能力], [推理程序已经写好，专家却难以把判断经验说成明确规则, 可录入的领域知识]]
+    explanation: 样本提供学习材料，计算能力支撑训练运算；依靠显式规则的专家系统则需要能被表达并录入的领域知识。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-history-p4-25
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 一次训练中，多层网络怎样利用反向传播改进判断？请按过程排序。
+    steps: [输入样本，让网络给出预测, 把预测与目标结果比较，计算误差, 从输出端向前面的层反向计算各层权重对误差的影响, 根据计算结果调整权重]
+    explanation: 先有预测，才能算出误差。反向传播计算调整各层权重的依据，训练程序再据此更新权重。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-history-p4-26
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 研究遇到瓶颈，经费缩减，整个领域由热转冷。人工智能发展史上常把这样的低潮期比作“AI____”。
+    answers: [寒冬, 冬天]
+    explanation: “AI寒冬”指研究支持和热度明显下降的阶段，并不表示所有研究都已停止。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-history-p4-27
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 研究者要检验“单层感知机学不会异或”所说的局限。哪项任务恰好要求网络作出异或判断？
+    options: [两个开关都打开时灯才亮, 两个开关状态不同时灯才亮, 两个开关中只要有一个打开灯就亮，包括两个都打开]
+    answer: 1
+    explanation: 异或要求两个输入不同时输出1、相同时输出0，所以灯要在恰好一个开关打开时亮。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

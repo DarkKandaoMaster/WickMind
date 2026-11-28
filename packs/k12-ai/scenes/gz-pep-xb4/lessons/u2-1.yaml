@@ -1,0 +1,35 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:57）：人教版 选必 4 主题学习项目 智能技术初体验
+# 场景：在手机应用设计工作室里，学生从不同角度拍摄猫狗模型，讨论怎样让智能相册自动给照片分类。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u2-1.webp
+style: teen
+intro: 把桌上的泥塑小狗转个身再拍，智能相册还能把新照片分进狗的相册吗？先去玻璃展示板，看看这个功能是怎么设计的。
+why_hint: 点我可以直接语音提问，比如：为什么要用模型在训练时没见过的照片来检验分类效果？
+summary: 你学会了从手机功能出发，说清它需要什么数据、用什么方法处理、给出什么结果，并用这个思路构思自己的应用。
+sticker: {id: app-designer, title: 应用设计师}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 4.0, y: 35.5, w: 23.2, h: 21.6, skin: glass, label: 项目板, sub: 拆解手机功能}
+  cards:
+  - title: 相册该分出什么
+    text: 桌上有3张照片，一张拍的是猫，另外两张拍的是不同的狗。如果任务只是**区分猫和狗**，两张狗的照片应该分到一起吗？如果想找出自家的狗，这样分类够用吗？
+    visual: {kind: image, src: img/u2-1-c1.webp}
+  - title: 从例子学，再判断
+    text: '**训练**时，模型从标好猫或狗的照片中学习分类规律。**预测**时，给它一张新照片，它会判断照片里是猫还是狗。留出一批不参加训练的照片，逐张核对预测结果，就能检验模型处理新照片的效果。'
+  - title: 导航里的两个任务
+    text: 打开手机导航，问“走哪条路”，需要在道路构成的图中**搜索路线**；问“还要多久”，则可以利用历史和实时通行数据**预测用时**。即使在同一个应用里，不同任务也可能用到不同方法。
+  - title: 动手试试
+    text: 每组3至5人，分享常用的手机服务，按功能归类。选定一个想设计的功能，分工画出它的**输入、处理和输出**，写下可能用到的算法。学完本章后，展示方案，并说明怎样检验功能是否达到预期。
+- id: play
+  kind: play
+  core: true
+  game: gz-pep-xb4-u2-1
+  entry: {type: object, x: 78.9, y: 49.6, w: 14.6, h: 14.2, skin: screen, label: 连一连, sub: 为功能选方法}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 手机应用原理}

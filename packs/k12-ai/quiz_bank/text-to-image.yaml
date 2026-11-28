@@ -248,4 +248,198 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u3-6]
     source: 自编
+  - id: sg-text-to-image-p3-25
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两幅画用几乎相同的颜色和笔触，一幅画帆船，另一幅画风车。要区分它们画的是什么，更适合比较什么？
+    options: [浅层提取的颜色特征, 深层提取的物体结构特征, 浅层提取的笔触纹理特征]
+    answer: 1
+    explanation: 颜色和笔触相似，不代表物体相同。深层特征更能反映帆船和风车在结构上的差别。
+    profiles: [p3]
+    source: 自编
+  - id: sg-text-to-image-p3-26
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 训练扩散模型时，把同一幅清晰图做成噪点少、较多、很多的不同版本，主要是为了什么？
+    options: [让模型按噪点数量判断图中的物体类别, 让模型把噪点多少当成不同的绘画风格, 让模型学习在不同噪声程度下怎样去噪]
+    answer: 2
+    explanation: 逐步去噪会经历不同的噪声程度，训练时提供这些版本，有助于模型学会每一步怎样减少噪声。
+    profiles: [p3]
+    source: 自编
+  - id: sg-text-to-image-p3-27
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 文生图时，初始噪点不变，把描述中的“晴天”换成“雨天”。为什么生成的天空可能不同？
+    options: [描述改变了文字向量，去噪时画面受到的引导也变了, 系统先画好晴天，再把图的文件名改成雨天, 系统把“雨天”两个字画在图上，就完成了天气变化]
+    answer: 0
+    explanation: 文字向量表示描述的意思，并在去噪过程中引导画面。即使起点相同，不同的引导也可能产生不同的天空。
+    profiles: [p3]
+    source: 自编
+  - id: sg-text-to-image-p3-28
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 训练集中，图片说明被随机打乱，许多说明不再对应原图。即使图片仍很清晰，哪种能力最直接受到影响？
+    options: [把一张清晰图逐步加上噪点, 让文字描述与相应画面在向量空间中接近, 从一张照片中提取颜色和纹理]
+    answer: 1
+    explanation: 图文对齐依靠图片和说明之间的意义对应。配对被打乱后，清晰的图片也不能提供正确的图文对应关系。
+    profiles: [p3]
+    source: 自编
+  - id: sg-text-to-image-p3-29
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 为科普展板生成的蝴蝶图非常逼真，也符合“色彩鲜艳”的描述。用它介绍蝴蝶的身体结构前，最应该做什么？
+    options: [检查颜色是否够鲜艳，以此判断结构是否正确, 再生成几张，挑出看起来最像照片的一张直接使用, 对照可靠的科普资料，核查图中身体结构是否正确]
+    answer: 2
+    explanation: 生成图符合文字描述，不等于细节符合事实。用作科普图时，需要核查它要说明的结构。
+    profiles: [p3]
+    source: 自编
+  - id: sg-text-to-image-p3-30
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: “山顶积着雪”和“峰顶被白雪覆盖”用词不同，但经过良好图文对齐的模型可以用它们引导生成相似的画面。
+    answer: true
+    explanation: 图文对齐关注意思，而不只关注字面。两句话描述的景象相近，因此可以给画面提供相近的引导。
+    profiles: [p3]
+    source: 自编
+  - id: sg-text-to-image-p3-31
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用扩散模型生成视频时，为了让动作连贯，应把相邻帧的所有画面细节都保持为完全相同。
+    answer: false
+    explanation: 连贯不等于不变。动作需要相邻帧出现能自然衔接的变化，完全相同的帧只能显示静止画面。
+    profiles: [p3]
+    source: 自编
+  - id: sg-text-to-image-p3-32
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把生成作品中出现的问题与最直接的检查重点连起来。
+    pairs: [[风格迁移后，原图中的桥从河上移到了岸边, 原图的内容结构是否保留], [风格迁移后，桥的位置正确，却没有参考画的粗笔触, 参考画的纹理特征是否体现], [要求生成拱桥，画出来的却是吊桥, 画面是否符合文字的意思], [视频中桥一直不动，桥上的行人却忽然闪到桥头, 相邻帧中的动作是否连贯]]
+    explanation: 风格迁移需分别检查内容结构和风格纹理；按文字作画要检查语义是否吻合，生成视频还要检查帧与帧的衔接。
+    profiles: [p3]
+    source: 自编
+  - id: sg-text-to-image-p3-33
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要让文字在去噪时指引画面，请把从准备图文训练资料到使用新描述的过程排序。
+    steps: [收集图片，为每张图片配上符合画面内容的说明, 用这些配对资料训练模型，使意思相符的图文向量接近, 用训练好的模型把用户输入的新描述编码为文字向量, 利用这个向量引导图像逐步去噪]
+    explanation: 先通过配对资料学会图文之间的意义对应，再把新描述转成向量，才能在去噪时用它引导画面。
+    profiles: [p3]
+    source: 自编
+  - id: sg-text-to-image-p3-34
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 一种模型靠两个网络互相较劲来训练，而不是靠逐步去噪来作画。这种模型的英文缩写是____。
+    answers: [GAN, gan, Gan, GaN, GAn, gAN, gAn, gaN, ＧＡＮ, ｇａｎ]
+    explanation: 生成对抗网络（GAN）中，一个网络负责生成图像，另一个负责判别，两者通过对抗进行训练。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-text-to-image-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要保留校园照片中教学楼的轮廓，又模仿油画的笔触。计算内容损失和风格损失时，应分别以哪幅图为参照？
+    options: [内容参照油画，风格参照照片, 内容参照照片，风格参照油画, 内容和风格都参照照片]
+    answer: 1
+    explanation: 内容损失比较深层特征，以校园照片为参照来保留建筑结构；风格损失比较各层特征的 Gram 矩阵，以油画为参照来模仿笔触。
+    profiles: [p4]
+    source: 自编
+  - id: sg-text-to-image-p4-02
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种生成模型与其生成图像的方式连起来。
+    pairs: [[自回归模型, 把图像块当作词元，逐个预测], [扩散模型, 从随机噪声出发，逐步去噪], [VAE, 从隐变量分布采样，再解码为图像], [GAN, 用经过对抗训练的生成器生成图像]]
+    explanation: 自回归模型逐个生成词元，扩散模型则反复更新带噪状态。VAE 通过解码隐变量生成图像，GAN 的生成器通过与判别器对抗来学习生成图像。
+    profiles: [p4]
+    source: 自编
+  - id: sg-text-to-image-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 训练扩散模型时，程序用已知噪声构造带噪图像，再让网络预测噪声。计算预测误差时，应将预测值与什么比较？
+    options: [原始清晰图像, 输入网络的带噪图像, 构造带噪图像时所用的噪声]
+    answer: 2
+    explanation: 网络的预测目标是加噪时所用的噪声。预测值与该噪声之差的平方和越小，预测就越准确。
+    profiles: [p4]
+    source: 自编
+  - id: sg-text-to-image-p4-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用同一个扩散模型和同一句提示词作图，即使改变随机种子，也一定会得到完全相同的图像。
+    answer: false
+    explanation: 提示词提供语义条件，并不指定唯一的图像。改变随机种子会改变起始噪声，去噪后可能得到不同画面。
+    profiles: [p4]
+    source: 自编
+  - id: sg-text-to-image-p4-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一批训练数据中，每张图都配有描述它的文字。哪种训练目标有助于 CLIP 学会图文对齐？
+    options: [拉近匹配的图文向量，推远不匹配的图文向量, 让每张图的向量都靠近本批所有文字的向量, 只拉近相似图像的向量，不比较图文向量]
+    answer: 0
+    explanation: 对比学习区分匹配和不匹配的图文对，使向量的接近程度能反映图文含义是否相符。
+    profiles: [p4]
+    source: 自编
+  - id: sg-text-to-image-p4-06
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 已得到提示词的文本编码。请排列潜在扩散模型生成一张图像的步骤。
+    steps: [在潜空间中采样随机噪声，作为初始状态, 将初始状态、时间步和文本条件送入去噪网络，首次预测噪声, 根据预测更新潜表示，在后续时间步重复预测和更新, 将最终的潜表示解码为图像]
+    explanation: 潜在扩散在低维潜空间中逐步去噪，以降低计算量；完成去噪后，再把潜表示解码为图像。
+    profiles: [p4]
+    source: 自编
+  - id: sg-text-to-image-p4-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 在文生图的去噪过程中，交叉注意力起什么作用？
+    options: [把提示词转换成起始噪声，代替随机采样, 将文本编码作为条件注入去噪网络, 在图像生成后，只保留最匹配文字的成品]
+    answer: 1
+    explanation: 交叉注意力让去噪网络在预测噪声时利用文本信息，而不是等图像生成后再按文字筛选。
+    profiles: [p4]
+    source: 自编
+  - id: sg-text-to-image-p4-08
+    type: fill
+    difficulty: 3
+    tags: [simulate]
+    question: 引导预测＝无条件预测＋s×（有条件预测－无条件预测）。某分量的无条件预测为2，有条件预测为5，s为2，引导预测是多少？
+    answers: ['8', ８, 八]
+    normalize: number
+    explanation: 先求预测差：5－2＝3；再将预测差乘以引导系数，加回无条件预测：2＋2×3＝8。
+    profiles: [p4]
+    source: 自编
+  - id: sg-text-to-image-p4-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 使用无分类器引导时，提高引导系数通常能让画面更贴合提示词，但可能降低生成结果的多样性。
+    answer: true
+    explanation: 提高引导系数会放大有条件预测相对于无条件预测的差异，使去噪过程更受文本条件影响。
+    profiles: [p4]
+    source: 自编
+  - id: sg-text-to-image-p4-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 独立生成“小猫向前走”的每一帧，单帧都清晰，但连起来播放时小猫的外形忽然改变。最需要改进什么？
+    options: [细化每一帧的画风描述，仍独立生成各帧, 提高每一帧的文本引导系数，仍独立生成各帧, 对时间维度建模，让模型考虑相邻帧的联系]
+    answer: 2
+    explanation: 单帧清晰、符合文字，不代表相邻帧里的小猫外形一致。对时间维度建模才能直接处理帧间的联系。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

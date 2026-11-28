@@ -126,4 +126,313 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u6-6]
     source: 自编
+  - id: sg-reinforcement-learning-p3-13
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 机器人学走路时，下面哪一项描述的是它的策略？
+    options: [它此刻向左倾斜, 它向左倾斜时就迈出左脚, 它刚刚得了1分]
+    answer: 1
+    explanation: 策略说明在什么状态下选择什么动作。向左倾斜是状态，得到的分数是奖励。
+    profiles: [p3]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-14
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 游戏希望角色走到终点，却只在角色每次捡起宝石时给分。原地就能反复捡宝石，角色可能学会什么？
+    options: [避开所有宝石，因为捡宝石会扣分, 直接奔向终点，因为它知道设计者的愿望, 留在原地捡宝石，因为这样能持续得分]
+    answer: 2
+    explanation: 角色根据实际得到的奖励调整策略。若奖励只鼓励捡宝石，得分多的做法不一定能让角色到达终点。
+    profiles: [p3]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-15
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 井字棋程序靠搜索保证自己不输，遇到同样不犯错的对手时，平局也符合这个保证。
+    answer: true
+    explanation: 保证不输是指对手无法使它落败，并不表示它一定能赢。
+    profiles: [p3]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-16
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 设计围棋程序时，为什么不能照搬井字棋中“把所有后续走法算完”的办法？
+    options: [围棋的可能局面太多，全部推演不现实, 围棋只有下完后才能知道下一步哪里可以落子, 围棋的胜负不能用来给程序反馈]
+    answer: 0
+    explanation: 井字棋规模小，可以完整搜索；围棋的可能局面极多，需要把搜索与学习等方法结合起来。
+    profiles: [p3]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-17
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 井字棋程序没有训练记录，只靠搜索选棋。把它从当前局面推演到实际落子的过程排序。
+    steps: [列出当前所有合法落点, 对每个落点，推演双方接下来可能的走法直到终局, 根据各分支的终局结果，比较哪些落点能保证不输, 在实际棋盘上走出选定的一步]
+    explanation: 搜索先在假想棋盘上比较各步的后果，再实际落子。要保证不输，还得考虑对手可能怎样回应。
+    profiles: [p3]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-18
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 训练机器人走路时，为什么常让它先在模拟环境里练习？
+    options: [模拟训练可以省去奖励反馈, 模拟中可以反复尝试，减少真实摔倒造成的损坏, 模拟中走稳一次就能保证现实中不摔倒]
+    answer: 1
+    explanation: 强化学习往往需要大量试错。在模拟环境里摔倒不必修理真实机器，因此试错代价较低。
+    profiles: [p3]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-19
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 即使程序能在自我对弈后得到胜负奖励，也必须有人逐步指出正确走法，它才能用强化学习改进策略。
+    answer: false
+    explanation: 胜负本身就能提供反馈。程序可以通过大量自我对弈调整策略，不必由人给每一步指定正确答案。
+    profiles: [p3]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-20
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 为每个设计需求配上直接满足它的做法。
+    pairs: [[让程序能记录井字棋各格的占用情况, 把格子按固定顺序编码成数字], [让棋手没有人陪练时也能积累对局经验, 让程序分别执双方的棋子进行对局], [让走路机器人少承担摔坏零件的代价, 先在模拟环境里试走]]
+    explanation: 棋盘编码解决状态记录问题，自我对弈提供对局经验，模拟训练则降低现实试错的代价。
+    profiles: [p3]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-21
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 同一棋步的得分从0开始。每次用到它，若该盘赢就加1，输就减1，平局不变。四盘依次输、赢、平、赢，得分怎样变化？
+    options: [−1、1、0、1, −1、0、0、1, −1、0、1、2]
+    answer: 1
+    explanation: 第一盘输后从0减到−1，第二盘赢后加回0；第三盘平局仍是0，第四盘赢后变为1。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-reinforcement-learning-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪种训练方式体现了围棋程序在自我对弈中进行强化学习？
+    options: [根据程序自己对弈的胜负调整落子策略, 根据人类棋谱练习预测棋手的下一手, 按出现次数整理棋谱，每次照搬最常见的走法]
+    answer: 0
+    explanation: 关键在于反馈的来源：强化学习用自己尝试走法后得到的胜负反馈改进策略，而模仿棋谱用人类棋手的落子作为学习目标。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-3]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: AlphaGo Zero 的训练不依赖人类棋谱，但仍需要依据围棋规则判断哪些走法合法、哪一方获胜。
+    answer: true
+    explanation: 不依赖人类示范不等于不需要规则。规则限定可选走法，也为自我对弈提供胜负反馈。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-3]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-03
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把棋类程序中的方法与它所起的作用连起来。
+    pairs: [[策略网络, 给出当前局面下各走法的选择概率], [价值网络, 估计从当前局面继续对弈的预期回报], [蒙特卡洛树搜索, 通过多次模拟比较候选走法], [α-β 剪枝, 跳过不会改变极小极大搜索结果的分支]]
+    explanation: 策略网络回答“怎样走”，价值网络回答“局面有多好”。蒙特卡洛树搜索靠采样比较走法，α-β 剪枝则利用已有分值界限减少搜索。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-3]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 训练井字棋程序时，仅在终局给出胜负反馈。从一局开始到下一局开始，将下列步骤排序。
+    steps: [按当前策略选出本局的第一步, 双方继续落子，直至本局结束, 根据终局结果给出奖励, 用本局反馈调整策略，开始下一局]
+    explanation: 先用当前策略产生对弈经历，再用终局奖励改进后续对局中的选择。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-3]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 棋类程序采用 ε-贪心策略。进入随机探索时，它一定不会选中当前 Q 值最高的合法走法。
+    answer: false
+    explanation: 探索时是从全部合法走法中随机选择，当前 Q 值最高的走法也在其中。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-3]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-06
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 仿照深蓝的极小极大搜索：走甲后，对手可让己方得 8 或 −2 分；走乙后，可得 3 或 5 分。己方能保证至少得几分？
+    answers: ['3', 三]
+    normalize: number
+    explanation: 对手会让己方得分尽量低，所以走甲只能保证 −2 分，走乙能保证 3 分。己方取两者中较大的 3 分，应走乙。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-3]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: “吃瓜”游戏中，吃西瓜原本得分，吃毒药原本扣分。只把这两项奖励互换，哪种行为更符合新的奖励目标？
+    options: [寻找西瓜，避开毒药, 寻找毒药，避开西瓜, 同时避开西瓜和毒药]
+    answer: 1
+    explanation: 互换后，吃毒药得分，吃西瓜扣分。智能体依据奖励学习，而不是依据物品的名称判断好坏。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-5]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 在 Flappy Bird 中，把每条游戏记录与它在强化学习模型中的角色连起来。
+    pairs: [[小鸟距下一对水管的水平距离, 状态信息], [小鸟玩家选择点击, 动作], [通过一对水管获得的 50 分, 奖励]]
+    explanation: 状态描述当前处境，动作是玩家做出的选择，奖励是环境给出的反馈。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-5]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用深度 Q 网络玩打砖块时，必须先为每一种可能的连续四帧画面建好一行 Q 表，网络才能估计动作价值。
+    answer: false
+    explanation: 网络接收连续四帧画面，直接估计各个动作的 Q 值，不必为所有可能的画面逐行建表。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-5]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-10
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 围棋程序进行一轮蒙特卡罗树搜索，选中的叶节点不是终局。请把操作按先后排序。
+    steps: [从当前棋局对应的根节点沿树选择，抵达一个叶节点, 为该叶节点添加后续走法对应的子节点，并选中一个, 从选中的子节点开始模拟对弈，得到终局结果, 沿本轮路径向根节点回传结果，更新节点信息]
+    explanation: 一轮搜索依次进行选择、扩展、模拟和反向传播；得到模拟结果后，才能据此更新路径上的统计信息。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-5]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-11
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 围棋程序只模拟了部分后续棋局。某个走法的模拟胜率最高，就足以证明它是当前局面的最佳走法。
+    answer: false
+    explanation: 模拟胜率是根据样本得到的估计。未采样的对手应对可能改变判断，因此有限次模拟不能证明走法最优。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-5]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-12
+    type: fill
+    difficulty: 3
+    tags: [simulate]
+    question: 走廊中，向右一步进入终点，奖励为 1，此后无奖励。该动作原 Q 值为 0.4，学习率为 0.5，更新一次后 Q 值是多少？
+    answers: ['0.7', '0.70', '.7', 7/10]
+    normalize: number
+    explanation: 到达终点后没有后续回报，更新目标就是 1。新 Q 值为 0.4＋0.5×（1－0.4）＝0.7。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-5]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-13
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 机器人在湿滑地面上向右走，有时到达右侧格，有时停在原格。模型中的哪一项描述这两种结果各有多大可能？
+    options: [奖励函数 R, 状态转移概率 P, 策略 π, 折扣因子 γ]
+    answer: 1
+    explanation: 状态转移概率描述在给定状态执行给定动作后，到达各个下一状态的可能性。策略描述的则是选中各个动作的可能性。
+    profiles: [p4]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-14
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 路线甲第一步得 3 分即结束；路线乙第一步得 0 分，第二步得 5 分即结束。哪种情况下乙的折扣回报更高？
+    options: [仅当 γ 取 0.5 时（比较 0.5 和 0.8）, γ 取 0.5 和 0.8 时都是, 仅当 γ 取 0.8 时（比较 0.5 和 0.8）, γ 取 0.5 和 0.8 时都不是]
+    answer: 2
+    explanation: 甲的回报恒为 3，乙的回报为 0＋γ×5。γ 取 0.5 时乙得 2.5，低于甲；取 0.8 时乙得 4，高于甲。
+    profiles: [p4]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-15
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 在状态 s 执行动作 a 后，即使后续策略改变，动作价值 Qᵖⁱ(s,a) 也一定不变。
+    answer: false
+    explanation: 动作价值不仅计入这一步的奖励，还计入随后按策略 π 行动的期望回报。后续策略不同，这部分回报就可能不同。
+    profiles: [p4]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-16
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 走格子游戏中，把每项调整与直接改变的模型要素配对。
+    pairs: [[把地图从五个位置扩展到七个位置, 状态集 S], [在左移、右移之外允许主动等待, 动作集 A], [把到达终点的奖励从 1 分改为 2 分, 奖励函数 R], [计算回报时降低未来奖励的权重，保留即时奖励的权重, 折扣因子 γ]]
+    explanation: 状态集和动作集分别规定能处于哪些位置、能做哪些操作。奖励函数规定每步得分，折扣因子决定未来得分在当前回报中占多大权重。
+    profiles: [p4]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-17
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 已记录一次非终止转移。按计算依赖关系排列 Q-learning 更新当前状态动作价值的步骤。
+    steps: [取下一状态各合法动作 Q 值中的最大值, 将该最大值乘以 γ，再加上本步奖励，得到更新目标, 用更新目标减去当前状态动作的旧 Q 值，得到差值, 将差值乘以学习率 α，再加回旧 Q 值]
+    explanation: 更新目标由本步奖励和下一状态的最佳估值构成。按学习率取目标与旧值之间的一部分差距，就得到本次调整量。
+    profiles: [p4]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-18
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 动作甲以相同概率到达两个非终止状态，它们的最大 Q* 值为 2 和 6。两种结果本步都得 1 分，γ＝0.5。Q*(s,甲) 是多少？
+    options: ['2', '3', '4', '5']
+    answer: 1
+    explanation: 两个可能结果对应的价值分别为 1＋0.5×2＝2 和 1＋0.5×6＝4。按转移概率取期望，得到 (2＋4)÷2＝3。
+    profiles: [p4]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-19
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 没有环境的状态转移概率表，只要有实际转移记录和当前 Q 表，仍可以进行 Q-learning 更新。
+    answer: true
+    explanation: Q-learning 用记录中的状态、动作、奖励和下一状态进行更新，不必先算出每种转移发生的概率。
+    profiles: [p4]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-20
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 同一状态动作连续两次的更新目标均为 8，旧 Q 值最初为 0，学习率为 0.5。第二次更新后 Q 值是多少？
+    answers: ['6', '6.0', ６, 六]
+    normalize: number
+    explanation: 第一次更新得到 0＋0.5×(8－0)＝4。第二次从 4 开始，得到 4＋0.5×(8－4)＝6。
+    profiles: [p4]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-21
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 走廊起点向左会留在原地且奖励为 0。若初始 Q 值全为 0，ε＝0，并列时总选左，智能体会怎样？
+    options: [第二次决策时改向右走，因为左移已尝试过, 逐渐学到左移的 Q 值为负，随后改向右走, 偶尔随机向右走，最终发现终点, 持续向左尝试，无法发现右侧的终点奖励]
+    answer: 3
+    explanation: 左移后仍在原地，更新目标为 0＋γ×0＝0，两个动作的 Q 值继续并列。没有随机探索，并列规则便会让智能体反复选左。
+    profiles: [p4]
+    source: 自编
+  - id: sg-reinforcement-learning-p4-22
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 双人零和棋局中，程序发现某分支无论怎样继续，都不会改变极小极大搜索的最终取值。哪种做法利用了这一信息？
+    options: [用 α-β 剪枝跳过该分支尚未检查的走法, 把该分支记为平局，再计算平均得分, 把对手的下一步改为随机选择，再比较胜率, 提高该分支的奖励，使它优先被选中]
+    answer: 0
+    explanation: α-β 剪枝利用已有的得分界限，跳过不可能影响极小极大结果的搜索，不需要改变奖励或假设对手随机行动。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

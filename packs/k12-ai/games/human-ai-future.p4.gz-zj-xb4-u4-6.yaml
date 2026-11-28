@@ -1,0 +1,23 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 选必 4 4.6 人工智能发展对社会的潜在影响 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 译稿分工台
+  intro: 把工作单分到三栏：请工具生成的内容，编辑对译文的判断，以及保护作者和告知读者的做法。
+  praise:
+  - 你把生成译稿和决定刊用分开了。
+  - 你还给隐私保护和使用说明留了位置，这也是编辑工作的一部分。
+  hints:
+  - 看看这一步的结果：是得到一个备选说法，还是决定这个说法好不好？
+  - 有些工作不改动译文，却能保护作者或让读者了解译稿的来历。
+  baskets:
+  - {id: draft, label: 请工具给候选}
+  - {id: review, label: 编辑判断译文}
+  - {id: care, label: 隐私与透明}
+  cards:
+  - {text: 请翻译助手生成一份初译, basket: draft}
+  - {text: 对照原诗，判断译句有没有改变原意, basket: review}
+  - {text: 不把含受访者隐私的原稿上传到不受控的服务, basket: care}
+  - {text: 请翻译助手再给出几种叠词的译法, basket: draft}
+  - {text: 比较两份译稿的语气，决定刊用哪一份, basket: review}
+  - {text: 在刊发说明中写清翻译助手参与了初译, basket: care}

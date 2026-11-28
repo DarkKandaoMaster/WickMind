@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：人教版 选必 4 3.5 智能机器人 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 让机器人回话
+  intro: 你问机器人要不要下棋，它该怎样把回答说出口？按照声音和文字的传递顺序，把卡片排好。
+  praise:
+  - 接通了，你的邀请先变成文字，交给应答模块处理。
+  - 你也分清了最后两步：合成负责生成声音，播放才让人听见。
+  hints:
+  - 先找输入设备，哪一步拿到了你的声音？
+  - 应答模块交出的是回复文本，扬声器播放的却是音频，中间少不了哪一步？
+  steps:
+  - {id: capture, text: 麦克风采集提问的声音}
+  - {id: recognize, text: 语音识别将提问转成文字}
+  - {id: respond, text: 应答模块根据提问生成回复文本}
+  - {id: synthesize, text: 语音合成将回复文本转成音频}
+  - {id: playback, text: 扬声器播放回复音频}

@@ -1,0 +1,10 @@
+# scenegen 生成（tools/scenegen/images.py）：人教版 选必 4 第4章 人工智能发展 闯关地图
+image: img/map-u4.webp
+style: teen
+intro: 欢迎来到智核浮城！跟小灯逐岛闯关，为未来的人工智能定规矩吧！
+levels:
+- {lesson: u4-1, x: 17.4, y: 81.1}
+- {lesson: u4-2, x: 34.5, y: 63.8}
+- {lesson: u4-3, x: 64.2, y: 50.8}
+- {lesson: u4-4, x: 88.2, y: 34.4}
+chest: {x: 81.0, y: 46.0}

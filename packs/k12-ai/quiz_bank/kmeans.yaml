@@ -64,4 +64,313 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u4-4]
     source: 自编
+  - id: sg-kmeans-p3-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 下面哪项任务适合用聚类，而不需要事先给出每条数据的标准答案？
+    options: [根据已标注猫或狗的照片，学习识别新照片, 把没有话题标签的新闻按内容相似程度分组, 根据已标注是否为垃圾邮件的样本，学习判断新邮件]
+    answer: 1
+    explanation: 新闻没有话题标签，任务是从数据中找出相似的组。另两项任务都要利用已有的标签学习分类。
+    profiles: [p3]
+    source: 自编
+  - id: sg-kmeans-p3-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 用 K-均值给汽车分组时，有人建议按汽车在表格中的行号选初始中心。哪种评价合理？
+    options: [行号相邻的汽车一定相似，所以只选相邻行最好, 只要选够 K 行，从哪些行开始都一定得到相同结果, 可以从这些行开始，但也值得换一批初始中心再试]
+    answer: 2
+    explanation: 选中的数据点只是起点，不同起点可能得到不同的分组。换起点多试几次，可以再从结果中择优。
+    profiles: [p3]
+    source: 自编
+  - id: sg-kmeans-p3-09
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 数轴上三个中心分别在 2、9、15。位置为 11 的点本轮应归到哪一组？
+    options: [中心在 2 的组, 中心在 9 的组, 中心在 15 的组]
+    answer: 1
+    explanation: 11 到三个中心的距离依次是 9、2、4。最短距离是 2，对应的中心在 9。
+    profiles: [p3]
+    source: 自编
+  - id: sg-kmeans-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 某轮更新中心后，两个中心挪动得都很少。按照“分组不再变化”的要求，接下来应怎样判断？
+    options: [按新中心重新分组，与上一轮比较, 只要中心挪动不到一个单位就停止, 只要组数与上一轮相同就停止]
+    answer: 0
+    explanation: 中心移动得少，不等于每个点的归属都没变。应比较各点所属的组，而不是只比较组数。
+    profiles: [p3]
+    source: 自编
+  - id: sg-kmeans-p3-11
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 一张图片原有很多种颜色。用 K-均值把相近颜色合并后，K 在这项任务中表示什么？
+    options: [每个颜色组必须包含的像素数, 每种颜色允许改变的次数, 预先设定的颜色组数]
+    answer: 2
+    explanation: 聚类的对象是颜色，K 指定要分成多少个颜色组，并不规定每组有多少像素。
+    profiles: [p3]
+    source: 自编
+  - id: sg-kmeans-p3-12
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 即使最初的中心都选自数据点，更新后的中心也可能不在任何一个数据点上。
+    answer: true
+    explanation: 更新后的中心是平均位置。例如一组只有位置 2 和 4 两个点，平均位置是 3，并不是其中任何一个点。
+    profiles: [p3]
+    source: 自编
+  - id: sg-kmeans-p3-13
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 按最近中心分组时，如果两组的点数不同，就必须从点多的组移出一些点来补齐。
+    answer: false
+    explanation: 分组依据是点到中心的距离，并没有各组点数相等的要求。
+    profiles: [p3]
+    source: 自编
+  - id: sg-kmeans-p3-14
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每条分组记录与它所反映的现象连起来。
+    pairs: [[同一批顾客，分别尝试分成两组和五组, 改变了 K 的取值], [组数不变，第二次改选其他顾客作为起点, 改变了初始中心], [再次按距离分组，每位顾客仍属于原来的组, 达到了停止条件]]
+    explanation: 组数由 K 决定，起点由初始中心决定；是否可以停止，则看各个点的归属是否稳定。
+    profiles: [p3]
+    source: 自编
+  - id: sg-kmeans-p3-15
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 小安要计算数轴上一组点的新中心。请按计算过程排列他的记录。
+    steps: [从本轮分组记录中找出这一组的全部位置：2、5、8, 把这三个位置相加，得到位置总和 15, 用总和 15 除以点数 3，把中心定在 5]
+    explanation: 先确定哪些点属于这一组，再用它们的位置之和除以点数。这里（2＋5＋8）÷3＝5。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-kmeans-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 用身高（米）和体重（千克）对学生做 K-均值聚类。为减少数值尺度对距离的影响，应怎样处理？
+    options: [把每名学生的身高和体重相加，用总和计算距离, '把身高和体重两列分别归一化到 [0,1]，再计算距离', 按身高给学生排序，保留两列原值计算距离]
+    answer: 1
+    explanation: 体重的数值范围比身高大，直接计算距离时，体重差异可能占主导。分别归一化能让两列的取值范围一致。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-1]
+    source: 自编
+  - id: sg-kmeans-p4-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 商店用 K-均值把顾客分成 3 簇，只需给定簇数和顾客的消费数据，不必事先标注每位顾客属于哪一簇。
+    answer: true
+    explanation: 指定簇数不等于指定每位顾客的归属。K-均值根据样本与中心的距离分组，属于无监督学习方法。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-1]
+    source: 自编
+  - id: sg-kmeans-p4-03
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 已确定簇数 K。请按执行顺序排列 K-均值聚类的步骤。
+    steps: [从数据中选取 K 个不同的数据点作为初始中心, 将每个数据点分给距离它最近的中心, 计算每个簇内数据点的平均值，得到新中心, 比较新旧中心：若不再变化则停止，否则返回分配步骤]
+    explanation: 先有中心，才能按距离分组；先有分组，才能按组求均值并判断中心是否变化。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-1]
+    source: 自编
+  - id: sg-kmeans-p4-04
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 对数据 2、4、6、9、14 做 K-均值聚类，初始中心是 2 和 14。完成一次分配和更新后，原来位于 2 的中心变成几？
+    answers: ['4', '4.0', 四]
+    normalize: number
+    explanation: 两个中心的中点是 8，所以 2、4、6 离中心 2 更近，9、14 离中心 14 更近。前一簇的新中心是 (2+4+6)÷3=4。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-1]
+    source: 自编
+  - id: sg-kmeans-p4-05
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 将聚类程序的设置或输出，与它在结果散点图中的含义连起来。
+    pairs: [[n_clusters=2, 预先指定分成两个簇], [labels_, 决定每个原始样本点按哪一簇着色], [cluster_centers_, 给出表示簇中心的五角星坐标], ['predict([[0, 0]])', '给出新点 (0,0) 应归入的簇编号']]
+    explanation: 簇数是运行前的设置；运行后可读取原始样本的簇编号和中心坐标，也可利用已有中心判断新点的归属。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-1]
+    source: 自编
+  - id: sg-kmeans-p4-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 对同一批数据取相同的 K，只要两次运行都达到中心不再变化的状态，它们的分组就一定相同。
+    answer: false
+    explanation: 中心不再变化只说明本次运行的结果已经稳定。不同的初始中心可能使算法停在不同的局部最优解，得到不同的分组。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u3-1]
+    source: 自编
+  - id: sg-kmeans-p4-07
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 办事处须设在本簇的城市中。簇内甲、乙、丙三城的坐标为（0，0）、（4，0）、（5，3），质心为（3，1）。按最近原则应选哪座城？
+    options: [甲城, 乙城, 丙城]
+    answer: 1
+    explanation: 甲、乙、丙到质心的距离平方依次为 3²＋1²＝10、1²＋1²＝2、2²＋2²＝8。乙城的距离平方最小，离质心最近。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-5]
+    source: 自编
+  - id: sg-kmeans-p4-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 若照片聚类只使用“人物数量”和“是否有动物”两个特征，人物数量相同且都没有动物的两张照片，在特征空间中的距离为 0。
+    answer: true
+    explanation: 这两张照片在两个特征上的取值分别相同，对应的点重合；即使背景不同，也不会改变这里计算的距离。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-5]
+    source: 自编
+  - id: sg-kmeans-p4-09
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 三个城市到各自所属簇质心的距离分别是 1、2、3。它们对误差平方和（SSE）的贡献合计是多少？
+    answers: ['14', １４, 十四]
+    normalize: number
+    explanation: 先把各点到所属簇质心的距离分别平方，得到 1、4、9，再相加得 14。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-5]
+    source: 自编
+  - id: sg-kmeans-p4-10
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 已有按归一化人口和 GDP 得到的城市质心。要用这些质心为一座新城市分组，请排列操作。
+    steps: [取得新城市的人口和 GDP 原始值, 用原城市数据各特征的最大值和最小值换算新城市的坐标, 计算新坐标到各质心的距离, 把新城市归入距离最小的质心所属的簇]
+    explanation: 新城市和已有质心必须使用相同的特征尺度，距离才有可比性。这里只为新样本分组，不必重新计算质心。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-5]
+    source: 自编
+  - id: sg-kmeans-p4-11
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 对同一批城市分别取 K＝3 和 K＝4，若后者的 SSE 较小，就能断定设 4 个办事处更合适。
+    answer: false
+    explanation: 多设一个质心就可能使城市到所属质心的距离缩短。较小的 SSE 表明这次划分的簇内平方误差更小，但不能单凭这一点决定办事处数量。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-5]
+    source: 自编
+  - id: sg-kmeans-p4-12
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 用 K-均值把照片压缩为 8 种代表色。请把算法中的对象与它在照片中的含义配对。
+    pairs: [[一个样本点的三个坐标, 一个像素的红、绿、蓝分量], [同一簇的成员, 将用同一种代表色替换的像素], [更新后的簇质心, 把簇内像素的红、绿、蓝分量分别取平均得到的颜色]]
+    explanation: 这里聚类的是像素颜色，而不是像素在照片中的位置。用所属簇的代表色替换各像素的颜色，就能用有限种颜色表示照片。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-5]
+    source: 自编
+  - id: sg-kmeans-p4-13
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 两个中心保持不动。若把一个样本从较近的中心改分给较远的中心，其他样本不动，总误差 J 怎样变化？
+    options: [变小, 变大, 不变]
+    answer: 1
+    explanation: 只有这个样本的误差项发生变化。它到所属中心的距离变大，距离的平方也变大，因此 J 变大。
+    profiles: [p4]
+    source: 自编
+  - id: sg-kmeans-p4-14
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 某簇的三个读数为 4、5、6。若读数 6 被误录为 36，分组不变，更新后的中心比原来的均值增大多少？
+    answers: ['10', １０, 十]
+    normalize: number
+    explanation: 原均值是（4＋5＋6）÷3＝5，误录后是（4＋5＋36）÷3＝15。中心增大了 10，说明离群读数能明显拉动均值。
+    profiles: [p4]
+    source: 自编
+  - id: sg-kmeans-p4-15
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一轮开始时，各簇都非空，且每个样本都比起其他中心更靠近本簇中心。若中心已是各簇均值，这一轮 J 不会下降。
+    answer: true
+    explanation: 分配时没有样本换簇，更新时算出的均值又与原中心相同，因此 J 保持不变。
+    profiles: [p4]
+    source: 自编
+  - id: sg-kmeans-p4-16
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 散点图上有两条疏密相近、彼此分开的同心圆环。若希望每条圆环各成一簇，哪种做法更合适？
+    options: [取 K＝2，按到两个中心的距离区分内外环, 取 K＝2，增加迭代轮数，让中心沿圆环分组, 尝试 DBSCAN，利用沿各自圆环密集相连的点分组]
+    answer: 2
+    explanation: 沿一条环彼此邻近的点未必靠近同一个中心。圆环是非凸形状，用密度聚类比按最近中心分配更适合这个目标。
+    profiles: [p4]
+    source: 自编
+  - id: sg-kmeans-p4-17
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要用肘部法选 K，已准备好同一批样本。请排列从设定候选值到选出 K 的步骤。
+    steps: [列出要尝试的一组 K 值, 对每个候选 K 运行聚类并记录最终的 J, 以 K 为横轴、J 为纵轴画出曲线, 找出下降明显变缓的转折处，读取对应的 K]
+    explanation: 肘部法看的是增加簇数时误差下降的趋势，需要先得到多个 K 对应的 J，才能比较转折前后的降幅。
+    profiles: [p4]
+    source: 自编
+  - id: sg-kmeans-p4-18
+    type: choice
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 程序逐一计算每个样本到每个中心的距离。样本数从 100 增至 200，中心数从 6 减至 3，一轮分配的距离计算次数怎样变化？
+    options: [不变, 变为原来的两倍, 变为原来的一半, 变为原来的四倍]
+    answer: 0
+    explanation: 原来要计算 100×6＝600 次，现在要计算 200×3＝600 次。每次分配的距离计算次数等于样本数乘以中心数。
+    profiles: [p4]
+    source: 自编
+  - id: sg-kmeans-p4-19
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 对照聚类程序的实现，把每种代码操作与它的作用连起来。
+    pairs: [[设置固定的随机种子, 便于在相同条件下复现随机选点结果], [遇到空簇时沿用旧中心, 避免对空簇求均值], [给循环设置轮数上限, 限制单次运行的迭代次数]]
+    explanation: 随机种子控制随机选点的可复现性，空簇没有可求均值的样本，而轮数上限规定程序最多执行多少轮。
+    profiles: [p4]
+    source: 自编
+  - id: sg-kmeans-p4-20
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 使用 K-means++ 让初始中心倾向于彼此分散，就能保证最终的 J 是所有划分中最小的。
+    answer: false
+    explanation: 分散选点能降低得到较差结果的风险，但后续仍是交替分配与更新，不能保证得到全局最小的 J。
+    profiles: [p4]
+    source: 自编
+  - id: sg-kmeans-p4-21
+    type: fill
+    difficulty: 3
+    tags: [simulate]
+    question: 一维数据为 0、2、8、10，K＝2。若两个非空簇的中心都取各自均值，所有划分中最小的 J 是多少？
+    answers: ['4', ４, 四]
+    normalize: number
+    explanation: 把 0、2 和 8、10 分成两组，中心为 1 和 9，J＝1＋1＋1＋1＝4。其他划分必有一簇同时含两侧的点，两点至少相距 6，其中至少一点到中心的距离不小于 3，仅它的平方误差就已超过 4。
+    profiles: [p4]
+    source: 自编
+  - id: sg-kmeans-p4-22
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 同一张照片分别用 2 种和 8 种代表色重建，不限制每种颜色覆盖的像素数。为什么 8 种颜色有机会保留更多色彩细节？
+    options: [每个像素的 RGB 数值都会变大, 原先共用一种代表色的像素可以再按颜色细分, 每个像素可以同时记录 8 种代表色]
+    answer: 1
+    explanation: 更多代表色允许原本被归为同一簇的不同色调分开表示，从而有机会减小原色与代表色之间的误差。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

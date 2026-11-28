@@ -1,0 +1,180 @@
+# scenegen 生成（tools/scenegen/quiz.py）：AI 的偏见与公平 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: bias-fairness
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-bias-fairness-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 招聘 AI 会给简历中有“女子象棋俱乐部”字样的人降分。哪项最能解释这种现象？
+    options: [参加象棋俱乐部说明应聘者不适合做工程师, 过去录用的工程师多为男性，AI 把与性别有关的字样当成了筛选依据, AI 能从俱乐部名称准确判断应聘者的工程能力]
+    answer: 1
+    explanation: 过去的录用结果不等于能力标准。AI 从这些记录中学到的规律，可能延续过去的不公平。
+    profiles: [p3]
+    source: 自编
+  - id: sg-bias-fairness-p3-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 作文评分 AI 只用城市学生的作文训练。用它评农村学生的作文，最需要警惕什么？
+    options: [它可能把训练中少见的表达方式误当成写得不好, 它会自动忽略表达方式，只评价文章内容, 它一定会给每篇农村学生的作文打低分]
+    answer: 0
+    explanation: 训练数据没有覆盖农村学生的作文，AI 学到的标准可能不适用，但不能断定每篇作文都会被打低分。
+    profiles: [p3]
+    source: 自编
+  - id: sg-bias-fairness-p3-03
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 贷款审批 AI 不读取民族信息，就一定不会通过邮政编码等信息间接区分民族。
+    answer: false
+    explanation: 邮政编码等信息可能与民族有关。删除民族这一项，并不保证其他信息不会间接透露它。
+    profiles: [p3]
+    source: 自编
+  - id: sg-bias-fairness-p3-04
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种造成偏差的原因与对应的例子连起来。
+    pairs: [[数据不均衡, 人脸训练照片中，某些肤色的人很少], [历史偏见, 招聘 AI 照着过去不公平的录用记录筛选简历], [标注偏见, 标注者按自己的文风喜好给作文评优劣], [反馈循环, 平台多推某类视频，用户多点这类视频，平台就推得更多]]
+    explanation: 判断时要区分：是样本太少、过去的决定不公平、标注带有个人偏好，还是系统的输出反过来影响了新数据。
+    profiles: [p3]
+    source: 自编
+  - id: sg-bias-fairness-p3-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 用不标明性别的语言介绍一位医生和一位护士，AI 却总译成“他是医生”“她是护士”。这提示什么？
+    options: [医生和护士的性别可以根据职业准确推断, 原文没有写性别，译文就不可能带有性别偏见, AI 可能把数据中职业与性别的常见搭配当成了规律]
+    answer: 2
+    explanation: 原文没有提供性别，AI 却按职业选择代词，可能反映了数据中的刻板印象。
+    profiles: [p3]
+    source: 自编
+  - id: sg-bias-fairness-p3-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 即使录取 AI 的总体准确率很高，录取决定也不应完全交给它，还需要人工审核。
+    answer: true
+    explanation: 总体准确率可能掩盖某些群体较高的错误率。录取关系到个人的重要机会，需要人工审核。
+    profiles: [p3]
+    source: 自编
+  - id: sg-bias-fairness-p3-07
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 按先发现组间差异、再针对数据不足进行改进的思路，排列下列步骤。
+    steps: [分别测出各年龄组的识别准确率, 比较测得的准确率，找出识别较差的年龄组, 确认该组训练样本太少后，补充该组数据用于训练, 再次分组测试，检查改进后差距是否缩小]
+    explanation: 先分组比较才知道哪一组识别较差。补充数据后还要复测，不能直接断定差距已经缩小。
+    profiles: [p3]
+    source: 自编
+  - id: sg-bias-fairness-p3-08
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 学校介绍新用的作文评分 AI。哪种说明最有助于大家了解它的评分是否公平？
+    options: [列出训练作文来自哪些群体，以及各群体的测试结果, 只公布系统评完一篇作文所需的时间, 只展示系统给出高分的几篇范文]
+    answer: 0
+    explanation: 说明数据来源和分组评估结果，大家才能检查哪些群体可能被忽略，以及系统对不同群体的表现是否有差异。
+    profiles: [p3]
+    source: 自编
+  - id: sg-bias-fairness-p3-09
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 平台给女生展示的理科视频很少。平台能否仅凭她们点击理科视频的次数少，就断定她们不喜欢理科？
+    options: [能，只要点击记录真实，就能排除推荐带来的偏差, 不能，看到这类视频的机会少，本来就可能导致点击次数少, 能，因为推荐内容只影响观看时长，不影响点击次数]
+    answer: 1
+    explanation: 点击记录也受先前推荐的影响。如果再用这些点击记录来减少理科视频推荐，就可能形成反馈循环。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-bias-fairness-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 信贷模型的测试集几乎全是城市申请人，却用测试结果声称模型对城乡申请人都很准确。问题主要出在哪里？
+    options: [训练集中的农村申请人太少, 测试集不能代表全部申请人, 模型预测改变了下一轮申请记录]
+    answer: 1
+    explanation: 这是评估偏见：城市样本上的成绩不能说明模型在农村申请人身上也表现良好。题干没有提供训练集的信息。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bias-fairness-p4-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 某资助系统要求：真正符合条件的学生，无论属于哪个群体，被推荐的比例都应相同。这项要求对应什么准则？
+    options: [校准, 人口均等, 机会均等, 均等几率]
+    answer: 2
+    explanation: 分母是各群体中真正符合条件的人数，因此比较的是真阳性率。均等几率还要求假阳性率相同，题中没有这项要求。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bias-fairness-p4-03
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 甲、乙组各100人，各有40人获贷。甲组60人能还款，其中30人获贷；乙组40人能还款，其中30人获贷。哪项成立？
+    options: [满足人口均等，但不满足机会均等, 满足机会均等，但不满足人口均等, 人口均等和机会均等都满足, 人口均等和机会均等都不满足]
+    answer: 0
+    explanation: 两组获贷率都是40÷100＝40%，满足人口均等。只看能还款的人，甲组获贷率为30÷60＝50%，乙组为30÷40＝75%，不满足机会均等。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bias-fairness-p4-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 模型给出还款概率。若要检查模型在“预测概率为80%”这一档是否对各群体都校准，应比较什么？
+    options: [各群体进入这一档的人数是否一样多, 各群体获得贷款的比例是否一样高, 这一档中各群体的实际还款比例是否都是80%]
+    answer: 2
+    explanation: 校准关心的是分数的含义：同样预测为80%，在每个群体中都应对应80%的实际还款比例。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bias-fairness-p4-05
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只要记录准确，从过去的招聘决定中学习的模型就不会延续历史偏见。
+    answer: false
+    explanation: 准确的记录也可能忠实地反映过去招聘中的不平等，模型可能学到并延续这种不平等。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bias-fairness-p4-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 给语言模型加上“避免职业刻板印象”的系统提示可以缓解偏见，但不能据此认定偏见已被根除。
+    answer: true
+    explanation: 系统提示会引导输出，但不能保证模型在各种职业联想任务中都不再复现预训练语料中的刻板印象。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bias-fairness-p4-07
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每种建模做法与它直接体现的偏见来源连起来。
+    pairs: [[训练语音模型时，某种口音的录音极少, 表示偏见], [用被逮捕记录代替实际犯罪情况, 测量偏见], [忽视群体间的规律差异，硬套同一个模型, 聚合偏见], [把为招聘设计的模型直接用于贷款审批, 部署偏见]]
+    explanation: 区分这些偏见，可以依次问：训练样本缺了谁、标签测的是什么、模型是否忽视群体差异、实际用途是否偏离设计。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bias-fairness-p4-08
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从首次预测开始，按因果顺序排列预测性警务中可能出现的反馈回路。
+    steps: [模型首次把某区域标为高风险, 依据标记向该区域增派警力, 更多巡查使更多事件被记录, 新增记录进入下一轮预测，强化该区域的高风险标记]
+    explanation: 预测改变了警力分配，警力分配又影响后续收集的数据。因此，记录增多不能直接说明实际事件增多。
+    profiles: [p4]
+    source: 自编
+  - id: sg-bias-fairness-p4-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 贷款模型已训练完成。团队想保留现有评分，通过调整最终审批规则来缩小群体间的真阳性率差距。哪种做法符合要求？
+    options: [提高训练集中欠采样群体的样本权重, 按群体调整获贷分数线，再检查各群体指标, 在训练损失函数中加入公平性约束]
+    answer: 1
+    explanation: 调整分数线属于后处理：分数本身不变，但分数对应的审批结果可能改变。另两种方法都需要在训练前或训练时介入。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

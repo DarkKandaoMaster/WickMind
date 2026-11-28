@@ -1,0 +1,101 @@
+# scenegen 生成（tools/scenegen/quiz.py）：训练集、测试集与过拟合 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: train-test-overfit
+items:
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-train-test-overfit-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 一个识图模型把训练图片全部认对了。为什么这还不能说明它能认出新图片？
+    options: [训练准确率越高，新图片的识别准确率就越低, 模型可能记住了训练样本，却没有学到适用于新图片的规律, 只要测试图片与训练图片数量不同，两者的准确率就不能比较]
+    answer: 1
+    explanation: 记住每张训练图片的答案也能得满分。要判断模型能否泛化，需要用它没见过的图片检验。
+    profiles: [p4]
+    source: 自编
+  - id: sg-train-test-overfit-p4-02
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每个数据集合与它在模型开发中的用途连起来。
+    pairs: [[训练集, 拟合模型参数], [验证集, 比较候选模型，选择合适的模型], [测试集, 评估最终确定的模型]]
+    explanation: 拟合参数、选择模型和最终评估各有分工。测试数据不参与前两项，才能用于独立检验。
+    profiles: [p4]
+    source: 自编
+  - id: sg-train-test-overfit-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要检验模型能否识别新视频里的动作，怎样划分视频帧最能避免相似画面泄漏？
+    options: [把所有帧打乱，再逐帧分配到各集合, 每段视频的奇数帧用于训练，偶数帧分给验证集和测试集, 按整段视频划分，同一视频的帧只进入一个集合]
+    answer: 2
+    explanation: 同一视频的相邻帧往往十分相似。若它们跨集合出现，即使测试帧没有被原样用于训练，测试也可能变得过于容易。
+    profiles: [p4]
+    source: 自编
+  - id: sg-train-test-overfit-p4-04
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只要没有用测试集拟合参数，就可以根据测试准确率选择模型，再用同一测试集做独立的最终评估。
+    answer: false
+    explanation: 根据测试准确率选择模型，已经让测试集参与了开发决策。它此时起的是验证集的作用，所得分数可能偏乐观。
+    profiles: [p4]
+    source: 自编
+  - id: sg-train-test-overfit-p4-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 五折交叉验证中，五次验证准确率为80%、85%、90%、85%、80%。平均准确率是百分之几？只填数字。
+    answers: ['84']
+    normalize: number
+    explanation: 五次准确率的百分数相加为80＋85＋90＋85＋80＝420，再除以5，得到平均准确率84%。
+    profiles: [p4]
+    source: 自编
+  - id: sg-train-test-overfit-p4-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 模型只能用直线表示关系，而数据规律明显弯曲，训练误差和验证误差都很高。最合理的判断是什么？
+    options: [模型欠拟合，直线难以表示真实规律, 模型过拟合，直线记住了训练数据中的噪声, 模型泛化良好，因为两种误差都很高]
+    answer: 0
+    explanation: 直线的表达能力不足，连训练数据中的主要趋势都没拟合好。判断拟合情况不能只看两种误差是否接近，还要看误差的高低。
+    profiles: [p4]
+    source: 自编
+  - id: sg-train-test-overfit-p4-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 已保存第5、10、15轮模型，训练误差依次为8、5、3，验证误差依次为9、6、8。按早停原则应选哪一轮？
+    options: [第5轮，因为训练轮数最少, 第10轮，因为验证误差最低, 第15轮，因为训练误差最低]
+    answer: 1
+    explanation: 第10轮的验证误差为6，是三个候选中的最低值。到第15轮时训练误差虽继续下降，验证误差却已回升。
+    profiles: [p4]
+    source: 自编
+  - id: sg-train-test-overfit-p4-08
+    type: truefalse
+    difficulty: 3
+    tags: [concept]
+    statement: 只替换少数训练样本，重新拟合后的曲线就大幅改变，这说明模型对训练数据的变化敏感，是高方差的表现。
+    answer: true
+    explanation: 方差反映拟合结果随训练数据改变而波动的程度。少数样本变化就引起曲线大幅改变，正体现了这种不稳定性。
+    profiles: [p4]
+    source: 自编
+  - id: sg-train-test-overfit-p4-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 测试集已单独留出。请排列用五折交叉验证评估一个候选模型的步骤。
+    steps: [把其余数据分成五份, 取第一份做验证，用另外四份训练，记录验证分数, 让剩下的四份依次做验证，每次用其余四份重新训练并记录分数, 计算五次验证分数的平均值]
+    explanation: 每一份都恰好做一次验证，对应的模型没有用这一份训练。取平均值可以减少仅靠一次划分带来的波动。
+    profiles: [p4]
+    source: 自编
+  - id: sg-train-test-overfit-p4-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 某同学在同一验证集上反复调参200次，最高验证准确率为99%，最终测试仅为85%。哪项最能解释这个落差？
+    options: [验证分数没有用于拟合参数，所以99%一定更接近真实表现, 测试准确率较低，说明模型连训练数据都没学好, 反复挑选最高分的方案，可能选中了恰好适合这批验证样本的模型]
+    answer: 2
+    explanation: 每次调参都利用了验证集的反馈，最终方案可能迎合了这批样本的偶然特点。因此，最高验证分数不能代替独立测试结果。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

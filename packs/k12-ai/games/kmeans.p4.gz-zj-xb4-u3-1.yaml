@@ -1,0 +1,22 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 选必 4 3.1 对数据进行挖掘：知识挖掘 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 中心移动之后
+  intro: 这一轮先把两个中心固定在 1 和 7.6，把每张数值卡拖给离它更近的中心。等所有卡都分好，再考虑中心该移到哪里。
+  praise:
+  - 你找到了换组的两个点：2 和 3 现在都离 1 更近。
+  - 两组各自取平均，新中心就是 2 和 11，再分一轮也不会有点换组了。
+  hints:
+  - 一维数轴上，两数之差的绝对值就是距离。
+  - 比如 3 到 1 的距离是 2，到 7.6 的距离是 4.6。
+  baskets:
+  - {id: left, label: 中心 1}
+  - {id: right, label: 中心 7.6}
+  cards:
+  - {text: '10', basket: right}
+  - {text: '2', basket: left}
+  - {text: '12', basket: right}
+  - {text: '3', basket: left}
+  - {text: '1', basket: left}
+  - {text: '11', basket: right}

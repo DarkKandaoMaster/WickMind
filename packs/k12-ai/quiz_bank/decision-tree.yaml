@@ -1,125 +1,6 @@
 # scenegen 生成（tools/scenegen/quiz.py）：决策树 题库（schema 见 backend/app/agent/quizbank.py）。
 topic: decision-tree
 items:
-  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
-  - id: sg-decision-tree-p4-01
-    type: match
-    difficulty: 1
-    tags: [concept]
-    prompt: 在游乐场预测树中，把树的组成部分与对应的例子连起来。
-    pairs: [[内部节点, 判断“湿度是否大于75%”], [分支, 判断结果为“是”时所走的路线], [叶节点, 给出“不前往游乐场”的预测]]
-    explanation: 内部节点提出问题，分支对应问题的答案，叶节点给出最终的分类结果。
-    profiles: [p4]
-    lessons: [gz-zj-xb4/u2-4]
-    source: 自编
-  - id: sg-decision-tree-p4-02
-    type: choice
-    difficulty: 1
-    tags: [simulate]
-    question: 树先看天气：晴天只看湿度，大于75%预测不去，否则预测去。今天晴、有风，湿度恰为75%，应怎样判断？
-    options: [预测不去，因为湿度达到75%, 预测去，因为湿度不大于75%, 预测不去，因为今天有风]
-    answer: 1
-    explanation: 先沿“晴”分支到达湿度节点。75%不满足“大于75%”，因此走“否则”分支，预测去。
-    profiles: [p4]
-    lessons: [gz-zj-xb4/u2-4]
-    source: 自编
-  - id: sg-decision-tree-p4-03
-    type: truefalse
-    difficulty: 1
-    tags: [concept]
-    statement: 建树时记录了温度，但最终的树没有用到温度。用这棵树预测时，不必知道当天的温度。
-    answer: true
-    explanation: 预测只需回答从根到叶的路径上实际出现的问题，未被用于划分的特征不影响结果。
-    profiles: [p4]
-    lessons: [gz-zj-xb4/u2-4]
-    source: 自编
-  - id: sg-decision-tree-p4-04
-    type: choice
-    difficulty: 1
-    tags: [concept]
-    question: 三个节点都含有8个样本。只看“去”和“不去”的比例，哪个节点的类别最不确定？
-    options: [8个去，0个不去, 7个去，1个不去, 4个去，4个不去]
-    answer: 2
-    explanation: 两类各占一半时，只知道样本位于该节点，并不能判断哪一类更可能出现，此时二分类熵最大。
-    profiles: [p4]
-    lessons: [gz-zj-xb4/u2-4]
-    source: 自编
-  - id: sg-decision-tree-p4-05
-    type: fill
-    difficulty: 2
-    tags: [simulate]
-    question: 某节点有3个正样本、1个负样本。按G＝1－各类别比例的平方和计算，基尼指数是多少？
-    answers: ['0.375', '.375', 3/8, 八分之三]
-    normalize: number
-    explanation: 两类比例分别是3/4和1/4，故G＝1－(3/4)²－(1/4)²＝6/16＝0.375。
-    profiles: [p4]
-    lessons: [gz-zj-xb4/u2-4]
-    source: 自编
-  - id: sg-decision-tree-p4-06
-    type: choice
-    difficulty: 2
-    tags: [simulate]
-    question: 父节点有6个样本，熵约为0.918。划分后，2个样本进入熵为0的左节点，4个进入熵为1的右节点。信息增益约为多少？
-    options: ['0.251', '0.418', '0.667']
-    answer: 0
-    explanation: 划分后的加权熵为(2/6)×0＋(4/6)×1≈0.667。信息增益约为0.918－0.667＝0.251，不能把两个子节点的熵简单平均。
-    profiles: [p4]
-    lessons: [gz-zj-xb4/u2-4]
-    source: 自编
-  - id: sg-decision-tree-p4-07
-    type: order
-    difficulty: 2
-    tags: [concept]
-    prompt: 当前节点需要划分。按贪心建树算法，把下列操作排成正确顺序。
-    steps: [列出当前节点可用的候选划分, 计算每个候选划分带来的不纯度下降量, 选出下降量最大的划分，按它把样本分到子节点, 检查各子节点，对仍需划分的子节点重复上述过程]
-    explanation: 先在当前节点比较候选划分，再实施最佳划分。之后，每个子节点都根据分到的样本独立决定是否继续划分。
-    profiles: [p4]
-    lessons: [gz-zj-xb4/u2-4]
-    source: 自编
-  - id: sg-decision-tree-p4-08
-    type: choice
-    difficulty: 2
-    tags: [concept]
-    question: 在全部样本中，天气的信息增益最大。选天气作根节点后，怎样决定“晴”分支的下一次划分？
-    options: [沿用全部样本的排名，直接选原来排第二的划分, 只用晴天样本，重新比较候选划分的信息增益, 改用雨天样本，选择最能区分雨天样本的划分]
-    answer: 1
-    explanation: 到达“晴”分支后，划分的对象就变成了晴天样本。对全部样本有效的划分，不一定最适合这个子集。
-    profiles: [p4]
-    lessons: [gz-zj-xb4/u2-4]
-    source: 自编
-  - id: sg-decision-tree-p4-09
-    type: truefalse
-    difficulty: 2
-    tags: [concept]
-    statement: 一棵树把每个训练样本都分对了，所以它对新样本的预测一定比有训练错误的树更准确。
-    answer: false
-    explanation: 过深的树可能记住训练样本的个别特点，导致过拟合。训练误差为零并不能保证对新样本的预测更准确。
-    profiles: [p4]
-    lessons: [gz-zj-xb4/u2-4]
-    source: 自编
-  - id: sg-decision-tree-p4-10
-    type: choice
-    difficulty: 3
-    tags: [simulate]
-    question: 后剪枝评分＝误差＋0.02×叶子数，越低越好。剪前误差0.10、有6个叶子；剪后误差0.14、有3个叶子。应如何选？
-    options: [保留原树，因为剪前误差较低, 两者均可，因为两棵树的评分相同, 选择剪后的树，因为它的评分较低]
-    answer: 2
-    explanation: 剪前评分为0.10＋0.02×6＝0.22，剪后为0.14＋0.02×3＝0.20。叶子减少带来的评分下降超过了误差的增加。
-    profiles: [p4]
-    lessons: [gz-zj-xb4/u2-4]
-    source: 自编
-  - id: sg-decision-tree-p4-11
-    type: choice
-    difficulty: 2
-    tags: [concept]
-    question: 校园活动预测中，训练数据稍有变化，单棵树的预测就可能改变。哪种方案利用了随机森林降低方差的思路？
-    options: [有放回地抽取多批样本，每次分裂时从随机选取的特征中择优，多棵树投票, 只训练一棵树，不断增加深度，直到训练误差为零, 依次训练多棵树，让每棵新树拟合此前模型的残差]
-    answer: 0
-    explanation: 随机森林通过样本和候选特征的随机选择，使各棵树有所不同，再用投票减弱单棵树预测波动的影响。依次拟合残差则是梯度提升树的思路。
-    profiles: [p4]
-    lessons: [gz-zj-xb4/u2-4]
-    source: 自编
-  # --- scenegen p4 结束 ---
   # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
   - id: sg-decision-tree-p2-01
     type: choice
@@ -172,6 +53,101 @@ items:
     explanation: 先回答“下雨吗”：不下雨。再回答“作业写完了吗”：写完了。这时已经得到“去公园”的结论，共回答了2个问题。
     profiles: [p2]
     lessons: [ys-xxkj-g5/u8-1]
+    source: 自编
+  - id: sg-decision-tree-p2-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 想用决策树选一本书，哪个问题能用“是”或“否”回答？
+    options: [你想读什么书？, 你想读故事书吗？, 你最喜欢哪本书？]
+    answer: 1
+    explanation: “你想读故事书吗？”只要回答“是”或“否”，就能选出接下来走的分支。
+    profiles: [p2]
+    source: 自编
+  - id: sg-decision-tree-p2-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 想让电脑学会帮同学选活动，哪条记录既有条件又有选择结果？
+    options: [晴天，操场开放, 跳绳，踢球, 晴天，选了跳绳]
+    answer: 2
+    explanation: “晴天”是当天的条件，“选了跳绳”是结果。电脑可以从许多这样的记录里找规律。
+    profiles: [p2]
+    source: 自编
+  - id: sg-decision-tree-p2-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用决策树做判断时，可以随便挑一个问题作为起点。
+    answer: false
+    explanation: 要从根上的问题开始。先回答这个问题，才知道接下来该走哪条分支。
+    profiles: [p2]
+    source: 自编
+  - id: sg-decision-tree-p2-09
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 有铃铛就问“车是红色的吗？”，否则问“有车筐吗？”。红车没铃铛，接着问什么？
+    options: [有车筐吗？, 车是红色的吗？, 有铃铛吗？]
+    answer: 0
+    explanation: 先看有没有铃铛。车没铃铛，就沿“否”的分支问“有车筐吗？”，不用看车的颜色。
+    profiles: [p2]
+    source: 自编
+  - id: sg-decision-tree-p2-10
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把决策树的用途和对应的使用场景连起来。
+    pairs: [[判断贷款风险, 银行办理贷款], [辅助诊断, 医生看病], [推荐商品, 网站购物]]
+    explanation: 不同场景要做的判断不同：银行关心贷款风险，医生要判断病情，购物网站要判断推荐什么商品。
+    profiles: [p2]
+    source: 自编
+  - id: sg-decision-tree-p2-11
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 按使用决策树的先后顺序排一排。
+    steps: [找到根上的问题, 回答这个问题, 沿对应分支往下走, 到叶子时读出结论]
+    explanation: 要先看问题，再根据答案选分支。如果遇到新的问题就继续回答，直到走到叶子。
+    profiles: [p2]
+    source: 自编
+  - id: sg-decision-tree-p2-12
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 在选书决策树中，“推荐童话书”是最终结论，它是树上的什么？
+    answers: [叶子, 叶, 叶节点, 叶结点]
+    explanation: “推荐童话书”是这条路线的终点，不是要继续回答的问题。这样的终点叫叶子。
+    profiles: [p2]
+    source: 自编
+  - id: sg-decision-tree-p2-13
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 沿着走过的分支回看，能看出决策树为什么给出这个结论。
+    answer: true
+    explanation: 每条走过的分支都对应一个答案。把这些答案连起来，就知道是哪些条件带来了这个结论。
+    profiles: [p2]
+    source: 自编
+  - id: sg-decision-tree-p2-14
+    type: choice
+    difficulty: 3
+    tags: [concept, simulate]
+    question: 四张白卡，两张画猫，两张画狗。先问什么能把猫卡和狗卡分开？
+    options: [卡片是白色的吗？, 画的是猫吗？, 卡上有动物吗？]
+    answer: 1
+    explanation: 问“画的是猫吗？”，两张猫卡走“是”，两张狗卡走“否”。另外两个问题的答案全是“是”，分不开这四张卡。
+    profiles: [p2]
+    source: 自编
+  - id: sg-decision-tree-p2-15
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 选游戏：独自玩就拼图；否则再问想不想动，想就跳绳，不想就下棋。共有几个叶子？
+    answers: ['3', 三, 三个, 3个]
+    normalize: number
+    explanation: “独自玩”的分支有拼图这一个结论，另一条分支有跳绳和下棋两个结论。一共有1＋2＝3个叶子。
+    profiles: [p2]
     source: 自编
   # --- scenegen p2 结束 ---
 
@@ -299,4 +275,368 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u6-2]
     source: 自编
+  - id: sg-decision-tree-p3-13
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 一棵树要区分乌龟、青蛙、蛇和鱼。只看“有四条腿”的分支，接着问哪句能区分剩下的两种动物？
+    options: [有壳吗？, 有腿吗？, 有四条腿吗？]
+    answer: 0
+    explanation: 走到这个分支的只剩乌龟和青蛙。乌龟有壳，青蛙没有壳；另外两问都会得到两个“是”。
+    profiles: [p3]
+    source: 自编
+  - id: sg-decision-tree-p3-14
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用“晴、阴、雨”这样的类别训练决策树时，必须先按从小到大的顺序给它们编号。
+    answer: false
+    explanation: 决策树可以直接问“天气是晴天吗”，不要求把天气类别排出大小。
+    profiles: [p3]
+    source: 自编
+  - id: sg-decision-tree-p3-15
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: “下雨且有风”才选室内场地，否则选室外。树甲先问是否下雨，树乙先问是否有风。哪种说法正确？
+    options: [两棵树的第一个问题不同，至少有一种天气会得到不同建议, 两棵树都必须问完两个问题，才能给出室外建议, 两棵树都可以在首问答“否”时选室外，答“是”时再问另一项]
+    answer: 2
+    explanation: 雨和风缺少任意一项就选室外。因此先检查哪一项都可以，树的形状不同也能表达同一条规则。
+    profiles: [p3]
+    source: 自编
+  - id: sg-decision-tree-p3-16
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 一棵树在首问的“是”和“否”分支上各再问一个问题，每个答案都直接通向各自的叶子。这棵树共有几个叶子？
+    answers: ['4', 四, 4个, 四个]
+    normalize: number
+    explanation: 首问分出两条路，每条路再分出两个叶子，所以共有2＋2＝4个叶子。
+    profiles: [p3]
+    source: 自编
+  - id: sg-decision-tree-p3-17
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两次活动的天气、风和湿度完全相同，但一次打了球，一次没打。只用这三项提问，树能把这两条记录分到不同叶子吗？
+    options: [能，只要把湿度放到最后问, 不能，两条记录在每个问题上的答案都一样, 能，只要把三个问题再问一轮]
+    answer: 1
+    explanation: 每一步的答案都相同，两条记录就会沿同一条路径走到同一个叶子。换顺序或重复提问都无法分开它们。
+    profiles: [p3]
+    source: 自编
+  - id: sg-decision-tree-p3-18
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每个活动小组的需求与对应的决策树特点连起来。
+    pairs: [[讲解组想说清某次推荐的理由, 可以展示这次判断沿途的问题和答案], [记录组想直接使用“晴、阴、雨”, 可以直接使用类别特征], [现场组想尽快得到推荐结果, 预测时沿一条路径即可得到结论]]
+    explanation: 判断路径既能用来快速给出结论，也能用来解释结论；路径上的问题可以直接询问类别。
+    profiles: [p3]
+    source: 自编
+  - id: sg-decision-tree-p3-19
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只改动少量训练记录，重新学出的决策树也可能连根节点的问题都变了。
+    answer: true
+    explanation: 根节点选哪个问题取决于它区分类别的效果。两个候选问题原本效果接近时，少量记录的变化就可能改变选择。
+    profiles: [p3]
+    source: 自编
+  - id: sg-decision-tree-p3-20
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一个分支再问“是否有风”，但“是”和“否”都直接通向“打球”。怎样简化，才能保持原来的预测？
+    options: [把这个问题和它的两个叶子换成一个“打球”叶子, 把这个问题换成一个“不打球”叶子, 把整棵树换成一个“打球”叶子，不必看其他分支]
+    answer: 0
+    explanation: 走到这个问题后，无论答案是什么都预测“打球”，所以可以就地剪去这次提问。其他分支的结论不能据此更改。
+    profiles: [p3]
+    source: 自编
+  - id: sg-decision-tree-p3-21
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 已有五棵略有不同的树。用它们为同一场活动在室内、室外中二选一，将投票步骤排序。
+    steps: [把这场活动的信息交给每棵树, 让每棵树沿自己的判断路径给出一项建议, 分别统计室内和室外获得的票数, 把票数较多的一项作为最终建议]
+    explanation: 随机森林先让各棵树独立判断，再按票数合并结果，而不是让后一棵树修改前一棵树的建议。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-decision-tree-p4-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 在游乐场预测树中，把树的组成部分与对应的例子连起来。
+    pairs: [[内部节点, 判断“湿度是否大于75%”], [分支, 判断结果为“是”时所走的路线], [叶节点, 给出“不前往游乐场”的预测]]
+    explanation: 内部节点提出问题，分支对应问题的答案，叶节点给出最终的分类结果。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-02
+    type: choice
+    difficulty: 1
+    tags: [simulate]
+    question: 树先看天气：晴天只看湿度，大于75%预测不去，否则预测去。今天晴、有风，湿度恰为75%，应怎样判断？
+    options: [预测不去，因为湿度达到75%, 预测去，因为湿度不大于75%, 预测不去，因为今天有风]
+    answer: 1
+    explanation: 先沿“晴”分支到达湿度节点。75%不满足“大于75%”，因此走“否则”分支，预测去。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 建树时记录了温度，但最终的树没有用到温度。用这棵树预测时，不必知道当天的温度。
+    answer: true
+    explanation: 预测只需回答从根到叶的路径上实际出现的问题，未被用于划分的特征不影响结果。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-04
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 三个节点都含有8个样本。只看“去”和“不去”的比例，哪个节点的类别最不确定？
+    options: [8个去，0个不去, 7个去，1个不去, 4个去，4个不去]
+    answer: 2
+    explanation: 两类各占一半时，只知道样本位于该节点，并不能判断哪一类更可能出现，此时二分类熵最大。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 某节点有3个正样本、1个负样本。按G＝1－各类别比例的平方和计算，基尼指数是多少？
+    answers: ['0.375', '.375', 3/8, 八分之三]
+    normalize: number
+    explanation: 两类比例分别是3/4和1/4，故G＝1－(3/4)²－(1/4)²＝6/16＝0.375。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-06
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 父节点有6个样本，熵约为0.918。划分后，2个样本进入熵为0的左节点，4个进入熵为1的右节点。信息增益约为多少？
+    options: ['0.251', '0.418', '0.667']
+    answer: 0
+    explanation: 划分后的加权熵为(2/6)×0＋(4/6)×1≈0.667。信息增益约为0.918－0.667＝0.251，不能把两个子节点的熵简单平均。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-07
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 当前节点需要划分。按贪心建树算法，把下列操作排成正确顺序。
+    steps: [列出当前节点可用的候选划分, 计算每个候选划分带来的不纯度下降量, 选出下降量最大的划分，按它把样本分到子节点, 检查各子节点，对仍需划分的子节点重复上述过程]
+    explanation: 先在当前节点比较候选划分，再实施最佳划分。之后，每个子节点都根据分到的样本独立决定是否继续划分。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 在全部样本中，天气的信息增益最大。选天气作根节点后，怎样决定“晴”分支的下一次划分？
+    options: [沿用全部样本的排名，直接选原来排第二的划分, 只用晴天样本，重新比较候选划分的信息增益, 改用雨天样本，选择最能区分雨天样本的划分]
+    answer: 1
+    explanation: 到达“晴”分支后，划分的对象就变成了晴天样本。对全部样本有效的划分，不一定最适合这个子集。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 一棵树把每个训练样本都分对了，所以它对新样本的预测一定比有训练错误的树更准确。
+    answer: false
+    explanation: 过深的树可能记住训练样本的个别特点，导致过拟合。训练误差为零并不能保证对新样本的预测更准确。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-10
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 后剪枝评分＝误差＋0.02×叶子数，越低越好。剪前误差0.10、有6个叶子；剪后误差0.14、有3个叶子。应如何选？
+    options: [保留原树，因为剪前误差较低, 两者均可，因为两棵树的评分相同, 选择剪后的树，因为它的评分较低]
+    answer: 2
+    explanation: 剪前评分为0.10＋0.02×6＝0.22，剪后为0.14＋0.02×3＝0.20。叶子减少带来的评分下降超过了误差的增加。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 校园活动预测中，训练数据稍有变化，单棵树的预测就可能改变。哪种方案利用了随机森林降低方差的思路？
+    options: [有放回地抽取多批样本，每次分裂时从随机选取的特征中择优，多棵树投票, 只训练一棵树，不断增加深度，直到训练误差为零, 依次训练多棵树，让每棵新树拟合此前模型的残差]
+    answer: 0
+    explanation: 随机森林通过样本和候选特征的随机选择，使各棵树有所不同，再用投票减弱单棵树预测波动的影响。依次拟合残差则是梯度提升树的思路。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-12
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 用已有的手机选购记录训练决策树，预测小明会不会买一款新手机。哪一列应作为类别标签？
+    options: [闪存容量, 屏幕尺寸, 是否购买, 手机价格]
+    answer: 2
+    explanation: 类别标签是希望树预测的结果，即“买”或“不买”；容量、屏幕尺寸和价格是用来作判断的特征。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-13
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 在隐形眼镜分类任务中，把每项操作与它的目的连起来。
+    pairs: [[把“近视”“远视”分别编码为1和2, 把文字特征转换成便于程序处理的数据], [比较各候选特征的信息增益, 选出当前节点的划分特征], [把预测类别与测试样本的已知类别对照, 评估训练好的树的分类效果]]
+    explanation: 编码改变的是数据的表示方式，比较信息增益是为了建树，对照测试结果则是为了评价树。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-14
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 从尚无数据到给新邮件分类，把建立和使用垃圾邮件决策树的步骤排好。
+    steps: [收集已标明“垃圾”或“非垃圾”的邮件, 把邮件整理成特征和类别记录，分出训练数据与测试数据, 用训练数据生成决策树, 用测试数据检查分类效果, 用通过测试的树判断新邮件的类别]
+    explanation: 先收集并准备样本，再训练和测试决策树；确认分类效果满足要求后，才用于新邮件。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-15
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 在隐形眼镜数据中，把“正常”编码为2、“不足”编码为1，就说明眼泪数量正常的人比不足的人多一倍眼泪。
+    answer: false
+    explanation: 这里的1和2只是区分两种类别的代号，不是对眼泪数量的测量值，不能用来比较倍数。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-16
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 隐形眼镜树中，“眼泪不足”已是叶子。“眼泪正常”按是否散光分成两支。若两支再各按近视、远视分支后停止，全树有几个叶子？
+    answers: ['5', 五]
+    normalize: number
+    explanation: “眼泪正常”一侧最终有2×2＝4个叶子，加上“眼泪不足”的1个叶子，全树共有5个。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-17
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 两条样本的所有输入特征都相同，类别却不同。仅靠这些特征，决策树不可能把这两条样本都分对。
+    answer: true
+    explanation: 每次测试特征时，这两条样本都会走向同一分支，最后到达同一个叶子。该叶子只能给出一个预测类别。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-4]
+    source: 自编
+  - id: sg-decision-tree-p4-18
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 校园食堂想预测明天午餐时的排队时长。若用回归树，叶节点应直接给出什么？
+    options: [一个测试条件，如“是否下雨”, 一个预测数值，如“8分钟”, 一个拥挤类别，如“较拥挤”]
+    answer: 1
+    explanation: 预测目标是时长，所以回归树的叶节点给出数值。测试条件属于内部节点，只给出拥挤类别则是分类任务。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-19
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    question: 一棵树共有15个内部节点。预测某个样本时，路径依次经过根节点、内部节点甲、内部节点乙，再到叶节点。共做几次测试？
+    answers: ['3', 三]
+    normalize: number
+    explanation: 在根节点测试一次，在甲、乙各测试一次，到叶节点直接读结果，共1＋1＋1＝3次。其他路径上的节点不参与此次预测。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-20
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 把身高从厘米改用米表示，并把树中每个身高阈值也除以100，每个样本的预测路径都不变。
+    answer: true
+    explanation: 例如，身高不超过160厘米与身高不超过1.60米是同一条件。数值和阈值同时除以正数，不改变比较结果。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-21
+    type: choice
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 预剪枝要求每个叶子至少有3个样本。在12个样本的节点上，哪种切分既满足限制，又使基尼指数下降最多？
+    options: [分为2和10个，下降0.30, 分为5和7个，下降0.16, 分为3和9个，下降0.22, 分为6和6个，下降0.12]
+    answer: 2
+    explanation: 先排除产生2个样本子节点的切分，因为它不满足样本数限制。在剩余方案中，0.22大于0.16和0.12。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-22
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每种预剪枝要求与能实现它的参数连起来。
+    pairs: [[限制一条预测路径最多能问几个问题, 最大深度], [不让太少的样本单独形成一个叶子, 叶节点最小样本数], [划分带来的纯度提升太小时不分裂, 最小不纯度下降量]]
+    explanation: 这三个参数分别约束路径长度、叶子中的样本数量和一次划分的收益。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-23
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 学生按两项成绩画在平面上，分类界线是一条斜线。若每个节点只比较一项成绩与阈值，树会怎样逼近这条线？
+    options: [用一次阈值比较画出整条斜线, 在每个叶节点改变坐标轴的方向, 把所有划分都集中在同一项成绩上, 组合多段水平和竖直边界形成阶梯]
+    answer: 3
+    explanation: 只比较一项成绩，相当于沿水平线或竖直线切分当前区域。多个这样的区域拼起来，可以形成逼近斜线的阶梯边界。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-24
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用梯度提升树预测用电量。已有当前模型，把新增一棵树来修正预测的步骤排好。
+    steps: [用当前模型预测每个训练样本的用电量, 用实际用电量减去对应预测值，得到残差, 以这些残差为目标训练一棵新回归树, 用新树给出的修正量更新当前模型的预测]
+    explanation: 先有预测值才能算出残差。新树学习的是当前模型还没预测准的部分，因此要在算出残差后训练。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-25
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 限定树的最大深度后，在每个节点都选当下不纯度下降最多的划分，就一定能得到该深度限制下训练误差最小的树。
+    answer: false
+    explanation: 贪心选择只比较当前这次划分的收益，没有同时比较后续各层的组合效果，因此不保证整棵树最优。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-26
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 四个样本的目标值为2、2、8、8。回归树要分成两个非空子节点，哪种分法使子节点内的方差之和最小？
+    options: [一边是2、2，另一边是8、8, 两边都是2、8, 一边只有2，另一边是2、8、8, 一边只有8，另一边是2、2、8]
+    answer: 0
+    explanation: 把两个2放在一起、两个8放在一起，两边的值都没有波动，方差之和为0。其他分法至少有一边混有2和8，方差之和大于0。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-27
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 某分类树先问“是否工作日”：工作日按降雨量预测骑行需求，非工作日直接给出预测。这体现了什么？
+    options: [降雨量在所有日期都以同样方式影响预测, 降雨量是否参与预测取决于日期类型, 日期类型只在降雨量较大时才参与预测]
+    answer: 1
+    explanation: 只有进入工作日分支才会测试降雨量。一个特征的作用取决于另一个特征的取值，这体现了特征交互。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

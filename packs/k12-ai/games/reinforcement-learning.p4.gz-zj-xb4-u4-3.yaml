@@ -1,0 +1,22 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 选必 4 4.3 智能模拟：人机博弈 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 倒推这一手
+  intro: 甲乙两招该选哪一招？把推演卡按顺序排好，让最后的决定有据可依。
+  praise:
+  - 推演正确，你没有被甲分支里的5分吸引。
+  - 对手能让甲只得负3分，而选乙至少能得1分。
+  hints:
+  - 先列出自己的走法，再展开对手的回应。
+  - 分数都从己方看，每条分支先取较小值，最后再比较。
+  steps:
+  - {id: branch, text: 从当前棋局展开己方的两种走法：甲和乙}
+  - {id: reply, text: 展开对手的回应并打分：甲下为5和负3，乙下为1和2}
+  - {id: minimize, text: 在对手行动的两处各取较小值：甲为负3，乙为1}
+  - {id: maximize, text: 回到己方起点，比较两个保证得分，选择乙}
+  start:
+  - minimize
+  - branch
+  - maximize
+  - reply

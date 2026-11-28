@@ -1,0 +1,12 @@
+# scenegen 生成（tools/scenegen/images.py）：人教版 选必 4 第2章 人工智能技术基本原理 闯关地图
+image: img/map-u2.webp
+style: teen
+intro: 欢迎来到智造岛！跟小灯闯过六站，看看机器怎样学会判断！
+levels:
+- {lesson: u2-1, x: 15.6, y: 81.9}
+- {lesson: u2-2, x: 32.4, y: 65.1}
+- {lesson: u2-3, x: 48.7, y: 55.2}
+- {lesson: u2-4, x: 59.0, y: 40.8}
+- {lesson: u2-5, x: 76.7, y: 38.8}
+- {lesson: u2-6, x: 88.0, y: 26.1}
+chest: {x: 94.0, y: 32.0}

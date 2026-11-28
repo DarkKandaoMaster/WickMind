@@ -1,0 +1,22 @@
+# scenegen 生成（tools/scenegen/games.py）：人教版 选必 4 2.4 使用 K- 均值算法进行聚类 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 质心移动之后
+  intro: 两个质心现在位于1和7.6。把每张数值卡拖给离它最近的质心，这一轮先别移动质心。
+  praise:
+  - 分对了，点2和点3都换到了质心为1的簇。
+  - 你分出的两组平均值分别是2和11，把质心移到这两个位置，再分一次也不会有点换组了。
+  hints:
+  - 一维数轴上，两数之差的绝对值就是它们的距离。
+  - 比如点3到1的距离是2，到7.6的距离是4.6，应该选距离较小的一边。
+  baskets:
+  - {id: first, label: 质心在1}
+  - {id: second, label: 质心在7.6}
+  cards:
+  - {text: '10', basket: second}
+  - {text: '2', basket: first}
+  - {text: '12', basket: second}
+  - {text: '1', basket: first}
+  - {text: '11', basket: second}
+  - {text: '3', basket: first}

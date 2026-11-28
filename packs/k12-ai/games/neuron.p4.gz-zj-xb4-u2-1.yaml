@@ -1,0 +1,23 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 选必 4 2.1 类脑计算 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 记忆分工台
+  intro: 把每张卡拖给对应的记忆。留意卡片强调的是感官痕迹、当前加工，还是过去积累的信息。
+  praise:
+  - 你分清了刚听见的声音和记忆里那首熟悉的歌。
+  - 认出旋律时，工作记忆用到了从长期记忆中调出的信息。
+  hints:
+  - 有些声音还没来得及注意就消退了，这描述的是瞬时记忆。
+  - 区分两个问题：旧旋律平时存在哪里？眼下又在哪里和它作比较？
+  baskets:
+  - {id: sensory, label: 瞬时记忆}
+  - {id: working, label: 工作记忆}
+  - {id: longterm, label: 长期记忆}
+  cards:
+  - {text: 刚响过的琴音留下转瞬即逝的听觉痕迹, basket: sensory}
+  - {text: 保留去年学会的那首歌的旋律, basket: longterm}
+  - {text: 暂时记住刚注意到的几个音，比较它们的高低, basket: working}
+  - {text: 余光扫过琴键，视觉印象一闪而过, basket: sensory}
+  - {text: 把眼下听到的片段与想起的旋律作比较, basket: working}
+  - {text: 多年后仍保留着歌名与旋律的联系, basket: longterm}

@@ -1,0 +1,9 @@
+# scenegen 生成（tools/scenegen/images.py）：浙教版 选必 4 第五章 智能之基：伦理与安全 闯关地图
+image: img/map-u5.webp
+style: teen
+intro: 欢迎来到浮空智城！跟小灯逐关探秘，让人工智能既公平又安全！
+levels:
+- {lesson: u5-1, x: 27.0, y: 74.0}
+- {lesson: u5-2, x: 52.0, y: 55.0}
+- {lesson: u5-3, x: 77.0, y: 41.0}
+chest: {x: 89.0, y: 28.0}

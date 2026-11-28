@@ -108,4 +108,398 @@ items:
     profiles: [p1]
     lessons: [ys-xxkj-g3/u2-2]
     source: 自编
+  - id: sg-pixels-p1-11
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 做方格画时，哪种做法像电脑拼图片？
+    options: [一格只用一种色, 一格里画条彩虹]
+    answer: 0
+    explanation: 图片里的每个小方格只有一种颜色。许多小方格拼在一起，就能组成彩色的图案。
+    profiles: [p1]
+    source: 自编
+  - id: sg-pixels-p1-12
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 你看到一只小猫，电脑用什么记下这张图？
+    options: [一声猫叫, 一张数字表, 一个“猫”字]
+    answer: 1
+    explanation: 电脑用数字记下每个小方格的颜色。这些数字按位置排好，就记下了小猫的样子。
+    profiles: [p1]
+    source: 自编
+  - id: sg-pixels-p1-13
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 彩色照片里的颜色也能用数字记。
+    answer: true
+    explanation: 不只是黑白图，彩色照片也用数字记颜色，只是要用到更多数字。
+    profiles: [p1]
+    source: 自编
+  - id: sg-pixels-p1-14
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用1记黑、0记白时，白格不用占位置。
+    answer: false
+    explanation: 白格也是图里的一格，要在它的位置上记一个0。少记一格，图就对不上了。
+    profiles: [p1]
+    source: 自编
+  - id: sg-pixels-p1-15
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    question: 1涂黑，0留白。照着10101涂，要涂黑几格？
+    answers: ['3']
+    normalize: number
+    explanation: 从左数，第1、第3、第5格是1，各涂黑一格，一共涂黑3格。
+    profiles: [p1]
+    source: 自编
+  - id: sg-pixels-p1-16
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 1涂黑，0留白。哪一行的黑格连在一起？
+    options: ['101', '011', '000']
+    answer: 1
+    explanation: 101的两格黑色被白格隔开，011的后两格都是黑色，000没有黑格。
+    profiles: [p1]
+    source: 自编
+  - id: sg-pixels-p1-17
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 1涂黑，0留白。上排10，下排01，黑格在哪？
+    options: [左上和左下, 右上和左下, 左上和右下]
+    answer: 2
+    explanation: 上排的1在左边，就涂左上格；下排的1在右边，就涂右下格。
+    profiles: [p1]
+    source: 自编
+  - id: sg-pixels-p1-18
+    type: truefalse
+    difficulty: 2
+    tags: [simulate]
+    statement: 1涂黑，0留白。100和001画出的一行完全一样。
+    answer: false
+    explanation: 照着100涂，黑格在最左边；照着001涂，黑格在最右边。黑格一样多，位置却不同。
+    profiles: [p1]
+    source: 自编
+  - id: sg-pixels-p1-19
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 1涂黑，0留白。三排都写010，黑格像什么？
+    options: [一条竖线, 一条横线, 一个方框]
+    answer: 0
+    explanation: 第一排涂中间一格，第二排和第三排也涂中间一格。三格上下相连，成了一条竖线。
+    profiles: [p1]
+    source: 自编
+  - id: sg-pixels-p1-20
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 1涂黑，0留白。五排都是00100，怎样改成十字？
+    options: [中间排改成00000, 最上排改成11111, 中间排改成11111]
+    answer: 2
+    explanation: 每排中间都是黑格，已经有了一竖。把中间排全涂黑，就在这一竖的正中添了一横。
+    profiles: [p1]
+    source: 自编
   # --- scenegen p1 结束 ---
+
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-pixels-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 把照片放大，组成画面的一个个小方格叫什么？
+    options: [像素, 亮度, 数字表格]
+    answer: 0
+    explanation: 每个小方格是一个像素，许多像素整齐排列就组成了图片。
+    profiles: [p2]
+    source: 自编
+  - id: sg-pixels-p2-02
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把灰度像素的数值和它显示的颜色连起来。
+    pairs: [['0', 全黑], ['128', 中灰], ['255', 全白]]
+    explanation: 灰度数值表示亮度。0 最暗，255 最亮，128 在两者之间。
+    profiles: [p2]
+    source: 自编
+  - id: sg-pixels-p2-03
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 从左到右三个灰度像素的值是0、255、128，哪格最亮？
+    options: [左格, 中格, 右格]
+    answer: 1
+    explanation: 先比较亮度：255 比 128 和 0 都大。再看位置：255 在中间，所以中格最亮。
+    profiles: [p2]
+    source: 自编
+  - id: sg-pixels-p2-04
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 一张小图有3行像素，每行4个，共有几个像素？
+    answers: ['12', １２, 十二]
+    normalize: number
+    explanation: 第一行有4个，加上第二行是8个，再加上第三行就是12个。
+    profiles: [p2]
+    source: 自编
+  - id: sg-pixels-p2-05
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 想知道照片中某一点的RGB值，该用什么工具？
+    options: [画笔, 取色器, 橡皮擦]
+    answer: 1
+    explanation: 用取色器点选一个像素，就能查看它的红、绿、蓝三个数值。
+    profiles: [p2]
+    source: 自编
+  - id: sg-pixels-p2-06
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 给像素记录RGB值(20,80,150)，按填写顺序排列。
+    steps: [填红光值20, 填绿光值80, 填蓝光值150]
+    explanation: RGB 的三个位置依次表示红光、绿光、蓝光的强度，不能调换位置。
+    profiles: [p2]
+    source: 自编
+  - id: sg-pixels-p2-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 像素的RGB值是(255,255,0)，它是什么颜色？
+    options: [红色, 绿色, 黄色]
+    answer: 2
+    explanation: 红光和绿光都最强，蓝光为0。这样的红光和绿光混合起来是黄色。
+    profiles: [p2]
+    source: 自编
+  - id: sg-pixels-p2-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 灰度图中的每个像素也要用三个数表示亮度。
+    answer: false
+    explanation: 灰度像素只用一个数表示亮度。RGB 彩色像素才分别记录红、绿、蓝三个数。
+    profiles: [p2]
+    source: 自编
+  - id: sg-pixels-p2-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 把彩色图中每个像素的红光值按原位置排好，就得到红光数值表。
+    answer: true
+    explanation: 每个像素都贡献一个红光值。用同样的方法，还能分别得到绿光和蓝光的数值表。
+    profiles: [p2]
+    source: 自编
+  - id: sg-pixels-p2-10
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: AI识别照片里的猫，主要依据什么？
+    options: [照片文件的名字, 拍照的时间, 像素数值的排列规律]
+    answer: 2
+    explanation: AI 拿到的是表示图片的数字。它要学会哪些数字排列起来像一只猫。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-pixels-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 一张 RGB 图片宽 4 个像素、高 2 个像素。按“高 × 宽 × 通道”存成数组，数组的形状是什么？
+    options: [4 × 2 × 3, 2 × 4 × 3, 2 × 3 × 4]
+    answer: 1
+    explanation: 图片有 2 行，每行有 4 个像素，每个像素又有红、绿、蓝 3 个通道值。
+    profiles: [p3]
+    source: 自编
+  - id: sg-pixels-p3-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一个 8 位通道有 256 种取值，所以 256 本身也是它能表示的通道值。
+    answer: false
+    explanation: 8 位能表示 2⁸＝256 种取值。从 0 开始计数，到 255 就已经有 256 个值了。
+    profiles: [p3]
+    source: 自编
+  - id: sg-pixels-p3-03
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 一行灰度值为 [20, 24, 180, 183]。只比较左右相邻像素，哪一处的亮度变化最大？
+    options: [20 与 24 之间, 180 与 183 之间, 24 与 180 之间]
+    answer: 2
+    explanation: 从左到右，相邻灰度值分别相差 24−20＝4、180−24＝156、183−180＝3。中间一处相差 156，变化最大，最可能是边缘。
+    profiles: [p3]
+    source: 自编
+  - id: sg-pixels-p3-04
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种图像表示方式与它记录的像素信息连起来。
+    pairs: [[灰度, 每个像素记录一个亮度值], [RGB, 每个像素只记录红、绿、蓝三个分量], [RGBA, 每个像素除记录红、绿、蓝分量外，还记录透明度]]
+    explanation: 灰度用一个数表示明暗；RGB 用三个数表示颜色；RGBA 在 RGB 的基础上多了一个透明度通道。
+    profiles: [p3]
+    source: 自编
+  - id: sg-pixels-p3-05
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 把灰度值为 [15, 80] 的两个像素先各加 10，再做反色处理，结果是什么？
+    options: ['[230, 165]', '[250, 185]', '[240, 175]']
+    answer: 0
+    explanation: 先加 10，得到 [25, 90]。反色要用 255 减去此时的每个值，所以结果是 [255−25, 255−90]＝[230, 165]。
+    profiles: [p3]
+    source: 自编
+  - id: sg-pixels-p3-06
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 一张宽 12 像素、高 5 像素的 RGB 图，每个通道占 1 字节。未压缩的像素数据共占多少字节？
+    answers: ['180']
+    normalize: number
+    explanation: 先算像素数：12 × 5＝60。每个 RGB 像素占 3 字节，所以共占 60 × 3＝180 字节。
+    profiles: [p3]
+    source: 自编
+  - id: sg-pixels-p3-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 三个 RGB 像素分别只有一个通道的值为 100。按加权公式转成灰度后，哪个最亮？
+    options: ['(100, 0, 0)', '(0, 100, 0)', '(0, 0, 100)']
+    answer: 1
+    explanation: 三个像素的灰度值依次为 0.299 × 100＝29.9、0.587 × 100＝58.7、0.114 × 100＝11.4。绿色通道的权重最大，所以第二个像素最亮。
+    profiles: [p3]
+    source: 自编
+  - id: sg-pixels-p3-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只要两张灰度图的宽和高分别相等，每个对应位置的灰度值就一定相同。
+    answer: false
+    explanation: 宽和高只决定像素表格有多少列、多少行，不决定每一格填什么数。相同分辨率的图片可以呈现不同内容。
+    profiles: [p3]
+    source: 自编
+  - id: sg-pixels-p3-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 卷积神经网络识别猫时，从接收图片到识别整只猫，下面的过程怎样排序？
+    steps: [接收由像素值组成的数字数组, 在小区域中找边缘、角点等简单规律, 把简单规律组合成眼睛、耳朵等局部特征, 综合局部特征识别整只猫]
+    explanation: 模型的输入是数字数组。它从小区域的简单规律出发，逐层组合出更复杂的特征，用来识别整体。
+    profiles: [p3]
+    source: 自编
+  - id: sg-pixels-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一个 RGB 像素的红色通道值固定为 50，绿色和蓝色通道值仍可自由选择。能组成多少种颜色？
+    options: [256 种, 256 ＋ 256 种, 256 × 256 种, 256 × 256 × 256 种]
+    answer: 2
+    explanation: 红色只有一种选择。绿色有 256 种选择，每种都能搭配 256 种蓝色，所以共有 256 × 256 种颜色。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-pixels-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 一张 RGB 图片有 480 行、640 列像素。按“行、列、颜色通道”排列，数字表格的形状是什么？
+    options: [640×480×3, 480×640×3, 480×640×256]
+    answer: 1
+    explanation: 前两个维度分别是行数和列数，最后一个维度是每个像素的通道数。RGB 的三个通道分别记录红、绿、蓝分量。
+    profiles: [p4]
+    source: 自编
+  - id: sg-pixels-p4-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 数字化同一幅灰度图时，采样位置不变，只把每个像素的亮度从 8 位改用 10 位表示。直接变化的是什么？
+    options: [每行的采样位置变多, 每个像素的颜色通道变多, 可区分的亮度级别变多]
+    answer: 2
+    explanation: 位数增加意味着量化时有更多数值可用来表示亮度。采样位置不变，所以图像的行数和列数不变。
+    profiles: [p4]
+    source: 自编
+  - id: sg-pixels-p4-03
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 按 Y＝0.299R＋0.587G＋0.114B 转灰度时，纯红像素（255，0，0）比纯绿像素（0，255，0）的灰度值大。
+    answer: false
+    explanation: 纯红的灰度值是 0.299×255，纯绿的是 0.587×255。绿色分量的权重更大，所以这里纯绿的灰度值更大。
+    profiles: [p4]
+    source: 自编
+  - id: sg-pixels-p4-04
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把图像的数值表示方式与它的特点连起来。
+    pairs: [[RGB, 用红、绿、蓝三种光的分量表示颜色], [灰度, 用一个亮度值表示每个像素], [HSV, 把颜色描述为色相、饱和度和明度], [YCbCr, 把亮度与色度分开，便于对色度降采样]]
+    explanation: 同一个像素可以用不同方式描述：RGB 描述三种光的分量，灰度只描述亮暗，HSV 和 YCbCr 则把颜色信息按不同方式拆开。
+    profiles: [p4]
+    source: 自编
+  - id: sg-pixels-p4-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要保存一张含细线和小字的截图，既要压缩，又要保证解码后每个像素的数值不变。应怎样选择？
+    options: [选 JPEG，因为分开亮度和色度就能还原原值, 选 PNG，因为它采用无损压缩, 选 JPEG，因为压缩后的文件越小，还原就越准确]
+    answer: 1
+    explanation: 无损压缩允许从压缩数据还原原来的像素值。JPEG 的量化会丢失信息，不能保证细线和文字边缘的像素值不变。
+    profiles: [p4]
+    source: 自编
+  - id: sg-pixels-p4-06
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: JPEG 压缩一个图像块时，以下三个环节按什么顺序进行？
+    steps: [用离散余弦变换（DCT）得到变换系数, 量化变换系数, 对量化后的数据进行熵编码]
+    explanation: 先把图像块变换为系数，再用有限级别表示这些系数。最后编码的是已经量化的数据，而不是原始像素。
+    profiles: [p4]
+    source: 自编
+  - id: sg-pixels-p4-07
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 一张 100×80 像素的 RGB 图像，每个通道用 1 字节。不压缩且只计算像素数据，共需多少字节？
+    answers: ['24000', '24,000', ２４０００, 24000字节, 2.4万]
+    normalize: number
+    explanation: 先算像素数：100×80＝8000。每个像素有三个通道，共占 3 字节，所以总量是 8000×3＝24000 字节。
+    profiles: [p4]
+    source: 自编
+  - id: sg-pixels-p4-08
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 3×3 灰度块每行均为（10，10，50）。用三行分别为（−1，0，1）、（−2，0，2）、（−1，0，1）的核逐项相乘求和，结果是多少？
+    options: [−160, '40', '160', '0']
+    answer: 2
+    explanation: 第一行得到 −10＋0＋50＝40，第二行得到 −20＋0＋100＝80，第三行同第一行。三行相加得到 40＋80＋40＝160。
+    profiles: [p4]
+    source: 自编
+  - id: sg-pixels-p4-09
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 卷积神经网络的卷积核只能由人预先写好数值，不能通过学习得到。
+    answer: false
+    explanation: 均值核和 Sobel 核是人为设定的例子，但卷积神经网络可以在学习中确定卷积核的数值。
+    profiles: [p4]
+    source: 自编
+  - id: sg-pixels-p4-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 把一张高分辨率 RGB 图像缩小到 224×224，仍用 RGB 三通道表示。为什么原来很细的线条可能看不清？
+    options: [空间采样位置减少，细线与邻近区域可能无法区分, 缩小后只剩亮度通道，细线的颜色全部消失, 每个通道只能使用 224 个亮度级别]
+    answer: 0
+    explanation: 224×224 描述的是空间分辨率，不是通道数或量化级别。用更少的像素表示同一画面时，小范围内的亮暗或颜色差异可能丢失。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

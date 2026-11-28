@@ -1,0 +1,288 @@
+# scenegen 生成（tools/scenegen/quiz.py）：数据从哪里来 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: data-collection
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-data-collection-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 教 AI 听懂人说话，应该采集哪种数据？
+    options: [说话的录音, 说话人的照片, 教室的温度]
+    answer: 0
+    explanation: 录音里有说话的声音，AI 可以听这些例子来学习。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-collection-p2-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪位同学正在给照片做标注？
+    options: [小林拍下一只猫, 小禾删掉重复照, 小雨给猫照标“猫”]
+    answer: 2
+    explanation: 给照片加上标签，让 AI 知道照片里是什么，这就是标注。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-collection-p2-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 从网上收集苹果照片，也是在采集数据。
+    answer: true
+    explanation: 采集不一定要亲自拍照，也可以从网上收集例子。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-collection-p2-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 已有许多红苹果照片，补哪组更有助于 AI 认苹果？
+    options: [同一张红苹果照的副本, 青苹果和黄苹果的照片, 看不清的苹果照片]
+    answer: 1
+    explanation: 补上其他颜色的苹果，AI 就能看到苹果不都是红色的。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-collection-p2-05
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把采集工具和它能采到的数据连起来。
+    pairs: [[摄像头, 小狗的照片], [麦克风, 小狗的叫声], [温度传感器, 狗窝里的温度]]
+    explanation: 摄像头拍下样子，麦克风录下声音，温度传感器测出温度。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-collection-p2-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 照片足够清晰，就算一半标签贴错了，也不影响 AI 学习。
+    answer: false
+    explanation: AI 不只看照片，也会跟着标签学。照片再清晰，错标签也可能让它学错。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-collection-p2-07
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要从拍照开始准备一组猫狗照片，请排好顺序。
+    steps: [拍下猫和狗的照片, 给拍好的照片标上“猫”或“狗”, 检查标签，去掉标错的照片]
+    explanation: 先有照片才能贴标签，贴好后才能检查有没有标错。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-collection-p2-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 清洗兔子照片时，哪张最应该去掉？
+    options: [兔耳朵竖着的照片, 模糊到看不清的照片, 灰兔吃草的照片]
+    answer: 1
+    explanation: 看不清的照片不是好例子。耳朵竖着、正在吃草，都不是去掉照片的理由。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-collection-p2-09
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 8张照片中有3张完全相同，其余各不相同。去重后剩几张？
+    answers: ['6', 六, 6张, 六张]
+    normalize: number
+    explanation: 3张相同的照片只留1张，要去掉2张。8减2等于6，还剩6张。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-collection-p2-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: AI学过的狗照片都清晰、标签都对，却全是大狗。可能怎样？
+    options: [一定能认出所有狗, 一定把大狗认成猫, 遇到小狗可能认不出]
+    answer: 2
+    explanation: 照片本身没有错，但例子不够多样。AI 没看过小狗的例子，遇到小狗就可能认不出。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-data-collection-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪项数据是网站在日常业务中自然积累的？
+    options: [同学为调查阅读习惯填写的问卷, 购物网站在用户下单时留下的购买记录, 科学小组用传感器测得的教室温度]
+    answer: 1
+    explanation: 购买记录伴随正常购物活动产生，属于业务积累。为调查或实验专门收集数据，则属于主动采集。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-collection-p3-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 老师想让同学直接使用一批已标好数字的手写图片。哪种做法最合适？
+    options: [用摄像头拍下同学刚写的数字, 收集同学搜索数字时留下的日志, 选用已有的手写数字公开数据集]
+    answer: 2
+    explanation: 像 MNIST 这样的公开数据集已经包含手写数字图片及其标签，可以直接用于教学。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-collection-p3-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只要网页能公开访问，爬取其中的文本用于训练时就不必考虑版权和隐私。
+    answer: false
+    explanation: 能访问网页并不等于可以任意使用其中的内容。采集公开网页文本也要注意版权和隐私。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-collection-p3-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小组要给照片标上“猫”或“狗”。哪种做法属于半自动标注？
+    options: [模型先给出标签，同学检查并改正错标, 每张照片都由同学看过后从头填写标签, 模型直接给出标签，不经过人工检查]
+    answer: 0
+    explanation: 半自动标注把任务分成两部分：模型先预标，人工再检查和修正。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-collection-p3-05
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 把句子中的一个词遮住，用原词作为预测的答案。这种学习方式叫作什么？
+    answers: [自监督, 自监督学习]
+    explanation: 被遮住的原词就来自句子本身，不需要人另外为每个空编写答案。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-collection-p3-06
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 将每条数据记录与它存在的问题连起来。
+    pairs: [[要求填写的身高一栏为空, 缺失值], [同一次测量的记录被复制了两遍, 重复记录], [同一列日期有的写“6月1日”，有的写“06-01”, 格式不一致], [一张猫的照片被标成了狗, 标签错误]]
+    explanation: 看记录是缺了内容、多录了一份、写法不统一，还是标错了答案，就能区分这些问题。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-collection-p3-07
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 小组准备先去重，最后剔除明显错误。请按常见清洗流程排列各步。
+    steps: [去除重复记录, 填补缺失值或删除相应记录, 统一数据格式, 剔除明显错误]
+    explanation: 这套流程先去重，再处理缺失并统一格式，最后检查并剔除明显错误。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-collection-p3-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 想调查全校同学的运动喜好，却只向篮球队发问卷。最可能出现哪种偏差？
+    options: [标注偏差, 历史偏差, 采样偏差]
+    answer: 2
+    explanation: 问题出在选了谁来回答：篮球队员只是全校同学中的一部分，他们的喜好未必能代表其他同学。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-collection-p3-09
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 哪种情况说明模型可能学到了历史偏差，而不是标注偏差？
+    options: [两人看同一张照片，一人标“开心”，另一人标“平静”, 过去某岗位因不公平而很少录用女性，模型从这些记录中学到了这种倾向, 标注者对什么算“好评”意见不一，给同一条评论打了不同标签]
+    answer: 1
+    explanation: 即便招聘记录准确无误，也可能反映过去的不公平。另两种情况的问题都来自标注者的判断不一致。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-collection-p3-10
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 训练同一个图片分类模型时，一万张标签准确的图片，有可能比十万张大量错标的图片更有用。
+    answer: true
+    explanation: 错误标签会让模型把图片和错误答案联系起来。增加图片数量并不能保证弥补质量问题。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-data-collection-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 识别器要能在不同天气下辨认校园植物，但现有照片都拍于晴天上午。哪种补采方案最能减少选择偏差？
+    options: [在晴天上午换一台相机拍摄, 按不同天气和时段分组，补拍缺少的场景, 把晴天照片交给更多人标注, 在晴天上午为每株植物多拍几个角度]
+    answer: 1
+    explanation: 问题在于样本没有覆盖实际使用中的天气和时段。按这些条件分层采样，比单纯增加晴天照片更有针对性。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-collection-p4-02
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 一批照片已入库。团队约定先去掉无效照片，再为保留的照片定类别，最后用三个互不泄漏的子集开展建模。请排序。
+    steps: [清洗照片, 标注照片类别, 划分训练集、验证集和测试集, 用训练集拟合模型参数]
+    explanation: 先清洗可避免给无效照片做标注；完成标注和划分后，用训练集拟合参数，留出另外两个子集用于调参与最终评估。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-collection-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要评估模型辨认未见过的植株的能力，每株植物都有多张照片。哪种划分方式最合适？
+    options: [每株各抽一张作测试，其余照片用于训练, 把所有照片打乱，逐张随机分到三个子集, 按植株分组划分，同时让三个子集的类别分布相近]
+    answer: 2
+    explanation: 同一植株的照片可能高度相似，跨集分配会使评估虚高。按植株分组可避免这种泄漏，同时还要兼顾类别分布。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-collection-p4-04
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用测试集分数反复选择超参数后，该测试集仍能作为未参与模型选择的数据做最终评估。
+    answer: false
+    explanation: 即使测试样本没有直接用于拟合参数，其分数也已影响模型选择。选超参数应使用验证集，测试集留到最后评估。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-collection-p4-05
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 将每种数据偏差与最能体现其成因的情境配对。
+    pairs: [[选择偏差, 只调查篮球队，却要推断全校的运动喜好], [测量偏差, 两台仪器测同一温度，其中一台的读数总是偏高], [历史／社会偏差, 记录准确无误，但过去的评选对某些群体不公平], [反馈回路偏差, 视频被推荐后获得更多点击，又因此得到更多推荐]]
+    explanation: 区分偏差要看成因：是谁被选中、测量是否一致、过去的决定是否公平，以及模型输出是否改变了后续数据。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-collection-p4-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一个分类模型的总体准确率很高。要判断它是否在某些子群体上表现较差，最直接的做法是什么？
+    options: [分别统计各子群体的准确率并比较, 把总体准确率再多保留两位小数, 只检查样本最多的子群体的准确率]
+    answer: 0
+    explanation: 样本多的群体对总体指标影响较大，可能掩盖其他群体的错误。分组审计才能直接看到表现差异。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-collection-p4-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 把一句话中的某个词遮住，让模型猜词。采用这种自监督方法时，正确答案来自哪里？
+    options: [读者阅读这句话时留下的点击记录, 这句话中被遮住的原词, 标注员为这句话补写的新词]
+    answer: 1
+    explanation: 遮住词之前就知道原词是什么，因此可以直接从文本本身构造学习目标，无需人工逐句标注。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-collection-p4-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 同学同意参加校园问卷后，采集的个人信息仍应限于完成调查所必需的范围。
+    answer: true
+    explanation: 知情同意与最小必要是不同的要求。同意参加调查，不意味着可以顺便收集与调查目的无关的个人信息。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-collection-p4-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两个小组给同一批植物照片标类别，经常给出不同答案。训练前最应优先做什么？
+    options: [增加照片数量，保留现有标注分歧, 调整训练集比例，不改动已有标签, 核对分类标准，复查有分歧的标签]
+    answer: 2
+    explanation: 分歧提示标注标准可能不一致，需要先核查标签质量。增加样本或改变划分比例都不能直接纠正已有的错标。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

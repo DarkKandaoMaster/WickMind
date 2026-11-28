@@ -509,4 +509,318 @@ items:
     profiles: [p2]
     lessons: [ys-xxkj-g5/u6-2]
     source: 自编
+  - id: sg-control-flow-p2-50
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪条指令只需一步接一步做，不用判断或重复？
+    options: [先画圆，再涂色, 纸湿了就换一张, 重复画三条线]
+    answer: 0
+    explanation: 先画圆，再给圆涂色，两个动作各做一次，不用选择或重复。
+    profiles: [p2]
+    source: 自编
+  - id: sg-control-flow-p2-51
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 用一张方形纸片做圆形贴画，把动作排好。
+    steps: [在方形纸片上画圆, 沿着圆线剪下圆片, 把剪好的圆片贴到画纸上]
+    explanation: 先有圆线，才能沿线剪；剪出圆片后，才能把它贴上去。
+    profiles: [p2]
+    source: 自编
+  - id: sg-control-flow-p2-52
+    type: choice
+    difficulty: 1
+    tags: [simulate]
+    question: 如果猜对就拍手，否则跺脚。小禾猜错了，该怎么做？
+    options: [只拍手, 只跺脚, 先拍手再跺脚]
+    answer: 1
+    explanation: 小禾没有猜对，所以走“否则”这条路，只做跺脚的动作。
+    profiles: [p2]
+    source: 自编
+  - id: sg-control-flow-p2-53
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 流程图里的方框排成一行，就可以省掉连接它们的箭头。
+    answer: false
+    explanation: 方框写的是要做的事，箭头才指明从哪一步走到哪一步。
+    profiles: [p2]
+    source: 自编
+  - id: sg-control-flow-p2-54
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把机器人口令和它用到的结构连起来。
+    pairs: [[先抬手再点头, 顺序], [有球就接，否则挥手, 分支], [重复蹲起五次, 循环]]
+    explanation: 顺序按先后做，分支根据条件选动作，循环把动作重复做。
+    profiles: [p2]
+    source: 自编
+  - id: sg-control-flow-p2-55
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要拼出“红蓝红蓝红蓝”，哪条指令最合适？
+    options: [放三块红，再放三块蓝, 重复三次放一红一蓝, 重复三次放一蓝一红]
+    answer: 1
+    explanation: 把“一红一蓝”当作一组，每次按这个顺序放，重复三次就拼好了。
+    profiles: [p2]
+    source: 自编
+  - id: sg-control-flow-p2-56
+    type: truefalse
+    difficulty: 2
+    tags: [simulate]
+    statement: 只要盒里有积木就取一块。盒子起初是空的，取积木的动作一次也不做。
+    answer: true
+    explanation: 先看盒里有没有积木。空盒里没有积木，第一次判断就是“否”，不用取。
+    profiles: [p2]
+    source: 自编
+  - id: sg-control-flow-p2-57
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 菱形框问“拼图完成了吗？”，“是”的箭头该指向哪一步？
+    options: [再拼一块, 寻找缺少的拼块, 结束拼图]
+    answer: 2
+    explanation: 判断为“是”，说明拼图已经完成，不用再找拼块或继续拼。
+    profiles: [p2]
+    source: 自编
+  - id: sg-control-flow-p2-58
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 重复三次“拍两下手，再点一次头”。一共拍几下手？
+    answers: ['6', 六, 6下, 六下]
+    normalize: number
+    explanation: 第一轮拍了2下，第二轮后共拍了4下，第三轮后共拍了6下。点头不算拍手。
+    profiles: [p2]
+    source: 自编
+  - id: sg-control-flow-p2-59
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 逐个翻书包口袋找铅笔，哪种做法既不漏找，也不白找？
+    options: [没找到就重翻同一口袋, 找到后仍翻完所有口袋, 找到或翻完口袋就停]
+    answer: 2
+    explanation: 没找到且还有口袋没翻时，才翻下一个。找到了就不用再找，全部翻完也该停。
+    profiles: [p2]
+    source: 自编
   # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-control-flow-p3-01
+    type: choice
+    difficulty: 1
+    tags: [simulate]
+    question: 依次执行 x = 3、y = x、x = 5、print(y)，输出什么？
+    options: ['3', '5', '8']
+    answer: 0
+    explanation: 执行 y = x 时，x 的值是 3，所以 y 得到 3。随后改的是 x，输出的 y 仍是 3。
+    profiles: [p3]
+    source: 自编
+  - id: sg-control-flow-p3-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 规则是“分数至少为 80 且已提交作品才能入选”。哪个条件符合规则？
+    options: [score >= 80 or submitted, score >= 80 and submitted, score > 80 and submitted]
+    answer: 1
+    explanation: “至少为 80”包含 80，所以用 >=；两个要求必须同时满足，所以用 and。
+    profiles: [p3]
+    source: 自编
+  - id: sg-control-flow-p3-03
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: |-
+      下面的程序输出什么？
+      s = 92
+      if s >= 80:
+          print('B')
+      elif s >= 90:
+          print('A')
+    options: [只输出 A, 先输出 B，再输出 A, 只输出 B]
+    answer: 2
+    explanation: 92 满足第一个条件 s >= 80，因此输出 B。同一组分支已有一个被选中，就不会再判断后面的 elif。
+    profiles: [p3]
+    source: 自编
+  - id: sg-control-flow-p3-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 如果第一次判断 while 条件时结果就是 False，循环体一次也不会执行。
+    answer: true
+    explanation: while 先判断条件，只有结果为 True 才进入循环体。
+    profiles: [p3]
+    source: 自编
+  - id: sg-control-flow-p3-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: |-
+      程序要输出 1 到 3，却反复输出 1。应怎样修改？
+      n = 1
+      while n <= 3:
+          print(n)
+    options: [在 while 之前加上 n += 1, 在循环体内的 print(n) 之后加上 n += 1, 把条件改为 n < 3]
+    answer: 1
+    explanation: 原程序没有改变 n，条件始终为真。每次输出后让 n 加 1，就会依次输出 1、2、3，并在 n 变为 4 时退出。
+    profiles: [p3]
+    source: 自编
+  - id: sg-control-flow-p3-06
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为记录体温的流程图步骤选择对应的符号。
+    pairs: [[开始记录, 椭圆], [输入体温 t, 平行四边形], [判断 t 是否大于 37, 菱形], [将记录次数加 1, 矩形]]
+    explanation: 开始用椭圆，输入用平行四边形。需要根据真假选择路径时用菱形，更新次数这样的处理步骤用矩形。
+    profiles: [p3]
+    source: 自编
+  - id: sg-control-flow-p3-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 在 for 循环中执行 continue 后，整个循环立即结束，不再进行下一轮。
+    answer: false
+    explanation: continue 只跳过本轮剩余的语句；如果还有下一个值，循环会继续。提前退出整个循环用 break。
+    profiles: [p3]
+    source: 自编
+  - id: sg-control-flow-p3-08
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从 n 为 1 开始反复翻倍，直到 n 不小于 10。按流程中各步骤首次执行的顺序排列。
+    steps: [令 n = 1, 判断 n < 10 是否成立, 条件为真时，将 n 乘 2 后存回 n，返回判断处, 条件为假时，输出 n 并结束]
+    explanation: 初值 1 满足条件，所以先执行翻倍，再返回判断。只有条件变为假时才执行输出。
+    profiles: [p3]
+    source: 自编
+  - id: sg-control-flow-p3-09
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: |-
+      程序最后输出哪个数？
+      s = 0
+      for i in range(2, 5):
+          s += i
+      print(s)
+    answers: ['9', ９, 九]
+    normalize: number
+    explanation: range(2, 5) 依次给出 2、3、4，不包含 5。s 从 0 开始，三次相加后依次为 2、5、9。
+    profiles: [p3]
+    source: 自编
+  - id: sg-control-flow-p3-10
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: |-
+      哪些数会被输出？
+      for i in range(1, 7):
+          if i == 4:
+              break
+          print(i)
+    options: [1、2、3、4, 1、2、3、5、6, 1、2、3]
+    answer: 2
+    explanation: i 为 1、2、3 时条件为假，每轮都执行输出。i 为 4 时先执行 break，直接退出循环，所以 4 和后面的数都不会输出。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-control-flow-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要把字符串中的每个字符依次显示一次，哪种写法最直接？
+    options: [用 if 判断字符串是否为空，然后显示首字符, 用 for 遍历字符串，每次显示当前字符, 用 match 判断字符串的内容，然后显示整个字符串]
+    answer: 1
+    explanation: 字符串是可迭代对象。用 for 遍历时，每一轮都能直接取得下一个字符。
+    profiles: [p4]
+    source: 自编
+  - id: sg-control-flow-p4-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 成绩达到 60 分算合格，达到 90 分算优秀。若先写 if 分数 >= 60，再用 elif 判断是否优秀，会怎样？
+    options: [90 分会先进入合格分支，再进入优秀分支, 90 分会跳过合格分支，直接进入优秀分支, 90 分会进入合格分支，不再判断是否优秀]
+    answer: 2
+    explanation: 在同一组 if/elif 中，第一个成立的分支会被执行，后续分支不再判断。要区分这两档，应先判断分数是否达到 90。
+    profiles: [p4]
+    source: 自编
+  - id: sg-control-flow-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: items 是列表，可能为空。哪个条件能安全判断“列表非空且首项为 0”？
+    options: ['items and items[0] == 0', 'items[0] == 0 and items', 'items[0] == 0']
+    answer: 0
+    explanation: 空列表在条件判断中为假。把 items 放在 and 左侧，列表为空时就不会访问不存在的首项。
+    profiles: [p4]
+    source: 自编
+  - id: sg-control-flow-p4-04
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用 for 查找目标，找到就 break。若遍历的是空列表，循环的 else 分支仍会执行。
+    answer: true
+    explanation: 空列表使循环体一次也不执行，但循环仍是正常结束的。是否执行 else 取决于循环有没有被 break 中断，而不是执行了几轮。
+    profiles: [p4]
+    source: 自编
+  - id: sg-control-flow-p4-05
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种计算过程与它体现的主要控制方式连起来。
+    pairs: [[算出损失后，接着执行反向计算, 顺序], [在决策树的节点，根据条件选择一条路径, 分支], [逐批取出数据，对每批重复训练步骤, 循环], [求阶乘时，函数调用自身求较小数的阶乘, 递归]]
+    explanation: 顺序规定操作的先后，分支依据条件选择路径，循环重复执行一段操作。递归则通过函数调用自身表达重复。
+    profiles: [p4]
+    source: 自编
+  - id: sg-control-flow-p4-06
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 计数从 0 开始。依次检查 2、3、4、5，遇到 4 就 break，否则计数加 1。结束时计数是多少？
+    answers: ['2', 二, 两]
+    normalize: number
+    explanation: 检查 2 后计数为 1，检查 3 后变为 2。遇到 4 时直接退出，不再加 1，也不会检查 5。
+    profiles: [p4]
+    source: 自编
+  - id: sg-control-flow-p4-07
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用循环不变式证明求和结果正确。请将证明步骤排序。
+    steps: [确定不变式：total 等于已遍历元素之和, 验证初始化：还没遍历元素时，total 为 0，不变式成立, 验证保持：若本轮开始时不变式成立，加上当前元素后它仍成立, 推出结论：遍历结束时，已遍历的就是全部元素，因此 total 是总和]
+    explanation: 初始化和保持说明不变式从循环开始一直成立。再结合遍历结束这一条件，就能从不变式推出所需结果。
+    profiles: [p4]
+    source: 自编
+  - id: sg-control-flow-p4-08
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 判断整数 n 是否为素数时（n ≥ 2），为什么只需从 2 检查到不超过 √n 的最大整数？
+    options: [因为大于 √n 的整数都不能整除 n, 因为合数必有一对大于 1 的因数，其中较小者不超过 √n, 因为若 n 是合数，√n 就一定是它的整数因数]
+    answer: 1
+    explanation: 若一对因数都大于 √n，它们的乘积就会大于 n。因此，只要 n 是合数，检查到这个上界就一定能找到因数。
+    profiles: [p4]
+    source: 自编
+  - id: sg-control-flow-p4-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 递归和循环在表达能力上等价，所以用 Python 递归求阶乘时，不必考虑递归深度。
+    answer: false
+    explanation: 表达能力等价不代表运行时的限制相同。递归求阶乘时，连续调用自身会增加递归深度，可能达到 Python 的深度限制。
+    profiles: [p4]
+    source: 自编
+  - id: sg-control-flow-p4-10
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 每轮训练后记录验证集损失，从第 2 轮起，若损失不低于上一轮就早停。损失依次为 8、5、5，何时停止？
+    options: [第 1 轮结束时, 第 2 轮结束时, 第 3 轮结束时]
+    answer: 2
+    explanation: 第 1 轮记录 8；第 2 轮的 5 低于 8，继续训练。第 3 轮的 5 等于上一轮的 5，满足“不低于”的条件，因此停止。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

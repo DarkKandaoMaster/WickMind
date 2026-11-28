@@ -64,4 +64,199 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u6-5]
     source: 自编
+  - id: sg-neural-network-p3-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 一个刚建好的网络还没训练，识别手写数字时常常猜错。主要原因是什么？
+    options: [输入的像素越多，输出就越随机, 起始权重是随机的，还没根据误差调整, 输出层必须先知道正确答案才能打分]
+    answer: 1
+    explanation: 起始权重还没有通过训练学到笔画与数字之间的关系，所以初次预测往往不准。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neural-network-p3-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 调参面板上有三个按钮。哪个操作能在不改变图片大小和数字类别数的情况下，让网络变得更“深”？
+    options: [在同一隐藏层里增加神经元, 让网络多看一遍训练图片, 在原有隐藏层后再接一层隐藏层]
+    answer: 2
+    explanation: “深”指信号经过的层数多。给同一层增加神经元，或者增加训练次数，都不会增加层数。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neural-network-p3-09
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 某神经元收到两个输入 2 和 3，对应权重分别是 4 和 1。激活前的加权和是多少？
+    answers: ['11', 十一]
+    normalize: number
+    explanation: 先分别相乘，得到 2×4＝8 和 3×1＝3；再相加，得到 8＋3＝11。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neural-network-p3-10
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从收到输入到送出结果，把一个隐藏层神经元的处理步骤排好。
+    steps: [接收上一层传来的各个值, 把每个值与对应的权重相乘, 将乘积相加, 对求和结果做激活处理, 将激活后的值传给下一层]
+    explanation: 每条连接的权重决定对应输入怎样参与求和。神经元对加权和做激活处理后，才把自己的输出传下去。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neural-network-p3-11
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 一次预测错了，所有连接的权重就都应该调大。
+    answer: false
+    explanation: 反向传播要分别计算各个权重该向哪个方向调，不能只根据“猜错了”就决定全部调大。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neural-network-p3-12
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 识别“6”和“8”时，网络都能用到对圆圈的识别。为什么看到圆圈还不足以确定数字？
+    options: [圆圈只是局部特征，还要结合其他笔画及其组合, 每一种局部特征只能用来识别一个数字, 靠近输出的层只能利用直线，不能利用圆圈]
+    answer: 0
+    explanation: 不同数字可以有相似的部件。靠近输出的层会把部件组合起来，利用更完整的特征区分数字。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neural-network-p3-13
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把训练中提出的问题与能回答它的计算连起来。
+    pairs: [[按当前权重，这张图会得到怎样的输出？, 前向传播], [这次输出与正确答案之间的误差有多大？, 计算损失], [为了减小误差，各连接的权重该往哪个方向调？, 反向传播]]
+    explanation: 前向传播算出当前输出，损失衡量输出与目标之间的误差，反向传播则从输出端往回计算权重的调整方向。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neural-network-p3-14
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 同一个网络从每张图学一次。训练图由一万张增加到十万张，为什么需要更多计算？
+    options: [每增加一张图，网络就要增加一个隐藏层, 每张新增的图都需要做前向传播和反向传播, 每张新增的图都需要增加一个数字类别]
+    answer: 1
+    explanation: 即使网络结构不变，从更多例子中学习也要重复更多次计算。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neural-network-p3-15
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 比较一次微调前后在同一张训练图上的表现时，损失变小说明这张图的预测误差变小了。
+    answer: true
+    explanation: 损失衡量预测与正确答案之间的误差。这里比较的是同一张图，不能据此断定其他图上的误差也都变小了。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neural-network-p3-16
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 某连接的输入保持为 3，权重从 2 调到 1，其他输入和权重不变。该神经元激活前的加权和怎样变化？
+    options: [减少 1, 增加 3, 减少 3, 减少 6]
+    answer: 2
+    explanation: 这条连接贡献的值从 3×2＝6 变为 3×1＝3。其余项不变，所以加权和减少了 6－3＝3。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-neural-network-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 在多层感知机中，隐藏层神经元怎样根据上一层的输出计算自己的输出？
+    options: [对上一层输出求平均，再减去当前损失, 对上一层输出加权求和，加上偏置，再应用激活函数, 从上一层选出权重最大的连接，直接复制它传来的值]
+    answer: 1
+    explanation: 每条输入连接都有权重。神经元先把加权输入与偏置相加，再用激活函数得到输出。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neural-network-p4-02
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 某神经元的两个输入是 2 和 3，对应权重是 −1 和 2，偏置是 1。进入激活函数前的值是多少？
+    answers: ['5', '5.0', 五]
+    normalize: number
+    explanation: 两个输入的加权结果分别是 2×(−1)=−2 和 3×2=6。再相加并计入偏置，得到 −2+6+1=5。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neural-network-p4-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 三分类网络对同一样本给出以下三种概率分布。若真实类别是第二类，哪种分布的交叉熵损失最小？
+    options: [（0.80，0.10，0.10）, （0.20，0.30，0.50）, （0.10，0.80，0.10）]
+    answer: 2
+    explanation: 标签只标记第二类时，损失等于第二类预测概率的负对数。三个分布中，第三个给第二类的概率最高，因此损失最小。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neural-network-p4-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 在训练循环中，反向传播算出了梯度，就意味着优化器已经更新了权重。
+    answer: false
+    explanation: 求梯度和更新参数是两个步骤：反向传播计算梯度，优化器随后利用梯度调整权重。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neural-network-p4-05
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 当前批次开始时梯度已清零。请将从输入数据到更新参数的操作排序。
+    steps: [将输入逐层向前传递，得到预测, 根据预测和真实标签计算损失, 从损失开始反向传播，求出参数梯度, 用优化器根据梯度更新参数]
+    explanation: 损失依赖当前预测，梯度描述当前损失对参数的变化率，因此要先预测、算损失，再求梯度并更新。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neural-network-p4-06
+    type: choice
+    difficulty: 3
+    tags: [concept, simulate]
+    question: 输出层使用 softmax 和交叉熵。若预测为（0.7，0.3），标签为（1，0），输出层的误差信号是多少？
+    options: [（−0.3，0.3）, （0.3，−0.3）, （−0.3，0）]
+    answer: 0
+    explanation: 这种组合的输出层误差信号是预测概率减去标签。逐项相减得 0.7−1=−0.3、0.3−0=0.3。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neural-network-p4-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 即使一个网络只有一个隐藏层，也不能仅凭层数少就断定它无法逼近复杂的连续函数。
+    answer: true
+    explanation: 通用近似定理说明，采用合适的激活函数时，足够宽的单隐藏层网络也能在闭有界输入区域上逼近连续函数。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neural-network-p4-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 将每种网络与它的连接方式或信息处理机制配对。
+    pairs: [[卷积神经网络, 通过局部连接和权重共享提取特征], [循环神经网络, 通过循环连接处理序列], [Transformer, 利用自注意力联系不同位置的信息]]
+    explanation: 卷积网络可在不同位置复用同一组局部权重；循环网络通过循环连接处理序列，而 Transformer 使用自注意力。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neural-network-p4-09
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 某深层网络反向传播时，越靠近输入层，梯度越小。哪项最能解释这种现象？
+    options: [前向传播每经过一层，就会减少一个训练样本, 链式法则使多个较小的导数因子连乘，误差信号逐层减弱, 计算损失时只使用了输出层，所以隐藏层一定没有梯度]
+    answer: 1
+    explanation: 反向传播按链式法则逐层传递误差信号。若沿途反复乘以绝对值小于 1 的因子，靠近输入层的梯度就可能变得很小。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neural-network-p4-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 继续训练时，训练数据上的损失仍在下降，未参与训练的数据上的损失却持续上升。哪项做法最有针对性？
+    options: [继续增加训练轮数，直到训练损失接近零, 加宽隐藏层，以进一步降低训练损失, 采用早停，保留未参与训练的数据上表现较好的模型]
+    answer: 2
+    explanation: 两种损失的变化方向不同，提示网络可能正在过拟合。早停依据验证数据的表现选择模型，而不是一味追求更低的训练损失。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

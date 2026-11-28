@@ -1,0 +1,299 @@
+# scenegen 生成（tools/scenegen/quiz.py）：机器学习的流程 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: ml-workflow
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ml-workflow-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 让机器学认水果，哪种做法是在采集照片？
+    options: [拍下果篮里的水果, 给照片写上水果名, 数一数机器猜对几张]
+    answer: 0
+    explanation: 把水果拍下来，就是在收集供机器学习的照片。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ml-workflow-p2-02
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把照片里的线索和对应的特征连起来。
+    pairs: [[橘子是橙色的, 颜色], [香蕉是弯弯的, 形状], [苹果比枣大, 大小]]
+    explanation: 橙色告诉我们是什么颜色，弯弯的描述形状，比枣大是在比较大小。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ml-workflow-p2-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 已有许多红苹果照片，补拍什么能让苹果样子更全？
+    options: [原来的苹果再拍一遍, 一些青苹果和黄苹果, 多拍一些红色的橘子]
+    answer: 1
+    explanation: 补上不同颜色的苹果，机器就有机会学到：苹果不一定是红色的。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ml-workflow-p2-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 把香蕉照片标成“苹果”，可能让机器学错。
+    answer: true
+    explanation: 机器会把照片和标签放在一起学，错标签会让它把香蕉的样子和“苹果”联系起来。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ml-workflow-p2-05
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 训练时，机器猜错了。它该调整什么？
+    options: [水果的名字, 照片里水果的颜色, 自己的判断规则]
+    answer: 2
+    explanation: 训练时要改的是机器的判断规则，而不是把水果改成它猜的样子。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ml-workflow-p2-06
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 给水果识别小助手的学习过程排排队。
+    steps: [收集水果照片, 给照片贴标签, 找分辨水果的线索, 用贴好标签的照片练习, 用没练过的照片考试]
+    explanation: 先备好照片、标明水果名，再找线索、做练习。练完之后，用没见过的照片检查它学得怎么样。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ml-workflow-p2-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 机器猜对了所有练过的照片，就一定能猜对每张新照片。
+    answer: false
+    explanation: 新照片里的水果可能长得不一样。想知道机器遇到新照片猜得准不准，需要另外考一考。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ml-workflow-p2-08
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 用6张新照片考试，机器猜错2张，其余猜对。猜对几张？
+    answers: ['4', ４, 四]
+    normalize: number
+    explanation: 从全部6张中去掉猜错的2张，6－2＝4，所以猜对了4张。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ml-workflow-p2-09
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 机器只看颜色，可能把红苹果和哪种水果弄混？
+    options: [黄香蕉, 红樱桃, 青葡萄]
+    answer: 1
+    explanation: 红樱桃和红苹果都是红色的，光看颜色分不清。再看形状、大小，就有了更多线索。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ml-workflow-p2-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 照片标签都正确。机器哪种表现说明训练差不多完成了？
+    options: [只看过一张就猜对, 每次都猜同一个名字, 练习时大多数能猜对]
+    answer: 2
+    explanation: 练习时大多数都能猜对，说明机器调整后的规则已经能认出不少水果。接下来还要用新照片考考它。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ml-workflow-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪个任务需要模型预测一个数值，属于回归任务？
+    options: [判断失物是雨伞还是水杯, 预测明天食堂的就餐人数, 判断一条留言是提问还是建议]
+    answer: 1
+    explanation: 就餐人数回答的是“有多少”，属于回归；另外两个任务回答的都是“是哪一类”，属于分类。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ml-workflow-p3-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 模型要识别不同角度拍摄的水杯，但训练照片全是正面照。哪种做法最能弥补这一不足？
+    options: [从正面拍摄更多水杯并标注, 增加训练轮数，反复使用原来的正面照, 补拍侧面、俯视等角度的水杯并准确标注]
+    answer: 2
+    explanation: 训练数据需要覆盖实际使用中会遇到的情况。增加拍摄角度能补上缺少的样本，只增加正面照或训练轮数不能补上这些角度。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ml-workflow-p3-03
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要根据失物招领留言判断失物的种类，最适合提取哪项特征？
+    options: [留言中出现的物品关键词, 这条留言在列表中的序号, 留言者昵称的字数]
+    answer: 0
+    explanation: “雨伞”“钥匙”等关键词直接提供了物品种类的线索，留言序号和昵称字数不表达这类信息。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ml-workflow-p3-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小林想为决策树选择合适的最大深度。哪种做法符合调参的方法？
+    options: [比较各深度在训练数据上的表现，选训练错误最少的, 尝试不同深度，选在验证数据上表现最好的, 直接选择最大的深度，不比较模型表现]
+    answer: 1
+    explanation: 最大深度是超参数，要比较不同设置在验证数据上的表现。训练数据上错得少，不代表在新数据上也错得少。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ml-workflow-p3-05
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 训练神经网络时，算法可以根据训练数据自动调整权重。
+    answer: true
+    explanation: 权重属于模型内部的参数，训练算法通过调整这些参数，让模型在训练数据上少犯错。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ml-workflow-p3-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 把训练过的照片打乱顺序再交给模型识别，就能把它们当作没参加过训练的测试照片。
+    answer: false
+    explanation: 打乱顺序没有改变照片本身。要检验模型识别新照片的能力，测试照片必须没有参加过训练。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ml-workflow-p3-07
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为水果识别项目中的每项操作匹配对应的环节。
+    pairs: [[给照片注明“苹果”或“梨”, 标注数据], [删除重复照片，统一文件格式, 数据预处理], [从照片中取出果实的颜色和形状信息, 提取特征], [在没参加训练的照片上统计正确率, 评估模型]]
+    explanation: 标注提供正确类别，预处理整理数据，提取特征得到判断所需的线索，评估则检验模型在新数据上的表现。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ml-workflow-p3-08
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 按从立项到首次上线的顺序，排列校园留言分类项目的步骤。
+    steps: [确定要把留言分成哪些类别, 收集留言并标注类别, 整理并划分数据集，提取关键词特征, 用训练集训练模型，再用测试集评估, 将评估合格的模型用于新留言]
+    explanation: 先明确分类目标，才能按目标标注并整理数据。模型要经过训练和独立评估，再投入使用。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ml-workflow-p3-09
+    type: fill
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 测试集有40条留言，模型把其中6条分错了。准确率是多少？（用百分数表示，只填数值）
+    answers: ['85', '85.0', 八十五]
+    normalize: number
+    explanation: 分对的留言有40－6＝34条。准确率为34÷40×100%＝85%。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ml-workflow-p3-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 测试中两个模型的准确率相同。若最关心少漏掉垃圾邮件，应优先比较哪一项？
+    options: [全部邮件中，被模型判为垃圾邮件的比例, 真正的正常邮件中，被模型判为正常的比例, 真正的垃圾邮件中，被模型识别出来的比例]
+    answer: 2
+    explanation: 真正的垃圾邮件中被找出的比例就是查全率。在同一批测试邮件上，查全率越高，漏掉的垃圾邮件就越少。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ml-workflow-p4-01
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 要训练并上线一个花卉分类模型，请按机器学习流程排列任务。
+    steps: [采集并清洗花卉样本，标注类别, 从样本中提取花瓣长度等特征, 选择并训练分类模型, 评估模型并调优, 部署模型并监控表现]
+    explanation: 先准备带标签的样本和特征，再训练模型。评估和调优完成后才部署，部署后还要持续监控。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ml-workflow-p4-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 整理花卉训练集时，发现多张照片中的花被标成了错误的类别。应优先做什么？
+    options: [增加决策树的最大深度, 核对照片并纠正类别标签, 改用召回率评估模型]
+    answer: 1
+    explanation: 训练时，模型把类别标签当作学习目标。标签有误就应先纠正，改变树的深度或评价指标不能修复标签。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ml-workflow-p4-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种数据集与它在模型开发中的用途连起来。
+    pairs: [[训练集, 拟合模型参数], [验证集, 比较候选超参数], [测试集, 对定好的模型做最终评估]]
+    explanation: 拟合参数和选择超参数是不同任务。测试集独立于这两项任务，用来检验最终模型。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ml-workflow-p4-04
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 每次调整树的最大深度后都查看测试集准确率，并据此选深度，测试集就参与了调优。
+    answer: true
+    explanation: 只要用某个数据集的得分决定保留哪种深度，它就影响了模型选择，不再是独立的最终测试集。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ml-workflow-p4-05
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 两种树深度的三折验证准确率分别为：甲（84%、90%、90%），乙（96%、81%、81%）。按平均准确率应选谁？
+    options: [乙，因为它有得分最高的一折, 无法选择，因为两者都不是每折最高, 甲，因为它的平均准确率更高]
+    answer: 2
+    explanation: 甲的平均准确率为（84%＋90%＋90%）÷3＝88%，乙为（96%＋81%＋81%）÷3＝86%。按三折平均表现应选甲。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ml-workflow-p4-06
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 模型把20封邮件判为垃圾邮件，其中15封确实是垃圾邮件。以垃圾邮件为正类，精确率是百分之几？只填数值。
+    answers: ['75']
+    normalize: number
+    explanation: 判为正类的20封中，15封是TP，另外5封是FP。精确率＝15÷（15＋5）＝75%。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ml-workflow-p4-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 用模型筛出需要维修的设备，以需要维修为正类。若最关心实际需要维修的设备有多少被找出，应看哪个指标？
+    options: [召回率, 精确率, 准确率]
+    answer: 0
+    explanation: 这里关心的是全部实际正类中被找出的比例，即召回率TP÷（TP＋FN）。精确率的分母则是模型判为正类的设备数。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ml-workflow-p4-08
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 两天的实际用电量分别为10、20度，预测值分别为12、16度。平均绝对误差（MAE）是多少？
+    options: [1度, 3度, 6度, 10度]
+    answer: 1
+    explanation: 两天的绝对误差分别是｜12－10｜＝2度和｜16－20｜＝4度。取平均得到（2＋4）÷2＝3度。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ml-workflow-p4-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 若训练目标是经验风险加正则项，只要经验风险下降，即使正则项增大，总目标值也一定下降。
+    answer: false
+    explanation: 目标值是两项之和。如果正则项增加的量大于经验风险减少的量，总目标值反而会上升。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ml-workflow-p4-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 花卉模型上线后，新照片中的光照比训练时暗了许多。要判断这种变化是否影响分类，应怎么做？
+    options: [只计算旧训练集上的准确率，用它代表当前表现, 只统计新照片数量，用数量变化判断分类对错, 抽取新照片核实类别，评估模型并与原有表现比较]
+    answer: 2
+    explanation: 光照变化提示输入数据可能发生了漂移，但不等于分类一定变差。用带有可靠标签的新样本评估，才能检验模型在当前环境中的表现。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

@@ -1,0 +1,289 @@
+# scenegen 生成（tools/scenegen/quiz.py）：数据分析与可视化 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: data-analysis
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-data-analysis-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 想知道哪天借书最多，怎样整理一周的借书记录？
+    options: [按书名长短排序, 分别数出每天借了几本, 把借书人的名字抄一遍]
+    answer: 1
+    explanation: 分别数出每天的借书本数，再比一比，就能找出哪天借书最多。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-analysis-p2-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 春游留言的词云里，“爬山”比“野餐”大，说明什么？
+    options: [爬山用的时间更长, 山比野餐地点高, 留言里“爬山”出现更多]
+    answer: 2
+    explanation: 词云里的字越大，表示这个词在留言中出现的次数越多。字的大小不表示活动时长。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-analysis-p2-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只问了两位同学，就能确定全校最受欢迎的运动。
+    answer: false
+    explanation: 两位同学的喜好不能代表全校。想了解全校的情况，要调查足够多的同学。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-analysis-p2-04
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 每个问题最适合用哪种图呈现？
+    pairs: [[哪组收的瓶子最多, 柱形图], [每天气温怎样变化, 折线图], [各项活动时间占全天几分之几, 饼图]]
+    explanation: 柱形图方便比多少，折线图方便看变化，饼图方便看每一部分占整体的多少。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-analysis-p2-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 想知道昨天操场借出了多少个球，哪份数据更可靠？
+    options: [昨天完整的借球记录, 同学今天猜的数量, 上周同一天的借球数]
+    answer: 0
+    explanation: 昨天完整的借球记录反映了当天的实际情况。猜测和其他日子的记录都不能代替它。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-analysis-p2-06
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 想用图找出本周哪天售书最多，该怎样做？
+    steps: [收集本周每笔售书记录, 按天加出售书总本数, 用每天的总数画柱形图, 比较柱高找出售书最多的一天]
+    explanation: 先有记录，才能算出每天的总数。用总数画好图后，最高的柱就对应售书最多的一天。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-analysis-p2-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 两组只差1票，故意把柱高的差距画得很大，会让人误解。
+    answer: true
+    explanation: 大家会根据柱子的高度比较票数。把差距画得过大，会让人以为两组票数相差很多。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-analysis-p2-08
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 周一到周四到馆人数依次是18、22、20、25。哪两天之间人数减少了？
+    options: [周一到周二, 周二到周三, 周三到周四]
+    answer: 1
+    explanation: 18到22是增加，22到20是减少，20到25又是增加。只有周二到周三人数减少了。
+    profiles: [p2]
+    source: 自编
+  - id: sg-data-analysis-p2-09
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 要给排队人数最多的窗口增派帮手，哪项统计最有用？
+    options: [每个窗口的菜品数, 同学最爱吃的菜, 同一时刻各窗口排队人数]
+    answer: 2
+    explanation: 比较同一时刻各窗口的排队人数，就知道哪个窗口的队伍最长，可以据此安排帮手。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-data-analysis-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 班级想知道同学们最希望增设哪项课间活动。哪种采集方法最能直接回答这个问题？
+    options: [用传感器记录操场每小时的温度, 请每位同学在问卷上选一项最希望增设的活动, 查找各项活动的比赛规则]
+    answer: 1
+    explanation: 问卷直接记录了同学们的选择，统计各项活动的得票数就能比较需求。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-analysis-p3-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 同一份睡眠调查中，有人填“8小时”，有人填“480分钟”。求平均睡眠时间前应怎样处理？
+    options: [把两条记录都换算成小时，再参与统计, 只保留填“小时”的记录, 直接用数字8和480参与统计]
+    answer: 0
+    explanation: 480分钟等于8小时，两条记录的单位统一后才能一起计算。时长相同也不代表两名同学的记录重复。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-analysis-p3-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 有了每位同学的睡眠时长和考试成绩，想观察这两个量之间的关系，哪种画法最合适？
+    options: [画饼图，每块表示一位同学的成绩占全班总分的比例, 画词云，字号表示各个成绩出现的次数, 画散点图，每个点的位置由一位同学的睡眠时长和成绩决定]
+    answer: 2
+    explanation: 散点图用两个轴分别表示两个量，保留了每位同学的时长和成绩之间的对应关系。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-analysis-p3-04
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 活动投票依次为跳绳、篮球、跳绳、足球、篮球、跳绳。用Counter统计后，哪项建议有数据支持？
+    options: [优先安排篮球，因为篮球得票最多, 优先安排跳绳，因为跳绳得票最多, 三项平均安排，因为每项都得了两票]
+    answer: 1
+    explanation: 逐项计数：跳绳出现在第1、3、6票，共3票；篮球2票，足球1票。因此跳绳得票最多。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-analysis-p3-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两个班的平均睡眠时长为7.8和8.0小时。柱形图的纵轴从7.7小时开始，读图时应注意什么？
+    options: [只要标了单位，柱高之比就等于睡眠时长之比, 较矮的柱子表示该班睡眠不足1小时, 纵轴截去了两班共有的一段时长，柱高对比会夸大差异]
+    answer: 2
+    explanation: 两班平均时长只差0.2小时。从7.7小时开始画柱，会让这个小差异显得很大。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-analysis-p3-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 温室系统可以分析温度传感器的记录，并根据分析结果控制通风设备。
+    answer: true
+    explanation: 物联网系统不仅能采集和分析数据，还能用分析结果控制设备。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-analysis-p3-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 整理问卷时，只要两名不同同学选了同一项活动，就应删掉其中一份问卷。
+    answer: false
+    explanation: 两名同学的选择相同，不等于同一份问卷被重复记录。删掉其中一份会少算一票。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-analysis-p3-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每个展示目标与最合适的图表连起来。
+    pairs: [[比较各社团的报名人数, 柱形图], [观察一周内每天最高气温的变化趋势, 折线图], [展示各类图书占馆藏总量的比例, 饼图], [突出校园留言中出现频繁的词, 词云]]
+    explanation: 比较类别看柱高，观察时间趋势看折线，展示整体的组成看扇区，突出高频词用词云。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-analysis-p3-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要调查班级的运动情况，请按数据分析的一般过程排列这些步骤。
+    steps: [明确要比较的是同学们每天花在不同运动上的平均时间, 用问卷收集每位同学在各项运动上花费的时间, 清理重复提交的问卷，把时长统一为分钟, 分别计算各项运动的平均时长, 用柱形图展示结果，说明哪项运动的平均时长最长]
+    explanation: 先明确问题，才能确定问卷要收集什么；整理记录后再计算，最后用图表呈现并解释结果。
+    profiles: [p3]
+    source: 自编
+  - id: sg-data-analysis-p3-10
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 四名同学昨晚的睡眠时长分别为7、8、8、9小时。他们的平均睡眠时长是多少小时？只填数字。
+    answers: ['8', '8.0', '8.00']
+    normalize: number
+    explanation: 先求总时长：7＋8＋8＋9＝32小时；再除以人数：32÷4＝8小时。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-data-analysis-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 公交定位数据每秒更新，调度中心需要及时处理新记录。这主要体现了大数据的哪项特征？
+    options: [规模大, 速度快, 类型多, 价值密度低]
+    answer: 1
+    explanation: 每秒都有新记录，需要及时处理，强调的是数据产生和更新的速度。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-analysis-p4-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 调查某社区居民月收入时，发现少数人的收入远高于其他人。要描述收入的中间水平，首选哪项指标？
+    options: [均值, 方差, 中位数, 最大值]
+    answer: 2
+    explanation: 少数极高收入会拉高均值，而中位数由排序后的中间位置决定，更适合描述这里的收入水平。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-analysis-p4-03
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小林想一眼看出学校各月用水量何时上升、何时回落。哪种展示方式最合适？
+    options: [按月份先后画用水量折线图, 按用水量从大到小画柱形图, 只列出全年用水量的均值]
+    answer: 0
+    explanation: 折线按时间顺序连接各月的值，线段的升降直接反映相邻月份的变化。按用量排序则打乱了时间顺序。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-analysis-p4-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 校园书店按每笔交易保存记录，想据此决定哪些商品适合放在一起展示。哪项分析最有帮助？
+    options: [按顾客消费习惯进行聚类, 挖掘经常在同一笔交易中出现的商品组合, 用分类模型预测顾客是否流失]
+    answer: 1
+    explanation: 经常被一起购买的商品组合可为陈列决策提供依据。这是在交易数据中挖掘关联规则。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-analysis-p4-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 连续多天发现冰淇淋销量越高，溺水事件也越多，仅凭这一结果就能判定卖冰淇淋导致溺水。
+    answer: false
+    explanation: 相关不等于因果。天气炎热可能同时增加冰淇淋销量和下水游泳的人数。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-analysis-p4-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用只来自阅读社成员的借阅记录训练模型，再预测全校学生的阅读偏好，模型可能放大数据中的偏差。
+    answer: true
+    explanation: 阅读社成员的偏好不一定代表全校学生。模型从这些记录学习，可能把这个群体的特点当成全校的特点。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-analysis-p4-07
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把校园用电记录中发现的情况与对应的数据质量问题连起来。
+    pairs: [[一条记录的用电量栏为空, 缺失值], [同一次抄表记录被录入两遍, 重复值], [一间教室的日用电量因小数点输错而高出实际值百倍, 异常值]]
+    explanation: 应有的数据未填写属于缺失，同一记录被反复录入属于重复，因输错而明显偏离合理范围的数值属于异常。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-analysis-p4-08
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 学校要比较各月用水量。从获得原始记录到展示分析结果，将步骤排序。
+    steps: [采集每天的水表读数, 检查缺失、异常和重复记录, 把清洗后的记录存入数据表, 根据读数统计各月用水量, 绘制月用水量折线图并解释变化]
+    explanation: 先采集、清洗并保存记录，再统计各月用量。图中的月用水量来自统计结果。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-analysis-p4-09
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 一台设备五天的使用次数依次为8、12、9、12、14。平均每天使用多少次？
+    answers: ['11', '11.0', 十一]
+    normalize: number
+    explanation: 先求总次数：8＋12＋9＋12＋14＝55。再除以天数：55÷5＝11。
+    profiles: [p4]
+    source: 自编
+  - id: sg-data-analysis-p4-10
+    type: choice
+    difficulty: 3
+    tags: [concept, simulate]
+    question: 甲、乙两台设备三天的使用次数分别为（4，6，8）和（5，6，7）。用样本方差比较，结果是什么？
+    options: [甲为4，乙为1，甲的使用次数波动更大, 甲为8，乙为2，甲的使用次数波动更大, 两台设备均值相同，方差也相同]
+    answer: 0
+    explanation: 两组均值都是6，甲的离均差平方和为4＋0＋4＝8，乙为1＋0＋1＝2。分别除以样本数减一，即除以2，得到4和1，甲的波动更大。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

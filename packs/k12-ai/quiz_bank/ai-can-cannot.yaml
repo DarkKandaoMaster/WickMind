@@ -1,0 +1,338 @@
+# scenegen 生成（tools/scenegen/quiz.py）：AI 能做什么、不能做什么 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: ai-can-cannot
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-can-cannot-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 停车场的AI读出车牌号，用的是哪种本领？
+    options: [把文字念出来, 认出图中的字符, 猜车主想看什么]
+    answer: 1
+    explanation: 车牌号是画面里的文字和数字。AI从图中认出它们，就能读出车牌号。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-can-cannot-p2-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 你常看折纸视频，AI为什么又推荐了折纸视频？
+    options: [它知道你此刻的想法, 它也喜欢折纸, 它在观看记录里找规律]
+    answer: 2
+    explanation: AI根据你以前常看的内容，猜你还想看什么。这样的猜测不一定猜得准。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-can-cannot-p2-03
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪项工作最能用上AI做重复劳动的本领？
+    options: [整夜逐张识别数字卡, 理解朋友没说出的心事, 判断陌生故事的寓意]
+    answer: 0
+    explanation: 每来一张卡就认一次数字，是重复做同一种工作。AI擅长这样的任务，不会因为做得久而疲倦。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-can-cannot-p2-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 开车的AI只在晴天学过，哪种情况尤其可能难住它？
+    options: [晴天再走熟悉的路, 暴雪中辨认道路]
+    answer: 1
+    explanation: 暴雪中的道路看起来可能跟晴天很不一样。遇到没学过的情况，AI原来的本领可能不够用。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-can-cannot-p2-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 看猫躺在键盘上的照片，哪个问题更需要常识？
+    options: [图中是哪种动物？, 猫身下是什么物品？, 猫为什么会妨碍打字？]
+    answer: 2
+    explanation: 认出猫和键盘，是认东西。要明白猫挡住了人要按的键，还得联系生活经验。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-can-cannot-p2-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 聊天机器人接话很顺，就说明它真正理解了你的意思。
+    answer: false
+    explanation: 聊天机器人可以靠猜下一个最可能出现的词来接话。话说得顺，并不能证明它真正理解了意思。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-can-cannot-p2-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: AI语气很肯定，给出的答案也可能是错的。
+    answer: true
+    explanation: 语气肯定不等于内容正确。AI有时会把错话说得很像真的。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-can-cannot-p2-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把生活中的任务和AI用到的本领连起来。
+    pairs: [[给讲话配字幕, 把说话变成文字], [朗读屏幕上的通知, 把文字念出声], [从照片中找到人脸, 认出图中的东西]]
+    explanation: 配字幕是从声音得到文字，朗读通知的方向正好相反。从照片中找人脸则要看图识别。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-can-cannot-p2-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 想请AI帮忙认手写数字，怎样得到经过核对的结果？
+    steps: [给AI看数字图片, 看AI认成了几, 对照原图检查结果]
+    explanation: AI先看到图片，才能给出识别结果。有了结果，人才能对照原图判断它认得对不对。
+    profiles: [p2]
+    source: 自编
+  - id: sg-ai-can-cannot-p2-10
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: “敞口杯倒过来水会洒”是生活中常有的知识，简称什么？
+    answers: [常识, 生活常识, 日常常识]
+    explanation: 人从日常生活中就能学到这样的常识。AI即使能认出杯子，也不一定能判断杯里的水会怎样。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-can-cannot-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 一个 AI 能在围棋比赛中战胜高手。仅凭这个成绩，能得出什么结论？
+    options: [它也能学好任何其他棋类, 它在下围棋这项任务上表现出色, 它已经具备和人一样的常识]
+    answer: 1
+    explanation: 专用 AI 可以在一项任务上表现出色，但这不能证明它也能跨领域解决新问题。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-can-cannot-p3-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要让 AI 学习判断一封邮件是不是垃圾邮件，哪组资料最适合用来训练？
+    options: [大量邮件正文，每封都标明是否为垃圾邮件, 大量邮件正文，每封都标明发送时间, 每天收到的垃圾邮件总数，没有邮件正文]
+    answer: 0
+    explanation: 邮件正文是输入，“是或不是垃圾邮件”是要预测的答案。把正文和对应答案放在一起，AI 才能从示例中学习分类规律。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-can-cannot-p3-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 模型只用晴天拍的路牌照片做过训练。为什么不能用它在晴天的成绩推断它在浓雾中的成绩？
+    options: [因为模型每次只能识别一张照片, 因为天气一变，路牌的含义就变了, 因为浓雾中的图像可能与训练图像差别很大]
+    answer: 2
+    explanation: 浓雾是训练数据没有覆盖的情况。即使任务仍是识别路牌，模型在这种新情况下的表现也可能变差。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-can-cannot-p3-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 雨天里，街上撑伞的人多，地面积水也多。哪种解释区分了“同时出现”和“导致”？
+    options: [撑伞的人变多导致地面积水, 下雨既可能让人撑伞，也可能造成积水, 只要发现两者经常同时出现，就能确定谁导致谁]
+    answer: 1
+    explanation: 下雨可能是两种现象的共同原因。发现它们经常同时出现，不等于证明撑伞导致积水。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-can-cannot-p3-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 电影推荐 AI 和疾病诊断 AI 的出错比例相同。比较它们是否适合直接使用时，还应重点考虑什么？
+    options: [哪种 AI 的名字更容易记住, 哪种 AI 的答案更长, 一次错误会给使用者带来什么后果]
+    answer: 2
+    explanation: 出错比例相同，不代表风险相同。推荐错一部电影通常影响不大，误诊却可能带来严重后果。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-can-cannot-p3-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: AI 能答对“冰放在温暖的房间里会怎样”，就足以证明它像人一样理解各种生活常识。
+    answer: false
+    explanation: AI 可能是从数据中学到了冰会融化这一规律。答对一个问题，不能证明它在其他情境中也能正确运用常识。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-can-cannot-p3-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 像人一样能跨领域学习、推理和解决新问题，是通用人工智能的目标，目前这一目标还没有实现。
+    answer: true
+    explanation: 通用人工智能强调跨领域解决新问题，而不只是在特定任务上表现出色。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-can-cannot-p3-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每项 AI 任务与它要完成的输入到输出的转换连起来。
+    pairs: [[语音识别, 把讲话录音转成对应文字], [机器翻译, 把中文句子转成意思对应的英文句子], [图像分类, 给动物照片标出动物类别], [垃圾邮件过滤, 把收到的邮件分为垃圾邮件和正常邮件]]
+    explanation: 这些任务的输入和预期输出都很明确，AI 可以从示例中学习两者之间的规律。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-can-cannot-p3-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 小组先明确任务，再按任务检查数据，最后决定是否采用 AI。请把评估卡片排好。
+    steps: [写清 AI 将收到什么输入、需要给出什么答案, 检查是否有足够多符合上述要求的带答案示例, 结合数据检查结果和答错的代价，判断是否适合采用 AI]
+    explanation: 明确输入和输出，才能判断哪些示例符合任务要求。决定是否采用 AI 时，还要考虑错误带来的后果。
+    profiles: [p3]
+    source: 自编
+  - id: sg-ai-can-cannot-p3-10
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 大语言模型推荐了一本并不存在的书，还编出了作者和内容简介。这种现象通常称为 AI 的什么？
+    answers: [幻觉, AI幻觉, AI 幻觉, 模型幻觉, 人工智能幻觉]
+    explanation: 模型不一定知道自己不知道什么，可能生成看似合理但并不真实的内容。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-can-cannot-p4-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 准备“优势局限之我见”辩论时，小组想展示 AI 的模式识别优势。哪项任务最合适？
+    options: [只凭自习时长与成绩的相关记录，判定多上一节自习能让某人提高几分, 用大量已标记的叶片照片训练模型，再给相似条件下拍摄的新照片分类, 只看某种陌生工具的一张照片，就判断它在各种用法下会怎样运动]
+    answer: 1
+    explanation: 叶片分类有大量标注样本，目标明确，新照片与训练照片的拍摄条件也相近，适合利用统计模式识别。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-1]
+    source: 自编
+  - id: sg-ai-can-cannot-p4-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 某 AI 在一种图片分类比赛中超过人类选手。仅凭这一结果，就能认定它达到了通用人工智能水平。
+    answer: false
+    explanation: 比赛结果只说明它在特定任务上的表现。通用人工智能要求跨领域达到人类水平。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-1]
+    source: 自编
+  - id: sg-ai-can-cannot-p4-03
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 小组为论文整理了 AI 表现不佳的案例。请把观察结果与最直接体现的局限连线。
+    pairs: [[人看几个例子就学会了，模型却要看成千上万个, 样本效率较低], [能背出方位词，却常推错盒子转动后开口的朝向, 空间推理不稳定], [生成的论文引用格式完整，核查后发现文献并不存在, 生成内容出现幻觉], [只用晴天照片训练，模型在晴天识别准确，换到雾天准确率明显下降, 分布外泛化不足]]
+    explanation: 所需例子多少反映样本效率，推断朝向考查空间推理；编造文献属于幻觉，拍摄条件改变后识别变差则体现了分布外泛化的困难。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-1]
+    source: 自编
+  - id: sg-ai-can-cannot-p4-04
+    type: order
+    difficulty: 3
+    tags: [concept]
+    prompt: 辩手想检验模型会不会只擅长熟悉的题型。请把这项对照实验的步骤排好。
+    steps: [选定要考查的知识，明确怎样算答对, 围绕该知识编写两组难度相近的题：一组用熟悉题型，一组换用陌生情境, 让同一模型在相同作答条件下完成两组题，分别统计正确率, 比较两组正确率，判断模型在这批陌生情境中的表现是否下降]
+    explanation: 先确定目标和评分标准，才能设计可比较的题目。保持所考知识和作答条件一致，有助于考查情境变化对表现的影响。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-1]
+    source: 自编
+  - id: sg-ai-can-cannot-p4-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 论文小组只有“使用 AI 练习较多的同学成绩较高”这一条相关记录，尚不能断定是 AI 练习提高了成绩。
+    answer: true
+    explanation: 相关记录说明两种现象一起出现，却没有回答“同一名同学如果少用 AI 练习，成绩会怎样”，因此不足以确定因果关系。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u4-1]
+    source: 自编
+  - id: sg-ai-can-cannot-p4-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 训练作文评分模型时，把“预测分数接近教师评分”设为目标。这项目标的直接作用是什么？
+    options: [使不同教师对同一篇作文给出相同分数, 为模型判断哪种预测更符合训练要求提供标准, 证明模型理解了每篇作文的含义, 保证模型对从未见过的文体也能准确评分]
+    answer: 1
+    explanation: 目标函数给学习过程提供了衡量预测好坏的标准。更接近教师评分，不等于模型真正理解文章，也不保证它适用于新文体。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-can-cannot-p4-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 给一张熊猫照片加上人眼难以察觉的扰动后，分类器改判为长臂猿。哪项解释最合理？
+    options: [两种动物在训练照片中出现的次数一定相同, 扰动改变了照片中动物的真实类别, 模型对某些像素变化敏感，而人不依靠这些变化区分两种动物, 只要改用像素更多的照片，误判就会消失]
+    answer: 2
+    explanation: 分类器学到的判别模式未必与人的视觉判断一致。对人几乎不可见的扰动，也可能使模型的输出发生明显变化。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-can-cannot-p4-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 即使机器能跨领域完成达到人类水平的任务，也不能仅据此断定它拥有意识。
+    answer: true
+    explanation: 通用人工智能关注跨领域的能力，而哲学意义上的强人工智能还涉及机器是否真正拥有心智与意识。两者探讨的不是同一个问题。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-can-cannot-p4-09
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 学校考虑引入 AI 辅助巡检。请将每个评估问题与它关注的因素配对。
+    pairs: [[能否收集到足够多已标注的设备照片？, 数据可得性], [把损坏的护栏判为完好，会有什么后果？, 错误成本], [维修人员是否需要知道报警依据？, 可解释性需求], [十年一遇的暴雪造成的损坏，系统能否识别？, 对罕见情况的处理能力]]
+    explanation: 能否取得数据关系到训练是否可行；误判后果、说明判断依据的必要性，以及罕见情况的处理能力，则关系到系统是否适合实际使用。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-can-cannot-p4-10
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 学生和模型学习同一种新图案。要比较两者的样本效率，应比较哪项指标？
+    options: [达到相同识别正确率所需的学习示例数, 识别一张图案所需的时间, 解释一个判断所用的字数, 完成测试后给出的置信度]
+    answer: 0
+    explanation: 样本效率关注学到同等水平需要多少示例，而不是答题速度。达到相同识别水平时，所需示例越少，样本效率越高。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-can-cannot-p4-11
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 医院用模型初判影像，再用规则筛出需复核的结果。请按信息产生和使用的先后排序。
+    steps: [模型读取影像，给出初步判断, 规则系统检查初判结果，标记需复核的病例, 医生对照原始影像复核被标记的病例, 将医生的复核结论记入这些病例的报告]
+    explanation: 规则筛查需要先有初判结果，医生再对被标记的病例复核。记录复核结论是最后一步，这样不会把初判直接当成定论。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-can-cannot-p4-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 同一模型连续两次给出相同的论文标题、作者和年份，就足以排除该引用是虚构的可能。
+    answer: false
+    explanation: 模型可能重复生成同一个看似合理但不存在的引用。输出一致只说明两次回答相同，不代表信息经过核实。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-can-cannot-p4-13
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 模型能背出“物体需要支撑”，却常判错抽走哪块积木会使塔倒塌。这说明什么？
+    options: [能复述规律就说明物理推理可靠，错在题目形式, 判错积木题说明模型没有学到任何语言模式, 只要增加同一句规律的重复次数，就能保证判断正确, 掌握常识性陈述，不等于能在具体场景中稳定运用它]
+    answer: 3
+    explanation: 复述文本中的规律与根据物体的位置和支撑关系预测结果是不同的任务。模型可以擅长前者，同时在空间和物理推理上表现不稳定。
+    profiles: [p4]
+    source: 自编
+  - id: sg-ai-can-cannot-p4-14
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 小树在昨天浇水后没有萎蔫。哪一问是在追问这棵树的“反事实”？
+    options: [记录中昨天浇水的树有多少棵？, 如果昨天没有给这棵树浇水，它今天会萎蔫吗？, 这棵树昨天是在几点浇的水？, 昨天浇过水的树中，今天有多少棵没有萎蔫？]
+    answer: 1
+    explanation: 反事实问题把已经发生的条件换成另一种条件，询问同一对象本会怎样。实际记录只呈现了浇水后的结果，不能直接读出未浇水的结果。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

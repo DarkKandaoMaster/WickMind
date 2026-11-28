@@ -1,0 +1,386 @@
+# scenegen 生成（tools/scenegen/quiz.py）：人工神经元 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: neuron
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-neuron-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 神经元判断水果是否成熟时，颜色这一项写成 2×x，其中 x 是测得的颜色值。数字 2 是什么？
+    options: [颜色这一项的权重, 神经元的偏置, 激活后的输出]
+    answer: 0
+    explanation: 2 乘在输入 x 上，是颜色这一项的权重；偏置则是另外加上的数。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neuron-p3-02
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 从读到线索开始，把神经元作出一次判断的步骤排好。
+    steps: [接收各条线索的输入值, 把每个输入值乘以对应的权重, 把各项乘积相加，再加上偏置得到 z, 把 z 送入激活函数，得到输出]
+    explanation: 先算出每条线索贡献了多少，再合成总分 z；激活函数根据总分给出输出。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neuron-p3-03
+    type: choice
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 某条线索的权重是 −2。只把这条线索的输入从 0 改成 1，总分 z 会怎样变化？
+    options: [增加 2, 保持不变, 减少 2, 一定变成 −2]
+    answer: 2
+    explanation: 这一项从 (−2)×0＝0 变为 (−2)×1＝−2，其他项不变，所以总分比原来少 2。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neuron-p3-04
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 两个输入分别为 3、1，对应权重为 2、−1，偏置为 −2。送入激活函数的 z 是多少？
+    answers: ['3', ３, 三]
+    normalize: number
+    explanation: 两项贡献分别是 2×3＝6 和 (−1)×1＝−1，相加得到 5，再加偏置得到 z＝5−2＝3。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neuron-p3-05
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 若激活规则是“z 超过 0 就输出 1，否则输出 0”，那么 z 恰好为 0 时输出 1。
+    answer: false
+    explanation: “超过 0”不包括等于 0，所以此时输出 0。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neuron-p3-06
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把三种激活规则与各自的输出特点配对。
+    pairs: [[以“z 超过 0”为条件的二选一判断, 条件成立输出 1，否则输出 0], [sigmoid, 把输入压缩到 0 与 1 之间], [ReLU, 负数变为 0，其他数不变]]
+    explanation: 第一种规则只给出两种结果；sigmoid 压缩数值范围，ReLU 则保留正数的大小。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neuron-p3-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 某影院的入场规则与是否带零食无关。要让零食这一项始终不影响总分，该怎样设置？
+    options: [把偏置设为 0, 把零食的权重设为 0, 把零食的权重设为 −1]
+    answer: 1
+    explanation: 权重为 0 时，无论是否带零食，这一项的贡献都是 0。负权重表示反向影响，并不是没有影响。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neuron-p3-08
+    type: choice
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 某次判断的总分 z＝−1。若只调整偏置，哪种改法能让这次判断满足 z＞0？
+    options: [把偏置增加 1, 把偏置减少 2, 把偏置增加 2]
+    answer: 2
+    explanation: 偏置增加 2，总分就从 −1 变为 1。增加 1 只能使总分达到 0，减少 2 则会使总分降到 −3。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neuron-p3-09
+    type: truefalse
+    difficulty: 3
+    tags: [concept]
+    statement: 把多个只做加权求和并加上偏置的神经元连起来，即使不用激活函数，分界线也能变弯。
+    answer: false
+    explanation: 这样的计算连做多次，仍相当于对原输入做一次加权求和并加上偏置，不会产生弯折。
+    profiles: [p3]
+    source: 自编
+  - id: sg-neuron-p3-10
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 平面上有两类点，任何一条直线都不能把它们完全分开。想把所有点分对，应尝试哪种方案？
+    options: [只调整单个感知机的偏置, 只改变单个感知机的权重, 把多个带非线性激活函数的神经元连成网络]
+    answer: 2
+    explanation: 调整单个感知机的权重和偏置，只能改变直线分界的位置或方向。多个神经元配合非线性激活函数，才有可能形成更复杂的分界。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-neuron-p4-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 教材描述了神经元之间的信息传递。人工神经元借鉴这一过程的方式是怎样的？
+    options: [只选取数值最大的输入，将它直接传给后续单元, 综合各路输入，经激活函数处理后，将结果传给后续单元, 将每路输入原样传给后续单元，不在本单元处理]
+    answer: 1
+    explanation: 生物神经元接收、处理并传递信息；人工神经元用加权求和、加偏置和激活来处理收到的输入。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-1]
+    source: 自编
+  - id: sg-neuron-p4-02
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 一个人工神经元已收到各路输入。请按从输入到输出的计算顺序排列下列步骤。
+    steps: [将每路输入乘以对应的权重, 把各路得到的乘积相加, 在求和结果上加上偏置，得到 z, 把 z 代入激活函数，得到输出]
+    explanation: 先算出加权和并加上偏置，再对所得的 z 使用激活函数。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-1]
+    source: 自编
+  - id: sg-neuron-p4-03
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 若某路输入的权重为 0，在其他输入和参数不变时，只改变这路输入不会改变神经元的输出。
+    answer: true
+    explanation: 这路输入与权重的乘积始终是 0，因此加权和不变，送入激活函数的值也不变。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-1]
+    source: 自编
+  - id: sg-neuron-p4-04
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 两路输入为 3、4，对应权重为 2、−1，偏置为 1。使用 ReLU 激活函数，输出是多少？
+    answers: ['3', ３, '3.0', 三]
+    normalize: number
+    explanation: 先算加权和：3×2＋4×(−1)＝2；再加偏置得到 z＝3。ReLU 输出 max(0,3)＝3。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-1]
+    source: 自编
+  - id: sg-neuron-p4-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 某神经元仅在 z＞0 时输出 1，否则输出 0。若输入正好落在分界线 z＝0 上，它会输出 1。
+    answer: false
+    explanation: 分界线上的点满足 z＝0，不满足严格大于 0 的条件，所以输出为 0。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-1]
+    source: 自编
+  - id: sg-neuron-p4-06
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 给不同的判断任务选择激活函数：将每种输出要求与对应的函数配对。
+    pairs: [[只区分 z 是否大于 0，用 1 或 0 表示, 阶跃函数], [保留正数，把负数和零都输出为 0, ReLU 函数], [将任意实数映射到 0 与 1 之间，不取两端, Sigmoid 函数], [将任意实数映射到 −1 与 1 之间，以零为中心, Tanh 函数]]
+    explanation: 阶跃函数只给出两种判断结果，ReLU 保留正输入的大小。Sigmoid 和 Tanh 都能连续改变输出，但取值范围不同。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u2-1]
+    source: 自编
+  - id: sg-neuron-p4-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 脑机接口已从脑波中提取出两个特征。若用一个人工神经元判断是否移动光标，它会怎样处理这两个特征？
+    options: [分别激活两个特征，挑出数值较大的一个作为指令, 把两个特征分别乘以对应权重，求和并加上偏置，再用激活函数得到输出, 先把两个特征相加，只根据它们的总和选取一个权重作为输出]
+    answer: 1
+    explanation: 人工神经元先用各自的权重衡量每个特征的贡献，再把加上偏置的总分送入激活函数。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-5]
+    source: 自编
+  - id: sg-neuron-p4-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 在判断是否移动光标的神经元中，若某个脑波特征的权重为负，其他条件不变时，该特征的值越大，激活前的总分就越低。
+    answer: true
+    explanation: 特征值每增加一个单位，总分的变化量就等于该特征的权重；负权重会使总分下降。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-5]
+    source: 自编
+  - id: sg-neuron-p4-09
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 一个人工神经元用脑波特征判断是否选中屏幕上的字符。请将各量与其在模型中的含义连线。
+    pairs: [[输入 x, 本次提取出的脑波特征值], [权重 w, 各特征在求和时分别乘的系数], [偏置 b, 加权求和后额外加上的常数], [激活值 a, 激活函数给出的判断结果]]
+    explanation: 输入来自本次测量，权重和偏置是模型参数；用这些量算出总分并激活后，才得到输出。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-5]
+    source: 自编
+  - id: sg-neuron-p4-10
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 在用脑波控制光标的系统中，请按数据流向排列下列步骤。
+    steps: [用电极测量脑波信号, 从测得的信号中提取特征, 把特征输入人工神经元，得到激活值, 根据激活值发出相应的光标指令]
+    explanation: 电极负责测量，人工神经元根据提取出的特征进行判断，系统再把判断结果转成设备指令。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-5]
+    source: 自编
+  - id: sg-neuron-p4-11
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 光标解码器的两个特征值为2、3，对应权重为2、−1，偏置为−1。总分大于0才输出1，否则输出0。本次输出是多少？
+    answers: ['0', ０, 零]
+    normalize: number
+    explanation: 两个特征的加权贡献分别是4和−3，加上偏置后总分为4−3−1＝0。总分等于0，并未大于0，因此输出0。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-5]
+    source: 自编
+  - id: sg-neuron-p4-12
+    type: truefalse
+    difficulty: 3
+    tags: [concept]
+    statement: 两个脑波特征各取0或1，要求恰有一个为1时才发出指令。只要调好权重和偏置，一个阶跃神经元就能实现这个规则。
+    answer: false
+    explanation: 这是异或规则：要发出指令的点（0，1）和（1，0）位于正方形的一条对角线上，另外两点位于另一条对角线上。单个阶跃神经元只能用一条直线划分平面，无法分开这两类点。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-5]
+    source: 自编
+  - id: sg-neuron-p4-13
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 教材中的与门神经元有两个取值为0或1的输入，权重均为1，加权和达到阈值就输出1。只改阈值，怎样让它变成或门？
+    options: [将阈值设为0, 将阈值设为1, 将阈值设为2, 将阈值设为3]
+    answer: 1
+    explanation: 两个输入都为0时，加权和为0；只要有一个输入为1，加权和就至少为1。因此阈值设为1恰好满足或门的要求。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-6]
+    source: 自编
+  - id: sg-neuron-p4-14
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 两个神经元接收相同的输入，使用相同的激活函数，就一定会给出相同的输出。
+    answer: false
+    explanation: 每个神经元都有自己的权重和偏置。即使输入相同，两个阶跃神经元的加权和也可能一个达到阈值、另一个没有达到。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-6]
+    source: 自编
+  - id: sg-neuron-p4-15
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 对分界线2x₁＋x₂－3＝0，将每种参数调整与分界线的变化配对。
+    pairs: [[仅将常数项由－3改为－1, 平行移动], [仅将x₁的权重由2改为1, 斜率改变], [将两个权重和常数项都乘以2, 位置与斜率均不变]]
+    explanation: 原式可写成x₂＝－2x₁＋3。只改常数项会改变截距，只改x₁的权重会改变斜率，而等式两边同乘以2不改变它的解。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-6]
+    source: 自编
+  - id: sg-neuron-p4-16
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    question: 某全连接隐藏层有6个神经元，每个都接收4路输入。只统计这一层的权重和偏置，共有多少个可训练参数？
+    answers: ['30', ３０, 三十]
+    normalize: number
+    explanation: 每个神经元有4个连接权重和1个偏置，共5个参数。6个神经元合计有6×5＝30个参数。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-6]
+    source: 自编
+  - id: sg-neuron-p4-17
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 训练一个阶跃神经元时，只在误判时更新参数。请排列处理一个误分类样本的步骤。
+    steps: [用当前权重和偏置算出该样本的预测类别, 将预测类别与真实类别比较，发现误判, 根据学习率、真实类别和样本输入计算参数调整量, 把调整量分别加到原来的权重和偏置上]
+    explanation: 要先预测并与真实类别比较，才能确定是否需要更新。发生误判后，按学习规则计算调整量，再更新参数。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-6]
+    source: 自编
+  - id: sg-neuron-p4-18
+    type: truefalse
+    difficulty: 3
+    tags: [concept]
+    statement: 如果每个神经元的激活函数都是f(z)＝z，那么即使增加隐藏层，最终输出仍可写成原始输入的加权和加一个偏置。
+    answer: true
+    explanation: 例如，两层串联时，v(wx＋b)＋c可以合并成(vw)x＋(vb＋c)。多路输入也可用分配律合并同类项，因此仅增加这样的层不会引入非线性。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u2-6]
+    source: 自编
+  - id: sg-neuron-p4-19
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 用一个神经元估计明天降雨的概率。哪种方案对应逻辑回归？
+    options: [用阶跃激活，误判时按感知机规则更新参数, 用 Sigmoid 激活，以梯度下降减小交叉熵损失, 用 ReLU 激活，直接把输出当作降雨概率]
+    answer: 1
+    explanation: 逻辑回归用 Sigmoid 把加权和与偏置之和映射到 (0,1)，可以用交叉熵损失和梯度下降来训练。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neuron-p4-20
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 在二维特征图上，两个不同的输入点都满足 wᵀx＋b＝0，且 w 非零。两点的连线方向与 w 有什么关系？
+    options: [与 w 平行, 与 w 垂直, 由偏置的正负决定夹角]
+    answer: 1
+    explanation: 两点都在分界线上，而权重向量 w 是分界线的法向量，所以它与连线方向垂直。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neuron-p4-21
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 对于有限个二维训练样本，如果存在一条直线把两类样本严格分开，按感知机规则训练就能在有限次更新后将它们全部分对。
+    answer: true
+    explanation: 能被一条直线严格分开说明训练样本线性可分，这正是感知机收敛定理保证有限步收敛的条件。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neuron-p4-22
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    question: 某 Sigmoid 神经元的加权和恰好与偏置抵消。它的激活值是多少？
+    answers: ['0.5', '.5', '0.50', 1/2, ½]
+    normalize: number
+    explanation: 两者抵消得到 z＝0。代入公式得 1/(1＋e⁰)＝1/(1＋1)＝0.5。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neuron-p4-23
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 感知机误判了正类样本（y＝＋1），学习率大于 0。将各参数与本次更新的变化配对。
+    pairs: [[输入值为 2 的特征所对应的权重, 增加两个学习率], [输入值为 −1 的特征所对应的权重, 减少一个学习率], [输入值为 0 的特征所对应的权重, 保持不变], [偏置, 增加一个学习率]]
+    explanation: 当 y＝＋1 时，各权重的改变量为学习率乘以对应的输入值，而偏置的改变量就是学习率。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neuron-p4-24
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 已知三个类别的原始得分。按 Softmax 公式计算各类概率，应怎样排列步骤？
+    steps: [把每个类别的得分 z 换算成 eᶻ, 把三个指数值相加，得到共同的分母, 将每个类别的指数值分别除以这个分母]
+    explanation: Softmax 先把得分变成正数，再用这些正数的总和作分母，因此三个输出之和为 1。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neuron-p4-25
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 一个网络先分别计算 OR 和 NAND，再对两个结果取 AND。设置 NAND 单元的作用是什么？
+    options: [排除两个输入都是 0 的情况, 排除恰有一个输入是 1 的情况, 排除两个输入都是 1 的情况]
+    answer: 2
+    explanation: 两个输入都是 1 时，OR 输出 1，但 NAND 输出 0，最终的 AND 就输出 0。两个输入都是 0 的情况则由 OR 排除。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neuron-p4-26
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 当 z 已经很大且为正数时，Sigmoid 的输出接近 1，因此 z 再增加一点就会引起输出的大幅变化。
+    answer: false
+    explanation: Sigmoid 曲线在这一端趋于平坦，梯度接近 0，因此 z 小幅增加时，输出变化反而很小。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neuron-p4-27
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 把同一个负数 z 分别送入 ReLU 和 Tanh。哪一项正确比较了两者的输出？
+    options: [ReLU 输出 0，Tanh 输出负数, ReLU 输出负数，Tanh 输出 0, 两者都输出 0, 两者都输出负数]
+    answer: 0
+    explanation: ReLU 取 0 和 z 中较大的值，所以负输入得到 0；Tanh 在负输入处的输出介于 −1 和 0 之间。
+    profiles: [p4]
+    source: 自编
+  - id: sg-neuron-p4-28
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 感知机初始 w＝1、b＝0，把 x＝2 误判为正类。已知 y＝−1、学习率为 1，更新一次后该样本的得分是多少？
+    options: [−3, −2, −1, '3']
+    answer: 0
+    explanation: 更新后 w＝1＋1×(−1)×2＝−1，b＝0＋1×(−1)＝−1。用新参数计算得分：z＝(−1)×2＋(−1)＝−3。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

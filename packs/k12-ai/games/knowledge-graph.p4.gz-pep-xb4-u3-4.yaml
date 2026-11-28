@@ -1,0 +1,19 @@
+# scenegen 生成（tools/scenegen/games.py）：人教版 选必 4 3.3 机器理解与推理 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/split-pick.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: split-pick
+config:
+  title: 猜人物的第一问
+  intro: 这轮先判断牌上是真实人物还是虚构人物。比较两个问法，选出能让分开的两堆各自只含一类人物的那个。
+  praise:
+  - 你选的问题让两种回答都能排除一类人物。
+  - 这还不能确定是哪一张牌，下一问要能区分留下的人物。
+  hints:
+  - 把两堆都看一遍：同一堆里还混着两类人物吗？
+  samples:
+  - {name: 鲁迅, label: 真实人物, features: {虚构人物: false, 卡背为蓝色: true}}
+  - {name: 吴文俊, label: 真实人物, features: {虚构人物: false, 卡背为蓝色: false}}
+  - {name: 自编角色阿澈, label: 虚构人物, features: {虚构人物: true, 卡背为蓝色: true}}
+  - {name: 自编角色小岚, label: 虚构人物, features: {虚构人物: true, 卡背为蓝色: false}}
+  candidates:
+  - {label: 卡背是蓝色的吗？, feature: 卡背为蓝色, op: eq, value: true}
+  - {label: 这个人物是虚构的吗？, feature: 虚构人物, op: eq, value: true}

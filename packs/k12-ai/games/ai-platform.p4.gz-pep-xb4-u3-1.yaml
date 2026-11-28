@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：人教版 选必 4 主题学习项目 智能陪伴巧实践 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 识物原型开工单
+  intro: 小组要做一个能说出物品名称的原型。把任务卡排成从确认需求到展示成果的开发计划。
+  praise:
+  - 这份计划把用户想听到的回应变成了可以测试的目标。
+  - 展示时带上测试记录，同学就能看到原型在哪些情况下能认对，什么时候还需要改进。
+  hints:
+  - 先确定机器人要帮谁做什么，再决定各模块怎样传递数据。
+  - 接好模块才能测试整机，留下测试记录再做展示。
+  steps:
+  - {id: need, text: 和使用者确认需求：举起物品后，希望听到什么回应}
+  - {id: design, text: 按需求设计从拍照到播报的数据流，选定平台和工具}
+  - {id: build, text: 按设计编写程序，接通摄像头、识别模块和语音合成模块}
+  - {id: test, text: 用清晰和受遮挡的物品测试整机，记录回应并调试}
+  - {id: share, text: 整理代码和测试记录，用多媒体作品展示原型}

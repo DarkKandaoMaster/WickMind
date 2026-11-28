@@ -1,0 +1,8 @@
+# scenegen 生成（tools/scenegen/images.py）：浙教版 选必 4 第一章 智能之路：历史与发展 闯关地图
+image: img/map-u1.webp
+style: teen
+intro: 欢迎来到智能滑板岛！跟小灯逐关滑过，从人工智能的起点冲向未来！
+levels:
+- {lesson: u1-1, x: 36.0, y: 73.0}
+- {lesson: u1-2, x: 73.0, y: 54.0}
+chest: {x: 89.0, y: 43.0}

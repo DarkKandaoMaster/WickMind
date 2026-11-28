@@ -1,6 +1,105 @@
 # scenegen 生成（tools/scenegen/quiz.py）：分词与词表 题库（schema 见 backend/app/agent/quizbank.py）。
 topic: tokenization
 items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-tokenization-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 把“我喝牛奶”切成词，哪种切法合适？
+    options: [我喝牛 / 奶, 我 / 喝 / 牛奶, 我 / 喝牛 / 奶]
+    answer: 1
+    explanation: “我”是喝的人，“喝”是动作，“牛奶”是喝的东西。
+    profiles: [p2]
+    source: 自编
+  - id: sg-tokenization-p2-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 分词时切错位置，句子的意思可能会变。
+    answer: true
+    explanation: 比如“南京市 / 长江大桥”里的“市”属于“南京市”。切成“南京 / 市长 / 江大桥”，就多出了一个原句里没有的“市长”。
+    profiles: [p2]
+    source: 自编
+  - id: sg-tokenization-p2-03
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 给英文句子分词时，哪个线索最方便？
+    options: [字母的颜色, 句子的长短, 单词间的空格]
+    answer: 2
+    explanation: 英文单词之间通常有空格，看空格就容易找到相邻单词分开的位置。
+    profiles: [p2]
+    source: 自编
+  - id: sg-tokenization-p2-04
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: “花 / 草 / 花 / 树 / 花”中，“花”的词频是多少？
+    answers: ['3', 三, ３]
+    normalize: number
+    explanation: 从左往右数，第1、第3、第5个词都是“花”，所以“花”出现了3次。
+    profiles: [p2]
+    source: 自编
+  - id: sg-tokenization-p2-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 想用词云突出游记的内容，通常先去掉哪个词？
+    options: [的, 沙滩, 贝壳]
+    answer: 0
+    explanation: “的”在各种文章里都很常见，单看它很难知道文章在写什么。“沙滩”和“贝壳”能让人想到游记里的景物。
+    profiles: [p2]
+    source: 自编
+  - id: sg-tokenization-p2-06
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从一篇日记做出词云，给这些动作排排队。
+    steps: [把日记切成词, 数出每个词出现的次数, 按次数定字号并拼成图]
+    explanation: 先切好词，才能知道要数什么。数好以后，出现次数多的词写得大，出现次数少的词写得小。
+    profiles: [p2]
+    source: 自编
+  - id: sg-tokenization-p2-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 词云里“跳绳”“跑步”最大，日记最可能写什么？
+    options: [观察花草, 课间运动, 制作点心]
+    answer: 1
+    explanation: “跳绳”和“跑步”字最大，说明这两个词出现得多。它们都和运动有关。
+    profiles: [p2]
+    source: 自编
+  - id: sg-tokenization-p2-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 和AI聊天时，只有输入会切成小块，回答是一次写完的。
+    answer: false
+    explanation: 输入的话会先切成小块交给模型，模型生成回答时也是一小块一小块地写。
+    profiles: [p2]
+    source: 自编
+  - id: sg-tokenization-p2-09
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每个名称和它对应的做法连起来。
+    pairs: [[分词, 把句子切成词], [词频统计, 数每个词出现几次], [制作词云, 用大小不同的词拼图]]
+    explanation: 分词解决“有哪些词”，词频统计回答“各出现几次”，词云把次数的多少用字的大小表现出来。
+    profiles: [p2]
+    source: 自编
+  - id: sg-tokenization-p2-10
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: “花”原有2次，“草”原有1次。再添几个“草”，它才比“花”大？
+    options: [最少1个, 最少3个, 最少2个]
+    answer: 2
+    explanation: 添1个“草”后是2次，只和“花”一样多。再添1个就是3次，比2次多，所以最少要添2个。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---
+
   # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
   - id: sg-tokenization-p3-01
     type: choice
@@ -53,4 +152,323 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u2-1]
     source: 自编
+  - id: sg-tokenization-p3-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 想统计一篇游记里各个词语出现了几次，为什么要先分词？
+    options: [确定每次计数的单位, 把词语按出现次数排好, 让每个词语只出现一次]
+    answer: 0
+    explanation: 分词先确定哪些字合起来算一个词，接下来才能按词统计出现次数。
+    profiles: [p3]
+    source: 自编
+  - id: sg-tokenization-p3-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 体育店员想说球拍已经售罄。哪种切法符合他说“乒乓球拍卖完了”时的意思？
+    options: [乒乓球 / 拍卖 / 完了, 乒乓球拍 / 卖 / 完了, 乒乓 / 球拍卖 / 完了]
+    answer: 1
+    explanation: 卖完的商品是“乒乓球拍”，动作是“卖”。如果把“拍卖”切成一个词，就变成了另一种意思。
+    profiles: [p3]
+    source: 自编
+  - id: sg-tokenization-p3-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 想训练模型判断词语边界，下面哪份材料直接给出了可供学习的边界示例？
+    options: [每篇文章的总字数, 按长度排列的人名清单, 标好每个词起止位置的句子]
+    answer: 2
+    explanation: 标好的句子既保留了文字序列，又指出词从哪里开始、到哪里结束，模型可以学习这样的对应关系。
+    profiles: [p3]
+    source: 自编
+  - id: sg-tokenization-p3-09
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 三条记录是“山 河”“山 河”“河 谷”，空格隔开词元。只在记录内计数，首轮应新增哪个词元？
+    options: [山河, 河谷, 河河]
+    answer: 0
+    explanation: 前两条各贡献一次“山＋河”，共两次；第三条贡献一次“河＋谷”。“山＋河”相邻出现最多，先合并成“山河”。
+    profiles: [p3]
+    source: 自编
+  - id: sg-tokenization-p3-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 词典分词器总把新社团名“星帆社”拆开。若希望它能把这个名字作为一个词匹配，最直接的改动是什么？
+    options: [把社团名在原句中多写几次, 把“星帆社”加入词典, 先统计原句共有多少个字]
+    answer: 1
+    explanation: 词典分词依靠已有词条进行匹配，补入完整名称才能让它作为候选词参与匹配。
+    profiles: [p3]
+    source: 自编
+  - id: sg-tokenization-p3-11
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 大语言模型读入文本时用词元，生成文本时也用词元。
+    answer: true
+    explanation: 词元既是模型读取文本的基本单位，也是它生成文本的基本单位。
+    profiles: [p3]
+    source: 自编
+  - id: sg-tokenization-p3-12
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 自动合并词元时，只要两个字各自出现得多，就可以不看它们是否相邻，直接把它们合并。
+    answer: false
+    explanation: 合并依据是两块相邻出现的次数，而不是每块单独出现的次数。
+    profiles: [p3]
+    source: 自编
+  - id: sg-tokenization-p3-13
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每项记录与它表示的信息连起来。
+    pairs: [[切分结果“校园 / 广播”, 这句话的词语边界], [统计结果“广播：6次”, 某个词在文本中的出现次数], [模型词表中的条目“校园”, 模型可用的一个词元]]
+    explanation: 切分结果标出边界，词频记录给出次数，词表条目列出模型可使用的单位。
+    profiles: [p3]
+    source: 自编
+  - id: sg-tokenization-p3-14
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 从当前位置试切时，三字片段不在词典中，两字片段在词典中。按正向最大匹配的实际执行顺序排列。
+    steps: [查找三字片段，未命中, 缩短一个字，查找两字片段, 命中词条，输出两字片段, 将起点向后移动两个字]
+    explanation: 从长到短试查，三字未命中才试两字；两字命中后，跳过已输出的两个字。
+    profiles: [p3]
+    source: 自编
+  - id: sg-tokenization-p3-15
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 一条记录原为“云 / 海 / 云 / 海 / 风”。把其中每个相邻的“云 / 海”合成“云海”后，共有几个词元？
+    answers: ['3', 三, ３]
+    normalize: number
+    explanation: 前两块合成一个“云海”，接下来的两块也合成一个“云海”，末尾的“风”不变。结果是“云海 / 云海 / 风”，共三个词元。
+    profiles: [p3]
+    source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-tokenization-p4-01
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 待译句切为“运动会／在／雅典／举行”。若只按共有词元种数匹配，哪个候选句得分最高？
+    options: [比赛／在／雅典／开幕, 运动会／在／希腊／举行, 第一届／现代／奥林匹克／运动会]
+    answer: 1
+    explanation: 逐项比对，第一句共有“在、雅典”两种，第二句共有“运动会、在、举行”三种，第三句只有“运动会”一种，因此第二句得分最高。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-2]
+    source: 自编
+  - id: sg-tokenization-p4-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 把“人山人海”按字切开，只要每个字都能查到英文译词，逐字拼出的译文就一定能表达原意。
+    answer: false
+    explanation: “人山人海”整体形容人很多。词表能覆盖每个字，不等于逐字翻译能传达整个短语的意思。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-2]
+    source: 自编
+  - id: sg-tokenization-p4-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 翻译系统可以怎样切分文本？将切分方法与对应做法连线。
+    pairs: [[正向最大匹配, 从左向右，每次取当前位置能匹配的最长词典词], [序列标注, 给每个字标出词首、词中、词尾或单字词], [BPE, 从字符起步，反复合并语料中最高频的相邻符号对]]
+    explanation: 三种方法确定词元的依据不同：最大匹配看词典，序列标注看每个字的标签，BPE学习相邻符号的合并规则。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-2]
+    source: 自编
+  - id: sg-tokenization-p4-04
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 要把中文候选句表示为词袋向量，按讲义中的处理流程排序。
+    steps: [把句子切成词元, 去除停用词并做规范化处理, 用处理后的词元构建词表, 按词表把词元映射为编号, 按编号统计出现次数，形成词袋向量]
+    explanation: 先确定保留哪些词元，再建立统一的词表和编号。这样，不同句子的向量在同一位置记录的就是同一个词元的次数。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-2]
+    source: 自编
+  - id: sg-tokenization-p4-05
+    type: fill
+    difficulty: 3
+    tags: [simulate]
+    question: BPE语料含“雅典”3次、“雅典城”1次，初始按字切，不跨词合并。第一轮合并后，语料共有多少个词元（计重复）？
+    answers: ['5', 五]
+    normalize: number
+    explanation: （雅，典）出现4次，（典，城）出现1次，先合并（雅，典）。三条“雅典”各剩1个词元，“雅典／城”剩2个，共3＋2＝5个。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-2]
+    source: 自编
+  - id: sg-tokenization-p4-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 若子词词表没有收录整词“造纸术”，但收录了“造纸”和“术”，就可以用这两个词元表示“造纸术”。
+    answer: true
+    explanation: 一个词不必对应一个词元。“造纸／术”能拼回原词，因此即使词表不含整词，也能用已有词元的编号表示它。
+    profiles: [p4]
+    lessons: [gz-zj-xb4/u4-2]
+    source: 自编
+  - id: sg-tokenization-p4-07
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 处理对话文本“研究生命”时，词典仅含“研究”“研究生”“生命”“命”。正向最大匹配会怎样切分？
+    options: [研究／生命, 研究生／命, 研／究／生命]
+    answer: 1
+    explanation: 从左端开始，“研究”和“研究生”都能匹配，先取较长的“研究生”；剩下的“命”也是词典中的词。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-3]
+    source: 自编
+  - id: sg-tokenization-p4-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用词云比较两段文字的写作风格时，即使原文不变，改变分词方式也可能改变词云中显示的词。
+    answer: true
+    explanation: 词云依据分词后的词频绘制。例如，“智能音箱”作为一个词统计，与拆成“智能”和“音箱”分别统计，得到的词频表不同。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-3]
+    source: 自编
+  - id: sg-tokenization-p4-09
+    type: match
+    difficulty: 2
+    tags: [simulate]
+    prompt: 对话文本已切成“我／用／翻译机”。请把“我”和“翻译机”中的三个字分别连到对应的分词标签。
+    pairs: [[我, S（单字词）], [翻, B（词首）], [译, M（词中）], [机, E（词尾）]]
+    explanation: “我”单独成词，标为 S；“翻译机”是三字词，三个字依次位于词首、词中、词尾。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-3]
+    source: 自编
+  - id: sg-tokenization-p4-10
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用 BPE 从一批对话文本自动构建词表。初始词表小于目标大小，请按顺序排列操作。
+    steps: [把每条文本拆成字符，用出现过的字符建立初始词表, 统计每条文本内的相邻符号对，汇总各对的出现次数, 选出现次数最多的一对，在文本中合并，并把新符号加入词表, 检查词表大小：若未达目标，回到统计步骤；否则停止]
+    explanation: 合并会改变文本中的相邻关系，因此下一轮必须根据更新后的符号序列重新统计。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-3]
+    source: 自编
+  - id: sg-tokenization-p4-11
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 在对话模型的词表中，同一个词元在同一句话里每出现一次，就要分配一个新的词元编号。
+    answer: false
+    explanation: 编号标识词表中的词元，而不是它出现的位置。同一个词元重复出现时，编号也会重复。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-3]
+    source: 自编
+  - id: sg-tokenization-p4-12
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 某对话模型最多接收16个输入词元。已有上下文占7个，新问题切成12个。若只缩短上下文，至少要删去多少个词元？
+    answers: ['3', 三]
+    normalize: number
+    explanation: 合计输入为7＋12＝19个词元，超出上限19－16＝3个；删去3个后恰好能放下完整的新问题。
+    profiles: [p4]
+    lessons: [gz-pep-xb4/u3-3]
+    source: 自编
+  - id: sg-tokenization-p4-13
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 把“羽毛球拍”从右向左做最大匹配。词典只含“羽毛球、羽毛、球拍、拍”，切分结果是什么？
+    options: [羽毛球／拍, 羽毛／球拍, 羽毛／球／拍]
+    answer: 1
+    explanation: 从右端看，“拍”和“球拍”都能匹配，先取较长的“球拍”；剩下的“羽毛”也在词典中。
+    profiles: [p4]
+    source: 自编
+  - id: sg-tokenization-p4-14
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 比较两篇报道的主题词时，“的、了”等高频词占据词云中心。哪项处理最直接？
+    options: [给高频词换一组词元编号, 把两篇报道的词频合在一起统计, 把这些词列为停用词，过滤后再统计]
+    answer: 2
+    explanation: 词频高不代表能反映主题。过滤指定的停用词后，词云可以突出其余高频词。
+    profiles: [p4]
+    source: 自编
+  - id: sg-tokenization-p4-15
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一段中文按字切分时，如果每个字都在词表中，就说明切出来的每个字都是完整的词。
+    answer: false
+    explanation: 字在词表中只表示它能被编码。例如“葡萄”按字切开后，两个词元并不各自表示一种水果。
+    profiles: [p4]
+    source: 自编
+  - id: sg-tokenization-p4-16
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: BPE初始词表只含a、b、c、d。若每轮都加入一个此前没有的新符号，词表达到9项需要几轮？
+    answers: ['5', 五, 5轮, 五轮]
+    normalize: number
+    explanation: 初始有4项，合并产生的新符号加入词表，旧符号仍保留。还需增加9－4＝5项，所以需要5轮。
+    profiles: [p4]
+    source: 自编
+  - id: sg-tokenization-p4-17
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 根据分词程序留下的运行记录，判断它用了哪种方法。
+    pairs: [[从左端开始，每次取词典中能匹配的最长片段, 正向最大匹配], [比较多个切分方案的概率，保留概率最大的方案, 统计语言模型分词], [先给每个字预测位置标签，再还原词的边界, 序列标注分词]]
+    explanation: 三种方法的判断依据分别是当前位置的匹配长度、整个方案的概率和每个字的位置标签。
+    profiles: [p4]
+    source: 自编
+  - id: sg-tokenization-p4-18
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 三个切分方案的概率因子分别为甲(0.8,0.2)、乙(0.5,0.4)、丙(0.9,0.1)。按概率乘积应选哪个？
+    options: [甲, 乙, 丙]
+    answer: 1
+    explanation: 甲的乘积为0.16，乙为0.20，丙为0.09。乙的整体概率最大，不能只比较第一个因子。
+    profiles: [p4]
+    source: 自编
+  - id: sg-tokenization-p4-19
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 把一句话译成另一种语言，即使意思不变，用同一个模型切分后，两句话的词元数也可能不同。
+    answer: true
+    explanation: 词元数取决于具体文本怎样被切分，不只取决于句子的意思。
+    profiles: [p4]
+    source: 自编
+  - id: sg-tokenization-p4-20
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要区分“新词不在词典中”和“已有词之间有歧义”，请排列排查步骤。
+    steps: [运行词典分词程序，得到实际切分结果, 将实际结果与预期切分对照，定位切分不同的片段, 针对该片段，核对预期词和实际匹配词是否在词典中, 依据核对结果判断是缺词还是已有词的匹配冲突]
+    explanation: 先定位边界差异，再检查相关词条。预期词缺失与多个已收录词相互竞争，是两种不同的问题。
+    profiles: [p4]
+    source: 自编
+  - id: sg-tokenization-p4-21
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: BPE语料有1个“abc”和2个“bc”，初始按字符切，不跨词统计。第一轮应选哪对符号，频次是多少？
+    options: [a与b，1次, b与c，2次, b与c，3次, a与c，1次]
+    answer: 2
+    explanation: “abc”贡献一次(a,b)和一次(b,c)，两个“bc”再贡献两次(b,c)。所以(b,c)以3次成为最高频相邻对。
+    profiles: [p4]
+    source: 自编
+  - id: sg-tokenization-p4-22
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 模型只接受词表中的词元。坚持按整词编码时，遇到一个未收录的校队名称，什么现象属于OOV？
+    options: [校队名称在文章中出现了多次, 名称已被正确切出，却查不到整词编号, 名称有整词编号，但文章的词元总数超限]
+    answer: 1
+    explanation: OOV指未登录词：即使词的边界切对了，只要词表没有这个整词，就不能查到它对应的整词编号。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---
