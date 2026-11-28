@@ -36,8 +36,8 @@ try:
 except urllib.error.HTTPError as e:
     sys.exit(f"{'注册' if register else '登录'}失败：HTTP {e.code} {e.read().decode('utf-8', 'replace')}")
 if sid == "new" or sid.startswith("new:"):
-    profile = json.load(OPENER.open(BASE + "/api/pack"))["default_profile"]
-    body = {"profile_id": profile, **({"topic_id": sid[4:]} if sid.startswith("new:") else {})}
+    # 不带 profile_id：让后端按账号的学段走（以前这里硬带课程包的 default_profile，高中账号会落到 p2）
+    body = {"topic_id": sid[4:]} if sid.startswith("new:") else {}
     req = urllib.request.Request(BASE + "/api/sessions", data=json.dumps(body).encode(), headers=JSON)
     sid = json.load(OPENER.open(req))["id"]
     print("SESSION", sid)
