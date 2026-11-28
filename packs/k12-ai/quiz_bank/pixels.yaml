@@ -1,0 +1,111 @@
+# scenegen 生成（tools/scenegen/quiz.py）：图片是由数字组成的 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: pixels
+items:
+  # --- scenegen p1 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-pixels-p1-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 把校园照片放得很大，看到的小方格叫什么？
+    options: [像素, 镜头, 按钮]
+    answer: 0
+    explanation: 照片是由许多小方格拼成的。每个小方格只有一种颜色，叫作像素。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u2-1]
+    source: 自编
+  - id: sg-pixels-p1-02
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 黑格记1，白格记0。从左到右，白黑黑怎么记？
+    options: ['100', '011', '010']
+    answer: 1
+    explanation: 第一格是白的，记0；接下来两格是黑的，各记1。连起来就是011。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u2-1]
+    source: 自编
+  - id: sg-pixels-p1-03
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 同学们站成长长的一排，怎么拍更容易拍全？
+    options: [竖着拍, 横着拍]
+    answer: 1
+    explanation: 横着拍时，画面左右更宽，队伍两端的同学也容易拍进去。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u2-1]
+    source: 自编
+  - id: sg-pixels-p1-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 想用平板拍清一朵花，这三步怎么排？
+    steps: [双手拿稳平板, 轻点屏幕上的花, 轻点拍照按钮]
+    explanation: 先拿稳平板，再点屏幕上的花，让花看起来清楚，最后按拍照按钮。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u2-1]
+    source: 自编
+  - id: sg-pixels-p1-05
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 我想拍同桌的笑脸，要先问他愿不愿意。
+    answer: true
+    explanation: 能不能拍，要让同桌自己决定。他同意了再拍，就是尊重他。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u2-1]
+    source: 自编
+  - id: sg-pixels-p1-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 把花朵照片放得很大，看到的一格格小色块叫什么？
+    options: [相框, 像素, 水印]
+    answer: 1
+    explanation: 每个小色块都是一个像素。许多像素拼在一起，就成了花朵的图片。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u2-2]
+    source: 自编
+  - id: sg-pixels-p1-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 用1记黑格，0记白格。把一格由白涂黑，数字怎么变？
+    options: [由1变成0, 还是0, 由0变成1]
+    answer: 2
+    explanation: 这一格原来是白色，记作0；涂成黑色后，就要改记为1。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u2-2]
+    source: 自编
+  - id: sg-pixels-p1-08
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 这些照片怎么改？给每个问题找个办法。
+    pairs: [[画面太暗, 调亮一点], [整张图横倒了, 旋转图片], [四周空白太多, 裁去多余空白]]
+    explanation: 调亮能让暗处看得更清楚，旋转能把横倒的图转正。裁去多余空白，能让想展示的东西更突出。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u2-2]
+    source: 自编
+  - id: sg-pixels-p1-09
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 想让荷花照片看起来像水彩画，可以怎么做？
+    options: [用水彩滤镜, 加圆形相框, 加名字水印]
+    answer: 0
+    explanation: 水彩滤镜能让照片里的荷花看起来像用水彩画出来的。相框装饰的是图片的边缘。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u2-2]
+    source: 自编
+  - id: sg-pixels-p1-10
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 想给同学的照片加相框，也要先问问他同不同意。
+    answer: true
+    explanation: 就算是想让照片更好看，也要尊重同学的想法，得到同意后再修改。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u2-2]
+    source: 自编
+  # --- scenegen p1 结束 ---

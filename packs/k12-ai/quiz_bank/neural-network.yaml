@@ -1,0 +1,67 @@
+# scenegen 生成（tools/scenegen/quiz.py）：神经网络是怎么工作的 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: neural-network
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-neural-network-p3-01
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 一张手写数字灰度图有28行、28列像素。若每个输入节点接收一个像素值，输入层需要多少个节点？
+    answers: ['784', ７８４, 七百八十四]
+    normalize: number
+    explanation: 每行有28个像素，共28行，所以需要28×28＝784个输入节点。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-5]
+    source: 自编
+  - id: sg-neural-network-p3-02
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 识别一张手写数字图时，把各层与它所做的事连起来。
+    pairs: [[输入层, 接收图像的像素值], [隐藏层, 利用上一层的输出提取或组合笔画特征], [输出层, 给出数字0～9各自的得分]]
+    explanation: 像素值是识别的起点。经过隐藏层的加工，输出层依据提取到的特征为各个数字类别打分。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-5]
+    source: 自编
+  - id: sg-neural-network-p3-03
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 一张标为“9”的训练图中，数字3、7、9的输出得分分别为0.12、0.51、0.34，其余均低于0.12。网络预测的是哪个数字？
+    options: ['3', '7', '9']
+    answer: 1
+    explanation: 先比较三个得分：0.51＞0.34＞0.12，其余得分又都低于0.12。因此最高分对应的7是预测结果，9是真实标签。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-5]
+    source: 自编
+  - id: sg-neural-network-p3-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 训练时，程序读入了一张标为“9”的图像。把从计算预测到更新权重的步骤排好。
+    steps: [从输入层向输出层逐层计算，得到各数字的得分, 对照得分和真实标签，计算损失, 从输出层往回计算各个权重应往哪个方向调整, 按算出的方向微调权重]
+    explanation: 前向传播先算出预测结果，才能对照标签计算损失。反向传播根据损失算出调整方向，程序再据此更新权重。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-5]
+    source: 自编
+  - id: sg-neural-network-p3-05
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 要让网络学会识别“8”，必须先由人给每张训练图中的两个圆圈分别做标记，只标数字类别还不够。
+    answer: false
+    explanation: 本课使用数字类别作为标签。网络在训练中调整权重，可以自己学到圆圈、弯钩等有助于识别的特征。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-5]
+    source: 自编
+  - id: sg-neural-network-p3-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 画板程序调用训练好的模型识别新写的数字时，可以只做前向传播，不调整权重。
+    answer: true
+    explanation: 识别时使用的是训练阶段已经学到的权重。新图像经过网络就能得到各类得分，不需要为这次识别再做反向传播。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-5]
+    source: 自编
+  # --- scenegen p3 结束 ---

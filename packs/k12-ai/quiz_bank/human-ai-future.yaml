@@ -1,0 +1,118 @@
+# scenegen 生成（tools/scenegen/quiz.py）：人机协作与未来 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: human-ai-future
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-human-ai-future-p3-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 医院引入能在影像上标出可疑位置的系统后，医生的工作会怎样变化？
+    options: [系统标出可疑位置，医生把标记直接作为最终诊断, 系统辅助初筛，医生复核影像并作出最终诊断, 系统只保存影像，医生仍须独自查找所有可疑位置]
+    answer: 1
+    explanation: 系统可以分担影像初筛任务，但可疑位置只是线索。医生仍需运用专业知识作出判断，并对诊断负责。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-2]
+    source: 自编
+  - id: sg-human-ai-future-p3-02
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 车辆前方出现障碍物时，将智能辅助驾驶系统从感知到响应的三个步骤排序。
+    steps: [摄像头和雷达采集前方路况信息, 算法分析采集的信息，判断是否有碰撞风险, 系统根据风险判断发出刹车指令]
+    explanation: 判断风险需要先获得路况数据，发出刹车指令又依赖风险判断。这体现了“输入→处理→输出”的流程。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-2]
+    source: 自编
+  - id: sg-human-ai-future-p3-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 按课上的智能辅助诊断系统案例，将参与单位与各自承担的主要任务连线。
+    pairs: [[科研机构, 研发识别医学影像的算法], [医院, 提供研究所需的医疗数据], [科技公司, 开发可供医生使用的软硬件系统], [政府, 提供政策支持和监管措施]]
+    explanation: 识别算法要成为医生能用的产品，需要医疗数据、工程开发和实施环境等多方面支持。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-2]
+    source: 自编
+  - id: sg-human-ai-future-p3-04
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 一家企业能用外部平台开发智能产品，就说明它已经掌握了该平台的核心技术。
+    answer: false
+    explanation: 能够调用平台的功能，不等于能够自主研发和改进平台。判断核心技术是否自主可控，关键看是否真正掌握了这项技术。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-2]
+    source: 自编
+  - id: sg-human-ai-future-p3-05
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 展示国产芯片时，小组强调它能为大模型训练提供计算能力。在“数据、算法、算力”中，这对应哪一项？
+    answers: [算力]
+    explanation: 芯片执行训练所需的计算，提供的是算力；数据是处理的对象，算法是处理的方法。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-2]
+    source: 自编
+  - id: sg-human-ai-future-p3-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 制作智能创新成果卡片时，即使是 AI 推荐的应用案例，小组也应核实该技术是否确实用于这个场景。
+    answer: true
+    explanation: AI 可以帮助整理资料，但可能把技术和应用场景配错。发布卡片的小组需要核实信息，对展示的内容负责。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-2]
+    source: 自编
+  - id: sg-human-ai-future-p3-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 城铁引入了客流预测系统。下列哪项最能说明调度员的工作会怎样变化？
+    options: [调度员只需转发系统建议，不必判断是否适用, 系统分析大量客流数据，调度员结合站台实况决定是否增派人员, 调度员仍需逐条统计客流，系统负责与现场乘客沟通并作最终决定]
+    answer: 1
+    explanation: 预测系统可以接手大量数据分析，但调度员仍需了解现场情况，为调度决定负责。改变的是职业中的部分任务。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-3]
+    source: 自编
+  - id: sg-human-ai-future-p3-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 交通调度系统长期运行稳定，管理部门就不必再演练系统故障时如何人工接管。
+    answer: false
+    explanation: 长期稳定不等于不会故障。保留人工接管演练，才能让工作人员在系统失灵时继续组织交通。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-3]
+    source: 自编
+  - id: sg-human-ai-future-p3-09
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 助老防摔贴由服务器判断是否疑似跌倒。把从采集数据到人工响应的步骤排好。
+    steps: [防摔贴的传感器采集佩戴者的动作数据, 防摔贴将采集到的数据发送给服务器, 服务器根据数据判断是否疑似跌倒, 若判为疑似跌倒，手机应用向指定人员发出提醒, 指定人员根据提醒联系老人、了解情况并及时提供帮助]
+    explanation: 系统要先取得并分析动作数据，才能触发提醒。提醒帮助人及时发现异常，但不能代替实际救助。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-3]
+    source: 自编
+  - id: sg-human-ai-future-p3-10
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 小组用AI起草了拥堵模拟报告，即使已注明使用AI，提交前仍要核对报告中的结论是否符合实验记录。
+    answer: true
+    explanation: 注明使用AI说明了初稿的来源，核对实验记录才能判断结论是否有依据。提交报告的小组仍要对内容负责。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-3]
+    source: 自编
+  - id: sg-human-ai-future-p3-11
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 小组想单独检验入场速率的影响。对比两次模拟时，入口数量、出口位置、入场速率这三项中应改变几项？
+    answers: ['1', 一, 1项, 一项, １, １项]
+    normalize: number
+    explanation: 只改变入场速率，其余设置保持不变，才能判断拥堵变化是否与入场速率有关。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-3]
+    source: 自编
+  # --- scenegen p3 结束 ---

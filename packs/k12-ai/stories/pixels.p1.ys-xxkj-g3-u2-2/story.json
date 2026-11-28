@@ -1,0 +1,43 @@
+{
+ "title": "翅尖的小月牙",
+ "pages": [
+  {
+   "heading": "先问小熊",
+   "text": "小熊拍的蝴蝶照有点暗。\n小兔问：“能改一改，挂到班级照片角吗？”\n小熊笑着点点头。",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "放大瞧瞧",
+   "text": "小兔把照片放大，再放大。\n咦，翅膀是用小色格拼成的！\n这样的小色格，叫像素。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "翅膀亮起来",
+   "text": "电脑用数字记下每格的红、绿、蓝。\n一格格排好，就是一张数字表。\n小兔和小熊把照片调亮一点。\n瞧，翅尖上藏着弯弯的月牙纹！",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "月牙去哪了",
+   "text": "小兔给照片加上了宽宽的花边。\n“咦，月牙呢？”小熊凑近瞧。\n它们比了比，原来花边盖住了翅尖！",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "这回看见啦",
+   "text": "它们换上细细的相框，挂好照片。\n同学们一眼就看见了翅尖的小月牙。\n小兔笑了：“这回，花边没抢风头！”",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "照片由用数字记颜色的小格子拼成，调亮或加框时，要让最想给大家看的地方更清楚。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g3/u2-2",
+  "characters": "Bunny is a cream rabbit in mint overalls with a floppy ear. Bear is a cinnamon bear wearing a sunflower-yellow scarf.",
+  "scenes": [
+   "Bunny gestures toward the classroom photo corner with a hopeful smile while Bear nods beside her.",
+   "Bunny and Bear lean over a patchwork of tiny colored tiles at the classroom table with curious faces.",
+   "Bunny and Bear lean close together at the classroom desk with delighted smiles as Bunny traces a crescent in the air.",
+   "Bunny peers through a broad flowery frame at the classroom table while Bear lifts its leafy edge with a puzzled frown.",
+   "Bunny and Bear beam beside a slim wooden frame in the classroom photo corner as their classmates lean closer with delight."
+  ]
+ }
+}

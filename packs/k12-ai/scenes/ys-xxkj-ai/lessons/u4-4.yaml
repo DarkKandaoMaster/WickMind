@@ -1,0 +1,36 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第19课 聚类辅助推理
+# 场景：在文献整理工作室，两名学生面对混在一起的古书散页，准备尝试按内容相似程度分组。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u4-4.webp
+style: teen
+intro: 这批散页可能来自4本书，却没标出各自的书名。先去原理板看看，能不能让内容相近的散页先聚到一起？
+why_hint: 点我可以直接语音提问，比如：明明已经分过组了，为什么挪动中心后还要再分一次？
+summary: 你学会了用聚类整理没有标签的数据：按特征把相似的文献先分到一起，再核查结果，而不是直接认定它们来自同一本书。
+sticker: {id: cluster-curator, title: 文献整理员}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 2.9, y: 35.6, w: 24.5, h: 25.7, skin: glass, label: 原理板, sub: 散页如何分组}
+  cards:
+  - title: 没有书名怎么分
+    text: 散页没标书名，能不能先把内容相近的放在一起？不靠已有的类别标签，而是根据数据自身的特征分组，这叫**聚类**，属于无监督学习。
+  - title: 把内容变成点
+    text: 先对文本分词，再用一组数表示片段的**内容特征**。把每个片段想成一个点，就可以用点之间的距离比较它们在这些特征上有多相似。
+  - title: 先分组，再挪中心
+    text: '**K均值**里的K是事先定好的组数。想分4组，就先选4个点当中心。每个点归到离它最近的中心所在的组，再把每组的中心挪到组内所有点的**平均位置**。'
+  - title: 分过一次就够了吗
+    text: 中心一挪，原本离甲中心最近的点，可能离乙中心更近了。所以要按新中心再分组，再求平均位置，直到**分组不再变化**。
+  - title: 动手试试
+    text: 从几本书中各取5个章节，记下出处后遮住书名，打乱再聚类。最后对照出处：同组章节真的来自同一本书吗？试着改变**分组数量**，看看结果有什么不同。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-ai-u4-4
+  entry: {type: object, x: 74.7, y: 53.9, w: 16.3, h: 13.5, skin: screen, label: 动手做, sub: 排出文献整理流程}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 聚类原理五问}

@@ -1,0 +1,26 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第21课 智慧社会与个人生活 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 拆解智能服务
+  intro: 把每张动作卡拖到对应的环节。看清卡上具体做了什么，同一种服务的卡不一定放在一起。
+  praise:
+  - 你把获取信息、作出判断和采取行动分清了。
+  - 现在你能解释，为什么记录车速和建议改道不是同一个环节。
+  hints:
+  - 先找输入和输出，比如麦克风录下了什么，扬声器又播放了什么。
+  - 利用已有信息来预测或选择，属于决策。
+  baskets:
+  - {id: sense, label: 感知}
+  - {id: decide, label: 决策}
+  - {id: act, label: 执行}
+  cards:
+  - {text: 推荐系统记录视频停留时长, basket: sense}
+  - {text: 导航播报转弯指令, basket: act}
+  - {text: 语音助手判断你想设提醒, basket: decide}
+  - {text: 导航收集车辆的位置和速度, basket: sense}
+  - {text: 推荐系统展示排好序的视频, basket: act}
+  - {text: 语音助手用麦克风录下请求, basket: sense}
+  - {text: 导航根据路况规划路线, basket: decide}
+  - {text: 语音助手按请求设置提醒, basket: act}
+  - {text: 推荐系统预测你会喜欢哪段视频, basket: decide}

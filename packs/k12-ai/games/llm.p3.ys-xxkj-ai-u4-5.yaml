@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第20课 会“思考”的推理模型 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 沙漏计时复盘
+  intro: 把操作按先后排好，从两个沙漏同时启动开始。检查每一次翻转和最后的停止，是哪个沙漏刚好流完，给了你行动的信号？
+  praise:
+  - 你找到了第9分钟看得见的停止信号。
+  - 最后一次翻转前，大沙漏下半部只积了能流1分钟的沙，翻过来就恰好再流1分钟。
+  hints:
+  - 小沙漏第一次流完就翻转，它第二次流完时，一共过了8分钟。
+  - 留意第7分钟到第8分钟之间，有多少沙落入了大沙漏的下半部。
+  steps:
+  - {id: begin, text: 同时启动大、小沙漏，从这一刻开始计时。}
+  - {id: small, text: 小沙漏第一次流完，立刻翻转小沙漏，大沙漏继续流。}
+  - {id: large, text: 大沙漏第一次流完，立刻翻转大沙漏，小沙漏继续流。}
+  - {id: reverse, text: 小沙漏第二次流完，立刻再次翻转大沙漏。}
+  - {id: finish, text: 大沙漏上半部那点沙流完，停止计时。}

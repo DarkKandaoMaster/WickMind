@@ -1,0 +1,58 @@
+# scenegen 生成（tools/scenegen/quiz.py）：信息与数据 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: info-and-data
+items:
+  # --- scenegen p1 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-info-and-data-p1-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 餐厅想知道机器人送了几份饭，该记下什么？
+    options: [饭菜的名字, 送饭的份数, 送饭的时间]
+    answer: 1
+    explanation: 把送了几份饭数一数，再记下来。这个数就是餐厅要收集的数据。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u1-1]
+    source: 自编
+  - id: sg-info-and-data-p1-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 纸上只写了“28”，就能确定今天气温是28度。
+    answer: false
+    explanation: 28可能是气温，也可能是班里的人数。要知道它记的是什么，才能明白它的意思。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u1-1]
+    source: 自编
+  - id: sg-info-and-data-p1-03
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 帮小华把每条记录和它的意思连起来。
+    pairs: [[熬粥：早上五点半, 几点开始熬粥], [天气：晴, 天气怎么样], [超市付款：十元, 付了多少钱]]
+    explanation: 第一条记的是时间，第二条记的是天气，第三条记的是钱数。看清记的是什么，就能读懂记录。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u1-1]
+    source: 自编
+  - id: sg-info-and-data-p1-04
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 视频聊天时，小华的声音在计算机里用什么表示？
+    options: [一根根细线, 一阵阵风, 一串串数字]
+    answer: 2
+    explanation: 声音可以变成一串串数字，这样计算机就能处理它了。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u1-1]
+    source: 自编
+  - id: sg-info-and-data-p1-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 口算记录写着“做了8题，答对6题”，你知道了什么？
+    options: [答对了6题, 只做了6题, 用了8分钟]
+    answer: 0
+    explanation: 8记的是做过的题数，6记的是答对的题数。这条记录没说用了多少分钟。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u1-1]
+    source: 自编
+  # --- scenegen p1 结束 ---

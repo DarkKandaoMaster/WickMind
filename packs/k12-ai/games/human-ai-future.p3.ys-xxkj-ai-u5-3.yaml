@@ -1,0 +1,24 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第23课 智慧社会与智能治理 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 出口要不要挪
+  intro: 公园准备调整出口。把步骤排好，让工作人员既能比较模拟结果，又不把预测直接当成决定。
+  praise:
+  - 你先留下原方案的结果，再只改出口位置，两次模拟就有了比较的依据。
+  - 最后还让工作人员到现场核实，这一步让模型建议真正用得上。
+  hints:
+  - 先想想，要判断一个改动有没有用，需要拿什么和改动后的结果比较？
+  - 模型可以提示哪里可能拥堵，但最后要由人结合现场情况作决定。
+  steps:
+  - {id: setup, text: 按原布局设置出入口和障碍物，设定入场速率}
+  - {id: baseline, text: 运行原方案，记下出现拥堵提示的位置}
+  - {id: change, text: 只移动出口，保持其他条件不变，再运行一次}
+  - {id: compare, text: 对照两次结果，判断移动出口是否缓解了拥堵}
+  - {id: review, text: 工作人员带着比较结果核实现场，再决定是否调整}
+  start:
+  - change
+  - compare
+  - baseline
+  - review
+  - setup

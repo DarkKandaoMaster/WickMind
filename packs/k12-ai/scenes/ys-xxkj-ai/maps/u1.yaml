@@ -1,0 +1,10 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 人工智能专册 第一单元 走进人工智能 闯关地图
+image: img/map-u1.webp
+style: teen
+intro: 欢迎来到智感城！跟小灯闯过四站，把身边的人工智能看个明白！
+levels:
+- {lesson: u1-1, x: 24.2, y: 81.7}
+- {lesson: u1-2, x: 51.0, y: 64.6}
+- {lesson: u1-3, x: 63.2, y: 50.2}
+- {lesson: u1-4, x: 71.5, y: 39.1}
+chest: {x: 82.0, y: 37.0}

@@ -1,0 +1,24 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第5课 文本处理的基本单位 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 造一张词表
+  intro: 把步骤卡排好，让机器从一段文本出发，一轮轮找出新的词元。
+  praise:
+  - 排对了，你找到了合并的依据：两块要相邻，还要一起出现得足够多。
+  - 每次合并后重新统计，刚形成的词元也有机会接着和邻居合并。
+  hints:
+  - 还没数过相邻组合，就不知道该先合并哪一对。
+  - 合并会改变谁和谁相邻，下一轮要看更新后的分块。
+  steps:
+  - {id: initial, text: 把训练文本拆成单个字符，用出现过的字符建立初始词表。}
+  - {id: count, text: 按当前分块，统计每种相邻块对出现的次数。}
+  - {id: choose, text: 比较统计结果，选出出现次数最多的一种块对。}
+  - {id: merge, text: 在文本中合并选中的块对，把新词元加入词表。}
+  - {id: repeat, text: 如果词表还没达到设定大小，就按新的分块再统计、再合并。}
+  start:
+  - count
+  - merge
+  - initial
+  - repeat
+  - choose

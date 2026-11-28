@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:19）：教学指南 三年级 第3课 体验人机交互
+# 场景：植物园里，小夏和爸爸蹲在花丛旁，小夏正用平板给一朵粉色康乃馨拍照，想知道它叫什么。
+# 构图 k-sign-board；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u1-3.webp
+style: kid
+intro: 这朵粉花叫什么？先去告示牌那儿，看看小夏怎么请平板帮忙吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：我不会读这个字，怎么查呢？
+summary: 认花可以拍照，放大图片可以触屏，查生字可以手写，点歌可以用语音。
+sticker: {id: garden-helper, title: 交互小能手}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 0.0, y: 28.5, w: 22.6, h: 21.0, skin: wood, label: 讲一讲, sub: 请平板来认花}
+  cards:
+  - title: 这是什么花？
+    text: 打开识花软件，**对准花拍照**。平板认出花，显示了花名。
+    visual: {kind: image, src: img/u1-3-c1.webp}
+  - title: 花名太小啦
+    text: 小夏想看清图片里的“馨”字。两根手指贴着屏幕分开，图片就**放大**啦。
+  - title: 这个字怎么读？
+    text: 不会读，也能查。选好**手写**，照着写下“馨”字。看看查到的读音吧。
+  - title: 试试说花名
+    text: 按住话筒键，说“康乃馨”。平板把**声音变成文字**。对一对，它听准了吗？
+- id: story
+  kind: story
+  story: speech.p1.ys-xxkj-g3-u1-3
+  entry: {type: bubble, x: 31.0, y: 24.0, icon: book, label: 听故事, sub: 一朵花的名字}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g3-u1-3
+  entry: {type: object, x: 83.3, y: 38.0, w: 16.2, h: 23.8, skin: chalk, label: 连一连, sub: 帮小夏选办法}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 47.0, y: 23.0, icon: question, label: 考考你, sub: 哪种方式合适}

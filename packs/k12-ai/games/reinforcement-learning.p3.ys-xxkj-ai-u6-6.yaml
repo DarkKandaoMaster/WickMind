@@ -1,0 +1,19 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第30课 训练模型玩游戏 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 还原训练循环
+  intro: 从读入当前画面开始，把步骤排成一轮训练。留意模型什么时候预测，什么时候才拿到反馈。
+  praise:
+  - 排对了，模型先行动，才知道这一步带来了什么结果。
+  - 你还找到了学习发生的地方：模型根据估值误差调整参数，而不只是记下得分。
+  hints:
+  - 要决定是否采用模型推荐的动作，先得知道它给两个动作的估值。
+  - 只有拿到奖励和下一状态，才能回头检查刚才的估值。
+  steps:
+  - {id: observe, text: 读入当前游戏画面}
+  - {id: estimate, text: 估计跳跃和保持各自的价值}
+  - {id: act, text: 按探索率决定随机选还是选高估值动作，并执行}
+  - {id: feedback, text: 从游戏中获得奖励和下一状态}
+  - {id: compare, text: 估算这一步的回报，与原先对该动作的估值比较}
+  - {id: update, text: 根据误差更新网络参数}

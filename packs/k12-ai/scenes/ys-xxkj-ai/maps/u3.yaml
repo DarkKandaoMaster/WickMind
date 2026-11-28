@@ -1,0 +1,12 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 人工智能专册 第三单元 图像、声音与视频的智能生成 闯关地图
+image: img/map-u3.webp
+style: teen
+intro: 欢迎来到灵感之城！跟小灯闯过六关，让脑海里的画面有声又有戏！
+levels:
+- {lesson: u3-1, x: 19.2, y: 82.0}
+- {lesson: u3-2, x: 30.3, y: 72.4}
+- {lesson: u3-3, x: 46.5, y: 58.7}
+- {lesson: u3-4, x: 62.7, y: 49.3}
+- {lesson: u3-5, x: 78.1, y: 40.4}
+- {lesson: u3-6, x: 87.7, y: 28.3}
+chest: {x: 94.0, y: 35.0}

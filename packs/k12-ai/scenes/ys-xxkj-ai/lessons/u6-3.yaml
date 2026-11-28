@@ -1,0 +1,37 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第27课 智能环境播报助手
+# 场景：无障碍设计工作室里，一位视障体验者用手机拍摄前方的矮凳并听取播报，学生在旁核对描述是否符合实景。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u6-3.webp
+style: teen
+intro: 手机拍到了前面的矮凳，怎样让体验者也能听到这条信息？先去原理板看看，一张照片是怎么变成一句播报的。
+why_hint: 点我可以直接语音提问，比如：如果播报把矮凳说成了桌子，该先检查图像描述，还是检查语音合成？
+summary: 你学会了把手机拍摄、图像描述、语音合成和播放连成一个环境播报系统，也知道要对照实景核对播报。
+sticker: {id: scene-narrator, title: 环境播报员}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 3.1, y: 35.2, w: 22.7, h: 26.9, skin: glass, label: 原理板, sub: 照片怎样变成语音}
+  cards:
+  - title: 听不到的照片
+    text: 手机拍到了前面的矮凳，可照片本身不会开口。要让视障使用者听到画面中的信息，助手需要先**描述画面**，再把描述念出来。
+    visual: {kind: image, src: img/u6-3-c1.webp}
+  - title: 手机负责采集
+    text: 手机和作为服务器的计算机连入**同一局域网**。使用者用手机摄像头拍下前方环境，手机把图像传给服务器。如果画面里拍到了别人，上传前要先征得对方同意。
+  - title: 模型负责描述
+    text: 服务器把**图像和提示词**交给图像描述模型。提示词可以是“描述这张图片”。模型返回的是文字，例如“画面中央有一张矮凳”，还不是声音。
+  - title: 让描述出声
+    text: 服务器用**语音合成**把描述文字变成音频，再把音频传回手机，由扬声器或耳机播放。环境提示不仅要说得清楚，也要让使用者及时听到。
+  - title: 动手试试
+    text: 拿一张矮凳的照片测试助手：先对照照片检查**描述文字**，再听播报。如果文字已经把矮凳说成了桌子，即使声音很清楚，也应先检查图像描述环节。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-ai-u6-3
+  entry: {type: object, x: 78.5, y: 52.2, w: 14.7, h: 14.5, skin: screen, label: 接流程, sub: 从拍摄到播报}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: question, label: 测一测, sub: 辨清播报各环节}

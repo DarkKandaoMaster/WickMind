@@ -1,0 +1,17 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第8课 注意力与文本生成 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 还原一次接词
+  intro: 句子停在了小猫喜欢吃。请把步骤卡排好，看看模型怎样利用前文来接下一个词。
+  praise:
+  - 你把打分和使用分数的先后关系理清了。
+  - 有了权重，模型就能让更相关的信息在这一步发挥更大的作用。
+  hints:
+  - 先比较各词与当前位置有多相关，再把分数换成权重。
+  - 汇总的是前文各词的信息，不是直接选分数最高的词当答案。
+  steps:
+  - {id: score, text: 计算前文各词与当前位置的相关程度，分别打分}
+  - {id: weight, text: 把这些分数换成总和为1的权重}
+  - {id: combine, text: 按权重汇总前文各词的信息}
+  - {id: predict, text: 利用汇总后的信息预测下一个词}

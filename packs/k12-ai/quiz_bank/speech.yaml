@@ -1,0 +1,112 @@
+# scenegen 生成（tools/scenegen/quiz.py）：语音识别与合成 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: speech
+items:
+  # --- scenegen p1 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-speech-p1-01
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 想开口查花名，该怎么做？请排一排。
+    steps: [打开搜索页面, 按住话筒说花名, 查看搜索结果]
+    explanation: 先打开搜索页面，再按住话筒键说出花名。等手机听清了，就能看到查到的内容。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u1-3]
+    source: 自编
+  - id: sg-speech-p1-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 你说“康乃馨”，搜索框里就有了这三个字。手机做了什么？
+    options: [把花拍成照片, 把声音变成字, 把字念出声]
+    answer: 1
+    explanation: 你说的是声音，搜索框里出现的是文字。这就像手机用“耳朵”听出了你说的花名。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u1-3]
+    source: 自编
+  - id: sg-speech-p1-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 导航把“前方右转”念出来，是在用机器的“嘴巴”。
+    answer: true
+    explanation: 导航把文字变成声音，让人听到该往哪儿走。这就像机器在开口说话。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u1-3]
+    source: 自编
+  - id: sg-speech-p1-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 你在吵闹的地方说花名，手机总听错。怎么办？
+    options: [把屏幕调亮, 把花名说得更快, 到安静处慢慢说]
+    answer: 2
+    explanation: 旁边的声音也会传进话筒。到安静的地方，把花名慢慢说清楚，手机就更容易听对。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u1-3]
+    source: 自编
+  # --- scenegen p1 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-speech-p3-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 校园广播站给采访录音配实时字幕。录音里说的是“诗词”，字幕却显示“诗辞”。哪个环节出了错？
+    options: [语音合成：把播报稿读出声, 语音识别：把采访语音转成文字, 语音活动检测：判断是否有人说话]
+    answer: 1
+    explanation: 错误出现在从语音到字幕的转换中。语音识别不仅要辨认发音，还要结合上下文选出合适的词。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-5]
+    source: 自编
+  - id: sg-speech-p3-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一段收款通知听起来很像老师本人的声音，仅凭这一点就能确认是老师发的。
+    answer: false
+    explanation: 声音克隆可以模仿特定人的嗓音。遇到收款通知，不能只听声音判断身份，应通过已知可靠的联系方式向本人核实。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-5]
+    source: 自编
+  - id: sg-speech-p3-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 广播站试做诗词朗读音频。请把制作方法与对应的操作连起来。
+    pairs: [[单字拼接, 把每个字的录音按诗句中的次序接起来], [分词组合, 先把诗句切成词语，再按词语生成语音], [大模型生成, 把整首诗输入语音生成模型，获得完整朗读音频]]
+    explanation: 前两种方法的区别在于处理单位是单字还是词语；第三种方法由模型根据输入文本生成完整朗读。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-5]
+    source: 自编
+  - id: sg-speech-p3-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 同学问语音助手“今天有什么校园活动？”。从收到问话到播报答案，请按先后排列。
+    steps: [识别问话，把语音转成文字, 理解同学想查询今天的校园活动, 查询活动安排，形成文字回复, 把文字回复合成为语音并播放]
+    explanation: 助手先识别并理解问题，再执行查询。得到文字回复后，才用语音合成把答案读出来。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-5]
+    source: 自编
+  - id: sg-speech-p3-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用单字录音拼接诗句时，即使每个字的读音都正确，整句也可能因停顿不当而显得生硬。
+    answer: true
+    explanation: 读音正确不等于朗读自然。停顿和重音需要配合词语和句意，逐字拼接不一定能保留这样的韵律。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-5]
+    source: 自编
+  - id: sg-speech-p3-06
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 广播站用一个麦克风按 16 kHz 采样，为一句朗读连续录音 3 秒。共得到多少个采样值？（填数字）
+    answers: ['48000', '48,000', ４８０００]
+    normalize: number
+    explanation: 16 kHz 表示每秒采样 16000 次。连续录音 3 秒，得到 16000 × 3 = 48000 个采样值。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-5]
+    source: 自编
+  # --- scenegen p3 结束 ---

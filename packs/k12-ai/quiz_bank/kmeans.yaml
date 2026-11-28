@@ -1,0 +1,67 @@
+# scenegen 生成（tools/scenegen/quiz.py）：K-均值聚类 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: kmeans
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-kmeans-p3-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 古文片段已经打乱，书名也被遮住了。要把意思相近的片段聚到一起，最适合比较什么？
+    options: [片段在打乱后的列表中的位置, 从片段中提取的语义特征, 每个片段包含的字数]
+    answer: 1
+    explanation: 语义特征反映文本的意思。列表位置相邻或字数相同，都不能说明两个片段的意思相近。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-4]
+    source: 自编
+  - id: sg-kmeans-p3-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 整理文献时，事先把 K 设为 4，就相当于给每个片段标好了它属于哪本书。
+    answer: false
+    explanation: K＝4 只规定分成四组，并没有指定任何片段的归属；算法仍需根据片段的特征分组。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-4]
+    source: 自编
+  - id: sg-kmeans-p3-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为了让分组符合活动目标，请把每项任务与合适的数据特征连线。
+    pairs: [[把星图中位置相近的星星圈在一起, 星星在图中的坐标], [把容易因相似原因出错的同学分到一组, 每位同学因各种原因出错的题数], [把车展上价格和性能相近的车分到一组, 每辆车的售价和性能数据]]
+    explanation: 聚类根据选取的特征判断是否相似。想比较空间位置，就看坐标；想比较出错原因，就要保留各类原因对应的错题数。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-4]
+    source: 自编
+  - id: sg-kmeans-p3-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 把星星的位置画成数据点，设 K＝2。请将用 K-均值分组的步骤排好。
+    steps: [选两个数据点作为初始中心, 把每个数据点分给离它最近的中心, 把每组中心移到该组所有点的平均位置, 按新中心重新分组，若分组有变化就继续更新中心，直到分组不变]
+    explanation: 有了中心才能比较距离，有了分组才能计算每组的平均位置。中心移动后，还要检查各点的归属是否改变。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-4]
+    source: 自编
+  - id: sg-kmeans-p3-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 四颗星在数轴上的位置为 1、3、7、10，初始中心是 1 和 10。按最近中心分组并更新一次后，右边的中心是多少？
+    answers: ['8.5', '8.50', ８．５, 八点五]
+    normalize: number
+    explanation: 两个初始中心的中点是 5.5，所以 1、3 归左组，7、10 归右组。右组的新中心是（7＋10）÷2＝8.5。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-4]
+    source: 自编
+  - id: sg-kmeans-p3-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用答题时长和错题数给同学分组时，仅把时长从分钟换成秒，就可能改变按距离得到的分组。
+    answer: true
+    explanation: 同一段时长换算成秒后，数值变为原来的 60 倍，而错题数不变。若直接用这些数值比较距离，时长差异对分组的影响就会变大。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-4]
+    source: 自编
+  # --- scenegen p3 结束 ---

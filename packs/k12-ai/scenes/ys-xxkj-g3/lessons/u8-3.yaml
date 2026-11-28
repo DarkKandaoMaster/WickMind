@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:19）：教学指南 三年级 第29课 了解自主可控
+# 场景：科技馆里，小兔握着一把钥匙，和小熊一起看北斗卫星模型，从守好自己的账号说到掌握关键技术。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u8-3.webp
+style: kid
+intro: 小兔的钥匙能锁住宝箱，账号的钥匙是什么呢？先去海报上找一找吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：密码是我自己想的，为什么还不安全？
+summary: 从守好密码到自己造北斗，重要的钥匙要握在自己手里。
+sticker: {id: key-keeper, title: 钥匙小管家}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 5.2, y: 24.0, w: 19.0, h: 29.7, skin: paper, label: 讲一讲, sub: 谁握着钥匙}
+  cards:
+  - title: 自己选就行吗？
+    text: 密码像账号的**钥匙**。小兔选了自己的生日。如果别人也知道呢？
+  - title: 守好密码
+    text: 自己想个好记又难猜的密码。**不同账号用不同密码**。别把密码告诉别人。
+  - title: 再看一把大钥匙
+    text: 北斗能帮船找到自己的位置。我国自己造北斗，也能让它独立工作。
+    visual: {kind: image, src: img/u8-3-c3.webp}
+  - title: 钥匙在谁手里？
+    text: 能自己做主，也能管得住。这就是**自主可控**。你能用北斗的故事说说吗？
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g3-u8-3
+  entry: {type: object, x: 76.0, y: 24.3, w: 21.3, h: 21.1, skin: screen, label: 分一分, sub: 帮小兔守好账号}
+- id: story
+  kind: story
+  story: privacy.p1.ys-xxkj-g3-u8-3
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 小船用上北斗}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 从密码到北斗}

@@ -1,0 +1,22 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 三年级 第19课 认识数字身份 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 小兔上网啦
+  intro: 小兔准备用账号上网啦。看看卡片上的做法，放进合适的篮子吧！
+  praise:
+  - 你帮小兔守好了自己的账号。
+  - 你还提醒它，说话要让人信得过！
+  hints:
+  - 想想账号是谁的。
+  - 这样做能保护自己，也能让别人信任你吗？
+  baskets:
+  - {id: 'yes', label: 可以这样做}
+  - {id: 'no', label: 不要这样做}
+  cards:
+  - {text: 用自己账号学习, basket: 'yes', emoji: 📖}
+  - {text: 偷偷冒用妈妈账号, basket: 'no', emoji: 📱}
+  - {text: 在网上编假消息, basket: 'no', emoji: 💬}
+  - {text: 不转发假消息, basket: 'yes', emoji: ✋}
+  - {text: 告诉陌生人住址, basket: 'no', emoji: 🏠}
+  - {text: 填资料前问爸妈, basket: 'yes', emoji: 🙋}

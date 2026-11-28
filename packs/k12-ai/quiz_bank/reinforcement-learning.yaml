@@ -1,0 +1,129 @@
+# scenegen 生成（tools/scenegen/quiz.py）：强化学习与博弈 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: reinforcement-learning
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-reinforcement-learning-p3-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 程序通过自我对弈学习井字棋。把每个概念与它在对局中的例子连起来。
+    pairs: [[智能体, 决定下一步怎么走的下棋程序], [状态, 落子前双方棋子在棋盘上的分布], [动作, 这一步把棋子下在5号空格], [奖励, 这盘获胜后得到的+1反馈]]
+    explanation: 智能体根据当前状态选择动作；对局结束时，胜负带来的奖励可以用来调整后续策略。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-1]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两个程序首步都下在中心。哪条记录能说明程序是通过强化学习形成这一策略的？
+    options: [程序每次都执行同学写下的规则：“首步选中心”, 程序落子前推演所有后续走法，再根据推演结果选中心, 程序在自我对弈中尝试不同首步，根据胜负调整得分后更常选中心]
+    answer: 2
+    explanation: 同样的落子可能来自不同方法。通过尝试获得胜负反馈，再据此调整选择，才体现了强化学习。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-1]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-03
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 九格从左到右、从上到下编号1～9。棋谱“1524”表示双方依次落子。先手此时下在哪一格能立即获胜？
+    answers: ['3', ３, 三, 3号, 3号格, 第3格, 第三格]
+    normalize: number
+    explanation: 第1、3步是先手走的，分别占了1、2号格；后手占了5、4号格。先手再下3号格，就能在第一行连成三子。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-1]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 生成训练棋谱时，即使一方已经三子连线，也应让双方继续落子到棋盘填满，再把整串数字作为一盘棋的记录。
+    answer: false
+    explanation: 一方三子连线时对局就已结束，后面的数字不属于这盘棋。训练棋谱应在分出胜负时停止记录。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-1]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-05
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 程序要从多盘已知胜负的棋谱中学出一张得分表，再用它对弈。把步骤按先后排列。
+    steps: [按落子顺序复盘第一份棋谱，找出每步落子前的局面, 结合这盘的胜负，为这些局面的可下位置评分，建立初始得分表, 处理其余棋谱，遇到相同局面就累加对应位置的评分, 实战时查找当前局面，从得分最高的空格中选一个落子]
+    explanation: 训练时把多盘棋的反馈累积到对应局面的各个位置；实战时才用学到的得分表选择动作。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-1]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept, simulate]
+    statement: 某局面仅剩3、6、9号格，得分依次为−10、−1、−1。按最高分选步时，程序可以在6号和9号中随机选一个。
+    answer: true
+    explanation: 先比较得分：−1高于−10；再看对应格子：6号和9号并列最高，因此两者都可选。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-1]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 模型刚开始学玩《躲避障碍》，在相似画面下总选“保持”，结果经常撞上障碍。此时哪种训练方式更合适？
+    options: [降低探索率，让模型更多地选择它目前看好的动作, 提高探索率，让模型有更多机会尝试跳跃并获得反馈, 把跳跃设为唯一动作，让模型练习在所有位置起跳]
+    answer: 1
+    explanation: 训练初期，模型对动作价值的估计还不可靠。尝试不同动作，才能收集反馈，学会区分什么时候该跳、什么时候该保持。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-6]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 把游戏画面缩小并转成黑白图，能减少模型要处理的数据，但也可能让较小的障碍物变得难以分辨。
+    answer: true
+    explanation: 缩小画面后，用更少的数字就能描述当前状态，代价是一些影响动作判断的细节可能丢失。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-6]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-09
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把《躲避障碍》中的每项描述与它在强化学习中的作用连起来。
+    pairs: [[绿色方块与前方障碍物的相对位置, 描述状态], [本帧发出的“跳跃”指令, 执行的动作], [碰撞后得到的 −1 分, 环境给出的奖励], [根据当前画面选择保持或跳跃的办法, 智能体的策略]]
+    explanation: 状态描述角色面临的情况，策略决定在这种情况下选什么动作；动作执行后，环境给出奖励作为反馈。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-6]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-10
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 在一次依据模型预测选择动作的训练中，从读入画面开始，将步骤按先后排序。
+    steps: [读入当前游戏画面，预测保持和跳跃的价值, 选出预测价值较高的动作并执行, 从游戏中获得即时奖励和新的画面, 根据奖励和新状态估计回报，与原预测值比较, 利用得到的误差调整模型参数]
+    explanation: 模型先根据当前状态做决定，再用执行动作后得到的反馈检查原先的预测，并据此更新参数。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-6]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-11
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 一局中有50帧未碰撞，每帧得0.01分；期间穿过2根管道，每根另得1分；最后碰撞扣1分。总奖励是多少分？
+    answers: ['1.5', '1.50', 1.5分, 一点五, 一点五分]
+    normalize: number
+    explanation: 未碰撞的50帧共得50×0.01＝0.5分，穿过管道另得2分，最后扣1分，总奖励为0.5＋2－1＝1.5分。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-6]
+    source: 自编
+  - id: sg-reinforcement-learning-p3-12
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 如果跳跃和保持在当前这一帧都得0.01分，模型就应当把这两个动作的价值估计为相同。
+    answer: false
+    explanation: 即时奖励相同，不代表长期回报相同。例如，这一帧跳跃可能来得及避开管道，而保持可能导致下一帧碰撞。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-6]
+    source: 自编
+  # --- scenegen p3 结束 ---

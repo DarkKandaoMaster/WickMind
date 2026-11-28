@@ -1,0 +1,19 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第19课 聚类辅助推理 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 还原整理流程
+  intro: 散页已经打乱了。把步骤卡排好，让整理器从提取内容特征开始，一直做到核查出处。
+  praise:
+  - 你排对了，先把片段分给最近的中心，才能用组内的点算出新中心。
+  - 你还把核查放在了最后，让书名只用来检验结果，不参与分组。
+  hints:
+  - 没有中心，就没法判断哪个中心最近；没有组员，也没法算出全组的平均位置。
+  - 中心移动后，想想哪些步骤需要再做一次。
+  steps:
+  - {id: features, text: 提取内容特征，把每个片段表示成一个点}
+  - {id: centers, text: 计划分4组，从这些点中选4个当初始中心}
+  - {id: assign, text: 把每个点分给离它最近的中心}
+  - {id: update, text: 把各组中心移到本组所有点的平均位置}
+  - {id: repeat, text: 重复分组和移动中心，直到分组不再变化}
+  - {id: check, text: 对照原书，核查同组章节的出处}

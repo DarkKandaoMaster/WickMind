@@ -1,0 +1,118 @@
+# scenegen 生成（tools/scenegen/quiz.py）：注意力与文本生成 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: attention
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-attention-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: “迅速”的编号是20，“桌子”是21，“迅捷”是98。要找出与“迅速”意思最接近的词，应比较什么？
+    options: [词的编号相差多少, 词的语义编码在语义空间中相距多远, 词的写法中有几个相同的字]
+    answer: 1
+    explanation: 编号只能区分词，编号相邻不代表词义相近。语义编码反映词义，可以用编码之间的距离衡量语义相似程度。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-3]
+    source: 自编
+  - id: sg-attention-p3-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 在“房间窗口朝南”和“关闭计算机窗口”中，可以分别利用“房间”和“计算机”的信息，调整“窗口”的语义编码。
+    answer: true
+    explanation: 前一句的“窗口”指建筑上的窗口，后一句指屏幕上的窗口。结合相关词调整编码，才能区分这两种含义。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-3]
+    source: 自编
+  - id: sg-attention-p3-03
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把组合词的语义编码的方法，与它在每个维度上的操作连起来。
+    pairs: [[平均法, 将各词在这一维的数值相加，再除以词数], [加权平均法, 按重要性分配总和为1的权重，将各词在这一维的数值乘以各自权重后相加], [取最大值法, 比较各词在这一维的数值，只保留最大的数值]]
+    explanation: 组合编码时可以让各词贡献相同，也可以突出重要词，或者只保留每一维的极值。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-3]
+    source: 自编
+  - id: sg-attention-p3-04
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 合成文本编码时，甲、乙两词的权重分别是0.75和0.25。它们在某一维的数值分别为8和4，加权后这一维是多少？
+    answers: ['7', '7.0', 七]
+    normalize: number
+    explanation: 甲词在这一维贡献8×0.75＝6，乙词贡献4×0.25＝1。两项相加得到7。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-3]
+    source: 自编
+  - id: sg-attention-p3-05
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用语义距离给搜索结果排序。请把从用户提交问题到显示相关文章的步骤排好。
+    steps: [接收用户提交的问题文本, 用同一模型把问题和候选文章转换为语义编码, 计算问题编码与每篇候选文章编码之间的距离, 按距离从小到大显示候选文章]
+    explanation: 先把问题和文章放到同一语义空间，才能比较它们的距离。按距离衡量相似度时，较近的文章应排在前面。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-3]
+    source: 自编
+  - id: sg-attention-p3-06
+    type: truefalse
+    difficulty: 3
+    tags: [concept]
+    statement: 软件给“今天开放阅览室”和“今天不开放阅览室”打出了很高的相似度分数，据此就能认定两条通知意思一致。
+    answer: false
+    explanation: 两句话谈的是同一件事，但“不”改变了通知的意思。相似度高不等于含义完全一致。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-3]
+    source: 自编
+  - id: sg-attention-p3-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 接力到“小猫／是／一种”时，下一位同学接了“树木”。改用打分规则后，哪种做法最能帮他避免跑题？
+    options: [只看“一种”，想想它后面能接什么词, 看完整前文，重点参考高分词“小猫”来选词, 把高分词“小猫”直接抄作下一个词]
+    answer: 1
+    explanation: “树木”能接在“一种”后面，却不符合整句的意思。高分提示同学考虑“小猫是一种什么”，而不是照抄“小猫”。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-4]
+    source: 自编
+  - id: sg-attention-p3-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 课堂活动由评价者给词打分，真实的语言模型也需要人来给每一步的前文词语打分。
+    answer: false
+    explanation: 评价者是为了方便演示而设置的角色。真实模型会根据当前生成位置与前文的关系，自动计算注意力权重。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-4]
+    source: 自编
+  - id: sg-attention-p3-09
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 使用注意力分布观察器时，要回答左边的问题，应查看右边的哪项信息？
+    pairs: [[模型依次生成了哪些字符？, 从上到下读第一列], [生成某个字符时，哪个前文词最受关注？, 在该字符所在行找分数最高的前文词], [前文词“小猫”受到的关注怎样变化？, 比较“小猫”在不同生成步骤中的分数]]
+    explanation: 每一行对应一个生成步骤：横向比较能找到这一步的重点，跨步骤比较同一个词的分数能看出关注程度的变化。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-4]
+    source: 自编
+  - id: sg-attention-p3-10
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 模型准备生成下一个词时，怎样利用注意力汇集前文信息？请按先后排序。
+    steps: [把当前位置与前文各词作比较，得到相关程度分数, 把分数转换成总和为 1 的权重, 按权重将前文各词的信息加起来]
+    explanation: 先判断相关程度，再确定各词的权重，最后汇集信息。权重大的词在这次汇集中影响更大。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-4]
+    source: 自编
+  - id: sg-attention-p3-11
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 在造句接力中，“小猫”上一轮得分最高，下一轮仍可留在前文中，但得分不再最高。
+    answer: true
+    explanation: 每一轮都要根据当前续写的需要重新分配分数。词没有变，它对选下一个词的重要性却可能改变。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-4]
+    source: 自编
+  # --- scenegen p3 结束 ---

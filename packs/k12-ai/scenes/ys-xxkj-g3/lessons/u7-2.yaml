@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:19）：教学指南 三年级 第24课 分组分派任务
+# 场景：在教室的阅读角，孩子们围着一本图画书，商量好书分享时谁来讲哪一部分。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u7-2.webp
+style: kid
+intro: 瞧，桌上摊着一本好书！谁和谁一组，谁来讲什么？先去看看海报吧。
+why_hint: 有不懂的就按住黄色按钮问我，比如：两个人都想讲故事，怎么分工呢？
+summary: 我们学会了组好队，一起商量，让每个人都领到任务，再把分工填进在线表格。
+sticker: {id: team-helper, title: 分工小能手}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 1.0, y: 24.0, w: 21.0, h: 32.0, skin: paper, label: 讲一讲, sub: 组好队分好工}
+  cards:
+  - title: 好书一起讲
+    text: 要给同学推荐一本书。谁来介绍作者？谁来说说喜欢它的理由？
+    visual: {kind: image, src: img/u7-2-c1.webp}
+  - title: 找找好搭档
+    text: 先自愿组队，每组3到4人。老师看看人数和大家的长处。需要时再调一调。
+  - title: 把小组记下来
+    text: 一起想个组名。选个会安排事情的组长。在线填好组名、组长和组员姓名。
+  - title: 动手分一分
+    text: 选本书，商量要讲什么。把想讲的内容填进作品表。每人领个任务，在线填好分工表。
+- id: story
+  kind: story
+  story: computational-thinking.p1.ys-xxkj-g3-u7-2
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 都想讲故事}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g3-u7-2
+  entry: {type: object, x: 75.0, y: 23.0, w: 24.0, h: 23.0, skin: screen, label: 连一连, sub: 帮伙伴领任务}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 人人有任务}

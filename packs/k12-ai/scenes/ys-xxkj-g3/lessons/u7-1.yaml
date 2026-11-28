@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:19）：教学指南 三年级 第23课 分解描述问题
+# 场景：教室中央，孩子们围着一篮绘本，商量怎样把制作好书分享作品这件大事拆成几件小事。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u7-1.webp
+style: kid
+intro: 这一篮好书，怎么介绍给大家呢？先去看看海报，把大问题拆小吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：怎么把好书分享画成一张图？
+summary: 你会把大问题拆成小问题，还会画出分枝，让大家一眼看清要做什么。
+sticker: {id: little-branch-maker, title: 分解小能手}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 5.8, y: 24.2, w: 18.1, h: 29.5, skin: paper, label: 讲一讲, sub: 把大问题拆小}
+  cards:
+  - title: 读书节要到啦
+    text: 全班要做好书分享作品。从哪儿下手呢？先把大问题**拆成小问题**。
+  - title: 可以这样问
+    text: 选哪本书？为什么推荐它？用什么方式分享？小问题可以一个个解决。
+  - title: 动手画分枝
+    text: 在纸中间写上好书分享。向外画出三根树枝。每根枝上写一个小问题。
+    visual: {kind: image, src: img/u7-1-c3.webp}
+  - title: 一起怎么做
+    text: 先组队选书，再选分享方式。商量好就动手做。做好后改一改，再展示评一评。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g3-u7-1
+  entry: {type: object, x: 74.2, y: 24.9, w: 23.5, h: 21.4, skin: screen, label: 连一连, sub: 给小问题找伙伴}
+- id: story
+  kind: story
+  story: computational-thinking.p1.ys-xxkj-g3-u7-1
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 小兔的假期树}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 分枝里的小问题}

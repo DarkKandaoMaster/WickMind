@@ -1,0 +1,56 @@
+# scenegen 生成（tools/scenegen/quiz.py）：AI 伦理原则与法规 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: ai-ethics-law
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-ethics-law-p3-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 学校门禁识别速度很快，但坐轮椅的同学常因摄像头位置过高而无法通行。哪种改进最符合智能向善原则？
+    options: [缩短每次识别的等待时间，让同学能多试几次, 调整摄像头位置，并允许同学选择刷卡或人工验证, 提醒坐轮椅的同学错峰到校，避开排队时段]
+    answer: 1
+    explanation: 门禁的目的是让同学安全、方便地通行。调整摄像头并提供替代方式，能解决实际障碍，而不只是减少等待。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-4]
+    source: 自编
+  - id: sg-ai-ethics-law-p3-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 小林自己写了故事，又用 AI 生成了插图。展示作品时，他应说明插图是由 AI 生成的。
+    answer: true
+    explanation: 说明 AI 参与了哪一部分，能让读者分清学生自己的创作和 AI 生成的内容。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-4]
+    source: 自编
+  - id: sg-ai-ethics-law-p3-03
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每条要求与它最直接体现的 AI 伦理原则配对。
+    pairs: [[不把学生照片擅自用于其他用途, 保护隐私安全], [操作人员可随时中止系统运行, 确保可控可信], [出现错误后能查到由谁负责, 强化责任担当], [开发者和使用者主动学习伦理规范, 提升伦理素养]]
+    explanation: 照片如何使用、系统能否被人中止、出错后能否追责、参与者是否主动学习，分别对应四种不同的伦理要求。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-4]
+    source: 自编
+  - id: sg-ai-ethics-law-p3-04
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 老师直接采用了 AI 给出的错误评分。因为分数是 AI 生成的，老师就不必对自己采纳评分的决定负责。
+    answer: false
+    explanation: AI 是辅助评分的工具，是否采纳评分是老师作出的决定。不能把这个决定的责任推给 AI。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-4]
+    source: 自编
+  - id: sg-ai-ethics-law-p3-05
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 班群里出现一段疑似 AI 合成的“老师通知”录音。请将从收到录音到向同学澄清的行动排序。
+    steps: [收到录音时先不转发, 联系老师本人，请老师核实录音, 收到老师否认发布通知的答复后，向群里说明核实结果]
+    explanation: 声音像本人不等于内容真实。先避免扩散，再向本人核实，澄清才有依据。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-4]
+    source: 自编
+  # --- scenegen p3 结束 ---

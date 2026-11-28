@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:19）：教学指南 三年级 第1课 寻找信息科技
+# 场景：小华在厨房里听智能音箱报天气，身旁的电饭锅已经熬好了粥，厨房成了寻找信息科技的第一站。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u1-1.webp
+style: kid
+intro: 小华家的粥熬好啦，谁在报天气呀？先去看看海报吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：想和远方的奶奶见个面，可以用什么？
+summary: 你找到了身边的信息科技，还会按要做的事挑设备啦！
+sticker: {id: tech-detective, title: 科技小侦探}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 2.5, y: 25.5, w: 20.0, h: 29.2, skin: paper, label: 找一找, sub: 厨房里的帮手}
+  cards:
+  - title: 谁在报天气？
+    text: 小华刚起床，就听到了天气预报。厨房里哪个小帮手在说话？
+    visual: {kind: image, src: img/u1-1-c1.webp}
+  - title: 听听音箱说什么
+    text: 是**智能音箱**！它说今天有雨。小华知道出门该带伞啦。
+  - title: 看看爸爸的手机
+    text: 爸爸出门前，用**手机**看路况。哪条路堵，一看就知道。
+  - title: 轮到你找啦
+    text: 想想家里或教室里的设备。挑一个说说：它帮你做过什么？
+- id: story
+  kind: story
+  story: info-and-data.p1.ys-xxkj-g3-u1-1
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 跟着小华过一天}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g3-u1-1
+  entry: {type: object, x: 73.8, y: 24.3, w: 23.7, h: 22.0, skin: screen, label: 连一连, sub: 给任务选帮手}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 认认身边的设备}

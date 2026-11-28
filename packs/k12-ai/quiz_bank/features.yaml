@@ -1,0 +1,67 @@
+# scenegen 生成（tools/scenegen/quiz.py）：特征 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: features
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-features-p3-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 同一张观察卡把数字3和9都编码成了011。要区分这两个数字，应该补看哪个位置？
+    options: [两幅图中都有笔画的位置, 一幅图有笔画、另一幅图没有笔画的位置, 两幅图中都没有笔画的位置]
+    answer: 1
+    explanation: 补看两图不同的位置，一个数字会多记一位1，另一个会多记一位0，原本相同的编码就能区分开了。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-1]
+    source: 自编
+  - id: sg-features-p3-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用观察点识别一组数字图像时，即使不能靠编码还原整幅图，只要每个数字的编码都不同，就可以对照编码表识别它们。
+    answer: true
+    explanation: 识别任务需要保留能区分数字的线索，不要求保留还原每个像素所需的全部信息。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-1]
+    source: 自编
+  - id: sg-features-p3-03
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 图像区域的三行是110、011、100，观察卡的三行是100、001、100。对应格相乘后相加，结果是多少？
+    answers: ['3', ３, 三]
+    normalize: number
+    explanation: 观察卡中三个1分别对着图像的左上格、中行右格和左下格，这三格都是1。其余位置乘积为0，所以总和是1＋1＋1＝3。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-1]
+    source: 自编
+  - id: sg-features-p3-04
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 给校园照片中的每条观察记录，配上它描述的图像特征。
+    pairs: [[校徽的外形是圆形, 形状], [校旗的旗面是红色, 颜色], [树皮表面布满粗糙的细纹, 纹理]]
+    explanation: 形状描述物体的外形，颜色描述色彩，纹理描述表面的花纹和粗细变化。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-1]
+    source: 自编
+  - id: sg-features-p3-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 课堂上观察卡的数值由人给定，所以真实的卷积神经网络也必须由人逐个指定卡上的数值，不能通过训练调整。
+    answer: false
+    explanation: 课堂用固定观察卡演示怎样提取局部特征；真实网络中，对应的数值可以通过训练调整，从而学会关注有用的图像结构。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-1]
+    source: 自编
+  - id: sg-features-p3-06
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 校史馆已提前提取图库中每张照片的特征。收到一张教学楼老照片后，怎样让外观最相似的照片排在最前面？
+    steps: [用与图库相同的方法提取老照片的特征, 把老照片的特征与各图库照片的特征比较，算出相似度, 按相似度从高到低展示图库照片]
+    explanation: 以图搜图比较的是用同一方法得到的特征。先计算相似度，再按分数降序排列，最相似的结果就在最前面。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-1]
+    source: 自编
+  # --- scenegen p3 结束 ---

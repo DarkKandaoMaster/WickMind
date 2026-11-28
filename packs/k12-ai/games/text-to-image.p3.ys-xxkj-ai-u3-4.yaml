@@ -1,0 +1,17 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第13课 根据文字生成图像 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 搜图还是生图
+  intro: 同样输入一句话，背后的处理方法可能不同。把每个名称连到对应的做法。
+  praise:
+  - 你分清了查标注和比含义这两种搜图办法。
+  - 你也找到了搜图和生图的区别：一个挑已有的图，一个在文字引导下生成新图。
+  hints:
+  - 留意系统比较的是标注里的词，还是文字与图像的语义编码。
+  - 再看它是从图库里选图，还是从噪声开始去噪。
+  pairs:
+  - {left: 按标注搜图, right: 查找标注中含有“橘猫”的照片}
+  - {left: 按语义搜图, right: 比较文字与图库中各图的编码，返回含义最接近的图}
+  - {left: 训练图文对齐, right: 利用配对样本，让猫图和描述它的文字在语义空间里靠近}
+  - {left: 用扩散模型生图, right: 根据描述逐步去噪，画出戴头盔的橘猫}

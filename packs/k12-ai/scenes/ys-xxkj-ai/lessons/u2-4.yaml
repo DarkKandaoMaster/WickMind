@@ -1,0 +1,35 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第8课 注意力与文本生成
+# 场景：教室中央，同学们用图画卡接力造句，一位同学举着树木卡，回头看见开头的小猫卡，发现自己可能接偏了。
+# 构图 t-board-monitor；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u2-4.webp
+style: teen
+intro: 这轮接力从小猫开始，怎么接出了树木？先看黑板，试试把前面的词都亮出来，再决定下一步该关注谁。
+why_hint: 点我可以直接语音提问，比如：为什么同一个词在不同轮次得到的注意力权重会变？
+summary: 模型每生成一个词，都会根据当前语境重新分配注意力，把更多相关的前文信息用在这一步的预测中。
+sticker: {id: context-reader, title: 语境观察员}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 0.0, y: 26.0, w: 30.0, h: 30.0, skin: chalk, label: 原理板, sub: 接句时该看谁}
+  cards:
+  - title: 树木是怎么接上的？
+    text: 只看到“一种”，接“树木”并不奇怪。把卡片全翻开，却成了“小猫是一种树木”。只看**相邻的词**，可能错过决定句意的线索。
+  - title: 把重点分给不同的词
+    text: 现在把“小猫、是、一种”都亮出来。假如你把100分依次分成80、10、10，就是在提醒队友：接下来填类别时，重点看**小猫**。你会接哪个词？
+    visual: {kind: chips, values: [80, 10, 10]}
+  - title: 模型里谁来打分？
+    text: 模型里没有评价者。词先用一串数表示，模型再计算前文各词与当前位置的相关程度，把分数换成总和为1的**权重**，按权重汇总各词的信息，用来预测下一个词。
+  - title: 换一步，再分一次
+    text: 把句子接到“小猫是一种动物，喜欢吃”。现在要接的是食物，你会把多少分给“小猫”，多少分给“吃”？模型也会随生成位置**重新分配权重**，而不是从头到尾只看“小猫”。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-ai-u2-4
+  entry: {type: object, x: 74.0, y: 38.0, w: 20.0, h: 15.0, skin: screen, label: 动手排, sub: 还原注意力步骤}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 40.0, y: 22.0, icon: question, label: 测一测, sub: 读懂注意力分配}

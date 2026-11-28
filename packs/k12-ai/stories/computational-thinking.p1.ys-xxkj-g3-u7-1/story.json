@@ -1,0 +1,43 @@
+{
+ "title": "小兔的假期树",
+ "pages": [
+  {
+   "heading": "从哪儿写起",
+   "text": "放假啦，全家想出去玩。\n小兔揽下了安排出游的活儿。\n可摊开纸，先写什么呢？",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "纸上长出树",
+   "text": "小兔在纸上画棵假期树。\n树干上写着“全家出游”。\n去哪儿？怎么去？带什么？\n每个小问题都写在自己的树枝上。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "各挑一枝",
+   "text": "小兔招招手：“每人挑一枝吧！”\n妈妈挑“去哪儿”。\n爸爸挑“怎么去”。\n小兔抱起背包：“我来想带什么！”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "树枝有了答案",
+   "text": "妈妈提议：“去柳树湖野餐吧！”\n爸爸查好路线：“坐公交车能到。”\n“野餐呀，得有块野餐布！”\n小兔又把水和饭团装进包里。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "照着计划走",
+   "text": "大家把答案填回树枝上。\n合起来一看，出游计划有啦！\n小兔背好包，跟着爸妈坐车到湖边。\n野餐布一铺，正好坐在柳树下！",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "把大事拆成小事，大家分头想，再把办法合起来。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g3/u7-1",
+  "characters": "Mimi is a cream bunny in mint overalls. Mama is a chestnut rabbit with a lavender scarf. Papa is a gray rabbit in a mustard vest.",
+  "scenes": [
+   "At the kitchen table, Mimi rests her chin in her paws. Her brow furrows and her ears droop as she wonders how to plan the family outing.",
+   "Beside the kitchen window, Mimi gazes up at the spreading branches outside. Her ears perk up, and she traces their shapes in the air with her paw, smiling as an idea comes to her.",
+   "In the kitchen, Mama gazes thoughtfully outdoors while Papa traces a winding path in the air. Mimi hugs her backpack, and her parents turn to her with warm smiles.",
+   "On the kitchen rug, Mimi cheerfully tucks rice balls and her water bottle beside the picnic blanket in her open backpack.",
+   "Beneath the willow by the lake, Mimi unrolls the picnic blanket across the grass. Mama and Papa settle onto it beside her, smiling in the shade."
+  ]
+ }
+}

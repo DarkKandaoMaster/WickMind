@@ -1,0 +1,10 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 三年级 第三单元 畅游网络世界 闯关地图
+image: img/map-u3.webp
+style: kid
+intro: 欢迎来到网络群岛！跟小灯扬帆闯关，把找到的资料宝藏分类收好吧！
+levels:
+- {lesson: u3-1, x: 26.0, y: 75.0}
+- {lesson: u3-2, x: 44.5, y: 57.3}
+- {lesson: u3-3, x: 67.4, y: 47.7}
+- {lesson: u3-4, x: 87.0, y: 31.8}
+chest: {x: 77.0, y: 37.0}

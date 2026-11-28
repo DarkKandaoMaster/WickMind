@@ -1,0 +1,15 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 三年级 第23课 分解描述问题 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 好书分享分枝图
+  intro: 分枝上有三个小问题。连一连，哪件事能帮你回答它？
+  praise:
+  - 三个小问题都有着落啦！
+  - 顺着分枝看，就知道要做哪些事了。
+  hints:
+  - 看到为什么，就想想这本书哪里吸引你。
+  pairs:
+  - {left: 分享哪本书, right: 写下选好的书名}
+  - {left: 为什么推荐, right: 说说喜欢的地方}
+  - {left: 用什么方式分享, right: 选做数字小报}

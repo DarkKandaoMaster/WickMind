@@ -1,0 +1,16 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 三年级 第3课 体验人机交互 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 小夏该怎么做
+  intro: 小夏逛花园时遇到了几个问题。把每个问题和合适的办法连起来吧！
+  praise:
+  - 你帮小夏认出了花！
+  - 看不清和不会读，你也找到了不同的办法。
+  hints:
+  - 看不清笔画时，怎么让字变大呢？
+  - 不会读的字，可以照着它的样子写。
+  pairs:
+  - {left: 不知花名, right: 拍照识花}
+  - {left: 图片上的字太小, right: 双指分开放大}
+  - {left: 生字不会读, right: 手写查读音}

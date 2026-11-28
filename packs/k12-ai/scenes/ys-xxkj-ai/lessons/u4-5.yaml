@@ -1,0 +1,35 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第20课 会“思考”的推理模型
+# 场景：在推理实验室里，两名学生用一大一小两个沙漏重做模型给出的计时方案，检验每一步是否成立。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u4-5.webp
+style: teen
+intro: 桌上只有7分钟和4分钟的沙漏，模型却说能从启动那一刻起准确计时9分钟。先去玻璃原理板看看，怎样检验它给的步骤？
+why_hint: 点我可以直接语音提问，比如：为什么模型能把每一步都说得很清楚，答案却不一定对？
+summary: 推理模型能利用学到的规律生成分步解答，但步骤写得清楚不代表结论正确，关键步骤要自己验证。
+sticker: {id: reasoning-checker, title: 推理核验员}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 2.6, y: 36.6, w: 25.0, h: 26.7, skin: glass, label: 原理板, sub: 拆开沙漏难题}
+  cards:
+  - title: 怎样知道9分钟到了？
+    text: 只有7分钟和4分钟的沙漏，没有钟。若模型只说“从同时启动起，等到第9分钟就停”，你能照做吗？要准确计时，得找到一个**看得见的停止信号**。
+    visual: {kind: image, src: img/u4-5-c1.webp}
+  - title: 把难题拆成几步
+    text: 同时启动后，小沙漏先流完。此时已过4分钟，大沙漏还剩3分钟。如果立刻翻转小沙漏，那么大沙漏流完时，小沙漏还剩多久？模型写出的**中间结果**，可以这样逐步核对。
+  - title: 模型怎样写出解答？
+    text: 大语言模型从大量文本中学习规律。生成解答时，它根据题目和已生成的内容，反复**预测下一个词元**。词元是模型处理文字的小单位。模型能写出有条理的解答，并不意味着它像人一样有意识。
+  - title: 动手验一步
+    text: 第7分钟，大沙漏刚流完，你立刻把它翻过来。过了1分钟，上半部还剩能流6分钟的沙，下半部积了能流1分钟的沙。此时再翻一次，**哪部分沙到了上面**？用这个办法核验最后一步。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-ai-u4-5
+  entry: {type: object, x: 76.2, y: 55.2, w: 15.7, h: 15.8, skin: screen, label: 验步骤, sub: 用沙漏量出九分钟}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 推理结果可信吗}

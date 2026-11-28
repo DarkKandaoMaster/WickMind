@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:19）：教学指南 三年级 第19课 认识数字身份
+# 场景：教室中央，孩子举起小兔头像卡，门里的小兔挥挥手，用这扇想象中的学习之门比喻凭数字身份登录学习平台。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u5-4.webp
+style: kid
+intro: 门里的小兔和卡上的一样！上网学习用什么通行证呢？先去看看海报吧。
+why_hint: 有不懂的就按住黄色按钮问我，比如：换了头像，账号还是我的吗？
+summary: 数字身份像网上的通行证，用自己的账号要讲诚信，也要保护个人信息。
+sticker: {id: honest-online-pal, title: 诚信小伙伴}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 2.5, y: 25.4, w: 20.2, h: 30.4, skin: paper, label: 讲一讲, sub: 网上的通行证}
+  cards:
+  - title: 网上的我是谁？
+    text: 登录学习平台要用自己的账号。它代表网上的你。这就是你的**数字身份**。
+    visual: {kind: image, src: img/u5-4-c1.webp}
+  - title: 两只小兔是同学
+    text: 你和同学都能用小兔头像。你们的账号却各有主人。实名账号连着真实的你。
+  - title: 怎样赢得信任？
+    text: 网上说话也要**讲诚信**。不编假消息，也不乱传。这样别人才愿意信任你。
+  - title: 想一想再填
+    text: 注册时要填资料？**先问爸妈**。别偷偷用爸妈的身份。和机器人聊天也别报住址。
+- id: story
+  kind: story
+  story: privacy.p1.ys-xxkj-g3-u5-4
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 两只小兔谁是谁}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g3-u5-4
+  entry: {type: object, x: 74.1, y: 25.1, w: 23.4, h: 21.5, skin: screen, label: 玩一玩, sub: 帮小兔拿主意}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 认识数字身份}

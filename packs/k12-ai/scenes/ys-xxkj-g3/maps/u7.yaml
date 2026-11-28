@@ -1,0 +1,10 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 三年级 第七单元 合作解决问题 闯关地图
+image: img/map-u7.webp
+style: kid
+intro: 欢迎来到玩具岛！把大难题拆成小任务，和伙伴分工做作品，再一起评一评、改一改吧！
+levels:
+- {lesson: u7-1, x: 26.8, y: 79.1}
+- {lesson: u7-2, x: 42.3, y: 60.3}
+- {lesson: u7-3, x: 66.7, y: 47.3}
+- {lesson: u7-4, x: 84.2, y: 39.1}
+chest: {x: 93.0, y: 49.0}

@@ -1,0 +1,10 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 三年级 第四单元 创作数字作品 闯关地图
+image: img/map-u4.webp
+style: kid
+intro: 欢迎来到像素玩具岛！跟小灯一路闯关，让相册和小报闪亮登台吧！
+levels:
+- {lesson: u4-1, x: 29.0, y: 76.0}
+- {lesson: u4-2, x: 47.0, y: 64.0}
+- {lesson: u4-3, x: 67.0, y: 54.0}
+- {lesson: u4-4, x: 85.0, y: 39.0}
+chest: {x: 76.0, y: 45.0}

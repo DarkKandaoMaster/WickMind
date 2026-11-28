@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第22课 智慧社会与智能创新 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 组建医疗创新团队
+  intro: 要把影像识别算法变成医生的助手，请把每个参与方和它在这个项目中的职责连起来。
+  praise:
+  - 团队配齐了，你分清了研究算法和开发产品这两项工作。
+  - 你也找到了最后把关的人：系统可以提示，诊断要由医生负责。
+  hints:
+  - 想想谁研究识别方法，谁把方法做成医院能用的设备和软件。
+  - 提供医疗数据和作出最终诊断，是这个项目里两项不同的职责。
+  pairs:
+  - {left: 科研机构, right: 研发图像识别算法}
+  - {left: 合作医院, right: 在保护隐私的前提下提供医疗数据}
+  - {left: 科技企业, right: 开发辅助诊断所需的软硬件系统}
+  - {left: 政府部门, right: 提供政策支持并实施监管}
+  - {left: 接诊医生, right: 核实系统提示并作出最终诊断}

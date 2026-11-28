@@ -1,0 +1,10 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 人工智能专册 第五单元 智慧社会与智能向善 闯关地图
+image: img/map-u5.webp
+style: teen
+intro: 欢迎来到智慧群岛！跟小灯一路闯关，点亮向善灯塔吧！
+levels:
+- {lesson: u5-1, x: 19.5, y: 78.0}
+- {lesson: u5-2, x: 42.1, y: 58.4}
+- {lesson: u5-3, x: 67.6, y: 46.6}
+- {lesson: u5-4, x: 87.6, y: 35.8}
+chest: {x: 94.0, y: 30.0}

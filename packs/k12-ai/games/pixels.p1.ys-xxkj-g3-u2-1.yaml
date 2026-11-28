@@ -1,0 +1,40 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 三年级 第4课 图片记录瞬间 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pixel-paint.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pixel-paint
+config:
+  title: 藏起来的图案
+  intro: 让数字变成一张小图吧！遇到1就涂黑，遇到0就留白。
+  praise:
+  - 一个清楚的十字出现啦！
+  - 你把数字变成了黑白小图。
+  hints:
+  - 从第一排开始，一格一格看。
+  - 涂完一排，再看下一排。
+  mode: paint
+  levels: 2
+  pixels:
+  - - 0
+    - 0
+    - 1
+    - 0
+    - 0
+  - - 0
+    - 0
+    - 1
+    - 0
+    - 0
+  - - 1
+    - 1
+    - 1
+    - 1
+    - 1
+  - - 0
+    - 0
+    - 1
+    - 0
+    - 0
+  - - 0
+    - 0
+    - 1
+    - 0
+    - 0

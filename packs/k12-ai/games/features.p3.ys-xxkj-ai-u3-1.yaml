@@ -1,0 +1,17 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第10课 图像特征的提取 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 校史照片检索
+  intro: 图库还没有提取过特征。这次先处理手里的旧照片，再处理图库，把检索步骤排好。
+  praise:
+  - 你把提取特征放在了比较之前，两边的照片都有了可以对照的数值。
+  - 按相似度排好后，就能从最相似的候选照片开始查证了。
+  hints:
+  - 要算相似度，先想想需要哪两边的特征。
+  - 有了相似度，最值得先查看的候选照片该排在哪里？
+  steps:
+  - {id: query, text: 提取手中旧照片的特征向量}
+  - {id: archive, text: 用同一方法提取图库中每张照片的特征向量}
+  - {id: compare, text: 逐张与旧照片比较特征向量，计算相似度}
+  - {id: return, text: 按相似度从高到低显示对应的图库照片}

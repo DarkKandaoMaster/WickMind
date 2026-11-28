@@ -1,0 +1,22 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第28课 人脸识别 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 刷脸开门四步
+  intro: 闸机已经存好了登记特征。请拖动步骤卡，排出同学走到镜头前之后的处理顺序。
+  praise:
+  - 排对了，你把找到脸和认出人分清了。
+  - 最后用特征做比对，闸机才有依据判断是否放行。
+  hints:
+  - 还不知道脸在哪儿，能先给眼角和鼻尖定位吗？
+  - 比对需要两串数字，除了登记时保存的那串，还缺哪一串？
+  steps:
+  - {id: detect, text: 在画面中检测并框出人脸}
+  - {id: align, text: 定位关键点，把脸转正并缩放到统一大小}
+  - {id: extract, text: 提取这张脸的特征向量}
+  - {id: compare, text: 与登记特征比对，根据相似度阈值判断是否放行}
+  start:
+  - compare
+  - align
+  - detect
+  - extract

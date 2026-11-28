@@ -1,0 +1,43 @@
+{
+ "title": "小华挑桃子",
+ "pages": [
+  {
+   "heading": "桃园来我家",
+   "text": "小华和妈妈坐在家里，看果农直播。\n枝头的桃子像粉粉的小灯笼。\n小华问：“咱们也能挑桃子吗？”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "慢慢挑",
+   "text": "果农切开桃子，桃汁滴了下来。\n小华想吃脆的，妈妈想吃软的。\n正挑着，有人发来消息：“扫码领奖！”",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "先不扫",
+   "text": "小华没扫：“妈妈，快来看！”\n妈妈看了看：“是陌生人发的。”\n“要是问你叫什么、住哪儿呢？”\n小华摇摇头：“我不告诉他。”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "只问桃子的事",
+   "text": "小华想问智能音箱，脆桃怎么存。\n她先问妈妈：“我能问问它吗？”\n妈妈点点头：“只问桃子的事就好。”\n小华笑了：“家里地址可不用说！”",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "回原店买桃",
+   "text": "小华陪妈妈回到原来的桃子店。\n她们挑了脆桃，也挑了软桃。\n妈妈看清价钱，付了款。\n小华笑了：“没扫领奖码，也买到桃啦！”",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "网上挑东西或跟智能音箱聊天时，要护好姓名、住址和电话，遇到陌生人发来的领奖码，先别扫，请家长看看。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g3/u8-1",
+  "characters": "Xiaohua is a curious girl with a black bob and yellow overalls. Mom wears a green blouse and a loose bun. The rosy-cheeked peach farmer wears a straw hat and blue shirt.",
+  "scenes": [
+   "Xiaohua leans forward on the sofa beside Mom in wide-eyed delight as the smiling farmer lifts a peach branch in the adjoining orchard vignette.",
+   "Xiaohua rubs her tummy beside Mom on the sofa as the cheerful farmer holds up juicy peach slices beneath leafy branches in the orchard vignette.",
+   "Xiaohua draws her hand back at the coffee table and turns to Mom with a questioning frown while Mom bends closer.",
+   "Xiaohua kneels by the sofa and speaks toward the plain fabric speaker on the coffee table while Mom nods warmly.",
+   "Xiaohua nestles against Mom on the sofa with a satisfied grin as Mom puts her phone face down on the coffee table."
+  ]
+ }
+}

@@ -1,0 +1,66 @@
+# scenegen 生成（tools/scenegen/quiz.py）：知识图谱 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: knowledge-graph
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-knowledge-graph-p3-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 系统要回答“贾宝玉的父亲是谁”。若“父母”边从子女指向家长，应怎样查找？
+    options: [从贾宝玉出发，沿“父母”边反向查找，选出男性, 从贾宝玉出发，沿“父母”边正向查找，选出男性, 先确认贾宝玉是男性，再把他指向的所有家长作为答案]
+    answer: 1
+    explanation: 沿箭头从贾宝玉可以找到他的家长；“男性”条件要用来筛选找到的家长，而不是筛选贾宝玉。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-2]
+    source: 自编
+  - id: sg-knowledge-graph-p3-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 即使不显示人物关系图，只要存有实体、关系和相应规则，系统也能进行亲属关系推理。
+    answer: true
+    explanation: 知识图谱中的“图”是由节点和边组成的数据结构。画出关系图方便人查看，但不是机器推理的必要条件。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-2]
+    source: 自编
+  - id: sg-knowledge-graph-p3-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把人物图谱中的记录与它所表示的内容连起来。
+    pairs: [[节点“贾宝玉”, 一个人物实体], [贾宝玉节点上的“性别：男”, 一个人物的属性], [贾政与王夫人之间标有“配偶”的边, 两个人物之间的关系]]
+    explanation: 人物用节点表示，性别描述人物本身，而“配偶”需要连接两个人物才能表达完整。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-2]
+    source: 自编
+  - id: sg-knowledge-graph-p3-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从人物介绍中构建知识图谱，再用它回答亲属关系问题。按先后排列操作。
+    steps: [从介绍中识别人物名称, 抽取这些人物之间的亲属关系, 合并同一人物的不同称呼，核对关系后存入图谱, 根据问题选用规则，沿图谱中的关系推理]
+    explanation: 先弄清文本讲的是谁、他们有什么关系，再融合并存储记录，最后才能用整理好的图谱推理。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-2]
+    source: 自编
+  - id: sg-knowledge-graph-p3-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 图谱记录：贾宝玉的父亲是贾政，贾政的母亲是贾母。执行“先找父亲，再找这位父亲的母亲”的规则，得到谁？请填节点名。
+    answers: [贾母, 賈母]
+    explanation: 从贾宝玉沿“父亲”边到贾政，再从贾政沿“母亲”边到贾母。两步合起来，找到的是贾宝玉的奶奶。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-2]
+    source: 自编
+  - id: sg-knowledge-graph-p3-06
+    type: truefalse
+    difficulty: 3
+    tags: [simulate]
+    statement: 从小明沿“父亲”边找到爸爸，再沿“儿子”边查找，得到的每个人一定都是小明的兄弟。（小明是男生。）
+    answer: false
+    explanation: 爸爸的儿子也包括小明自己，这条路径可以回到起点。要找小明的兄弟，还需要排除小明本人。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-2]
+    source: 自编
+  # --- scenegen p3 结束 ---

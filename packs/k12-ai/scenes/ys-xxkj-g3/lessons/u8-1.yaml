@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:19）：教学指南 三年级 第27课 感悟在线社会
+# 场景：果园里，小华看着果农对手机展示刚摘的桃子，发现网上也能开集市。
+# 构图 k-sign-board；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u8-1.webp
+style: kid
+intro: 果农举起桃子，给手机那头的谁看呢？先去告示牌瞧瞧吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：有人让我扫码领奖，我该怎么办？
+summary: 网上能买桃子、订车票，付款要有家长陪，家庭住址不随便说。
+sticker: {id: careful-shopper, title: 安心小买家}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 1.0, y: 30.5, w: 20.8, h: 18.8, skin: wood, label: 讲一讲, sub: 果园里的网上集市}
+  cards:
+  - title: 谁在看桃子？
+    text: 果农对着手机展示桃子。谁在看呢？远方的顾客也能边看边买。
+  - title: 少跑一趟
+    text: 爸爸在家就能**订火车票**。不用专门跑去车站排队啦！
+    visual: {kind: image, src: img/u8-1-c2.webp}
+  - title: 付款别着急
+    text: 付钱可以用现金，也可以扫码。网上付款，**要有家长陪**。
+  - title: 想一想
+    text: 陌生人问你住哪儿，怎么办？**不告诉他**。和聊天机器人也不说家里住址。
+- id: story
+  kind: story
+  story: privacy.p1.ys-xxkj-g3-u8-1
+  entry: {type: bubble, x: 31.0, y: 24.0, icon: book, label: 听故事, sub: 小华挑桃子}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g3-u8-1
+  entry: {type: object, x: 83.4, y: 41.5, w: 15.4, h: 20.0, skin: chalk, label: 分一分, sub: 哪些做法更安心}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 47.0, y: 23.0, icon: question, label: 考考你, sub: 网上生活三问}

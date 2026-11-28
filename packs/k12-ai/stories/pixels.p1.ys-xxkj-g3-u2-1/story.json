@@ -1,0 +1,43 @@
+{
+ "title": "小黄花入镜啦",
+ "pages": [
+  {
+   "heading": "花藏哪儿了",
+   "text": "小夏举起平板，想拍校园的小黄花。\n花后面是滑梯，红红绿绿的。\n怎样让人一眼就看见花呢？",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "花不动，我动",
+   "text": "不用摘花，小夏沿着小路挪了挪。\n这回，花后面全是绿叶。\n瞧，绿叶衬得黄花多亮呀！",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "咔嚓，花开啦",
+   "text": "小夏双手拿稳平板。\n她轻点屏幕上的花，等花瓣变清楚。\n再按拍照键，咔嚓！",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "一起入镜吧",
+   "text": "小林也想和花合影。\n小夏问：“你愿意入镜吗？”\n“愿意！”小林笑着蹲在小路上。\n小夏这才拍下他和花。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "花瓣里的秘密",
+   "text": "小夏把合影放大，再放大。\n花瓣原来是彩色小格拼的！\n平板用数字记下每格里红、绿、蓝的多少。\n在平板眼里，合影就是一张数字表。",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "照片是彩色小格拼成的，每格的颜色都能用数字记下来。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g3/u2-1",
+  "characters": "Xia is a schoolgirl with a black bob, a sunflower hair clip, and mint overalls. Lin is a schoolboy with curly brown hair and a coral pullover.",
+  "scenes": [
+   "Xia stands on the school garden path holding her tablet toward the yellow blossom and frowns thoughtfully at the colorful slide beyond it.",
+   "Xia sidesteps along the garden path and smiles as she spots the yellow blossom against lush green leaves.",
+   "Xia holds her tablet steady beside the flower bed and taps it gently with a look of concentration.",
+   "Xia smiles behind her tablet on the garden path while Lin crouches happily beside the yellow blossom.",
+   "Xia and Lin sit together on a garden bench leaning over the tablet in Xia’s lap with delighted curiosity."
+  ]
+ }
+}

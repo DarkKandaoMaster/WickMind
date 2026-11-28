@@ -1,0 +1,9 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 三年级 第一单元 开启信息生活 闯关地图
+image: img/map-u1.webp
+style: kid
+intro: 欢迎来到奇妙数码岛！跟小灯找找感应灯，试试平板，再挥挥手让喷泉跳舞吧！
+levels:
+- {lesson: u1-1, x: 40.0, y: 78.0}
+- {lesson: u1-2, x: 59.0, y: 55.0}
+- {lesson: u1-3, x: 78.0, y: 39.0}
+chest: {x: 88.0, y: 31.0}

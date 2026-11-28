@@ -1,0 +1,127 @@
+# scenegen 生成（tools/scenegen/quiz.py）：身边的人工智能 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: ai-around-us
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-around-us-p3-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 校刊编辑要把上百张活动海报中的文字整理成电子文稿。哪种做法既适合批量处理，又能减少错字？
+    options: [逐张打开海报，手动输入全文，再对照原图校对, 用程序批量识别文字，再对照原图校对识别结果, 用程序批量识别文字，把识别结果直接作为定稿]
+    answer: 1
+    explanation: 批量识别能减少逐张输入的工作量；识别结果仍可能有错字，对照原图校对可以发现并修正错误。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-1]
+    source: 自编
+  - id: sg-ai-around-us-p3-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 人脸识别闸机在光线很暗时没认出已登记的同学，这可能与摄像头拍到的人脸不清晰有关。
+    answer: true
+    explanation: 闸机需要把拍到的人脸与库中的人脸比对，光线太暗可能影响比对结果。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-1]
+    source: 自编
+  - id: sg-ai-around-us-p3-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把人工智能应用与它帮助人们完成的任务配对。
+    pairs: [[农田巡查无人机, 从作物图像中发现病虫害], [个性化学习软件, 根据学习情况提供合适的练习], [智能邮箱, 从收到的邮件中筛出垃圾邮件], [医学影像辅助系统, 帮助医生发现X光片中的可疑部位]]
+    explanation: 这些应用处理的信息不同：作物图像用于巡查农田，学习记录用于选择练习，邮件内容用于过滤垃圾邮件，医学影像用于辅助诊断。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-1]
+    source: 自编
+  - id: sg-ai-around-us-p3-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 导航软件准备根据实时路况推荐路线。把从收集信息到给出行车指引的过程按先后排序。
+    steps: [收集多辆车的位置和速度, 估算各路段的拥堵情况, 根据估算出的路况规划路线, 按规划好的路线播报行车指令]
+    explanation: 车辆的位置和速度为估算路况提供依据；有了路况信息才能据此选路，再给出相应指引。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-1]
+    source: 自编
+  - id: sg-ai-around-us-p3-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 小宁为了完成作业，多次点开天文视频。推荐系统接着给他展示更多天文视频，这就证明天文是他最喜欢的主题。
+    answer: false
+    explanation: 点击记录能帮助系统推测兴趣，但不能说明点击的原因。小宁可能是出于作业需要，而非个人偏好。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-1]
+    source: 自编
+  - id: sg-ai-around-us-p3-06
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 小安对智能音箱说“播放音乐”。在“感知—决策—执行”中，判断小安想听歌，而不是想设提醒，属于哪个环节？
+    answers: [决策, 决策环节, 决策阶段]
+    explanation: 麦克风收音属于感知，理解指令并确定要做什么属于决策，实际播放音乐才是执行。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-1]
+    source: 自编
+  - id: sg-ai-around-us-p3-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小雨说“明早七点提醒我带书”。语音助手的哪项工作属于“决策”？
+    options: [用麦克风录下小雨的话, 识别出小雨要设置提醒，并确定提醒时间, 到点播放“记得带书”的提示音]
+    answer: 1
+    explanation: 录音是感知，理解话语并确定要完成的任务是决策，到点播放提示音是执行。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-1]
+    source: 自编
+  - id: sg-ai-around-us-p3-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 如果刷脸闸机训练时用的多是光线充足的人脸照片，那么傍晚光线很暗时，已登记的同学也可能识别失败。
+    answer: true
+    explanation: 系统从人脸图像中学习。现场光线与训练照片差别较大时，比对结果可能不准确。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-1]
+    source: 自编
+  - id: sg-ai-around-us-p3-09
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每种智能服务与它要完成的判断连起来。
+    pairs: [[学习平台推荐练习, 根据做题情况判断哪些题适合学生], [邮箱过滤垃圾邮件, 根据邮件文本判断是否属于垃圾邮件], [银行提示可疑交易, 根据交易数据判断一笔交易是否异常], [医院辅助阅读X光片, 根据影像识别需要医生关注的部位]]
+    explanation: 这些服务都要从数据中作出判断，但使用的数据和判断目标不同。例如，邮箱分析文本，辅助阅片系统分析图像。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-1]
+    source: 自编
+  - id: sg-ai-around-us-p3-10
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 导航软件发现前方拥堵，给出了绕行提示。把从收集数据到提示司机的过程排好。
+    steps: [收集多辆车的位置和速度, 根据车辆行驶情况估算各路段的拥堵程度, 结合路况规划绕行路线, 向司机播报新的转弯指令]
+    explanation: 位置和速度是判断路况的依据。系统先估算路况，再据此选路，最后把路线转化为司机能听到的指令。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-1]
+    source: 自编
+  - id: sg-ai-around-us-p3-11
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 小林点开一段篮球视频后，首页出现了更多篮球视频。这足以证明系统已经准确判断出小林喜欢篮球。
+    answer: false
+    explanation: 点击和停留时长是预测兴趣的线索。小林也可能只是偶然点开，推荐结果不能证明他的真实喜好。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-1]
+    source: 自编
+  - id: sg-ai-around-us-p3-12
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 拍照翻译时，系统把译文覆盖显示在原文上。在“感知—决策—执行”中，显示译文属于哪个环节？
+    answers: [执行, 执行环节, 执行阶段]
+    explanation: 此时系统已经得到了翻译结果，把结果显示给使用者属于执行。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u5-1]
+    source: 自编
+  # --- scenegen p3 结束 ---

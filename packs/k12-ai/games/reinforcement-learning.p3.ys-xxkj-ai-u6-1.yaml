@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第25课 与机器下井字棋 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 从棋谱到落子
+  intro: 从记录一盘棋开始，把步骤排好，让机器用学到的得分再下一步棋。
+  praise:
+  - 你把训练和对弈接起来了。
+  - 训练时用胜负调整得分，对弈时才用得分决定落子。
+  hints:
+  - 先留下完整棋谱，才知道哪一步结束了比赛。
+  - 一盘棋提供评分线索，多盘棋的分数汇总后才能查总表。
+  steps:
+  - {id: record, text: 按落子顺序记录格子编号，直到这盘棋结束}
+  - {id: review, text: 回看这盘棋，找出获胜的一步和对手漏防的局面}
+  - {id: score, text: 给这些局面的空格评分，奖励取胜的落点，扣分标出漏防的落点}
+  - {id: combine, text: 用同样的方法分析更多棋谱，把相同局面下同一位置的分数累加成表}
+  - {id: choose, text: 开始新对弈，按当前局面查表，从得分最高的空格中选一个落子}

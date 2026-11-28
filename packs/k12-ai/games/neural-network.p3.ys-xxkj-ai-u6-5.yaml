@@ -1,0 +1,19 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第29课 手写数字识别 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 还原一次训练
+  intro: 网络已经搭好，这张训练图像的标签是9。拖动步骤卡，还原模型用这张图学习的过程。
+  praise:
+  - 顺序正确，你找到了模型改进预测的依据。
+  - 先算预测与标签的差距，再算调整方向，最后才真正改变权重。
+  hints:
+  - 还不知道模型给各个数字打了多少分，能算出这次预测的损失吗？
+  - 算出调整方向和实际更新权重，是先后两步。
+  steps:
+  - {id: input, text: 把手写图像的像素值送入网络}
+  - {id: features, text: 用卷积核扫描图像，得到特征图}
+  - {id: scores, text: 用全连接层组合特征，算出10个类别的得分}
+  - {id: loss, text: 对照真实标签9，计算损失}
+  - {id: backward, text: 通过反向传播算出权重的调整方向}
+  - {id: update, text: 按算出的方向微调权重}

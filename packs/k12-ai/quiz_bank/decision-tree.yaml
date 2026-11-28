@@ -120,6 +120,60 @@ items:
     lessons: [gz-zj-xb4/u2-4]
     source: 自编
   # --- scenegen p4 结束 ---
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-decision-tree-p2-01
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 按游乐项目决策树，晴天想玩轻松的项目，该选什么？
+    options: [过山车, 小火车游览, 避雨并玩简单游戏]
+    answer: 1
+    explanation: 先走“晴天”分支，再走“玩轻松的项目”分支，就到了“小火车游览”。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-1]
+    source: 自编
+  - id: sg-decision-tree-p2-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 计算机能从许多打球记录中，学出一棵决策树。
+    answer: true
+    explanation: 把天气、气温和那天去没去打球的记录放在一起，计算机就能从中找出哪些问题有助于判断。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-1]
+    source: 自编
+  - id: sg-decision-tree-p2-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把植物分类树里的内容和它的作用连起来。
+    pairs: [[该植物有种子吗？, 根：最先问的问题], [“是”或“否”的路线, 分支：按答案选的路], [A类植物, 叶子：最后的分类结果]]
+    explanation: 从“该植物有种子吗”出发，每次按答案选一条分支，直到得到植物的类别。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-1]
+    source: 自编
+  - id: sg-decision-tree-p2-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 给建立并测试商品推荐决策树的步骤排排队。
+    steps: [收集购物记录, 选择最佳问题, 创建推荐决策树, 测试推荐是否准确]
+    explanation: 先看购物记录，找出能区分不同兴趣的问题，再用这些问题建树。树建好后，要用数据检验推荐结果。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-1]
+    source: 自编
+  - id: sg-decision-tree-p2-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 按去公园决策树，今天没下雨，作业也写完了，共回答了几个问题？
+    answers: ['2', ２, 二, 两, 2个, ２个, 两个, 二个]
+    normalize: number
+    explanation: 先回答“下雨吗”：不下雨。再回答“作业写完了吗”：写完了。这时已经得到“去公园”的结论，共回答了2个问题。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-1]
+    source: 自编
+  # --- scenegen p2 结束 ---
 
   # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
   - id: sg-decision-tree-p3-01
@@ -184,59 +238,65 @@ items:
     profiles: [p3]
     lessons: [ys-xxkj-ai/u4-1]
     source: 自编
-  # --- scenegen p3 结束 ---
-
-  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
-  - id: sg-decision-tree-p2-01
+  - id: sg-decision-tree-p3-07
     type: choice
     difficulty: 2
-    tags: [simulate]
-    question: 按游乐项目决策树，晴天想玩轻松的项目，该选什么？
-    options: [过山车, 小火车游览, 避雨并玩简单游戏]
-    answer: 1
-    explanation: 先走“晴天”分支，再走“玩轻松的项目”分支，就到了“小火车游览”。
-    profiles: [p2]
-    lessons: [ys-xxkj-g5/u8-1]
-    source: 自编
-  - id: sg-decision-tree-p2-02
-    type: truefalse
-    difficulty: 1
     tags: [concept]
-    statement: 计算机能从许多打球记录中，学出一棵决策树。
-    answer: true
-    explanation: 把天气、气温和那天去没去打球的记录放在一起，计算机就能从中找出哪些问题有助于判断。
-    profiles: [p2]
-    lessons: [ys-xxkj-g5/u8-1]
+    question: 用上学调查表训练决策树，目标是推荐步行、骑行或坐车。哪种输入和输出的安排合适？
+    options: [输入距离、天气和实际出行方式，输出同伴数, 输入距离、天气和同伴数，输出出行方式, 输入天气、同伴数和实际出行方式，输出距离等级]
+    answer: 1
+    explanation: 推荐时已知的是距离、天气和同伴数等条件。调查表中的实际出行方式是供决策树学习的结果，不是推荐时要同学填写的条件。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-2]
     source: 自编
-  - id: sg-decision-tree-p2-03
+  - id: sg-decision-tree-p3-08
     type: match
     difficulty: 1
     tags: [concept]
-    prompt: 把植物分类树里的内容和它的作用连起来。
-    pairs: [[该植物有种子吗？, 根：最先问的问题], [“是”或“否”的路线, 分支：按答案选的路], [A类植物, 叶子：最后的分类结果]]
-    explanation: 从“该植物有种子吗”出发，每次按答案选一条分支，直到得到植物的类别。
-    profiles: [p2]
-    lessons: [ys-xxkj-g5/u8-1]
+    prompt: 训练出行决策树前，把每项数据准备操作与它解决的问题连起来。
+    pairs: [[请同学逐日填写上学出行调查表, 获取实际出行记录], [核查并更正“距离为负数”的记录, 纠正明显错误], [按统一标准把公里数记为近、中、远, 把连续变化的距离转成等级], [统计各类天气下的记录数, 了解哪些天气的样本较少]]
+    explanation: 调查提供原始记录，纠错和分级让数据可用且标准一致。分类统计能帮助发现样本覆盖不足的情况。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-2]
     source: 自编
-  - id: sg-decision-tree-p2-04
-    type: order
-    difficulty: 2
-    tags: [concept]
-    prompt: 给建立并测试商品推荐决策树的步骤排排队。
-    steps: [收集购物记录, 选择最佳问题, 创建推荐决策树, 测试推荐是否准确]
-    explanation: 先看购物记录，找出能区分不同兴趣的问题，再用这些问题建树。树建好后，要用数据检验推荐结果。
-    profiles: [p2]
-    lessons: [ys-xxkj-g5/u8-1]
-    source: 自编
-  - id: sg-decision-tree-p2-05
+  - id: sg-decision-tree-p3-09
     type: fill
     difficulty: 2
     tags: [simulate]
-    question: 按去公园决策树，今天没下雨，作业也写完了，共回答了几个问题？
-    answers: ['2', ２, 二, 两, 2个, ２个, 两个, 二个]
-    normalize: number
-    explanation: 先回答“下雨吗”：不下雨。再回答“作业写完了吗”：写完了。这时已经得到“去公园”的结论，共回答了2个问题。
-    profiles: [p2]
-    lessons: [ys-xxkj-g5/u8-1]
+    question: 一棵树先问“下雨吗”，是则坐车；否则问“距离小于2千米吗”，是则步行，否则骑行。晴天上学，距离恰好2千米，推荐什么？
+    answers: [骑行, 骑车, 骑自行车, 自行车]
+    explanation: 晴天不下雨，第一个问题选“否”；2千米等于而不是小于2千米，第二个问题也选“否”，所以到达“骑行”叶子。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-2]
     source: 自编
-  # --- scenegen p2 结束 ---
+  - id: sg-decision-tree-p3-10
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 训练记录全部来自晴天。把每条记录再复制一遍，就能补上决策树缺少的雨天出行经验。
+    answer: false
+    explanation: 复制只增加了记录条数，没有增加新的天气情况。要了解同学在雨天怎样出行，需要补充实际的雨天记录。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-2]
+    source: 自编
+  - id: sg-decision-tree-p3-11
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 小组想检验“补充数据后，出行决策树是否进步了”。按先取得原树成绩、再作改进的方案排序。
+    steps: [留出一组不参与训练的新出行记录，作为测试用例, 用原树推荐，对照这组记录中的实际出行方式，记下答对条数, 把另外收集的数据加入训练集，重新训练一棵树, 让新树做同一组测试，比较两棵树答对的条数]
+    explanation: 两棵树做同一组未参与训练的测试，成绩才便于比较。补进训练集的记录要与这些测试记录分开。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-2]
+    source: 自编
+  - id: sg-decision-tree-p3-12
+    type: truefalse
+    difficulty: 3
+    tags: [concept]
+    statement: 一棵出行决策树分支很多，在旧记录上全答对，遇到新记录却常出错。可以试着限制树的深度，再检查推荐效果。
+    answer: true
+    explanation: 这种表现提示树可能过拟合，即记住了旧记录中的细节。限制深度可以减少过细的判断，但效果仍需用未参与训练的记录检验。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-2]
+    source: 自编
+  # --- scenegen p3 结束 ---

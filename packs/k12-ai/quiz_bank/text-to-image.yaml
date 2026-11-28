@@ -1,0 +1,251 @@
+# scenegen 生成（tools/scenegen/quiz.py）：图像生成与文生图 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: text-to-image
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-text-to-image-p3-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 用操场照片作内容图、用荷塘水墨画作风格图。哪种结果最符合风格迁移的目标？
+    options: [保留荷叶和池塘的布局，用照片中跑道的红色给荷叶上色, 保留跑道和看台的位置，用浓淡变化的墨色表现操场, 保留操场照片的原貌，把荷塘水墨画缩小后贴在照片一角]
+    answer: 1
+    explanation: 内容图决定主要画什么、物体在哪里；风格图提供墨色、笔触等画法，不需要把荷塘也搬进画面。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-2]
+    source: 自编
+  - id: sg-text-to-image-p3-02
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 四幅图画的都是同一只猫。请把每种风格与对应的画面描述连起来。
+    pairs: [[卡通, 猫头造型夸张，轮廓清晰，毛色用色块表现], [水墨画, 猫背用浓淡不一的墨色晕染，四周留白较多], [素描, 用细腻的黑白明暗层次表现猫脸的立体感], [油画, 用厚重斑驳的彩色笔触表现猫毛的质感]]
+    explanation: 即使画的是同一只猫，也能从线条、用色、笔触等方面区分不同的艺术风格。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-2]
+    source: 自编
+  - id: sg-text-to-image-p3-03
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 为了让新图保留校园照片中教学楼的结构，可以让新图的深层特征接近这张照片的深层特征。
+    answer: true
+    explanation: 网络的深层特征更多地反映物体和结构。让这些特征接近内容图，有助于在改变画法时保留原有内容。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-2]
+    source: 自编
+  - id: sg-text-to-image-p3-04
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 按照课堂上《风格迁移工具》的操作流程，将制作校园油画的步骤排序。
+    steps: [打开《风格迁移工具》, 按提示将校园照片设为内容图、将油画设为风格图, 单击“风格迁移”按钮, 观察生成图像，检查校园布局和油画笔触]
+    explanation: 先指定要保留的内容和要借鉴的风格，再启动迁移；生成结束后才能检查融合效果。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-2]
+    source: 自编
+  - id: sg-text-to-image-p3-05
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 融合多种画风时，想让旋涡笔触比其他风格特征更突出，应提高该特征的相对____。
+    answers: [权重, 权重系数]
+    explanation: 权重表示生成过程中对某种风格特征的重视程度。提高旋涡笔触的相对权重，可以增强这种笔触的表现。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-2]
+    source: 自编
+  - id: sg-text-to-image-p3-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 把他人的画作用作风格图后，只要在出售生成的海报时注明画作出处，就能排除著作权风险。
+    answer: false
+    explanation: 注明出处是对创作者的尊重，但不等于获得授权。用于商业用途时，还要考虑具体怎样使用了他人的作品。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-2]
+    source: 自编
+  - id: sg-text-to-image-p3-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 训练时，判别网络总能认出生成网络画的花是“假花”。怎样利用这个结果继续训练？
+    options: [降低展示图像的分数阈值，让更多花图通过筛选, 让判别网络代替生成网络，负责画下一批花图, 让生成网络根据判别结果调整，尝试画出更逼真的花]
+    answer: 2
+    explanation: 判别结果能帮助生成网络改进画法。降低展示阈值只会改变哪些图能被选中，不会让花画得更逼真。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-3]
+    source: 自编
+  - id: sg-text-to-image-p3-08
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 对抗生成模型训练结束后，一般只用生成网络就能得到新图像。
+    answer: true
+    explanation: 两个网络的“比赛”主要发生在训练时。使用时可以再用判别网络筛选图像，但生成图像并不要求两者继续比赛。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-3]
+    source: 自编
+  - id: sg-text-to-image-p3-09
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 四张图的得分依次为0.76、0.80、0.93、0.82。阈值设为0.80，只保留高于阈值的图，能留下几张？
+    answers: ['2', 二, 两, 2张, 两张]
+    normalize: number
+    explanation: 0.76低于阈值，0.80等于阈值，都不保留；0.93和0.82都高于阈值，因此留下2张。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-3]
+    source: 自编
+  - id: sg-text-to-image-p3-10
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 把扩散生成器生成一张新图时的画面按先后排序。
+    steps: [画面是一片随机噪点，看不出物体, 经过一些去噪步骤，物体轮廓开始显现, 继续去噪，形成较清晰的完整图像]
+    explanation: 生成新图时，扩散模型从噪声出发，分步去噪。给清晰图像逐步加噪是训练时的做法。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-3]
+    source: 自编
+  - id: sg-text-to-image-p3-11
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 扩散模型从随机噪点生成一张小狗图，说明这些噪点里原本就藏着一张确定的小狗照片。
+    answer: false
+    explanation: 模型利用从大量图像中学到的规律逐步生成新图，并不是把藏在噪点里的一张原照片找出来。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-3]
+    source: 自编
+  - id: sg-text-to-image-p3-12
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 同学打算把AI生成的图案印在义卖衬衫上。请为每个问题连上对应的做法。
+    pairs: [[工具是否允许把生成图案印在商品上出售？, 查阅工具用户协议中的用途限制], [图案里出现了他人受著作权保护的插画，该怎么办？, 取得相应授权，或换用不含该插画的图案], [发布义卖海报时，怎样让大家知道配图是怎么来的？, 按规定标注配图为AI生成]]
+    explanation: 公益目的不能代替使用许可。工具的用途限制、他人作品的授权和生成内容的标注是三个不同的问题。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-3]
+    source: 自编
+  - id: sg-text-to-image-p3-13
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要让模型学会把“戴头盔的橘猫”这样的描述对应到画面，哪种训练资料最合适？
+    options: [大量动物图片，每张都配上文件编号, 大量图片，每张都配上准确描述其画面的文字, 大量画面描述，每条都配上一段意思相近的文字]
+    answer: 1
+    explanation: 配对的图文资料同时给出了文字和对应的视觉元素，模型可以从中学习“橘猫”“戴头盔”等描述在画面中是什么样子。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-4]
+    source: 自编
+  - id: sg-text-to-image-p3-14
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只要文字和图像都编码成二维坐标，文字“猫”到猫图的距离就一定比到汽车图的距离小。
+    answer: false
+    explanation: 坐标形式相同，不代表含义已经对齐。对齐前，文字“猫”的坐标甚至可能离汽车图更近。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-4]
+    source: 自编
+  - id: sg-text-to-image-p3-15
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 输入“狗”后，到猫图、狗图、汽车图的语义距离分别为0.28、0.10、0.64。按最匹配的在前排序，猫图排第几？
+    answers: ['2', 二, 第二, 第2, 第二名, 第2名]
+    normalize: number
+    explanation: 距离越小，语义越接近。把距离从小到大排列为0.10、0.28、0.64，对应狗图、猫图、汽车图，所以猫图排第二。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-4]
+    source: 自编
+  - id: sg-text-to-image-p3-16
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 同样输入“春天的花”，把系统的处理方式与对应的应用连起来。
+    pairs: [[查找标注中含有“春天的花”的照片, 按文字标注搜图], [比较描述与各张照片的语义编码，返回最匹配的照片, 按图文语义搜图], [用描述引导画面生成，画出一幅春花图, 根据文字生成图像]]
+    explanation: 两种搜图方式都返回已有图像，区别在于查标注还是比语义；文生图则根据描述生成新画面。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-4]
+    source: 自编
+  - id: sg-text-to-image-p3-17
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 服饰图库已完成图像编码。要按“交领、长袖”搜图，请排列从收到描述到显示结果的步骤。
+    steps: [把输入的服饰描述转为文本语义编码, 比较文本编码与各图像编码，得到相似度得分, 将图库中的图像按得分从高到低排列, 按排好的顺序显示匹配的服饰图像]
+    explanation: 图文对齐后，两种编码可在同一语义空间中比较。先有相似度得分，才能把更符合描述的服饰图排在前面。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-4]
+    source: 自编
+  - id: sg-text-to-image-p3-18
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 输入“一只在草地上奔跑的黄色小狗”，生成图画出了草地和黄狗，但狗正趴着。判断图文是否相符时，也要检查动作。
+    answer: true
+    explanation: “奔跑”也是文字描述的含义之一。即使主体、颜色和场景都吻合，动作不符仍说明画面没有完整表达描述。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-4]
+    source: 自编
+  - id: sg-text-to-image-p3-19
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要生成一段较长的机器人舞蹈视频，让转身、抬手、迈步自然衔接，哪种做法最合适？
+    options: [独立生成几个姿势的图片，按图片清晰度从低到高播放, 使用时序模型，根据动作随时间变化的规律生成连续画面, 只画出开场和谢幕两个姿势，用一次简单的渐变代替整段舞蹈]
+    answer: 1
+    explanation: 舞蹈中每个动作都要接得上前一个动作。时序模型学习动作随时间变化的规律，更适合生成较长的复杂动作片段。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-6]
+    source: 自编
+  - id: sg-text-to-image-p3-20
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 生成“小车沿直路向前行驶”的视频时，只要每帧都画出了同一辆小车，播放时小车的位置就一定不会跳变。
+    answer: false
+    explanation: 小车外形一致，不代表运动连贯；相邻帧中小车的位置也要符合向前行驶的过程。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-6]
+    source: 自编
+  - id: sg-text-to-image-p3-21
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 制作“未来城市交通”短片时，把每项任务与最直接的做法配对。
+    pairs: [[指定列车先进站再开门, 在文字描述中写明动作顺序], [让车身配色贴近设计稿, 把设计稿用作参考图像], [使已生成的两个镜头衔接自然, 在后期剪辑时处理镜头过渡]]
+    explanation: 文字可以指定动作及其先后，参考图像可以提供外观依据。片段生成后，还能通过剪辑改善镜头衔接。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-6]
+    source: 自编
+  - id: sg-text-to-image-p3-22
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 用《图像变换视频生成器》观察两幅图之间的过渡效果，请按实际操作顺序排列。
+    steps: [随机生成两幅图，作为过渡的起点和终点, 单击“生成视频”，让系统补出两幅图之间的变化画面, 单击“播放视频”，观察过渡是否平滑]
+    explanation: 基于图像扩展的方法先要有作为依据的图像，才能生成中间画面；视频生成后即可播放检查。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-6]
+    source: 自编
+  - id: sg-text-to-image-p3-23
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 制作跳跃动画时，小雨先画出起跳、腾空最高点和落地三个关键姿势。这些表示关键动作的帧统称为什么？
+    answers: [关键帧, 关键画面帧]
+    explanation: 关键帧标出运动过程中的重要姿势或状态，系统可以在它们之间补出过渡画面。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-6]
+    source: 自编
+  - id: sg-text-to-image-p3-24
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 给生成的视频标注“AI 生成”，不能代替使用同学照片制作该视频前应取得的许可。
+    answer: true
+    explanation: 标注说明视频的生成方式，不表示照片中的人已经同意使用其形象。制作前仍应征得同意，尊重他人的肖像权和隐私。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u3-6]
+    source: 自编
+  # --- scenegen p3 结束 ---

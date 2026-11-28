@@ -1,0 +1,12 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 人工智能专册 第六单元 AI 项目工坊 闯关地图
+image: img/map-u6.webp
+style: teen
+intro: 欢迎来到云顶AI工坊！跟我连闯六关，让整座城市聪明起来吧！
+levels:
+- {lesson: u6-1, x: 17.4, y: 82.6}
+- {lesson: u6-2, x: 43.0, y: 72.5}
+- {lesson: u6-3, x: 54.8, y: 58.5}
+- {lesson: u6-4, x: 68.0, y: 48.1}
+- {lesson: u6-5, x: 81.1, y: 38.4}
+- {lesson: u6-6, x: 91.9, y: 30.9}
+chest: {x: 96.0, y: 36.0}

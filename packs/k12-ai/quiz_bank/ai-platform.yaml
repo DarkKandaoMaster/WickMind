@@ -1,0 +1,67 @@
+# scenegen 生成（tools/scenegen/quiz.py）：AI 开放平台与应用开发 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: ai-platform
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-ai-platform-p3-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 程序已拍到一张走廊照片。要用图像描述接口生成一句环境提醒，哪项请求最合适？
+    options: [只发送“请用一句话描述走廊”，不附照片, 按接口要求发送照片，并附上“用一句话描述前方可见的障碍物”, 发送照片，并要求“把已有的描述文字读出来”]
+    answer: 1
+    explanation: 照片提供当前环境的信息，提示词说明要关注什么、用什么形式回答。图像描述接口返回的是文字，朗读文字是后续环节。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-3]
+    source: 自编
+  - id: sg-ai-platform-p3-02
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把开发环境播报助手时的每项工作，连到对应的开发阶段。
+    pairs: [[询问视障使用者最需要听到哪些环境信息, 需求分析], [画图说明手机和服务器各负责哪些任务, 系统设计], [编写程序，把图像描述接口返回的文字传给语音合成接口, 功能实现], [用走廊照片试运行，核对播报位置与照片是否相符, 系统测试]]
+    explanation: 先了解使用者的需要，再规划各部分如何配合；编程是把方案做出来，测试则是检查实际效果是否符合预期。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-3]
+    source: 自编
+  - id: sg-ai-platform-p3-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 公开环境播报助手的示例代码时，即使只用于课堂展示，也不能把有效的平台密钥写在代码里。
+    answer: true
+    explanation: 密钥是调用平台服务的凭证。写进公开代码后，其他人也可能用它调用接口。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-3]
+    source: 自编
+  - id: sg-ai-platform-p3-04
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 使用者按下“智能探测”按钮后，请按数据流动的先后顺序排列各步。
+    steps: [手机拍摄前方环境，将照片发给服务器, 服务器调用图像描述接口，得到描述文字, 服务器调用语音合成接口，将描述文字转换成音频, 手机接收音频，向使用者播报]
+    explanation: 两个接口通过文字衔接：前一个接口根据照片输出文字，后一个接口以这段文字为输入生成音频。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-3]
+    source: 自编
+  - id: sg-ai-platform-p3-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 测试播报延迟时，图像描述用时2秒，语音合成随后用时1秒。忽略传输时间，从开始描述到音频生成共几秒？
+    answers: ['3', ３, 3秒, 三, 三秒]
+    normalize: number
+    explanation: 先用2秒得到描述文字，再用1秒生成音频。两步依次完成，总用时为2＋1＝3秒。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-3]
+    source: 自编
+  - id: sg-ai-platform-p3-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 测试时，照片中的台阶在左侧，模型描述为“右侧有台阶”。只要手机清晰读出这句话，本次环境提醒就算正确。
+    answer: false
+    explanation: 清晰读出文字只能说明播报清楚，不能说明描述准确。位置说反了，即使语音合成无误，也会误导使用者。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-3]
+    source: 自编
+  # --- scenegen p3 结束 ---

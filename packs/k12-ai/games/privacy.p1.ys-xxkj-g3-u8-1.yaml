@@ -1,0 +1,22 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 三年级 第27课 感悟在线社会 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 安心小篮子
+  intro: 来帮小华拿主意！把每种做法拖进合适的篮子。
+  praise:
+  - 你发现哪些事要停一停啦！
+  - 有家长陪着付款，买桃子更安心。
+  hints:
+  - 看看是谁在问住址，又是谁陪着付款。
+  - 别为了领奖就扫码哦。
+  baskets:
+  - {id: safe, label: 可以这样做}
+  - {id: unsafe, label: 不要这样做}
+  cards:
+  - {text: 和妈妈一起付款, basket: safe}
+  - {text: 告诉陌生人住址, basket: unsafe}
+  - {text: 拒扫陌生领奖码, basket: safe}
+  - {text: 独自扫码付款, basket: unsafe}
+  - {text: 发家人照给陌生人, basket: unsafe}
+  - {text: 填住址前问爸爸, basket: safe}

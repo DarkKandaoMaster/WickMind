@@ -1,0 +1,43 @@
+{
+ "title": "花名说给平板听",
+ "pages": [
+  {
+   "heading": "花儿叫什么",
+   "text": "小夏和爸爸逛植物园。\n“爸爸，这花叫什么？”\n小夏用平板拍下花朵。\n平板认出来了：香石竹！",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "花还有个名字",
+   "text": "小夏点开详情。\n原来，香石竹也叫康乃馨！\n最后那个字挤成团，好难看清呀。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "把字变大",
+   "text": "小夏先截屏，存下图片。\n他把两根手指轻轻分开。\n图片变大了，“馨”的笔画也清楚了！",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "照着写就行",
+   "text": "不会读，怎么查？\n小夏选好手写，照着写下“馨”。\n他点开读音，平板念出声来。\n“原来和‘心’读起来一样！”",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "听对了吗",
+   "text": "小夏按住话筒键，说：“康乃馨。”\n平板把声音变成字：康乃馨。\n小夏笑了：“听对啦！”\n平板查到花的介绍，又把它念了出来。",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "平板能把我们说的话变成字，也能把查到的文字念给我们听。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g3/u1-3",
+  "characters": "Xiaoxia is a curious boy with tousled black hair, green overalls and a yellow sunhat; Dad has wavy black hair, round glasses and a blue linen shirt.",
+  "scenes": [
+   "Beside a garden path, Xiaoxia aims his tablet at a ruffled pink carnation while Dad bends closer with a curious smile.",
+   "Among the carnations, Xiaoxia taps his tablet and squints while Dad leans over his shoulder.",
+   "On a shaded garden bench, Xiaoxia spreads his fingertips across his tablet and beams as Dad watches.",
+   "Under the garden willow, Xiaoxia traces carefully on his tablet while Dad listens with a gentle smile.",
+   "Beside the pink carnations, Xiaoxia grins at his tablet and tilts it toward Dad as they listen."
+  ]
+ }
+}

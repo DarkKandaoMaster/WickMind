@@ -1,0 +1,10 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 三年级 第二单元 记录美好时光 闯关地图
+image: img/map-u2.webp
+style: kid
+intro: 欢迎来到回忆岛！跟小灯一起闯四关，把好看的、好听的瞬间都留下来吧！
+levels:
+- {lesson: u2-1, x: 23.6, y: 76.9}
+- {lesson: u2-2, x: 41.9, y: 60.4}
+- {lesson: u2-3, x: 55.5, y: 49.5}
+- {lesson: u2-4, x: 81.5, y: 32.2}
+chest: {x: 91.0, y: 39.0}

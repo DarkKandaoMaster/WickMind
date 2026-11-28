@@ -57,3 +57,128 @@ items:
     lessons: [ys-xxkj-g3/u8-2]
     source: 自编
   # --- scenegen p1 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-what-is-ai-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 在手写数字识别活动中，哪一步最能体现机器在完成原本需要人来判断的任务？
+    options: [把学生写下的笔画显示在屏幕上, 根据笔画的形状判断学生写的是哪个数字, 把上一次输入的笔画保存在文件中]
+    answer: 1
+    explanation: 识别数字需要根据笔画作出判断。显示和保存笔画并不要求机器知道写的是哪个数字。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-3]
+    source: 自编
+  - id: sg-what-is-ai-p3-02
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 程序根据知识图谱中的事件关系，从“公交车爆胎”逐步推出“小明会迟到”，也是在模拟人的推理。
+    answer: true
+    explanation: 程序把“爆胎会导致晚点”和“晚点会使小明迟到”这两条关系连起来，从已知事件推出结论。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-3]
+    source: 自编
+  - id: sg-what-is-ai-p3-03
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 三种方案都能让程序选择下一步棋。请将每种方案与它体现的实现思路配对。
+    pairs: [[按人写好的“如果出现这种棋形，就这样走”的规则选点, 模拟功能：用规则进行推理], [让相互连接的人工神经元从棋谱中学习如何选点, 模拟结构：模仿神经元的连接方式], [尝试不同走法，根据对弈输赢改进选点策略, 模拟行为：通过试错和反馈改进行为]]
+    explanation: 选棋点是共同的决策任务，区别在于程序怎样作出决定：可以运用规则、借助神经网络，也可以从行动反馈中学习。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-3]
+    source: 自编
+  - id: sg-what-is-ai-p3-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 机器人要通过强化学习改进步态。请将一次“尝试到改进”的过程排序。
+    steps: [按当前步态试走几步, 根据这次试走是否平稳获得反馈, 依据反馈调整下一次试走的步态]
+    explanation: 机器人先采取行动，才会得到这次行动的反馈；反馈为下一次怎样走提供依据。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-3]
+    source: 自编
+  - id: sg-what-is-ai-p3-05
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 数字识别网络已经训练完毕。输入一个新写的数字，网络不再调整参数，而是给出识别结果。这个过程叫作什么？
+    answers: [推理, 模型推理]
+    explanation: 训练时，网络根据数据调整参数；推理时，它用已经学到的规律判断新的输入。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-3]
+    source: 自编
+  - id: sg-what-is-ai-p3-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 一个围棋程序如果能根据对弈输赢改进走法，就不可能同时使用人工神经网络来判断下一步走哪里。
+    answer: false
+    explanation: 不同实现方式可以结合：程序可以用人工神经网络判断走法，再利用对弈结果的反馈改进决策。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-3]
+    source: 自编
+  - id: sg-what-is-ai-p3-07
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 校园展板需要用一句话介绍人工智能，哪句话最准确？
+    options: [让机器具备人的外形，能模仿人的动作, 利用计算机模拟人的感知、推理或判断等智力活动, 用计算机代替人保存信息，使资料查找更方便]
+    answer: 1
+    explanation: 人工智能关注的是机器能否表现出类似人的智能行为，而不是机器长什么样，也不只是能否保存资料。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-2]
+    source: 自编
+  - id: sg-what-is-ai-p3-08
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每项任务与它直接体现的智能行为配对。
+    pairs: [[从照片中认出自行车, 识别事物], [根据天气信息判断明天是否会下雨, 预测结果], [按班会主题写一首新诗, 生成内容], [根据题目列出的条件推出结论, 推理求解]]
+    explanation: 识别是认出已有的事物，预测是估计尚未发生的结果；创作新诗和从条件推出结论则分别体现生成与推理。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-2]
+    source: 自编
+  - id: sg-what-is-ai-p3-09
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: “深蓝”战胜国际象棋世界冠军，这一成绩本身就足以证明它也能读懂一首诗。
+    answer: false
+    explanation: 棋赛检验的是下棋能力，并没有检验语言理解能力。机器在一项任务上表现出色，不能证明它也擅长另一项任务。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-2]
+    source: 自编
+  - id: sg-what-is-ai-p3-10
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 一名同学准备通过文字对话分辨人和机器。请按先后顺序排列模拟图灵测试的步骤。
+    steps: [给人和机器分配编号，对测试者保密各自的身份, 测试者与两个编号的参与者进行多轮文字交流, 测试者根据回复写下哪个编号对应机器, 公布身份，核对测试者的判断]
+    explanation: 先隐藏身份，才能让测试者依据对话表现作判断；如果在判断前公布身份，就测不出测试者能否凭对话分辨人和机器。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-2]
+    source: 自编
+  - id: sg-what-is-ai-p3-11
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 在模拟图灵测试中，测试者没能分清人和机器，并不能据此断定机器真正理解了谈话内容。
+    answer: true
+    explanation: 图灵测试考察的是机器的对话表现是否像人。能给出像人一样的回答，不等于已经证明机器真正理解了回答的含义。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-2]
+    source: 自编
+  - id: sg-what-is-ai-p3-12
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 小安用翻译软件读外文资料，遇到不通顺的句子就自己核对。她把人工智能看作延伸自己能力的什么？
+    answers: [工具, 辅助工具]
+    explanation: 软件帮助小安理解外文，小安仍会核对译文。这样的人机协同体现了理解人工智能的工具视角。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-2]
+    source: 自编
+  # --- scenegen p3 结束 ---

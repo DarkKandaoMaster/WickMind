@@ -1,0 +1,22 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 三年级 第18课 在线行为规范 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 上网小判断
+  intro: 看看卡片上的做法。把它拖进“可以这样”或“别这样”的篮子吧！
+  praise:
+  - 你认出了该停一停的做法！
+  - 你还记得守好家人的信息。
+  hints:
+  - 想想看，这样会把谁的秘密说出去吗？
+  - 要是消息不知真假，先别转。
+  baskets:
+  - {id: 'yes', label: 可以这样}
+  - {id: 'no', label: 别这样}
+  cards:
+  - {text: 到点放下平板, basket: 'yes', emoji: ⏰}
+  - {text: 给陌生人发住址, basket: 'no', emoji: 🏠}
+  - {text: 填资料前问爸妈, basket: 'yes', emoji: ✍️}
+  - {text: 熬夜上网聊天, basket: 'no', emoji: 🌙}
+  - {text: 转发前查出处, basket: 'yes', emoji: 🔍}
+  - {text: 把家人照发给生人, basket: 'no', emoji: 📷}

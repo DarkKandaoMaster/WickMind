@@ -54,3 +54,190 @@ items:
     lessons: [ys-xxkj-g5/u8-2]
     source: 自编
   # --- scenegen p2 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-llm-p3-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: “把书翻到下一___”和“把歌切到下一___”的空格前都是“一”。大语言模型为什么能分别倾向于补“页”和“首”？
+    options: [只看紧挨空格的“一”，就能区分这两种情况, 能利用更早出现的“书”和“歌”来预测后文, 只要统计“页”和“首”在全部文本中的总次数，就能区分这两种情况]
+    answer: 1
+    explanation: 两处空格前的字相同，但更早的文字不同。“书”和“歌”提供了不同的线索，会影响下一个词的概率。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-2]
+    source: 自编
+  - id: sg-llm-p3-02
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 古诗训练器只统计句内相邻字。训练文本是“风起云飞，风吹草低，山高风起”。按出现次数预测，“风”后接“起”的概率是几分之几？
+    answers: [2/3, ２／３, 2／3, 三分之二, ⅔]
+    normalize: number
+    explanation: 依次找出三处“风”，后面的字分别是“起、吹、起”。其中“起”占两次，概率是2/3。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-2]
+    source: 自编
+  - id: sg-llm-p3-03
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 生成器以“山”开头，前两轮分别抽到“深”和“水”。把这两轮生成过程排好。
+    steps: [根据“山”计算下一个字的概率, 按概率抽到“深”，把前文更新为“山深”, 根据更新后的前文计算下一个字的概率, 按概率抽到“水”，得到“山深水”]
+    explanation: 每轮只生成一个字，生成的字会加入前文。下一轮使用的是更新后的前文，而不是最初的起始字。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-2]
+    source: 自编
+  - id: sg-llm-p3-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用已有诗句练习预测下一个字时，可以用诗句中实际出现的下一个字检查预测，不必请人逐题标答案。
+    answer: true
+    explanation: 已有文本本身就提供了预测目标。大语言模型在预训练中也能用这种方式从大量文本中学习语言规律。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-2]
+    source: 自编
+  - id: sg-llm-p3-05
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把相邻字统计表中的记录或操作，与它的含义连起来。表中行表示前字，列表示后字。
+    pairs: [[“山”行与“深”列的交叉处是1, 训练文本中，“深”紧跟“山”出现过一次], [把“山”行的次数全部相加, 求出训练文本中“山”后面接着其他字的总次数], [用“深”接在“山”后的次数除以“山”行的总次数, 求出这个模型在“山”后预测“深”的概率]]
+    explanation: 一个格子记录一种有先后顺序的搭配；同一行记录同一个前字的各种后续搭配。用某一格的次数除以该行总次数，就能把次数换成概率。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-2]
+    source: 自编
+  - id: sg-llm-p3-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 模型续写了两句诗，又流畅地说出了作者和篇名。仅凭这段说明，就可以认定这两句确实出自那位作者。
+    answer: false
+    explanation: 模型预测的是文字怎样接下去更像常见表达，并不等于查证了诗句出处。作者和篇名也可能是编造的，需要核对原作。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-2]
+    source: 自编
+  - id: sg-llm-p3-07
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 模型从“人工智能是”开始续写。把从接收开头到预测第二个词的过程排好。
+    steps: [接收开头“人工智能是”, 根据这个开头，算出各个候选词接在后面的概率, 按概率选出一个词，这次选中“一门”, 根据“人工智能是一门”，预测再下一个词]
+    explanation: 模型每生成一个词，就把它接到前文后面。下一轮预测依据的是更新后的整段文字。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-5]
+    source: 自编
+  - id: sg-llm-p3-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 简易问答实验中，训练资料把一种动物的食物写错了，模型也跟着答错。哪种改进最能针对错误来源？
+    options: [降低温度，让模型每次的回答更一致, 纠正错误资料，补充核实过的样本后重新训练, 增加回答字数，让模型更详细地描述这种食物]
+    answer: 1
+    explanation: 模型从训练文本中学习哪些说法常一起出现，也可能学到错误的搭配。纠正训练资料能减少这种影响，而回答稳定或详细并不代表正确。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-5]
+    source: 自编
+  - id: sg-llm-p3-09
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 小华想为同一个故事开头收集不同的续写。其他设置不变时，可以适当调高哪个控制选词随机程度的参数？
+    answers: [温度, 温度参数, temperature, Temperature]
+    explanation: 调高温度后，原来概率较低的候选词也更有机会被选中，因此多次续写通常更多样。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-5]
+    source: 自编
+  - id: sg-llm-p3-10
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 做预测练习时，即使没人逐句标注，模型也能用训练文本中实际出现的下一个词作为学习依据。
+    answer: true
+    explanation: 原文既提供了前文，也提供了后面实际出现的词。模型可以通过大量这样的练习学习语言规律。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-5]
+    source: 自编
+  - id: sg-llm-p3-11
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 在标本室悬疑故事续写活动中，把每个角色与它负责的任务连起来。
+    pairs: [[创作者, 根据玻璃碎裂声的线索提出后续情节], [纪律委员, 检查续写是否超过150字], [道德观察员, 检查是否含有暴力或歧视性内容], [文风质检员, 判断后续情节能否保持悬疑感]]
+    explanation: 这些角色是对生成与审核过程的类比。一个续写读起来通顺，并不意味着它同时符合篇幅、内容安全和风格要求。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-5]
+    source: 自编
+  - id: sg-llm-p3-12
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 模型推荐了一篇论文，列出了作者、题名和期刊。只要这些信息写得完整，就足以确认论文真实存在。
+    answer: false
+    explanation: 模型学会了参考文献的常见写法，也可能照这种写法生成不存在的论文。引用前应到相应期刊核对能否找到这篇文章。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-5]
+    source: 自编
+  - id: sg-llm-p3-13
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 同一模型两次解答沙漏题，一次以“首先”开头，一次以“我们先”开头。哪项能解释这种差异？
+    options: [输入相同时，模型会按固定顺序轮流播放不同答案, 模型按概率采样，开头不一定每次都选中相同的词元, 模型必须在两次回答间重新训练，才能换一种说法]
+    answer: 1
+    explanation: 同一段输入可以有多种合理的接法。按概率采样时，即使模型没有重新训练，两次选中的词元也可能不同。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-5]
+    source: 自编
+  - id: sg-llm-p3-14
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 模型正在续写“人工智能是”。将这一轮生成的步骤按先后排序。
+    steps: [把“人工智能是”作为当前上下文, 根据当前上下文算出各候选词元的概率, 按这些概率采样，选出一个词元, 把选中的词元接到末尾，形成下一轮的上下文]
+    explanation: 模型每生成一个词元，就把它加入上下文。下一轮预测的依据是更新后的文字，而不只是最初的输入。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-5]
+    source: 自编
+  - id: sg-llm-p3-15
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 模型从哪里获得学习信号？把训练活动与相应的训练阶段连起来。
+    pairs: [[预测游记的下一个词元，用原文核对, 预训练], [学习人写的“怎样计时—解题示范”问答对, 指令微调], [利用人对多个回答的评分，学着给出更受偏好的回答, 人类反馈强化学习]]
+    explanation: 预训练的答案来自文本本身；后两种训练分别利用人的回答示范和人对回答的评价。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-5]
+    source: 自编
+  - id: sg-llm-p3-16
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 模型解答沙漏题时，只要列出的步骤足够详细，就能证明它确实计满了9分钟。
+    answer: false
+    explanation: 步骤详细不等于步骤正确。可以沿时间线核对每次翻转时两个沙漏各剩多少时间，再判断能否计满9分钟。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-5]
+    source: 自编
+  - id: sg-llm-p3-17
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 同学虚构了一位作家，模型却把这位作家的获奖经历当作事实介绍。这种现象叫作什么？
+    answers: [幻觉, 模型幻觉, 机器幻觉, 人工智能幻觉, AI幻觉, 大模型幻觉, 大语言模型幻觉]
+    explanation: 模型能根据学到的语言规律写出像人物简介的文字，但措辞自然并不意味着其中的经历真实存在。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-5]
+    source: 自编
+  - id: sg-llm-p3-18
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 核查模型推荐的论文时，不仅要看它有没有列出来源，还要到可靠渠道核对是否真有这篇论文。
+    answer: true
+    explanation: 论文题目、作者等来源信息也可能是模型生成的错误内容。独立核对比只看引用格式更能判断论文是否存在。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-5]
+    source: 自编
+  # --- scenegen p3 结束 ---

@@ -1,0 +1,67 @@
+# scenegen 生成（tools/scenegen/quiz.py）：人脸识别 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: face-recognition
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-face-recognition-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 程序在一张单人照片上框出了人脸。只看这个方框，能确定什么？
+    options: [照片中的人已经登记, 程序找到了人脸的位置, 程序认出了这个人的姓名]
+    answer: 1
+    explanation: 人脸检测回答的是“脸在哪里”。要判断“这个人是谁”，还需要识别人脸特征。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-4]
+    source: 自编
+  - id: sg-face-recognition-p3-02
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 把校园门禁从拍到画面到判断身份的四步按先后排序。
+    steps: [在画面中找出人脸区域, 根据眼角、鼻尖等关键点把脸对齐, 把对齐后的人脸转换成特征向量, 与已登记的人脸特征比对，判断身份]
+    explanation: 先找到脸并对齐，再提取能代表这张脸的一串数字，才能与已登记的特征进行比对。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-4]
+    source: 自编
+  - id: sg-face-recognition-p3-03
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把课堂项目中的每份数据或文件与它的用途连起来。
+    pairs: [[faces 列表, 存放从训练照片中截取的人脸图像], [labels 列表, 记录每张训练人脸对应的人员编号], [face_mod.xml 文件, 保存训练得到的识别模型，供下次加载], [test 文件夹中的照片, 作为待识别的输入，检验模型效果]]
+    explanation: 训练时，人脸图像与身份标签要一一对应；测试时，程序加载已保存的模型，对待测照片中的人脸进行识别。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-4]
+    source: 自编
+  - id: sg-face-recognition-p3-04
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 门禁只在相似度高于0.80时放行。四次比对得分依次为0.76、0.80、0.83、0.91，共放行几次？
+    answers: ['2', 二, 两, 2次, 二次, 两次]
+    normalize: number
+    explanation: 0.76低于阈值，0.80等于阈值，两次都不放行；0.83和0.91都高于阈值，因此共放行2次。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-4]
+    source: 自编
+  - id: sg-face-recognition-p3-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 把放行的相似度阈值调高，可能挡住原本被误放的陌生人，也可能让已登记的同学被拒绝。
+    answer: true
+    explanation: 阈值越高，比对越严格。这样能减少误识，但本人在光线较暗时也可能因为得分不够高而被拒识。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-4]
+    source: 自编
+  - id: sg-face-recognition-p3-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只要训练照片的文件夹用 p01 等编号代替真名，收集同学的人脸照片就不需要取得单独同意。
+    answer: false
+    explanation: 编号只替代了姓名，并没有去掉照片中的人脸信息。人脸信息属于敏感个人信息，不能用改文件夹名代替单独同意。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u6-4]
+    source: 自编
+  # --- scenegen p3 结束 ---

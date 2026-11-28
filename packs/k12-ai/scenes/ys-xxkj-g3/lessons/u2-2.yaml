@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:19）：教学指南 三年级 第5课 美化处理图片
+# 场景：教室的照片角里，小兔和小熊把调亮前后的照片摆在一起，看看哪张能看清蝴蝶翅膀上的花纹。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u2-2.webp
+style: kid
+intro: 咦，同一只蝴蝶，怎么只有一张照片能看清花纹？先去海报上找找办法吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：照片里的蝴蝶太小了，怎么办？
+summary: 你会按需要转正、裁剪和调亮照片，也知道改别人的照片要先问一声。
+sticker: {id: photo-helper, title: 修图小帮手}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 2.3, y: 23.1, w: 23.4, h: 31.3, skin: paper, label: 讲一讲, sub: 让蝴蝶更清楚}
+  cards:
+  - title: 花纹去哪儿了
+    text: 照片太暗，花纹藏起来了。试着把照片**调亮**。现在能看清了吗？
+    visual: {kind: image, src: img/u2-2-c1.webp}
+  - title: 让主角更显眼
+    text: 照片歪了，就**转正**。四周空白太多，就剪掉一些。这叫**裁剪**。
+  - title: 相框合适吗
+    text: 想给蝴蝶照镶个边？试个**相框**，别挡住翅膀。比比哪张更好看。
+  - title: 动手试试
+    text: 挑一张自己拍的照片。找个想改的地方。改好比一比，再**保存**。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g3-u2-2
+  entry: {type: object, x: 73.6, y: 22.3, w: 24.1, h: 22.4, skin: screen, label: 连一连, sub: 给照片找办法}
+- id: story
+  kind: story
+  story: pixels.p1.ys-xxkj-g3-u2-2
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: book, label: 听故事, sub: 蝴蝶照上墙}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 64.0, y: 24.0, icon: question, label: 考考你, sub: 照片该怎么改}

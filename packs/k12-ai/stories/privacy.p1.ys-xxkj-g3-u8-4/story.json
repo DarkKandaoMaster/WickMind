@@ -1,0 +1,43 @@
+{
+ "title": "只拍小熊吧",
+ "pages": [
+  {
+   "heading": "谁来拍照",
+   "text": "小猫抱着毛绒熊，来到拍照角。\n小兔举起相机。\n小猫想：要拍我吗？",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "先问一声",
+   "text": "小兔放低相机，轻声问：\n“可以拍你吗？”\n小猫想了想，摆摆手。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "只拍小熊吧",
+   "text": "“请别拍我，只拍小熊吧！”\n小兔点点头：“好，只拍小熊。”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "小熊坐好啦",
+   "text": "小猫把小熊放在软垫上。\n她给小熊理理耳朵，退到小兔身旁。\n小兔往相机里一看：“只有小熊！”",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "咔嚓",
+   "text": "咔嚓！小熊有了自己的照片。\n小猫笑了：“下次我来拍你，好吗？”\n小兔笑着说：“好呀！”",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "给别人拍照前要先问，不想被拍时也可以说“请别拍我”。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g3/u8-4",
+  "characters": "Mimi is a ginger kitten in mint overalls; TuTu is a white rabbit with a lavender scarf and camera; Teddy is a honey-colored plush bear with floppy paws.",
+  "scenes": [
+   "At the cozy photo corner Mimi hugs Teddy and watches curiously as TuTu lifts the camera.",
+   "Beside the soft cushion TuTu lowers the camera with an inviting smile while Mimi gently waves her paw.",
+   "At the photo corner Mimi holds Teddy forward hopefully as TuTu nods with the camera resting against her chest.",
+   "At the photo corner Teddy sits on the cushion while Mimi smiles beside TuTu as TuTu peers through the camera.",
+   "Beside the cushion TuTu takes Teddy’s portrait as Mimi watches happily from beside the camera."
+  ]
+ }
+}

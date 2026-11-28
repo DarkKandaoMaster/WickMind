@@ -1,0 +1,16 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 三年级 第24课 分组分派任务 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 听心愿分任务
+  intro: 听听三个伙伴想讲什么。把每个心愿和合适的任务连起来吧！
+  praise:
+  - 你听懂了每个伙伴的心愿！
+  - 现在大家都知道自己要讲什么啦。
+  hints:
+  - 想聊谁写了书，可以领哪个任务？
+  - 想说哪里好看，就是想告诉大家为什么推荐它。
+  pairs:
+  - {left: 我想聊谁写的书, right: 介绍作者}
+  - {left: 我想讲书里的事, right: 讲主要内容}
+  - {left: 我想说哪里好看, right: 说推荐理由}

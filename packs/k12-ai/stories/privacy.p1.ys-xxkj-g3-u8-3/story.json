@@ -1,0 +1,43 @@
+{
+ "title": "谁给小船指路",
+ "pages": [
+  {
+   "heading": "岸越来越远",
+   "text": "小兔从码头上了船。\n回头一看，灯塔变小了。\n“船长，你怎么知道船在哪儿？”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "天上的帮手",
+   "text": "船长指指天：“咱们有北斗帮忙。”\n“船上能收到北斗卫星发来的信号。”\n“靠这些信号，就能找到船的位置。”",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "要是借不到呢",
+   "text": "小兔问：“要是只能靠别人的卫星呢？”\n“要是人家不再帮忙呢？”\n船长说：“那就不能靠它找位置了。”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "船舱里的北斗",
+   "text": "船长领小兔进船舱，看北斗模型。\n“北斗是我们国家自己造的。”\n“不靠别人的导航，它也能独立工作。”",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "钥匙在手里",
+   "text": "小船回到了灯塔旁。\n小兔笑了：“北斗，咱们自己能造。”\n“也能让它独立工作！”\n船长点点头：“这就叫自主可控。”",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "北斗能自己造，也能独立工作，就像把指路的钥匙握在自己手里。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g3/u8-3",
+  "characters": "Tuft is a white rabbit with floppy ears and a yellow raincoat. Captain Otter is a brown otter in a navy cap and a green jacket.",
+  "scenes": [
+   "Tuft leans over the boat rail with wide eyes as Captain Otter steers away from the lighthouse.",
+   "Captain Otter points skyward from the deck while Tuft tips back her head with curious eyes.",
+   "Tuft gazes anxiously across the water from the deck while Captain Otter kneels beside her and listens.",
+   "Inside the cabin Captain Otter tilts the winged satellite model toward Tuft as she leans closer in wonder.",
+   "Beside the lighthouse Tuft hops ashore grinning as Captain Otter smiles and ties the boat to the dock."
+  ]
+ }
+}

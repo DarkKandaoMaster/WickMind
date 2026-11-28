@@ -1,105 +1,6 @@
 # scenegen 生成（tools/scenegen/quiz.py）：信息隐私与安全 题库（schema 见 backend/app/agent/quizbank.py）。
 topic: privacy
 items:
-  # --- scenegen p1 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
-  - id: sg-privacy-p1-01
-    type: choice
-    difficulty: 1
-    tags: [concept]
-    question: 哪一项是你的个人信息？
-    options: [今天的天气, 你的名字, 彩虹的颜色]
-    answer: 1
-    explanation: 你的名字是你自己的信息，不能随便告诉陌生人。
-    profiles: [p1]
-    source: 自编
-  - id: sg-privacy-p1-02
-    type: choice
-    difficulty: 1
-    tags: [concept]
-    question: 网上陌生人问你在哪所学校，你怎么做？
-    options: [告诉他校名, 发校门照片, 不告诉他]
-    answer: 2
-    explanation: 校名能告诉别人你在哪里上学，不要随便说，也不要用照片告诉他。
-    profiles: [p1]
-    source: 自编
-  - id: sg-privacy-p1-03
-    type: truefalse
-    difficulty: 1
-    tags: [concept]
-    statement: 我的照片也是我的个人信息。
-    answer: true
-    explanation: 你的照片能让别人看到你的样子，不能随便发给陌生人。
-    profiles: [p1]
-    source: 自编
-  - id: sg-privacy-p1-04
-    type: choice
-    difficulty: 1
-    tags: [concept]
-    question: 小游戏让你填电话号码，先做什么？
-    options: [先问爸爸妈妈, 先填妈妈电话, 先填自己电话]
-    answer: 0
-    explanation: 玩游戏要填写信息时，先问爸爸妈妈，再决定要不要填。
-    profiles: [p1]
-    source: 自编
-  - id: sg-privacy-p1-05
-    type: truefalse
-    difficulty: 2
-    tags: [concept]
-    statement: 照片里只有爸爸，我就能随便发给陌生人。
-    answer: false
-    explanation: 照片里虽然没有你，但有爸爸。家人的照片也不能随便发给陌生人。
-    profiles: [p1]
-    source: 自编
-  - id: sg-privacy-p1-06
-    type: choice
-    difficulty: 2
-    tags: [concept]
-    question: 请智能音箱讲故事，哪句话合适？
-    options: [我家住在……, 讲个小兔故事吧, 妈妈的电话是……]
-    answer: 1
-    explanation: 想听故事，说想听什么就好，不用说家里的地址或妈妈的电话。
-    profiles: [p1]
-    source: 自编
-  - id: sg-privacy-p1-07
-    type: truefalse
-    difficulty: 2
-    tags: [concept]
-    statement: 网上不认识的人夸我，我就可以告诉他住址。
-    answer: false
-    explanation: 就算对方说了好听的话，他还是陌生人，不要告诉他你住哪里。
-    profiles: [p1]
-    source: 自编
-  - id: sg-privacy-p1-08
-    type: choice
-    difficulty: 2
-    tags: [concept]
-    question: 哪张小纸条写的是个人信息？
-    options: [一首儿歌, 一个谜语, 我家的地址]
-    answer: 2
-    explanation: 家里的地址会让别人知道你住在哪里，是个人信息。
-    profiles: [p1]
-    source: 自编
-  - id: sg-privacy-p1-09
-    type: choice
-    difficulty: 2
-    tags: [concept]
-    question: 和聊天机器人说话，哪句话不该说？
-    options: [爸爸的电话是……, 小鱼怎样游泳, 请讲一个笑话]
-    answer: 0
-    explanation: 爸爸的电话号码是家人的个人信息，和机器人聊天时也别说。
-    profiles: [p1]
-    source: 自编
-  - id: sg-privacy-p1-10
-    type: match
-    difficulty: 3
-    tags: [concept]
-    prompt: 遇到这些事，你会怎么做？
-    pairs: [[游戏要填名字, 先问爸爸妈妈], [陌生人要合照, 不发照片], [音箱问家在哪, 不说住址]]
-    explanation: 游戏要你填信息，先问爸爸妈妈。别给陌生人发照片，也别对智能音箱说住址。
-    profiles: [p1]
-    source: 自编
-  # --- scenegen p1 结束 ---
-
   # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
   - id: sg-privacy-p3-01
     type: choice
@@ -197,3 +98,368 @@ items:
     profiles: [p3]
     source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p1 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-privacy-p1-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪一项是你的个人信息？
+    options: [今天的天气, 你的名字, 彩虹的颜色]
+    answer: 1
+    explanation: 你的名字是你自己的信息，不能随便告诉陌生人。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 网上陌生人问你在哪所学校，你怎么做？
+    options: [告诉他校名, 发校门照片, 不告诉他]
+    answer: 2
+    explanation: 校名能告诉别人你在哪里上学，不要随便说，也不要用照片告诉他。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 我的照片也是我的个人信息。
+    answer: true
+    explanation: 你的照片能让别人看到你的样子，不能随便发给陌生人。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-04
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小游戏让你填电话号码，先做什么？
+    options: [先问爸爸妈妈, 先填妈妈电话, 先填自己电话]
+    answer: 0
+    explanation: 玩游戏要填写信息时，先问爸爸妈妈，再决定要不要填。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 照片里只有爸爸，我就能随便发给陌生人。
+    answer: false
+    explanation: 照片里虽然没有你，但有爸爸。家人的照片也不能随便发给陌生人。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 请智能音箱讲故事，哪句话合适？
+    options: [我家住在……, 讲个小兔故事吧, 妈妈的电话是……]
+    answer: 1
+    explanation: 想听故事，说想听什么就好，不用说家里的地址或妈妈的电话。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 网上不认识的人夸我，我就可以告诉他住址。
+    answer: false
+    explanation: 就算对方说了好听的话，他还是陌生人，不要告诉他你住哪里。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 哪张小纸条写的是个人信息？
+    options: [一首儿歌, 一个谜语, 我家的地址]
+    answer: 2
+    explanation: 家里的地址会让别人知道你住在哪里，是个人信息。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 和聊天机器人说话，哪句话不该说？
+    options: [爸爸的电话是……, 小鱼怎样游泳, 请讲一个笑话]
+    answer: 0
+    explanation: 爸爸的电话号码是家人的个人信息，和机器人聊天时也别说。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-10
+    type: match
+    difficulty: 3
+    tags: [concept]
+    prompt: 遇到这些事，你会怎么做？
+    pairs: [[游戏要填名字, 先问爸爸妈妈], [陌生人要合照, 不发照片], [音箱问家在哪, 不说住址]]
+    explanation: 游戏要你填信息，先问爸爸妈妈。别给陌生人发照片，也别对智能音箱说住址。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-11
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪一个是你在网上用的“通行证”？
+    options: [书包上的姓名贴, 学习平台的账号, 文具盒里的课表]
+    answer: 1
+    explanation: 学习平台的账号代表你在平台上的身份。你可以用它登录平台，参加学习活动。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u5-4]
+    source: 自编
+  - id: sg-privacy-p1-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 妈妈可以既有购物网站账号，又有邮箱账号。
+    answer: true
+    explanation: 一个人可以在不同的平台上有自己的账号。妈妈可以用一个账号买东西，用另一个账号收邮件。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u5-4]
+    source: 自编
+  - id: sg-privacy-p1-13
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小禾用自己的真名通过验证，账号对应谁？
+    options: [头像里的小猫, 和她同名的人, 小禾自己]
+    answer: 2
+    explanation: 用真实身份通过验证后，账号就和小禾本人连在了一起，不会因为别人也叫小禾就变成别人的。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u5-4]
+    source: 自编
+  - id: sg-privacy-p1-14
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 妈妈刚退货就收到退款，店家为什么信任她？
+    options: [她一直守信用, 她的网名好听, 她的头像好看]
+    answer: 0
+    explanation: 妈妈买东西时一直守信用，在购物网站上的信用分很高，所以能享受优先退款。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u5-4]
+    source: 自编
+  - id: sg-privacy-p1-15
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 平台不让小朋友注册，我就能偷偷用爸爸的身份注册。
+    answer: false
+    explanation: 爸爸的身份信息代表爸爸，不是你。不能冒用他的身份来绕过平台的限制。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u5-4]
+    source: 自编
+  - id: sg-privacy-p1-16
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 想在网上分享画作，画角写着学号和姓名，怎么办？
+    options: [把字描清楚, 遮住学号和姓名, 把画角放大]
+    answer: 1
+    explanation: 分享的是画，不用让大家看到你的学号和姓名。遮住这些字，就能保护自己的信息。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u5-3]
+    source: 自编
+  - id: sg-privacy-p1-17
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 同桌只把电话告诉了我，我不能随手发到群里。
+    answer: true
+    explanation: 电话号码是同桌的个人信息。他告诉你，不等于答应让全群的人都看到。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u5-3]
+    source: 自编
+  - id: sg-privacy-p1-18
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 想请机器人读一张卡片，选哪张不用担心泄露隐私？
+    options: [写着门牌的寄信卡, 印着姓名的借书卡, 只写古诗的朗读卡]
+    answer: 2
+    explanation: 只写古诗的卡片没有写谁叫什么、住在哪里。给机器人看卡片前，也要看看上面有没有个人信息。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u5-3]
+    source: 自编
+  - id: sg-privacy-p1-19
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 录讲题视频时念出了妈妈的电话，没拍到号码就能发。
+    answer: false
+    explanation: 别人不看画面，也能从声音里听到电话号码。可以重新录一段，只讲题目。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u5-3]
+    source: 自编
+  - id: sg-privacy-p1-20
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 网上的寻物消息带着同学的证件号码，该怎么办？
+    options: [先不转发, 转到班级群, 转给几个朋友]
+    answer: 0
+    explanation: 帮忙找东西是好意，但转发这条消息也会把同学的证件号码传出去。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u5-3]
+    source: 自编
+  - id: sg-privacy-p1-21
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只要密码是我自己想的，别人就猜不到。
+    answer: false
+    explanation: 就算是自己想的，要是只用了六个一样的数字，别人也很容易猜中。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-3]
+    source: 自编
+  - id: sg-privacy-p1-22
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 怎样设密码，自己记得住，别人又难猜？
+    options: [用自己的生日, 按自己的规律编, 照抄书上的例子]
+    answer: 1
+    explanation: 可以挑自己记得牢的字母和数字，按只有自己知道的规律组合起来。生日和书上的例子都容易被别人猜到。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-3]
+    source: 自编
+  - id: sg-privacy-p1-23
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小禾有两个学习账号，怎样设密码更好？
+    options: [两个用同一密码, 两个都用门牌号, 各用不同的密码]
+    answer: 2
+    explanation: 密码不同，别人就算猜中了一个，也不能用它打开另一个账号。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-3]
+    source: 自编
+  - id: sg-privacy-p1-24
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 别人的导航服务停了，为什么还能用北斗？
+    options: [北斗能独立运行, 北斗的名字好记, 用北斗的人很多]
+    answer: 0
+    explanation: 北斗是我国自己研制、能独立运行的导航系统，不用等别人恢复服务。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-3]
+    source: 自编
+  - id: sg-privacy-p1-25
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 我国自己建造、独立运行空间站，也是自主可控。
+    answer: true
+    explanation: 不只是设置密码，建空间站也讲自主可控。我们能自己建、自己管，关键的本领就掌握在自己手里。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-3]
+    source: 自编
+  - id: sg-privacy-p1-26
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 商场里有好几个免费无线网络，连之前先做什么？
+    options: [挑信号最强的, 问商场工作人员, 挑不用密码的]
+    answer: 1
+    explanation: 先问清哪个网络是商场提供的，再连接。信号强或不用密码，都不代表安全。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-4]
+    source: 自编
+  - id: sg-privacy-p1-27
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 路边的传单说扫码送彩笔，你会怎么做？
+    options: [自己不扫请朋友扫, 先扫码看看, 不扫这个码]
+    answer: 2
+    explanation: 不知道二维码是谁发的，不要为了领彩笔就扫，也不要让朋友替你扫。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-4]
+    source: 自编
+  - id: sg-privacy-p1-28
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 想在网上买玩具，我可以和爸妈一起挑，请他们帮忙付款。
+    answer: true
+    explanation: 小朋友网上购物时要请家长指导，不要自己偷偷付款。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-4]
+    source: 自编
+  - id: sg-privacy-p1-29
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 陌生群友说先发小红包才能领大红包，你会怎么做？
+    options: [不发红包并退群, 发一分钱试试, 借钱发个红包]
+    answer: 0
+    explanation: 陌生人让你先给钱，可能是在骗钱。即使只要一分钱，也不要发。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-4]
+    source: 自编
+  - id: sg-privacy-p1-30
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 同桌对你说“我不想被录像”，你会怎么做？
+    options: [把镜头藏起来拍, 放下镜头不拍他, 只拍他几秒钟]
+    answer: 1
+    explanation: 每个人都可以拒绝被录像。同桌不同意，就不要拍他，哪怕只拍几秒也不行。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-4]
+    source: 自编
+  - id: sg-privacy-p1-31
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 哪种网上服务能帮上忙？连一连。
+    pairs: [[坐高铁, 网上订车票], [去看病, 手机预约挂号], [买午饭, 网上点餐]]
+    explanation: 出门前就能订好车票、挂好号，想买午饭也能在网上点餐。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-1]
+    source: 自编
+  - id: sg-privacy-p1-32
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 果农直播卖苹果，方便了谁买苹果？
+    options: [只有果园里的人, 远处看直播的人, 只有路过的人]
+    answer: 1
+    explanation: 住得远的人也能在直播里看到苹果，不用跑到果园就能下单。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-1]
+    source: 自编
+  - id: sg-privacy-p1-33
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 直播里的苹果看着好，送来的一定个个都好。
+    answer: false
+    explanation: 网购时不能像在摊位前那样拿起苹果挑一挑。镜头里的苹果好，不代表收到的每个苹果都好。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-1]
+    source: 自编
+  - id: sg-privacy-p1-34
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小雨在网上选好了画笔，接下来怎么付款？
+    options: [先付钱再告诉妈妈, 请同学帮忙付钱, 请妈妈陪着付款]
+    answer: 2
+    explanation: 在线付款会花真钱。小朋友要请家长一起看一看，在家长陪同下付款。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-1]
+    source: 自编
+  - id: sg-privacy-p1-35
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 网页说“扫码付款领大奖”，要当心什么？
+    options: [钱可能被骗走, 奖品可能太重, 扫码可能太慢]
+    answer: 0
+    explanation: 有人会用奖品吸引你扫码付钱。看到这样的消息，不要急着扫，先告诉家长。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-1]
+    source: 自编
+  # --- scenegen p1 结束 ---

@@ -1,0 +1,43 @@
+{
+ "title": "小夏的沙漏",
+ "pages": [
+  {
+   "heading": "沙漏当个钟",
+   "text": "下午，小夏和爸爸约好了。\n“现在上网，沙漏空了就去玩球！”\n小夏翻过沙漏，打开平板。",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "地址不说",
+   "text": "小夏问聊天机器人：“去哪儿玩球好？”\n机器人问：“你家住哪儿呀？”\n“地址可不说，我问问爸爸吧。”",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "换张照片",
+   "text": "窗边的皮球晒着太阳，真好看！\n小夏想拍给同学看，却拍进了爸爸。\n爸爸不想露脸，小夏就只拍皮球。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "别急着转",
+   "text": "群里有人催：“明天放假，快转！”\n小夏请爸爸一起找学校的通知。\n找不到，小夏说：“那就不转啦。”",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "轮到皮球啦",
+   "text": "最后一粒沙，落下啦！\n小夏放下平板，抱着皮球出了门。\n“爸爸，接球！”",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "上网有约定，不随便说自己和别人的信息，没弄清来处的消息不转发。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g3/u5-3",
+  "characters": "Xia is a rosy-cheeked boy with tousled black hair and sunflower-yellow overalls. Dad has wavy black hair, round glasses, and a moss-green sweater.",
+  "scenes": [
+   "At the living room table, Xia grins as he turns the hourglass over while Dad nods and the ball rests by the door.",
+   "Beside the living room window, Xia pauses thoughtfully with his chin in his palm and turns toward Dad.",
+   "In the sunny living room, Xia crouches beside the ball and smiles at its long shadow while Dad steps aside.",
+   "At the living room table, Xia beckons Dad closer with a puzzled frown and Dad bends down attentively.",
+   "In the grassy courtyard, Xia laughs as he tosses the ball toward Dad’s outstretched hands."
+  ]
+ }
+}

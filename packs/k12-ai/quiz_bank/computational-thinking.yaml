@@ -45,3 +45,102 @@ items:
     lessons: [ys-xxkj-g5/u7-1]
     source: 自编
   # --- scenegen p2 结束 ---
+
+  # --- scenegen p1 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-computational-thinking-p1-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 在线分组表里，组名和组长都填好了，还要填什么？
+    options: [书的名字, 组员姓名, 推荐理由]
+    answer: 1
+    explanation: 分组表用来记下谁和谁一组。填上组员姓名，就能看出这一组有哪些同学。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u7-2]
+    source: 自编
+  - id: sg-computational-thinking-p1-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 选组长时，哪种本领最能帮大家一起做事？
+    options: [能读很厚的书, 能画漂亮的图, 能带大家做安排]
+    answer: 2
+    explanation: 组长要听大家的想法，和组员商量谁做什么，把事情安排好。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u7-2]
+    source: 自编
+  - id: sg-computational-thinking-p1-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只要每件事都有人做，小组里就可以有人没任务。
+    answer: false
+    explanation: 分工时，既要看每件事有没有人做，也要看看每位组员是不是都领到了任务。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u7-2]
+    source: 自编
+  - id: sg-computational-thinking-p1-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小雨负责介绍作者，任务分工表里怎么填最清楚？
+    options: [小雨：介绍作者, 小雨：参加分享, 全组：介绍作者]
+    answer: 0
+    explanation: “小雨：介绍作者”既写清了谁来做，又写清了她具体做什么。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u7-2]
+    source: 自编
+  - id: sg-computational-thinking-p1-05
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 好书分享会要准备的事好多，先怎么想？
+    options: [把所有事一起做, 拆成几件小事, 只做最容易的事]
+    answer: 1
+    explanation: 先把大事拆成几件小事，就能一件一件想办法解决。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u7-1]
+    source: 自编
+  - id: sg-computational-thinking-p1-06
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 小雨在准备好书分享，把问题和回答连起来。
+    pairs: [[分享哪本书？, 《西游记》], [为什么分享？, 故事很有趣], [用什么方式？, 做成数字小报]]
+    explanation: 书名告诉大家分享哪本书，理由说清这本书好在哪里，方式说明怎样分享。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u7-1]
+    source: 自编
+  - id: sg-computational-thinking-p1-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 想画图表示大问题分成了哪些小问题，只能用电脑。
+    answer: false
+    explanation: 也可以在纸上画，把大问题和它拆出的小问题用线连起来。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u7-1]
+    source: 自编
+  - id: sg-computational-thinking-p1-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 图上“介绍学校”连着“学校在哪儿”，这表示什么？
+    options: [要先走到学校, 学校的位置变了, 地点是介绍的一项]
+    answer: 2
+    explanation: 这条线表示“学校在哪儿”是从“介绍学校”拆出来的小问题，不是去学校的路线。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u7-1]
+    source: 自编
+  - id: sg-computational-thinking-p1-09
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 假期出游，已想好去哪儿、怎么去，还能补哪个不同的问题？
+    options: [要带哪些东西？, 目的地是哪儿？, 坐什么车去？]
+    answer: 0
+    explanation: 目的地说的是去哪儿，坐什么车说的是怎么去。要带哪些东西，是出游前还要想的另一件事。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u7-1]
+    source: 自编
+  # --- scenegen p1 结束 ---

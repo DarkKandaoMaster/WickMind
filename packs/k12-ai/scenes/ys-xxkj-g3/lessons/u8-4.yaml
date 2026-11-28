@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:19）：教学指南 三年级 第30课 在线安全防范
+# 场景：在教室的拍照角，小兔放低相机，先问抱着毛绒熊的小猫愿不愿意拍照。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u8-4.webp
+style: kid
+intro: 咦，小猫摆摆手，小兔就放下了相机。先去海报上看看，照片里藏着什么吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：我不想被拍下来，可以怎么说？
+summary: 你会守好住址和照片，拍别人前先问一声，遇到陌生的码也不会随便扫啦！
+sticker: {id: safety-guardian, title: 安全小卫士}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 2.0, y: 22.0, w: 22.0, h: 29.0, skin: paper, label: 讲一讲, sub: 照片里藏着什么}
+  cards:
+  - title: 照片里有谁？
+    text: 照片里有你的脸。照片和名字都是**个人信息**。别随便发给陌生人。
+    visual: {kind: image, src: img/u8-4-c1.webp}
+  - title: 聊天时守好秘密
+    text: 陌生人问你住哪儿，不要说。和机器人聊天时，也别说**家人的电话**。
+  - title: 领礼物先停一停
+    text: 路边扫码送玩具？**别随便扫**。网上买玩具，请爸妈一起挑。
+  - title: 换你来说说
+    text: 想拍朋友，先问：**可以拍你吗**？不想被拍，就说：请别拍我。
+- id: story
+  kind: story
+  story: privacy.p1.ys-xxkj-g3-u8-4
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: book, label: 听故事, sub: 小猫不想入镜}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g3-u8-4
+  entry: {type: object, x: 74.0, y: 23.0, w: 24.0, h: 21.0, skin: screen, label: 玩一玩, sub: 帮安全做法分家}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 64.0, y: 24.0, icon: question, label: 考考你, sub: 遇到这些事怎么办}

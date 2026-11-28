@@ -1,0 +1,67 @@
+# scenegen 生成（tools/scenegen/quiz.py）：分类与回归 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: classification-regression
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-classification-regression-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 音乐软件原本识别一首歌的风格。把输出改成下面哪一项，任务就从分类变成了回归？
+    options: [判断这首歌有没有人声, 预测这首歌下周的播放次数, 判断这首歌属于哪种演唱语言]
+    answer: 1
+    explanation: 播放次数表示数量，预测它是在回答“有多少”。是否有人声、属于哪种语言，回答的都是“是哪一类”。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-3]
+    source: 自编
+  - id: sg-classification-regression-p3-02
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 手写数字识别器的输出是0～9中的一个数字，所以它做的是回归任务。
+    answer: false
+    explanation: 这里的数字是图中符号的类别。识别器要判断“写的是哪个数字”，不是估算一个量的大小。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-3]
+    source: 自编
+  - id: sg-classification-regression-p3-03
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每个校园应用与对应的任务类型连起来。
+    pairs: [[判断一封邮件是垃圾邮件还是正常邮件, 二分类], [把一篇读书笔记归入文学、历史或科普中的一类, 多分类], [预测图书馆明天的用电量, 回归]]
+    explanation: 邮件有两个备选类别，读书笔记有三个备选类别。用电量则是有大小和单位的数值。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-3]
+    source: 自编
+  - id: sg-classification-regression-p3-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 图书馆想用已分类的笔记作参考，给新笔记归类。请将步骤排序。
+    steps: [收集老师已标好类别的读书笔记, 统计各类笔记的常见词，形成各类别的特征, 统计新笔记的词语，与各类别的特征比较, 把新笔记归入特征最相似的类别]
+    explanation: 已有笔记的类别是供系统学习的答案。先从中找出各类的特征，才能比较新笔记与哪一类最相似。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-3]
+    source: 自编
+  - id: sg-classification-regression-p3-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用距离比较词语时，若“欢呼”到“高兴”的距离比到“悲伤”的距离小，按最近的词归类就应选“高兴”。
+    answer: true
+    explanation: 在教材的词语分类活动中，距离越小表示越相似，因此应选距离较小的“高兴”。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-3]
+    source: 自编
+  - id: sg-classification-regression-p3-06
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 用20封已知类别的邮件测试分类器，有2封垃圾邮件和1封正常邮件被判错，其余判对。准确率是百分之几？（填数字）
+    answers: ['85']
+    normalize: number
+    explanation: 共判错2＋1＝3封，判对20－3＝17封。准确率为17÷20×100%＝85%。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-3]
+    source: 自编
+  # --- scenegen p3 结束 ---

@@ -1,0 +1,17 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第24课 智能向善与伦理道德 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 门禁改进会
+  intro: 工作室收到了几条试用反馈。把每条反馈连到最直接的改进办法。
+  praise:
+  - 你没有把每个问题都归结为识别不准。
+  - 从读卡器够不够得着，到出错后找谁处理，你都考虑到了。
+  hints:
+  - 先听清同学遇到的是什么困难：是设备够不着，不知道信息的用途，还是出了错找不到负责人？
+  pairs:
+  - {left: 坐着够不到读卡器, right: 请使用者试出合适的安装高度}
+  - {left: 只知道全校总体识别率, right: 分组比较不同人群的识别结果}
+  - {left: 不想刷脸也得进校, right: 保留实体卡通行方式}
+  - {left: 不清楚人脸信息用在哪, right: 向使用者说明信息用途}
+  - {left: 多次报错却没人跟进, right: 明确由谁接收反馈并负责处理}

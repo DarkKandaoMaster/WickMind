@@ -1,0 +1,41 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第4课 人工智能的技术基础
+# 场景：在图像识别实验室中央，两名学生把一幅手绘猫和一叠猫狗照片摆在一起，准备检验用照片训练的模型能否认出画里的猫。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u1-4.webp
+style: teen
+intro: 照片里和素描里都是猫，只看过照片的模型也能认出画里的猫吗？先去左边的玻璃原理板，看看模型是怎么学的。
+why_hint: 点我可以直接语音提问，比如：换一台算力更强的计算机，模型就一定认得更准吗？
+summary: 数据提供学习的例子，算法指导模型调整参数，算力支持这些计算，学到的规律好不好还要用没见过的图片来检验。
+sticker: {id: model-investigator, title: 模型实验员}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 3.8, y: 33.2, w: 24.2, h: 26.4, skin: glass, label: 原理板, sub: 拆解猫狗识别}
+  cards:
+  - title: 换成素描还认识吗？
+    text: 模型在猫的照片上判断正确，换成猫的素描却可能认错。我们想让它学到的不只是某张照片的样子，而是在**没见过的图片**上也用得上的规律。
+    visual: {kind: image, src: img/u1-4-c1.webp}
+  - title: 准备学习用的例子
+    text: 收集不同角度、不同背景的猫狗照片，分别标上“猫”或“狗”，再去掉重复照片、纠正错标。增加**多样且标注正确**的例子往往比反复加入相同照片更有用。
+  - title: 算法怎样帮模型学？
+    text: '**算法**是解决问题的一套明确、有限、可执行的步骤。训练时，先让模型猜，再把预测与标签比较，按算法调整模型里可调的数字，也就是**参数**，而不必靠人逐个试。'
+  - title: 换设备，比什么？
+    text: 让两台设备使用相同的数据、模型和训练设置，只比较完成训练的时间。**算力**更强的设备通常能更快完成计算，但用时更短并不等于识别更准。
+  - title: 动手试试
+    text: 分别用小、大数据集训练模型，再让两个模型判断同一组没参与训练的图片。这次只预测、不调参数，叫**推理**。数一数各猜对几张，再看看素描是不是更容易被认错。
+- id: anim
+  kind: animation
+  core: true
+  entry: {type: object, x: 74.2, y: 54.1, w: 19.4, h: 16.7, skin: screen, label: 看演示, sub: 机器怎样分猫狗}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-ai-u1-4
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: puzzle, label: 分一分, sub: 辨认实验改动}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 76.0, y: 24.0, icon: question, label: 测一测, sub: 辨析三大基础}

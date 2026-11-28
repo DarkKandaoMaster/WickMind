@@ -1,0 +1,19 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第14课 声音的智能生成 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 广播站制作单
+  intro: 广播站留下了几条制作记录。把每条记录连到它实际用到的方法上。
+  praise:
+  - 配对准确，你分清了提示音、朗读和配乐各是怎么做出来的。
+  - 你还找出了方向相反的任务：生成字幕是把声音变成文字。
+  hints:
+  - 先看输入和输出：是把说话声变成字幕，还是让机器读出文字？
+  - 再看朗读的单位：每个字各录一段，和把一个词连着读，是两种做法。
+  pairs:
+  - {left: 合成波形, right: 调节数学函数的参数，做出开播提示音}
+  - {left: 单字拼接, right: 把每个字各自的录音依次接成诗句}
+  - {left: 分词组合, right: 先划出词语，按词朗读后接成诗句}
+  - {left: 整句模型朗读, right: 输入完整诗句，让模型安排停顿和重音并生成语音}
+  - {left: 模型生成音乐, right: 让模型为栏目创作开场旋律}
+  - {left: 语音识别, right: 把主持人说的话转成字幕}

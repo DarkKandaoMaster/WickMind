@@ -1,0 +1,43 @@
+{
+ "title": "这本书怎么讲",
+ "pages": [
+  {
+   "heading": "我们一组吧",
+   "text": "班里要开好书分享会啦！\n小兔、小熊和小鹿都喜欢《风的口袋》。\n“我们一组吧！”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "都想讲故事",
+   "text": "老师看过，觉得这样分组合适。\n伙伴们在网上填好组名和姓名。\n可一说到讲故事，大家都举起了手！",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "你最想说什么",
+   "text": "小兔问：“你最想让同学知道什么？”\n小熊说：“我想介绍写书的人！”\n小鹿说：“我想说说我为什么喜欢它！”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "各自领个活",
+   "text": "小兔说：“那我来讲故事！”\n伙伴们打开网上的分工表。\n小熊、小鹿和小兔各自填好要做的事。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "合起来讲",
+   "text": "分享会上，小熊先介绍写书的人。\n小兔接着讲风装进口袋的故事。\n小鹿笑了：“我也想把春风带回家！”\n每人讲一段，好书就这样推荐给了大家。",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "把大事拆成小事，商量好谁做什么，就能一起完成啦！",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g3/u7-2",
+  "characters": "Bunny is a white rabbit in a mint vest; Bear is a brown cub in yellow overalls; Deer is a tawny fawn with a coral scarf.",
+  "scenes": [
+   "In the classroom reading nook, Bunny hugs a closed clothbound book while Bear and Deer scoot closer with eager smiles.",
+   "Around the classroom rug, Bunny and Bear raise their paws while Deer lifts a hoof, their eager smiles turning sheepish.",
+   "In the reading nook, Bunny leans in with curious ears as Bear gestures eagerly and Deer hugs the closed book to her chest.",
+   "At the classroom desk, Bunny taps a mouse with a pleased smile while Bear leans close and Deer nods.",
+   "Beside the classroom window, Bunny mimes catching the breeze while Bear grins and Deer playfully holds her scarf open."
+  ]
+ }
+}

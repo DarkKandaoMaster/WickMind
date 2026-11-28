@@ -1,0 +1,66 @@
+# scenegen 生成（tools/scenegen/quiz.py）：机器是怎么学习的 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: how-machines-learn
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-how-machines-learn-p3-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要让《猫狗识别系统》从例子中学会区分猫和狗，应该怎么做？
+    options: [由人写好判断耳朵、尾巴形状的规则，让程序逐条执行, 提供标好“猫”或“狗”的图片，让算法根据识别误差调整模型, 把每张图片的文件名和答案存入表格，识别时只查文件名]
+    answer: 1
+    explanation: 标注给出了每个例子的正确答案。算法利用这些例子调整模型，从中学习识别规律，而不是照着人写好的判断规则执行。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-4]
+    source: 自编
+  - id: sg-how-machines-learn-p3-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 小林发现，每次把训练图片增加相同的数量，猫狗识别模型在同一组测试图片上的准确率就一定会提高相同的幅度。
+    answer: false
+    explanation: 增加训练数据带来的提升并不固定。准确率达到一定水平后，继续增加数据带来的提升可能很小。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-4]
+    source: 自编
+  - id: sg-how-machines-learn-p3-03
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把《猫狗识别系统》中的操作与它的目的配对。
+    pairs: [[根据训练图片的识别误差自动调整参数, 从已有例子中学习识别规律], [统计模型在一组未参与训练的图片上答对了多少, 评估模型识别新图片的能力], [用训练好的模型判断刚拍到的动物是猫还是狗, 用学到的规律给出预测]]
+    explanation: 训练会调整参数；预测是用已有模型给出判断。评估时，还要把预测与正确答案对照，看模型表现如何。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-4]
+    source: 自编
+  - id: sg-how-machines-learn-p3-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 数字识别模型在一次训练中怎样利用错误改进判断？从读入图片开始排序。
+    steps: [读入一张标有正确数字的训练图片, 用当前参数预测图中的数字, 将预测结果与正确数字对照，得到误差信息, 算法根据误差信息调整参数]
+    explanation: 先有预测，才能与标注的答案比较。算法利用比较得到的误差信息调整参数，目的是减小预测误差。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-4]
+    source: 自编
+  - id: sg-how-machines-learn-p3-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 只用猫狗照片训练的模型把猫的简笔画认成狗，可能是因为训练数据缺少简笔画这类例子。
+    answer: true
+    explanation: 模型从训练数据中学习规律。简笔画与照片的风格不同，从照片中学到的规律不一定适用于简笔画。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-4]
+    source: 自编
+  - id: sg-how-machines-learn-p3-06
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 继续训练后，数字识别模型在训练图片上越来越准，在未参与训练的同类图片上却越来越不准。这种现象叫作什么？
+    answers: [过拟合, 过度拟合]
+    explanation: 训练集上的表现变好，新数据上的表现却变差，说明模型过于贴合训练例子，泛化能力下降。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u1-4]
+    source: 自编
+  # --- scenegen p3 结束 ---

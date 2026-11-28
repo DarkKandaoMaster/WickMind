@@ -1,0 +1,9 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 三年级 第六单元 在线学习探究 闯关地图
+image: img/map-u6.webp
+style: kid
+intro: 欢迎来到云端学习岛！跟小灯试试在线课堂，分享好资源，再聊聊新发现吧！
+levels:
+- {lesson: u6-1, x: 41.0, y: 73.0}
+- {lesson: u6-2, x: 59.0, y: 55.0}
+- {lesson: u6-3, x: 83.0, y: 39.0}
+chest: {x: 91.0, y: 44.0}

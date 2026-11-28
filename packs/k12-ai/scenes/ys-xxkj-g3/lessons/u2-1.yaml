@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:19）：教学指南 三年级 第4课 图片记录瞬间
+# 场景：校园花坛边，小夏站在小路上，双手端稳平板，准备为一朵刚开的花拍照。
+# 构图 k-sign-board；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u2-1.webp
+style: kid
+intro: 花坛里的小黄花开啦！先去告示牌看看，怎样把它拍清楚？
+why_hint: 有不懂的就按住黄色按钮问我，比如：拍花时，为什么要先点一下屏幕上的花？
+summary: 你会拿稳设备拍清楚的照片，也知道拍人先问、照片由小色格拼成。
+sticker: {id: campus-photographer, title: 校园小摄影师}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 1.2, y: 30.0, w: 21.7, h: 19.8, skin: wood, label: 讲一讲, sub: 给小花拍张照}
+  cards:
+  - title: 拿什么拍花？
+    text: 用什么留住花开的样子？**手机、平板、数字照相机**都能拍照。
+  - title: 横着拍还是竖着拍？
+    text: 一排花坛长长的，试试**横拍**。一棵大树高高的，试试**竖拍**。
+    visual: {kind: image, src: img/u2-1-c2.webp}
+  - title: 让小花当主角
+    text: 挑个不杂乱的背景。双手拿稳平板。点一下屏幕上的花来**对焦**。花清楚了，再按拍照键。
+  - title: 放大看看
+    text: 放大照片，看见小色格了吗？每一格叫一个**像素**。电脑用数字记下每格的颜色。
+- id: story
+  kind: story
+  story: pixels.p1.ys-xxkj-g3-u2-1
+  entry: {type: bubble, x: 31.0, y: 24.0, icon: book, label: 听故事, sub: 不用摘的小花}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g3-u2-1
+  entry: {type: object, x: 83.0, y: 41.0, w: 14.8, h: 18.6, skin: chalk, label: 涂一涂, sub: 数字变成小图}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 47.0, y: 23.0, icon: question, label: 考考你, sub: 校园拍照小考}

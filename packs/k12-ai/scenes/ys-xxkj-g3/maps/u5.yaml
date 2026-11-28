@@ -1,0 +1,10 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 三年级 第五单元 在线分享交流 闯关地图
+image: img/map-u5.webp
+style: kid
+intro: 欢迎来到泡泡交流岛！跟小灯一起传心声、学礼貌，守护自己的数字身份吧！
+levels:
+- {lesson: u5-1, x: 28.1, y: 76.1}
+- {lesson: u5-2, x: 46.2, y: 60.2}
+- {lesson: u5-3, x: 75.4, y: 43.8}
+- {lesson: u5-4, x: 87.2, y: 32.5}
+chest: {x: 91.5, y: 42.0}

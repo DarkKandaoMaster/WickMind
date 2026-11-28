@@ -1,0 +1,24 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第18课 分类辅助推理 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 笔记归档工作台
+  intro: 把流程卡按顺序排好，让工作台能参照已经归档的笔记，给新笔记推荐一个类别。
+  praise:
+  - 流程接通了，你让新旧笔记按同一套特征进行比较。
+  - 最近的笔记负责投票，而不是让档案夹里数量最多的那一类直接胜出。
+  hints:
+  - 距离是用数值特征算出来的，先想想怎样让新旧笔记可以比较。
+  - 先确定哪些笔记有投票资格，再统计它们的类别。
+  steps:
+  - {id: collect, text: 收集已标好文学、历史或科普类别的笔记}
+  - {id: encode, text: 用同一张词表，把这些笔记和新笔记都转成词频向量}
+  - {id: distance, text: 计算新笔记与每份已归类笔记之间的距离}
+  - {id: neighbors, text: 按距离从小到大，选出最近的几份笔记}
+  - {id: vote, text: 统计这些邻居的类别，推荐得票最多的类别}
+  start:
+  - distance
+  - vote
+  - collect
+  - neighbors
+  - encode

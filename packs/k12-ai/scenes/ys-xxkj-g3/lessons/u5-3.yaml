@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:19）：教学指南 三年级 第18课 在线行为规范
+# 场景：客厅里，小夏和爸爸看到沙漏里的沙子漏完了，小夏合上平板拿起球，照约定去户外玩。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u5-3.webp
+style: kid
+intro: 沙子漏完啦，小夏合上了平板。他和爸爸约好了什么？先去看看海报吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：能告诉聊天机器人我住在哪儿吗？
+summary: 你会安排上网时间，守好自己和别人的隐私，转发前也会先看消息从哪儿来。
+sticker: {id: careful-sharer, title: 上网小管家}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 2.0, y: 23.0, w: 18.0, h: 31.0, skin: paper, label: 讲一讲, sub: 上网前约一约}
+  cards:
+  - title: 什么时候放下平板？
+    text: 和爸妈约好**几点上网**。再定好**每次用多久**。到点就起来动一动。
+    visual: {kind: image, src: img/u5-3-c1.webp}
+  - title: 哪些要守好？
+    text: 姓名、住址、学校都是**个人信息**。陌生人问起，不要说。家人的照片也别发给陌生人。
+  - title: 和机器人聊天呢？
+    text: 别说家里的地址。也别说爸妈的电话。游戏要你填资料，**先问爸妈**。
+  - title: 转发前想一想
+    text: 有人催你快转消息？先看看**消息从哪儿来**。拿不准真假，就别转。
+- id: story
+  kind: story
+  story: privacy.p1.ys-xxkj-g3-u5-3
+  entry: {type: bubble, x: 42.0, y: 24.0, icon: book, label: 听故事, sub: 沙漏旁的约定}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g3-u5-3
+  entry: {type: object, x: 76.0, y: 23.0, w: 22.0, h: 23.0, skin: screen, label: 分一分, sub: 这些做法合适吗}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 57.0, y: 23.0, icon: question, label: 考考你, sub: 上网遇到这些事}

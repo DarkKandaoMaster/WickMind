@@ -1,0 +1,23 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第11课 图像的风格迁移 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 校园画稿观察员
+  intro: 要把校园照片变成水墨画了。把描述景物和布局的线索拖到内容图一栏，把描述水墨画法的线索拖到风格图一栏。
+  praise:
+  - 你找准了桥、柳树和河岸的位置关系。
+  - 就算换了墨色和笔触，这些线索仍能让人认出原来的校园。
+  hints:
+  - 试着问自己：这张卡是在说哪里有什么，还是在说它是怎么画出来的？
+  baskets:
+  - {id: content, label: 内容图的景物与布局}
+  - {id: style, label: 风格图的水墨画法}
+  cards:
+  - {text: 柳树立在桥的右侧, basket: content}
+  - {text: 叶片用浓淡不同的墨点画出, basket: style}
+  - {text: 河面上留出大片纸白, basket: style}
+  - {text: 小桥横跨两岸, basket: content}
+  - {text: 树干的墨线有粗有细, basket: style}
+  - {text: 桥洞下方是河面, basket: content}
+  - {text: 教学楼在柳树后方, basket: content}
+  - {text: 墨迹边缘向外晕开, basket: style}

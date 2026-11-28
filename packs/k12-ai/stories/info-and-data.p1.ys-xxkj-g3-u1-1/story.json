@@ -1,0 +1,43 @@
+{
+ "title": "小华找帮手",
+ "pages": [
+  {
+   "heading": "谁先起床了",
+   "text": "天刚亮，厨房里就飘出粥香。\n谁比小华起得还早？\n原来是电饭锅！\n它按昨晚定好的时间熬了粥。",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "听听天有多冷",
+   "text": "智能音箱叫醒大家，又报了天气。\n“现在气温是五度。”\n小华记下了“五度”，这就是数据。\n“外头冷，我得穿厚点！”",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "红线会说话",
+   "text": "出门前，爸爸用手机看路况。\n地图上的路怎么红了？\n原来那条路上的车走得慢。\n小华说：“咱们换条路吧！”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "笑声到老家",
+   "text": "晚上，全家用手机和爷爷奶奶视频聊天。\n小华一笑，爷爷也笑了。\n笑脸和笑声都能变成数据。\n手机里的小电脑处理的就是数据。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "爷爷来猜谜",
+   "text": "爷爷问：“今天的这些小帮手里，哪个让咱俩隔得远也能见面呀？”\n小华笑了：“是手机呀！”\n“爷爷，你的眉毛上还粘着米粒呢！”",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "记下来的事实是数据，数据的含义是信息，计算机处理的是数据。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g3/u1-1",
+  "characters": "Xiaohua wears green overalls and has tousled black hair. Dad wears navy, Mom wears coral, Grandpa has bushy silver eyebrows, and Grandma wears lilac with her gray hair in a bun.",
+  "scenes": [
+   "In the dawn kitchen, Xiaohua sniffs the steam curling from the rice cooker and smiles sleepily.",
+   "Beside the hallway speaker, Xiaohua eagerly pulls on a fluffy coat while Mom smiles.",
+   "By the front door, Dad tilts his phone toward Xiaohua, who points outside with a thoughtful smile.",
+   "On the cozy sofa, Xiaohua giggles and waves toward the phone camera while Mom and Dad lean close.",
+   "Across a softly blended view of their living rooms, Xiaohua points to an eyebrow playfully while Grandpa brushes his brow and Grandma laughs."
+  ]
+ }
+}

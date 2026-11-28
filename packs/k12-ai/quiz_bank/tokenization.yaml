@@ -1,0 +1,56 @@
+# scenegen 生成（tools/scenegen/quiz.py）：分词与词表 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: tokenization
+items:
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-tokenization-p3-01
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 词表中有“人工、智能、人工智能、课”。用正向最大匹配切分“人工智能课”，结果是哪一个？
+    options: [人工 / 智能 / 课, 人工智能 / 课, 人 / 工 / 智 / 能 / 课]
+    answer: 1
+    explanation: 从句首看，“人工”和“人工智能”都能匹配，先取较长的“人工智能”。剩下的“课”也在词表中，单独切出。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-1]
+    source: 自编
+  - id: sg-tokenization-p3-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 同一句话交给两个模型，如果它们使用的分词策略不同，切出的词元数量也可能不同。
+    answer: true
+    explanation: 一个模型可能把“人工智能”切成一个词元，另一个可能切成“人工”和“智能”两个词元。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-1]
+    source: 自编
+  - id: sg-tokenization-p3-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把分词方法与它确定词语边界的做法连起来。
+    pairs: [[基于词典, 从句首查找词典中能匹配的最长词], [基于统计, 根据相邻字在大量文本中一起出现的频率判断], [基于机器学习, 用标好词语边界的样例训练模型，让它判断字在词中的位置]]
+    explanation: 三种做法的依据分别是已有词条、相邻出现的频率，以及从标注样例中学到的规律。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-1]
+    source: 自编
+  - id: sg-tokenization-p3-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从单个字符开始自动构建词表，请把操作按先后顺序排列。
+    steps: [把文本拆成单个字符，建立初始词表, 统计当前文本中各对相邻词元出现的次数, 选出出现次数最多的一对，在文本中合并，并把新词元加入词表, 若词表未达到设定大小，就回到统计步骤]
+    explanation: 每次合并都会改变文本中的词元及其相邻关系，所以下一轮要根据合并后的文本重新统计。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-1]
+    source: 自编
+  - id: sg-tokenization-p3-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 词表中没有完整词条“传感器”，就一定无法表示“传感器”这三个字。
+    answer: false
+    explanation: 没有完整词条时，仍可以用词表中较小的词元拼出它，例如“传感”和“器”。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u2-1]
+    source: 自编
+  # --- scenegen p3 结束 ---

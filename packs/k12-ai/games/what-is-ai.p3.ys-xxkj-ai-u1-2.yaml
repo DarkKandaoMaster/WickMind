@@ -1,0 +1,26 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第2课 什么是人工智能 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 还原智能时间线
+  intro: 把事件卡从早到晚排好。留意机器面对的任务，什么时候是下棋，什么时候是识图？
+  praise:
+  - 你把图灵的问题放在了学科诞生之前。
+  - 你也分清了两次棋局的先后，深蓝下的是国际象棋，后来登场的围棋程序是阿尔法狗。
+  hints:
+  - 先有图灵的模仿游戏，后来才有达特茅斯会议。
+  - 深蓝赢得国际象棋比赛后，深度学习在图像识别中取得突破，再后来才有阿尔法狗与李世石的围棋对局。
+  steps:
+  - {id: imitation, text: 图灵提出用模仿游戏检验机器的对话表现}
+  - {id: dartmouth, text: 达特茅斯会议标志着人工智能学科诞生}
+  - {id: expert, text: 专家系统把专家经验写成规则，辅助医疗诊断}
+  - {id: chess, text: 深蓝击败国际象棋世界冠军卡斯帕罗夫}
+  - {id: vision, text: AlexNet在图像识别比赛中大幅领先}
+  - {id: go, text: AlphaGo在围棋比赛中击败李世石}
+  start:
+  - vision
+  - expert
+  - dartmouth
+  - go
+  - imitation
+  - chess

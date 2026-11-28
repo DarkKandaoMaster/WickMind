@@ -1,0 +1,43 @@
+{
+ "title": "小兔说的话",
+ "pages": [
+  {
+   "heading": "小兔遇见小兔",
+   "text": "小夏和同桌安安登录学习平台。\n咦，他们都选了小兔头像！\n小夏问：“消息会不会串门呀？”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "消息没串门",
+   "text": "小夏点开一只小兔，是安安的账号。\n再点开另一只，才是自己的。\n头像再像，账号也各有各的。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "向小助手提问",
+   "text": "账号就像自己在网上的通行证。\n小夏用它去问智能小助手。\n布置教室，她只问彩花怎么折。\n学校叫什么，不用告诉它。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "先别传",
+   "text": "这时，平台上跳出一条消息。\n“明天不用带彩纸！”\n安安问：“要告诉大家吗？”\n小夏摇摇头：“先问问老师吧。”",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "谁在说话",
+   "text": "老师说：“明天还要用彩纸呢。”\n小夏没转发，还好先问清了！\n头像是小兔，说话的可是自己呀。",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "账号代表网上的自己，要守好个人信息，也要对自己传的话负责。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g3/u5-4",
+  "characters": "Xiaoxia has black braids and wears a sunflower yellow sweater. Her deskmate Anan has tousled black hair and wears a mint green hoodie.",
+  "scenes": [
+   "At their classroom desk, Xiaoxia and Anan curl their hands above their heads like rabbit ears. Xiaoxia tilts her head and gives Anan a puzzled look.",
+   "At their desk, Xiaoxia clicks the mouse, grins, and points to herself. Anan nods in agreement.",
+   "Beside the classroom window, Xiaoxia gently pinches the base of a pink blossom and fans out its petals. Anan leans closer, his eyes bright with delight.",
+   "At their desk, Anan starts to rise. Xiaoxia gently shakes her head and glances toward the doorway.",
+   "By the classroom doorway, Xiaoxia hugs her pink blossom to her chest, her shoulders relaxing with relief. Anan and their teacher smile at her."
+  ]
+ }
+}
