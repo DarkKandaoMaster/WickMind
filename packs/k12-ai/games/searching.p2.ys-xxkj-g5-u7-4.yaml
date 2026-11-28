@@ -1,0 +1,27 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第27课 网页排名有策略 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 链接票进篮子
+  intro: 每张卡是一条链接。看看它通向哪个网页，就把票拖进那个网页的篮子吧！
+  praise:
+  - 每张票都送到了链接指向的网页！
+  - 数数篮子，C收到了3票，比另外三个网页都多。
+  hints:
+  - 从A跳到C，是A送票，C收票。
+  - 看清跳到哪里，再挑篮子。
+  baskets:
+  - {id: a, label: A收票篮}
+  - {id: b, label: B收票篮}
+  - {id: c, label: C收票篮}
+  - {id: d, label: D收票篮}
+  cards:
+  - {text: 从A跳到C, basket: c}
+  - {text: 从A跳到D, basket: d}
+  - {text: 从B跳到A, basket: a}
+  - {text: 从B跳到C, basket: c}
+  - {text: 从B跳到D, basket: d}
+  - {text: 从C跳到B, basket: b}
+  - {text: 从D跳到A, basket: a}
+  - {text: 从D跳到B, basket: b}
+  - {text: 从D跳到C, basket: c}

@@ -250,4 +250,152 @@ items:
     profiles: [p2]
     lessons: [ys-xxkj-g5/u7-4]
     source: 自编
+  - id: sg-sorting-p2-13
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 用选择排序从大到小排5个盒子里的卡片。前两个盒子已排好，下一轮在哪些盒子里找？
+    options: [1号到5号, 2号到5号, 3号到5号]
+    answer: 2
+    explanation: 最大的两张卡片已经放进1号和2号盒子，不用再动。下一轮只在3号到5号盒子里找最大的卡片。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-2]
+    source: 自编
+  - id: sg-sorting-p2-14
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用选择排序从大到小排卡片时，即使本轮不用交换，也能多确定一张卡片的位置。
+    answer: true
+    explanation: 如果剩下的卡片中最大的一张正好在未排序部分的首位，它就已经站对了位置，不用交换。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-2]
+    source: 自编
+  - id: sg-sorting-p2-15
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 用冒泡排序把跳绳次数从多到少排，相邻两张卡片什么时候交换？
+    options: [左边次数多时, 左边次数少时, 两边次数相同时]
+    answer: 1
+    explanation: 次数多的要排在左边。左边次数少时，交换两张卡片，就能让次数多的向左移动一格。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-3]
+    source: 自编
+  - id: sg-sorting-p2-16
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 从小到大冒泡排序，第一轮后是3、2、4、1、5。第二轮交换几次？
+    answers: ['2']
+    normalize: number
+    explanation: 5已归位，不用再比。第二轮先比3和2，交换；再比3和4，不换；最后比4和1，交换，共交换2次。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-3]
+    source: 自编
+  - id: sg-sorting-p2-17
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 冒泡排序时，一整轮都没有交换卡片，就可以停止排序。
+    answer: true
+    explanation: 一整轮都没交换，说明需要检查的每对相邻卡片都已按要求排列，整排卡片已经有序了。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-3]
+    source: 自编
+  - id: sg-sorting-p2-18
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 信封里都是正数，找最大数时，A卡先写100就一定能找对。
+    answer: false
+    explanation: 如果信封里的数都小于100，A卡就会一直写着100，可100根本不在这些信封里。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-1]
+    source: 自编
+  - id: sg-sorting-p2-19
+    type: match
+    difficulty: 2
+    tags: [simulate]
+    prompt: 从5个正数中找最大数，把A卡的用法和比较次数连起来。
+    pairs: [[先抄第一个数, 比较4次], [先写0, 比较5次]]
+    explanation: 先抄第一个数，只需依次比较第2、3、4、5个数。先写0，第1个数也要和A卡比，所以共比较5次。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-1]
+    source: 自编
+  - id: sg-sorting-p2-20
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: A卡上的最大数被更新了。要记住它在哪个信封，B卡该写什么？
+    options: [刚查看的信封编号, 刚更新的最大数, 还没看的信封个数]
+    answer: 0
+    explanation: 新的最大数来自刚查看的信封。A卡记数，B卡同时记下信封编号，最后就能知道最大数在哪里。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-1]
+    source: 自编
+  - id: sg-sorting-p2-21
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 从小到大冒泡，第一轮后是5、7、3、6、8、9。第二轮交换几次？
+    answers: ['2']
+    normalize: number
+    explanation: 9已归位，第二轮只看前五个数。5和7不换，7和3换，7和6换，7和8不换，共交换2次。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-4]
+    source: 自编
+  - id: sg-sorting-p2-22
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 冒泡排序时，如果整整一轮都没交换，就可以停止排序。
+    answer: true
+    explanation: 这一轮从左到右都不用交换，说明剩下的数已经按顺序排好，右边归位的数也不用再动。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-4]
+    source: 自编
+  - id: sg-sorting-p2-23
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 运行从小到大冒泡的程序，哪组数据会让每次比较都发生交换？
+    options: [1、2、3、4, 4、3、2、1, 2、1、3、4]
+    answer: 1
+    explanation: 4、3、2、1正好倒着排。第一轮4一路向右交换，剩下的3、2、1仍是倒序，所以接下来3和2也会一路向右交换到位。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-4]
+    source: 自编
+  - id: sg-sorting-p2-24
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 按年龄分桶时，两张年龄相同的报名卡可以放进同一个桶。
+    answer: true
+    explanation: 一个桶代表一个年龄范围，不是只能放一张卡。年龄相同的两张卡都属于这个范围。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-5]
+    source: 自编
+  - id: sg-sorting-p2-25
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 两桶卡片分别是（8，2）和（19，12）。各桶从小到大排好再依次拼接，第3张是几？
+    answers: ['12']
+    normalize: number
+    explanation: 第一桶排成2、8，第二桶排成12、19。依次拼起来是2、8、12、19，所以第3张是12。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-5]
+    source: 自编
+  - id: sg-sorting-p2-26
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 把90张成绩卡按分数分成3桶，哪种结果能让每桶要排的卡都比较少？
+    options: [三桶各有30张, 一桶80张，其余各5张, 一桶90张，其余为空]
+    answer: 0
+    explanation: 三桶各有30张时，排任何一桶都只用处理30张。如果卡片集中在一个桶里，那个桶就还有一大堆卡要排。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-5]
+    source: 自编
   # --- scenegen p2 结束 ---

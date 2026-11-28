@@ -1,0 +1,9 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 五年级 第四单元 发挥算法的优势 闯关地图
+image: img/map-u4.webp
+style: kid
+intro: 欢迎来到发条岛！数一数水车里的石子，比比哪条路快，再解开彩珠锁吧！
+levels:
+- {lesson: u4-1, x: 33.0, y: 78.0}
+- {lesson: u4-2, x: 57.0, y: 60.0}
+- {lesson: u4-3, x: 80.0, y: 42.0}
+chest: {x: 91.0, y: 35.0}

@@ -1,0 +1,43 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第5课 数学运算讲方法
+# 场景：科学教室里，小记者举着温度计，伙伴把大豆种子分进小碟，两人要把各自的计算方法一步步说清楚。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u2-1.webp
+style: kid
+intro: 小记者查到友好学校那儿2月的平均气温是50华氏度。先去看看海报，帮她换算成摄氏度吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：算种子总数时，为什么要先算最后一组有几粒？
+summary: 你会把计算方法说成明确的步骤了，从输入到处理再到输出，一步接一步，这就是顺序结构。
+sticker: {id: step-by-step, title: 步骤小能手}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 1.0, y: 24.0, w: 24.0, h: 29.0, skin: paper, label: 讲一讲, sub: 温度换算有步骤}
+  cards:
+  - title: 报道里写多少度？
+    text: 友好学校那儿2月的平均气温是50华氏度。已知的是**华氏温度**，小记者想告诉大家的是**摄氏温度**。
+  - title: 跟着公式算
+    text: 摄氏温度＝5×（华氏温度－32）÷9。先用50减32，得到18；再用5乘18，得到90；最后除以9，得到10摄氏度。
+    say: 把华氏温度换成摄氏温度，要先减32，再乘5，最后除以9。50减32得18，乘5得90，除以9得10。结果是10摄氏度。
+  - title: 把方法说清楚
+    text: '**输入**华氏温度，按公式**处理**，再**输出**摄氏温度。这些明确的步骤描述了换算算法。一步接一步执行，就是顺序结构。'
+  - title: 让箭头来带路
+    text: 画流程图时，用圆角矩形表示开始或结束，平行四边形表示输入或输出，直角矩形表示处理。用**箭头**指向下一步。
+  - title: 动手试试
+    text: 每组比前一组多2粒。第10组有10×2＋1＝21粒。用10×（3＋21）÷2算总数时，哪个数是上一步算出的？
+    visual: {kind: chips, values: [3, 5, 7, 9, 11, 13]}
+    say: 前6组依次有3、5、7、9、11、13粒种子。第10组有21粒。用10乘以3加21的和，再除以2，就能算出总数。这里哪个数是上一步算出的？
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u2-1
+  entry: {type: object, x: 74.0, y: 24.0, w: 24.0, h: 21.0, skin: screen, label: 排一排, sub: 排好分豆计算步骤}
+- id: story
+  kind: story
+  story: control-flow.p2.ys-xxkj-g5-u2-1
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 小记者换算气温}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 认清计算先后}

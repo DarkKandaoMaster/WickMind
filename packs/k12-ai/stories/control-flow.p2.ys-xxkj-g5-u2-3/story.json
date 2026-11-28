@@ -1,0 +1,43 @@
+{
+ "title": "小箭头绕回来",
+ "pages": [
+  {
+   "heading": "先看灯",
+   "text": "小兔和小箭头来到斑马线前，停在人行道上。对面的行人灯还是红的。什么时候才能过街呢？",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "等一等，再看",
+   "text": "小兔问：“绿灯亮了吗？”“没有，原地等一等。”小箭头在空中拐个弯，又指向行人灯。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "怎么又绕回来啦",
+   "text": "小兔抬头一看，还是红灯！小箭头又陪她等了等，绕回“看灯”这一步。只要绿灯还没亮，就重复这样做，这叫循环。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "这次不绕了",
+   "text": "“绿灯亮了吗？”“亮啦！”这次，小箭头不绕回去了。小兔左右看看，确认安全才踏上斑马线。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "把路画下来",
+   "text": "小兔一路留意车辆，稳稳地走到了对面。来画张流程图吧：在菱形里写“绿灯亮了吗？”“是”通向“确认安全后过街”，“否”通向“原地等一等”。等完的箭头该绕回哪一步呢？",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "流程图里，菱形表示条件判断，绕回“看灯”的箭头表示还要重复，直到绿灯亮起才结束循环。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u2-3",
+  "characters": "Bunny is a cream rabbit with a teal scarf and floppy ears; Arrow is a golden, ribbonlike arrow with rosy cheeks and a pointed nose.",
+  "scenes": [
+   "Bunny and Arrow pause on the sidewalk beside the crosswalk and gaze curiously at the red pedestrian light across the street.",
+   "Bunny waits patiently on the sidewalk while Arrow curls through the air and points toward the red pedestrian light.",
+   "Bunny tilts her head toward the red pedestrian light from the curb as Arrow loops playfully beside her.",
+   "Beneath the green pedestrian light, Bunny steps cautiously onto the crosswalk after checking traffic while Arrow points ahead.",
+   "Bunny smiles proudly on the opposite sidewalk as Arrow settles against her scarf beside the crosswalk."
+  ]
+ }
+}

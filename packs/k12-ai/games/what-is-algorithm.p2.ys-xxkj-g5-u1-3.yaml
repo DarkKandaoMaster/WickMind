@@ -1,0 +1,20 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第3课 游戏体验寻规律 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 七步搬圆环
+  intro: 3个环都在柱1上，把搬家卡排好，让它们在柱3上重新叠起来。每次只能搬一个，大环不能压小环。
+  praise:
+  - 你给大环让出了一条路！
+  - 照着你排的7步，小兔也能把整座塔搬好。
+  hints:
+  - 大环出发前，中环和小环要先在柱2上叠好。
+  - 想让中环去柱2，小环第一步得去哪儿？
+  steps:
+  - {id: a, text: 小环从柱1搬到柱3}
+  - {id: b, text: 中环从柱1搬到柱2}
+  - {id: c, text: 小环从柱3搬到柱2}
+  - {id: d, text: 大环从柱1搬到柱3}
+  - {id: e, text: 小环从柱2搬到柱1}
+  - {id: f, text: 中环从柱2搬到柱3}
+  - {id: g, text: 小环从柱1搬到柱3，整座塔搬好了}

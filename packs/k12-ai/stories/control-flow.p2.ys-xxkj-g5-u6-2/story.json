@@ -1,0 +1,43 @@
+{
+ "title": "小灯的兔场账本",
+ "pages": [
+  {
+   "heading": "兔场开门啦",
+   "text": "我是小灯，今天轮到我在兔场值班。1月，我接来一对小兔。假如兔子都好好活着，到了12月，会有多少对呢？",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "长高没变多",
+   "text": "2月，兔耳朵都高过食盆啦！我在账本上记下：小兔长成了大兔，总数还是一对。在这个故事里，兔子长大后，从下个月起每月生一对小兔。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "账本分开记",
+   "text": "3月，草窝里钻出了一对兔宝宝！我给表格分好栏：大兔一对，小兔一对，总共两对。咦，把1月和2月的总数相加，也刚好是两对！",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "先猜再数",
+   "text": "4月，我先用前两个月的总数猜：一对加两对，应该有三对！我跑到围栏边一数：上月的小兔长大了，原来的大兔又生了一对。两对大兔，一对小兔，猜中了！",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "接着往下算",
+   "text": "5月，我猜两对加三对是五对，再到围栏边数：三对大兔，两对小兔，果然！我在表里接着填，每次都把前两个月的总数相加。一直算到12月，答案是144对！你也从6月起填填看吧。",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "从3月起，把前两个月的兔子总对数相加，就能算出这个月有多少对；重复这一步，就能逐月算下去。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u6-2",
+  "characters": "Xiaodeng is a cheerful golden lamp robot with a teal scarf and mitten hands. The farm rabbits have cream fur, pink noses, and floppy ears.",
+  "scenes": [
+   "Xiaodeng swings open the wooden hutch gate and beams as rabbits hop onto the straw.",
+   "Xiaodeng crouches beside the feeding bowl and grins as rabbit ears rise above the rim.",
+   "Xiaodeng peeks into the straw nest with delighted eyes as baby rabbits snuggle against grown rabbits.",
+   "Xiaodeng leans over the pasture fence with a delighted smile as grown rabbits graze and baby rabbits tumble through clover.",
+   "Xiaodeng kneels beside the fence and points happily as baby rabbits peek through the grass and grown rabbits stretch near the gate."
+  ]
+ }
+}

@@ -1,0 +1,41 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第29课 智能工具再体验
+# 场景：窗外初雪飘落，小夏和爸爸在书桌前请智能工具写诗，桌上还摆着一大一小两个沙漏，等着他们验证工具给出的计时办法。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u8-2.webp
+style: kid
+intro: 窗外下雪啦！先去看海报，帮小夏想想，怎样请智能工具写一首每行正好7个字的初雪诗？
+why_hint: 有不懂的就按住黄色按钮问我，比如：智能工具把步骤说得很清楚，为什么还要自己试一遍？
+summary: 你会把要求说清楚，请智能工具写诗、讲算法、编程序，还知道要亲自检查它的回答。
+sticker: {id: answer-checker, title: 验证小能手}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 3.4, y: 24.9, w: 19.7, h: 32.5, skin: paper, label: 讲一讲, sub: 请工具写初雪诗}
+  cards:
+  - title: 怎样请它写七言诗？
+    text: 先说“写一首冬季初雪的诗”，再加上“**每行7个字**”。看看诗变了没有，数数每行的字。
+  - title: 词是怎样接上的？
+    text: 大语言模型从大量文字里学到规律。它根据前文**猜下一个词**，接上去，再猜下一个，慢慢就连成了诗句。
+  - title: 说得顺就一定对吗？
+    text: 接词不是查资料。工具有时会把编出来的事说得像真的。遇到人名、时间和数字，要**找资料核实**。
+  - title: 配图也要看来源
+    text: 智能工具也能生成雪景图。画得像，不一定就是真照片。用它给诗配图，记得注明**这幅图由人工智能生成**。
+    visual: {kind: image, src: img/u8-2-c4.webp}
+  - title: 动手验一验
+    text: 请工具先讲两个数求和的步骤，再写程序。自己挑两个数算一算，再运行程序，看**输出和手算结果**是否一样。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u8-2
+  entry: {type: object, x: 73.0, y: 23.4, w: 24.8, h: 22.9, skin: screen, label: 排一排, sub: 试出沙漏九分钟}
+- id: story
+  kind: story
+  story: llm.p2.ys-xxkj-g5-u8-2
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 雪诗旁的配图}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 工具答得对吗}

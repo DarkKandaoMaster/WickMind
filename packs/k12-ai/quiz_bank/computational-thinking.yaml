@@ -1,0 +1,47 @@
+# scenegen 生成（tools/scenegen/quiz.py）：计算思维与问题分解 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: computational-thinking
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-computational-thinking-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 船一次只能载1个成人或最多2个少年。哪项适合作为每轮的小目标？
+    options: [让两名成人一起过河, 送一名成人过河并备好船, 让两名少年留在对岸]
+    answer: 1
+    explanation: 成人只能一个一个过河。每送过一名成人，都让两名少年和船回到原岸，就能用同样的办法送下一名。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-1]
+    source: 自编
+  - id: sg-computational-thinking-p2-02
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 原岸有10名成人。每轮送过1名，完成3轮后原岸还有几名成人？
+    answers: ['7', 七]
+    normalize: number
+    explanation: 第一轮后原岸剩9名，第二轮后剩8名，第三轮后剩7名。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-1]
+    source: 自编
+  - id: sg-computational-thinking-p2-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 成人从10名增到20名，每轮送一人的划船步骤也必须改变。
+    answer: false
+    explanation: 变的是要送的人数，不是船的载人规则。原来的步骤仍然可用，把10轮改成20轮就行。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-1]
+    source: 自编
+  - id: sg-computational-thinking-p2-04
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 猎人划船时，把他带走的对象与原岸留下的情况连起来。
+    pairs: [[先带走羊, 狼和白菜可安全留下], [先带走狼, 羊会吃白菜], [先带走白菜, 狼会吃羊]]
+    explanation: 决定先带谁，可以先看猎人离开后原岸是否安全。只有先带羊走，留下的两个对象才不会出问题。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-1]
+    source: 自编
+  # --- scenegen p2 结束 ---

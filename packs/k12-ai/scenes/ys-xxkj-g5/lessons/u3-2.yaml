@@ -1,0 +1,44 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第10课 猜数游戏有捷径
+# 场景：公园的游戏桌上，松鼠藏起一张秘密数字卡，小兔正指着一排卡片的中间，准备猜数。
+# 构图 k-sign-board；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u3-2.webp
+style: kid
+intro: 松鼠藏好了秘密数字，小兔把爪子放在了中间那张卡上。先去告示牌看看，为什么要从中间猜起？
+why_hint: 有不懂的就按住黄色按钮问我，比如：猜50时，小松鼠说小了，为什么连49也不用猜了？
+summary: 你学会了二分法：在有序的范围里猜中间数，猜错就根据提示排除一半左右，再到剩下的范围里猜。
+sticker: {id: middle-guesser, title: 猜数小能手}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 1.0, y: 25.1, w: 21.7, h: 20.8, skin: wood, label: 讲一讲, sub: 为什么猜中间}
+  cards:
+  - title: 秘密数藏在哪儿？
+    text: 松鼠想了一个1到100之间的整数。从1开始挨个猜，是**顺序查找**。要是它想的是100呢？
+  - title: 从中间问一句
+    text: 看这排从小到大的数。先猜中间的4。松鼠说“小了”，那1到4都不用猜了，只剩5、6、7！
+    visual: {kind: chips, values: [1, 2, 3, 4, 5, 6, 7]}
+  - title: 下一次猜谁？
+    text: 剩下的三个数里，6在中间。猜6，要是大了，就猜5；要是小了，就猜7；要是对了，游戏就结束。
+    visual: {kind: chips, values: [5, 6, 7]}
+  - title: 换你藏个数
+    text: 在1到100之间藏个整数，请同桌每次都猜**剩余范围的中间数**。这就是二分法，最多猜7次。试试看！
+- id: anim
+  kind: animation
+  core: true
+  entry: {type: object, x: 82.7, y: 37.5, w: 14.5, h: 20.8, skin: chalk, label: 看动画, sub: 挨个找和对半找}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u3-2
+  entry: {type: bubble, x: 47.0, y: 23.0, icon: puzzle, label: 玩一玩, sub: 圈出剩下的数}
+- id: story
+  kind: story
+  story: searching.p2.ys-xxkj-g5-u3-2
+  entry: {type: bubble, x: 31.0, y: 24.0, icon: book, label: 听故事, sub: 快递何时被拿走}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 64.0, y: 21.9, icon: question, label: 考考你, sub: 下次该猜哪里}

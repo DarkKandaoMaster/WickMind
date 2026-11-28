@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第21课 鸡兔同笼巧计算 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 鸡兔换班
+  intro: 把卡片排成小灯能照着做的步骤。让小灯从全是鸡开始试，直到数出94只脚。
+  praise:
+  - 步骤排好啦，小灯知道从哪儿开始数了！
+  - 你还告诉了我什么时候再试，什么时候停下。
+  hints:
+  - 先定好鸡和兔各有几只，才能算脚数。
+  - 换过鸡和兔以后，别忘了回去重新算脚数。
+  steps:
+  - {id: start, text: 先假设有35只鸡，0只兔。}
+  - {id: count, text: 鸡数乘2，兔数乘4，加起来得到脚数。}
+  - {id: check, text: 检查脚数：是94就报出鸡数和兔数，结束；不是就往下做。}
+  - {id: swap, text: 鸡数减1，兔数加1。}
+  - {id: repeat, text: 回到算脚数那一步，用新的搭配再试。}

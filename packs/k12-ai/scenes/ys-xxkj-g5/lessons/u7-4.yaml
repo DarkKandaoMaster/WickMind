@@ -1,0 +1,41 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第27课 网页排名有策略
+# 场景：图书馆中央，小动物把推荐票投进四张网页卡片各自的小篮子，用收票演示网页被链接的过程。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u7-4.webp
+style: kid
+intro: 小兔把推荐票放进了小龟的篮子。网页也能给别的网页投票吗？先去看看海报吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：一个网页放了很多链接，是不是它自己得的票就多？
+summary: 你会数网页收到的链接票啦！搜索引擎先找相关网页，再参考链接等线索给结果排队。
+sticker: {id: link-detective, title: 链接小侦探}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 7.0, y: 26.0, w: 18.0, h: 27.0, skin: paper, label: 讲一讲, sub: 网页怎样投票}
+  cards:
+  - title: 谁先出场？
+    text: 搜索“恐龙”，能找到好多相关网页。谁先出场呢？原来，搜索引擎不只要**查找**，还要给结果**排序**。
+  - title: 票给谁？
+    text: 点开A网页上的链接，可以跳到C网页。这就像A给C投了一票。记票时，要记在**收到票的网页**名下。
+  - title: 看看谁收到票
+    text: 四个网页都查过了。A、B、D都链接到C，C就得了3票。按A、B、C、D的顺序看看票数，谁最多？
+    visual: {kind: chips, values: [2, 2, 3, 2]}
+  - title: 不只看票数
+    text: 真正的搜索排名不只看票数。网页**跟问题有多相关**，还有**哪些网页链接到它**，都会影响排名。
+  - title: 第一名就够了吗？
+    text: 有用的新网页可能还没收到多少票。找资料时，别只看第一条，也看看后面的网页能不能回答你的问题。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u7-4
+  entry: {type: object, x: 74.0, y: 26.0, w: 23.0, h: 21.0, skin: screen, label: 来投票, sub: 链接票送给谁}
+- id: story
+  kind: story
+  story: searching.p2.ys-xxkj-g5-u7-4
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 没被看见的新网页}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 谁会排在前面}

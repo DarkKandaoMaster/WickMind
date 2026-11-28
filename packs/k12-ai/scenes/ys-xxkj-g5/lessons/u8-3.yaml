@@ -1,0 +1,41 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第30课 生命游戏有规则
+# 场景：科技馆的方格灯台上亮着一排小灯，孩子们正在猜下一轮哪些格子会亮。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u8-3.webp
+style: kid
+intro: 灯台上只有一排小灯亮着，下一轮还是这一排吗？先去看看海报，再来猜猜灯光会怎么变吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：数亮邻居时，斜对角的灯也要数吗？
+summary: 你学会了数亮邻居，让所有格子按规则一起更新，看到了简单规则也能让灯光变出不同的图案。
+sticker: {id: glow-detective, title: 灯格小侦探}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 2.3, y: 23.5, w: 20.9, h: 30.5, skin: paper, label: 讲一讲, sub: 灯格怎么变}
+  cards:
+  - title: 下一代谁会亮？
+    text: 在生命游戏里，每格灯不是亮就是灭。先选好**起始图案**和**代数**，再看看灯光会怎么变。
+  - title: 先找亮邻居
+    text: 盯住一格，看它上下左右和斜对角的**8个邻格**。只数现在亮着的，别把自己算进去。
+    visual: {kind: image, src: img/u8-3-c2.webp}
+  - title: 再看自己亮不亮
+    text: 现在亮着，有**2个或3个**亮邻居就继续亮，否则熄灭。现在灭着，要**正好有3个**亮邻居才会亮。
+  - title: 一起换，不抢先
+    text: 照着**这一代**的图案，给每一格记下结果。全部记好才**一起更新**，这就走完了1代。
+  - title: 动手试试
+    text: 在方格纸中央横着点亮相邻的3格，其余都灭。另画一张记下下一代。走满2代就停，和起点比一比！
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u8-3
+  entry: {type: object, x: 74.3, y: 23.5, w: 23.2, h: 20.5, skin: screen, label: 判一判, sub: 下一代亮还是灭}
+- id: story
+  kind: story
+  story: what-is-algorithm.p2.ys-xxkj-g5-u8-3
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 会转向的灯排}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 灯格规则三问}

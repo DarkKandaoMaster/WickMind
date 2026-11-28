@@ -1,0 +1,56 @@
+# scenegen 生成（tools/scenegen/quiz.py）：大语言模型是怎么"说话"的 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: llm
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-llm-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小夏请大语言模型写初雪诗。它是怎么写出诗句的？
+    options: [只从诗集中挑一首, 根据前文逐词往下接, 把冬天的词随意打乱]
+    answer: 1
+    explanation: 模型根据小夏的要求和已经写出的词，猜下一个适合接上的词。这样不断往下接，就写成了诗句。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-2]
+    source: 自编
+  - id: sg-llm-p2-02
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 模型用文章练习猜词。把一次练习的步骤排好。
+    steps: [先遮住下一个词, 读前文猜被遮的词, 把猜测和原词对照, 根据差别调整自己]
+    explanation: 原文提供了可以对照的答案。模型用大量文字反复练习，逐渐学到怎样接词更合适。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-2]
+    source: 自编
+  - id: sg-llm-p2-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 小夏两次输入相同的写诗要求，模型也可能写出不同的诗句。
+    answer: true
+    explanation: 同一段开头后面，可能有好几个合适的词。两次接的词不同，后面的诗句也可能不同。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-2]
+    source: 自编
+  - id: sg-llm-p2-04
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 小夏要投稿啦！把每项核实任务连到合适的做法。
+    pairs: [[核实七言诗的字数, 数一数每句的字], [核实书的作者, 查看该书的作者署名], [核实沙漏计时步骤, 用沙漏按步骤试做]]
+    explanation: 模型的回答读起来很顺，也不等于内容正确。数一数、查资料或动手试，都能帮助我们核实答案。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-2]
+    source: 自编
+  - id: sg-llm-p2-05
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 一本书根本不存在，模型却认真介绍它的内容。这种现象叫作什么？
+    answers: [幻觉, AI幻觉, 人工智能幻觉, 模型幻觉, 大模型幻觉, 大语言模型幻觉]
+    explanation: 模型能接出听起来像真的介绍，但猜词不等于核对事实。这样编出不实内容的现象叫作“幻觉”。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-2]
+    source: 自编
+  # --- scenegen p2 结束 ---

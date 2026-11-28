@@ -1,0 +1,45 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第26课 寻找最短的路径
+# 场景：背着书包的小兔站在小镇的岔路口，望着远处的学校，正琢磨走哪条路上学最省时。
+# 构图 k-sign-board；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u7-3.webp
+style: kid
+intro: 小兔背好书包，要从家走到学校。哪条路最省时间呢？先去告示牌看看吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：为什么不能只挑眼前最省时的那段路？
+summary: 在只能向右或向下走的街区，逐个比较从上边或左边过来的总用时，就能找出到终点最省时的路线。
+sticker: {id: route-finder, title: 找路小能手}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 4.8, y: 30.3, w: 17.0, h: 19.5, skin: wood, label: 讲一讲, sub: 上学怎么走最快}
+  cards:
+  - title: 哪条路最省时？
+    text: 把地点画成点，把路画成线，在线旁写上走这段路要用的分钟数。街道只能向右或向下走，怎样从家最快到学校？
+  - title: 一条条数，还是分段算？
+    text: 可以列出每条路线，把每段用时加起来比一比。可路一多就容易漏。不如分开算：**从家到每个路口最快要多久**？
+  - title: 比的是总用时
+    text: 到E路口可以经过B或D。经过B，前面用了3分钟，再走1分钟；经过D，前面用了2分钟，再走3分钟。记下较少的4分钟。
+    visual: {kind: chips, values: [4, 5]}
+  - title: 谁先到终点？
+    text: 到F最快用6分钟，再走1分钟到终点。到H最快用5分钟，再走3分钟到终点。从哪边来更快？
+  - title: 把路线找回来
+    text: 从F来只用7分钟，比从H来的8分钟少。每次都记下**从哪个点来**，就能从终点往回找，再正着读：A、B、E、F、I。
+- id: anim
+  kind: animation
+  core: true
+  entry: {type: object, x: 84.4, y: 40.2, w: 13.1, h: 18.3, skin: chalk, label: 看动画, sub: 从家出发的最短路线}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u7-3
+  entry: {type: bubble, x: 47.0, y: 23.0, icon: puzzle, label: 玩一玩, sub: 点出到超市的近路}
+- id: story
+  kind: story
+  story: shortest-path.p2.ys-xxkj-g5-u7-3
+  entry: {type: bubble, x: 64.0, y: 21.9, icon: book, label: 听故事, sub: 小兔的上学路}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 80.0, y: 22.0, icon: question, label: 考考你, sub: 比比哪条路省时}

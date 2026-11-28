@@ -1,0 +1,41 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第14课 算法效率比一比
+# 场景：在积木工坊里，小兔逐排数积木，小熊把两块相同的阶梯拼成长方形，让大家比较哪种数法更省步骤。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u4-2.webp
+style: kid
+intro: 小兔在一排排数积木，小熊却拿来了一块一模一样的积木阶梯。先去看看海报，猜猜小熊要怎么数！
+why_hint: 有不懂的就按住黄色按钮问我，比如：算的步数少，就一定用时短吗？
+summary: 同一道题可以有不同的算法，比效率时，不光要数算了几步，还要看每一步花多久。
+sticker: {id: step-detective, title: 效率小侦探}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 1.0, y: 26.0, w: 21.0, h: 31.0, skin: paper, label: 讲一讲, sub: 一堆积木两种数法}
+  cards:
+  - title: 阶梯里有多少块？
+    text: 积木阶梯有10排，第一排1块，往下每排多1块。除了**逐排相加**，还有别的数法吗？
+  - title: 两座阶梯拼一拼
+    text: 把另一座相同的阶梯倒过来拼上。每排正好11块，共10排。110块是两座的数量，**一座有55块**。
+    visual: {kind: image, src: img/u4-2-c2.webp}
+  - title: 换成100排呢？
+    text: 从1一直加到100，要加99次。用拼阶梯的办法，把1加100，再乘100，最后除以2，**只算3步**。
+  - title: 给每一步计时
+    text: 假设加一次用1秒，乘一次用10秒，除一次用15秒。逐排加要99秒，拼阶梯的算法只要**26秒**。
+  - title: 再比一场
+    text: 如果乘一次和除一次都改用50秒，加一次还是1秒，3步就要101秒。这回，**哪种算法更快**？
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u4-2
+  entry: {type: object, x: 76.0, y: 24.0, w: 22.0, h: 21.0, skin: screen, label: 玩一玩, sub: 给算法配用时}
+- id: story
+  kind: story
+  story: complexity.p2.ys-xxkj-g5-u4-2
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 小熊借来一座阶梯}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 步数少就更快吗}

@@ -1,0 +1,43 @@
+{
+ "title": "雨天玩什么",
+ "pages": [
+  {
+   "heading": "雨点来啦",
+   "text": "刚到游乐园，雨点就敲响了小夏和小智头顶的雨棚。\n小智望着雨帘：“这下玩什么呢？”\n小夏说：“用咱们画的决策树来选吧！”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "从树根出发",
+   "text": "小夏从树根问起：“下雨了吗？”\n“是！”小智伸手接住雨滴。\n在决策树上，每答一次“是”或“否”，就沿着对应的树枝往下走。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "介意淋雨吗",
+   "text": "沿着雨天的树枝，小夏接着问：“介意淋雨吗？”\n要是不介意，就去室外水族馆看鱼。\n小智把袖口往回一缩：“是，我介意！”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "屋里有得玩吗",
+   "text": "小夏替小智往下问：“有室内项目吗？”\n要是没有，他们就在雨棚下玩猜词游戏。\n“有！”小智听见屋里传来碰碰车的喇叭声。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "指给我看",
+   "text": "到了碰碰车馆，小夏说：“沿原路指给我看，你为什么选这里？”\n小智从树根一路指到叶子：“下雨，我介意淋雨，又有室内项目，所以来玩碰碰车！”\n换你试试：如果不介意淋雨，会走到哪儿？",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "决策树用一连串问题把不同情况分开，沿着答案就能找到结果；计算机也能从许多例子里自动学出该先问什么、再问什么。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u8-1",
+  "characters": "Xia is a girl with braided hair, a yellow raincoat and green boots. Zhi is a boy with curly hair, a teal jacket and orange boots.",
+  "scenes": [
+   "At the amusement park entrance, Xia grins beneath the awning while Zhi peers anxiously at the rain.",
+   "Under the dripping awning, Zhi stretches his palm into the rain while Xia watches with delight.",
+   "Beside the outdoor aquarium, Zhi tucks his damp sleeve against his chest while Xia gives him a sympathetic smile.",
+   "In the covered walkway, Zhi leans eagerly toward the bumper car hall while Xia cups her ear and smiles.",
+   "Inside the bumper car hall, Zhi traces a path in the air with his finger while Xia listens with a bright smile."
+  ]
+ }
+}

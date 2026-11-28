@@ -1,0 +1,41 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第24课 多人过河巧安排
+# 场景：河湾中央的小码头旁，10名成年探险队员和2个少年围着一条小船，商量怎样让队员一个个过河。
+# 构图 k-sign-board；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u7-1.webp
+style: kid
+intro: 10个探险队员都要过河，可河边只有一条小船！先去看看告示牌，想想怎么送第1个队员过去吧。
+why_hint: 有不懂的就按住黄色按钮问我，比如：队员划到对岸后，谁把船划回来呢？
+summary: 把送10个队员过河拆成一次送1个，让两个少年和船每轮都回到原岸，同样的步骤就能重复用。
+sticker: {id: river-planner, title: 过河规划师}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 0.3, y: 29.1, w: 20.1, h: 20.9, skin: wood, label: 讲一讲, sub: 先送一个人}
+  cards:
+  - title: 小船能载谁？
+    text: 10个成年队员要过河。船一次只能载**1个大人**，或最多**2个少年**。题里人人都会划船，怎样安排呢？
+    visual: {kind: image, src: img/u7-1-c1.webp}
+  - title: 先送1个，还要接着送
+    text: 大人只能一个个过河。先想个办法：送1个大人到对岸，还能让**两个少年和船都回到原岸**。
+  - title: 谁留在对岸？
+    text: 两个少年一起划过去。少年甲独自划回来，少年乙**留在对岸**。现在原岸的大人有船用啦！
+  - title: 谁把船划回来？
+    text: 1个大人独自划到对岸，少年乙再独自划回来。对岸多了1个大人，原岸的两个少年又能一起出发了。
+  - title: 动手试试
+    text: 用棋子当人，纸片当船。每做完一轮，待过河人数就**减1**。从10减到0就停。要是有20个大人呢？
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u7-1
+  entry: {type: object, x: 84.2, y: 40.7, w: 14.7, h: 21.3, skin: chalk, label: 排一排, sub: 排好四趟船}
+- id: story
+  kind: story
+  story: computational-thinking.p2.ys-xxkj-g5-u7-1
+  entry: {type: bubble, x: 31.0, y: 24.0, icon: book, label: 听故事, sub: 纸船接力记}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 47.0, y: 23.0, icon: question, label: 考考你, sub: 下一轮怎么划}

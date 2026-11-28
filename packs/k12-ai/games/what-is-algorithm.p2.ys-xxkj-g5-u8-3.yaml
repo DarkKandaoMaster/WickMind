@@ -1,0 +1,23 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第30课 生命游戏有规则 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 下一代灯光
+  intro: 每张卡说的是一格灯和它的亮邻居。猜猜这格灯下一代是亮还是灭，把卡拖进对应的篮子吧！
+  praise:
+  - 你分清了哪些灯会继续亮，哪些灯会熄灭！
+  - 原来灭着的灯该不该亮，你也判断对啦！
+  hints:
+  - 先看这格灯现在是亮还是灭，再看亮邻居有几个。
+  - 亮灯遇到2个或3个亮邻居能继续亮，灭灯要遇到正好3个才会亮。
+  baskets:
+  - {id: 'on', label: 下一代亮}
+  - {id: 'off', label: 下一代灭}
+  cards:
+  - {text: 现在亮，有1个亮邻居, basket: 'off'}
+  - {text: 现在灭，有3个亮邻居, basket: 'on'}
+  - {text: 现在亮，有2个亮邻居, basket: 'on'}
+  - {text: 现在灭，有2个亮邻居, basket: 'off'}
+  - {text: 现在亮，有4个亮邻居, basket: 'off'}
+  - {text: 现在亮，有3个亮邻居, basket: 'on'}
+  - {text: 现在灭，有4个亮邻居, basket: 'off'}

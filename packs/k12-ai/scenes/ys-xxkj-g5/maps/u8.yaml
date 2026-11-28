@@ -1,0 +1,9 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 五年级 第八单元 人工智能中的算法 闯关地图
+image: img/map-u8.webp
+style: kid
+intro: 欢迎来到算法群岛！跟小灯选树枝、试工具，再看花格怎样变身吧！
+levels:
+- {lesson: u8-1, x: 27.0, y: 75.0}
+- {lesson: u8-2, x: 48.0, y: 67.0}
+- {lesson: u8-3, x: 66.0, y: 57.0}
+chest: {x: 85.0, y: 43.0}

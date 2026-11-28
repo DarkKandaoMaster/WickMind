@@ -1,0 +1,43 @@
+{
+ "title": "草莓贴哪年",
+ "pages": [
+  {
+   "heading": "草莓等着贴",
+   "text": "小兔想给日历里的2月29日贴上草莓。它拿起1900年和2000年的年份卡：该翻开哪一年的二月呢？",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "走进流程图",
+   "text": "小兔用粉笔在地上画流程图，拿着年份卡沿箭头走。到了菱形路口，它问：“这个年份能被4整除，而且不能被100整除吗？”答“是”，就走向“闰年”。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "都往这边走",
+   "text": "1900和2000都能被4整除，可它们也都能被100整除。“要两条都满足才行！”小兔把两张卡都沿着“否”的箭头往前挪。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "这回分开走",
+   "text": "下个路口问：“能被400整除吗？”1900不能，小兔把它送到“平年”。2000能，小兔把它送到“闰年”。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "贴好啦",
+   "text": "啪！小兔把草莓贴在2000年2月29日。它告诉小松鼠：“1900年两问都答‘否’，是平年，二月到28日就结束啦。”换张2008年的卡，你来走走看！",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "输入年份，沿流程图按条件选择分支，就能得到“闰年”或“平年”的结果。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u3-3",
+  "characters": "Mimi is a cream rabbit wearing a strawberry-red scarf. Hazel is a russet squirrel wearing a moss-green vest.",
+  "scenes": [
+   "Mimi holds a strawberry sticker close to her chest and tilts her head thoughtfully beside the cottage window.",
+   "Mimi pauses at a fork in the garden path with chalk tucked behind her ear and a thoughtful look on her face.",
+   "Mimi shakes her head and hops forward along the shady garden path with a determined smile.",
+   "Mimi stretches her paws toward branching garden paths and grins as Hazel watches from the ferns.",
+   "Mimi presses a strawberry sticker down at the cottage table and beams at Hazel."
+  ]
+ }
+}

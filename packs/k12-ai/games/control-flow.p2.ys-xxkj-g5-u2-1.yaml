@@ -1,0 +1,22 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第5课 数学运算讲方法 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 分豆计算单
+  intro: 老师要给10个小组分种子。拖动卡片，把从输入组数到报出结果的步骤排好。
+  praise:
+  - 排对啦，第10组分到21粒！
+  - 用上刚算出的21粒，你又算出了10组合起来有120粒。
+  hints:
+  - 先看看一共要分给几个组。
+  - 算总数的卡片里用到了21，哪一步能算出这个数？
+  steps:
+  - {id: input, text: 输入组数：10组}
+  - {id: last, text: 算第10组的种子数：10×2＋1＝21粒}
+  - {id: total, text: 算种子总数：10×（3＋21）÷2＝120粒}
+  - {id: output, text: 输出结果：第10组21粒，10组一共120粒}
+  start:
+  - total
+  - output
+  - last
+  - input

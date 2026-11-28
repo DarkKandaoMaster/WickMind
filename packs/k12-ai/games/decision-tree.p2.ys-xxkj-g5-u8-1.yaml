@@ -1,0 +1,19 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第28课 认识决策树算法 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/split-pick.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: split-pick
+config:
+  title: 晴天选项目
+  intro: 看看这几位游客各自选了什么。试着挑一个问题，让选过山车的站一边，选小火车的站另一边。
+  praise:
+  - 你找到关键问题啦！
+  - 在这几张卡片里，问想不想玩刺激的项目，就能把两队分清楚。
+  hints:
+  - 看看戴帽子的两位，他们选的是同一个项目吗？
+  samples:
+  - {name: 小兔, label: 过山车, features: {想玩刺激项目: true, 戴帽子: true}}
+  - {name: 小熊, label: 小火车, features: {想玩刺激项目: false, 戴帽子: true}}
+  - {name: 小鹿, label: 小火车, features: {想玩刺激项目: false, 戴帽子: false}}
+  - {name: 小猫, label: 过山车, features: {想玩刺激项目: true, 戴帽子: false}}
+  candidates:
+  - {label: 戴帽子了吗？, feature: 戴帽子, op: eq, value: true}
+  - {label: 想玩刺激的项目吗？, feature: 想玩刺激项目, op: eq, value: true}

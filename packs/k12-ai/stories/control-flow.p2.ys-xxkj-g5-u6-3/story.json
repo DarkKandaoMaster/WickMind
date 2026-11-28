@@ -1,0 +1,43 @@
+{
+ "title": "空着的兔子格",
+ "pages": [
+  {
+   "heading": "草地上的绳路",
+   "text": "兔园记录员豆豆想算算：照这个规律，第12个月会有多少对兔子？她用绳子在地上摆出流程图。头两个月各有1对，她在开头两格各放一颗计数石。",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "抱着石子绕圈",
+   "text": "从第3个月起，豆豆每次都到菱形岔路问：“月份不到12吗？”只要答“是”，她就把前两个月的数相加，放好这个月的计数石。月份加1，她抱起石袋，绕回来再问。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "怎么空着呢",
+   "text": "轮到第12个月，豆豆答了“否”，沿绳走向出口。第11格有89颗石子，第12格却空着！我陪她回到菱形岔路：“豆豆，12算不算不到12？”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "把这个月算上",
+   "text": "“不算呀！”豆豆把问题改成“月份不超过12吗？”这回轮到12，她答“是”，把55和89合成144。第12格终于装上了计数石！",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "这回才出圈",
+   "text": "月份加到13，豆豆才转向出口。我们照着绳路运行程序，结果也是：第12个月有144对！你也摆条绳路，从第11个月走起，试试什么时候该出圈。",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "按顺序计算，在岔路判断条件：月份不超过12就循环，到了13就退出。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u6-3",
+  "characters": "Doudou is a chestnut rabbit with floppy ears and a teal apron. Xiaodeng is a golden firefly with a lavender scarf and a softly glowing tail.",
+  "scenes": [
+   "In the clover garden, Doudou bends over the rope with pebbles nestled in her apron while Xiaodeng hovers curiously.",
+   "Beside the rabbit hutch, Doudou hugs her pebble pouch and follows the curving rope with a spring in her step.",
+   "At the garden fork, Doudou stares at the bare grass with drooping ears while Xiaodeng gently lifts the loose rope.",
+   "On the garden path, Doudou beams as pebbles tumble from her apron into the grass and Xiaodeng glows beside her.",
+   "At the garden gate, Doudou steps away from the rope with a relieved grin while Xiaodeng swoops happily beside her."
+  ]
+ }
+}

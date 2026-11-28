@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第22课 兔子增长有规律（1） 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 兔场记账员
+  intro: 黑板上的记账步骤打乱了。把卡片排好，让我照着你的办法一路算到12月吧！
+  praise:
+  - 你让小灯先记下了头两个月的总数！
+  - 每填完一列就往后走，到12月刚好收工。
+  hints:
+  - 相加之前，先看看前两个月的格子里有没有数。
+  - 填完12月就不用再算了。
+  steps:
+  - {id: seed, text: 在总数一行，给1月和2月各填1对}
+  - {id: begin, text: 把手指放在3月这一列}
+  - {id: add, text: 把前两列的总数相加，填在手指下的格子里}
+  - {id: repeat, text: 如果填的不是12月，就右移一列，回到相加那步}
+  - {id: report, text: 读出12月的总对数}

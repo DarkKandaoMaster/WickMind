@@ -1,0 +1,43 @@
+{
+ "title": "差一厘米",
+ "pages": [
+  {
+   "heading": "售票亭开门啦",
+   "text": "小智拉着我跑到公园售票亭：“小灯，来试试购票程序！”\n我问：“不到120厘米买半价票，正好120厘米呢？”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "沿着箭头走",
+   "text": "我和小智沿着流程图的箭头走，先输入身高。\n到了菱形，小智念道：“身高小于120厘米吗？”\n答“是”走半价分支，答“否”走全价分支。\n最后显示票价。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "先试矮一点",
+   "text": "小智输入119，单位是厘米。\ninput()收到的是文字。\nint()把文字转成整数，再存进身高变量。\n119小于120，程序显示：半价票，5元！",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "刚好到界线",
+   "text": "小智再运行程序，输入120。\n他正想说“半价”，又停住了：“相等，不是小于呀！”\n程序走全价分支，显示：全价票，10元。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "还要再试吗",
+   "text": "小智笑了：“差一厘米，分支就不同，两次都对！”\n我提议给流程图加个循环：“还要试吗？”\n答“是”就回去再输身高，答“否”就结束。\n你也选个整厘米身高，先猜票价，再试试吧！",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "按顺序输入身高、判断条件、显示票价，再用界线两边和界线上的身高试一试，就能检查程序选的分支对不对。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u2-4",
+  "characters": "Xiaozhi is a curious child with curly black hair and a plain green jacket; Xiaodeng is a golden lamp-shaped robot teacher with a blue scarf.",
+  "scenes": [
+   "Xiaozhi eagerly leads Xiaodeng along the park path toward the ticket booth while Xiaodeng looks curious.",
+   "Beside the park booth, Xiaodeng traces a path in the air while Xiaozhi spreads his arms and looks thoughtfully from side to side.",
+   "At the park counter, Xiaozhi crouches playfully and taps a plain button while Xiaodeng beams.",
+   "At the park booth, Xiaozhi straightens up with a surprised smile as Xiaodeng nods.",
+   "By the park ticket booth, Xiaodeng makes a sweeping circular gesture while Xiaozhi cheerfully beckons the reader closer."
+  ]
+ }
+}

@@ -1,0 +1,42 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第25课 有趣的七桥问题
+# 场景：河心岛上，小兔指着一座桥，小熊却回头望向刚走过的那座桥，它们正琢磨怎样走遍七座桥再回来。
+# 构图 k-sign-board；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u7-2.webp
+style: kid
+intro: 小兔想走遍这7座桥，每座只走1次，还想回到出发的地方。先去告示牌看看，非得一条路一条路地试吗？
+why_hint: 有不懂的就按住黄色按钮问我，比如：为什么走进一个点，再走出去，就用掉了两条边？
+summary: 把陆地画成点，把桥画成边，先看图连不连通，再数奇点，就能判断能不能一笔画完、能不能回到起点。
+sticker: {id: bridge-detective, title: 七桥小侦探}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 0.0, y: 29.0, w: 23.0, h: 24.0, skin: wood, label: 讲一讲, sub: 七座桥怎么走}
+  cards:
+  - title: 走遍七桥还能回来吗
+    text: 哥尼斯堡的7座桥连着两座岛和两岸。能不能**每座桥只走1次**，走遍所有的桥，还能回到起点？
+  - title: 给地图瘦瘦身
+    text: 欧拉把每块**陆地画成点**，把每座**桥画成边**。同两块陆地之间有两座桥，就要画两条边，不能合成一条！
+    visual: {kind: image, src: img/u7-2-c2.webp}
+  - title: 一进一出配成对
+    text: 一笔画要不抬笔，每条边恰好画1次。每路过一个点，进和出各用一条边。连着奇数条边的点叫**奇点**。
+  - title: 先看连通，再数奇点
+    text: 图要先**连成一片**。有0个奇点，任选一点都能画完回到起点；有2个，就得从一个奇点画到另一个。更多就画不完。
+  - title: 揭开七桥之谜
+    text: 数数4块陆地各连着几座桥：3座、3座、3座、5座。竟有**4个奇点**！就算不要求回来，也没法一笔画完。
+    visual: {kind: chips, values: [3, 3, 3, 5]}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u7-2
+  entry: {type: object, x: 83.5, y: 45.5, w: 14.5, h: 19.0, skin: chalk, label: 分一分, sub: 一笔能画完吗}
+- id: story
+  kind: story
+  story: shortest-path.p2.ys-xxkj-g5-u7-2
+  entry: {type: bubble, x: 31.0, y: 24.0, icon: book, label: 听故事, sub: 洒水车回广场}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 47.0, y: 23.0, icon: question, label: 考考你, sub: 认奇点判路线}

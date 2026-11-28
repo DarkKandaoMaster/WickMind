@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第8课 算法验证与实现 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 拼好结账程序
+  intro: 收银台的程序卡打乱啦。把卡片排好，让计算机从上往下算出水果钱。
+  praise:
+  - 两种水果都按自己的单价算钱了！
+  - 现在输入两种质量，就能看到总金额了。
+  hints:
+  - 先用变量接住输入的文字，再把文字转成数。
+  - 两种水果的钱都算好了，才能相加。
+  steps:
+  - {id: input, text: 用input()输入苹果和香蕉的质量，分别存到a和b}
+  - {id: convert, text: 用float()把a和b里的文字分别转成数}
+  - {id: multiply, text: 苹果质量乘8.5，香蕉质量乘12.6}
+  - {id: add, text: 把两笔钱相加，存到变量e}
+  - {id: output, text: 用print(e)显示总金额}

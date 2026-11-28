@@ -1,0 +1,24 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第29课 智能工具再体验 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 沙漏验一验
+  intro: 大沙漏能漏7分钟，小沙漏能漏4分钟。把动作排好，看看从开始到最后是不是刚好9分钟。
+  steps:
+  - {id: begin, text: 开始计时，同时翻转两个装满沙子的沙漏。}
+  - {id: small, text: 小沙漏第一次漏完，只翻转小沙漏。}
+  - {id: large, text: 大沙漏第一次漏完，只翻转大沙漏。}
+  - {id: reverse, text: 小沙漏第二次漏完，立刻再翻转大沙漏。}
+  - {id: finish, text: 等大沙漏里刚流下去的那点沙子漏回来，计时结束。}
+  start:
+  - large
+  - finish
+  - small
+  - begin
+  - reverse
+  praise:
+  - 你用沙漏的每一次变化验证了这个办法！
+  - 从第7分钟到第8分钟，大沙漏只流下了1分钟的沙量，翻回来漏完正好是第9分钟。
+  hints:
+  - 一起开始时，哪个沙漏先漏完？
+  - 小沙漏第二次漏完时，想想大沙漏刚刚流了多久。

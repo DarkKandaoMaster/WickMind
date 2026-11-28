@@ -1,0 +1,108 @@
+# scenegen 生成（tools/scenegen/quiz.py）：加密与解密 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: encryption
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-encryption-p2-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把 CAT 向右移3位得到 FDW。请把名称和例子连起来。
+    pairs: [[明文, CAT], [密文, FDW], [密钥, '3']]
+    explanation: CAT 是原来的内容，FDW 是加密后的内容。约定的移动位数 3 就是密钥。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-1]
+    source: 自编
+  - id: sg-encryption-p2-02
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 把每个字母向右移3位，BOX 会变成什么？
+    options: [ERA, ERZ, YLU]
+    answer: 0
+    explanation: B 向右移3位到 E，O 向右移3位到 R。X 再往右数3位是 Y、Z、A，所以结果是 ERA。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-1]
+    source: 自编
+  - id: sg-encryption-p2-03
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 小雨要给同桌传密信，请把步骤排好。
+    steps: [写下明文, 按约定的规则加密, 把密文传给同桌, 同桌反向移位解密]
+    explanation: 小雨先把想说的话变成密文再发送。同桌收到密文后，按相反的方向移动相同的位数，就能读到原文。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-1]
+    source: 自编
+  - id: sg-encryption-p2-04
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 方格有4行。奇数列下移2行后，原在第4行第1列的字到了第几行？
+    answers: ['2', 二, 两, 第二行, 第2行]
+    normalize: number
+    explanation: 第1列是奇数列，要移动。从第4行下移一步回到第1行，再下移一步到第2行。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-1]
+    source: 自编
+  - id: sg-encryption-p2-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 把右移3位改成右移7位，别人就不能靠逐个试位数来读懂密信了。
+    answer: false
+    explanation: 换成7位并没有增加可选位数。把1到25位逐个向左试一遍，试到7位时就能还原明文。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-1]
+    source: 自编
+  - id: sg-encryption-p2-06
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 纸条上的 CAT 后移3位变成 FDW，请给三条线索连线。
+    pairs: [[原来的 CAT, 明文], [变成的 FDW, 密文], [约好的位数3, 密钥]]
+    explanation: 原来要传的话是明文，变换后的内容是密文。约好移动几位，这个位数就是密钥。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-3]
+    source: 自编
+  - id: sg-encryption-p2-07
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 加密时字母后移2位。按从左到右的顺序解密 CPV。
+    steps: [把 C 前移2位，得 A, 把 P 前移2位，得 N, 把 V 前移2位，得 T, 把结果拼成 ANT]
+    explanation: 解密要反方向移动：C→B→A，P→O→N，V→U→T。按原来的位置拼起来就是 ANT。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-3]
+    source: 自编
+  - id: sg-encryption-p2-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 纸条写得越长，同一种移位密码可选的密钥就越多。
+    answer: false
+    explanation: 整张纸条上的字母都移动相同的位数。不管写多少个字母，密钥都只有1到25这25种选择。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-3]
+    source: 自编
+  - id: sg-encryption-p2-09
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 三位数字锁的中间是3，首位可以是0，还剩多少种组合？
+    answers: ['100', 一百, 一百种, 100种]
+    normalize: number
+    explanation: 每选定一个首位，末位都有0到9这10种选法。首位也有10种选法，所以共有10×10＝100种组合。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-3]
+    source: 自编
+  - id: sg-encryption-p2-10
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 登录密码输错几次后暂停登录，能防止别人一直试下去。
+    answer: true
+    explanation: 即使还有很多组合没试，达到输错次数的限制后，也不能马上接着试。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-3]
+    source: 自编
+  # --- scenegen p2 结束 ---

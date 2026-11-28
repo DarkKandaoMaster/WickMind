@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第13课 让计算机会数数 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 教机器人报数
+  intro: 把步骤卡排好，让机器人从1报到100。想想它每报完一个数，要回到哪一步？
+  praise:
+  - 你让机器人刚好报到了100！
+  - 同一组步骤重复用，不用写100张报数卡。
+  hints:
+  - 先选好从几开始，再判断能不能报。
+  - 先报出手里的数，再把它加1。
+  steps:
+  - {id: init, text: 把当前的数设为1}
+  - {id: check, text: 判断当前的数是否不超过100，超过就结束}
+  - {id: output, text: 没有超过，就输出当前的数}
+  - {id: add, text: 把当前的数加1}
+  - {id: return, text: 带着新数回到判断那一步}

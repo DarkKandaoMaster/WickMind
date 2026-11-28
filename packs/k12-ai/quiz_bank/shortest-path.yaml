@@ -1,0 +1,98 @@
+# scenegen 生成（tools/scenegen/quiz.py）：图与最短路径 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: shortest-path
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-shortest-path-p2-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把单行街道图上的标记和它的意思连起来。
+    pairs: [[点, 地点], [箭头方向, 允许走的方向], [边上的数, 走这段路的用时], [点旁圆圈里的数, 从起点到这里的最短用时]]
+    explanation: 边上的数只管一段路，圆圈里的数记的是从起点一路走到这个点的最短用时。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-3]
+    source: 自编
+  - id: sg-shortest-path-p2-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只算了几条路线，还有路线没算，就一定找到了最省时的路线。
+    answer: false
+    explanation: 没算的路线可能更快。用枚举法比较路线时，要把所有能走的路线都列出来。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-3]
+    source: 自编
+  - id: sg-shortest-path-p2-03
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用分段用时法更新路口记录，把步骤排好。
+    steps: [把起点用时记为零, 找上方和左方用时都已算好的路口, 分别加上最后一段路的用时, 比较两个总用时，记下较小值]
+    explanation: 到这个路口的最后一步可能向下，也可能向右。先算出两种走法的总用时，才能知道该记哪个数。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-3]
+    source: 自编
+  - id: sg-shortest-path-p2-04
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 两条送货路线中，一条距离短，另一条用时少。要最快送到，选哪条？
+    options: [距离短的路线, 用时少的路线]
+    answer: 1
+    explanation: 要最快送到，就比较从出发到送达的总用时，而不是只比路有多长。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-3]
+    source: 自编
+  - id: sg-shortest-path-p2-05
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 把七桥地图画成点线图，两块陆地间的两座桥该怎么画？
+    options: [合成一条线, 在两点间画两条线, 在两点间加一个点]
+    answer: 1
+    explanation: 每块陆地用一个点表示，每座桥用一条线表示。两座桥即使连接相同的陆地，也要分别画出来。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-2]
+    source: 自编
+  - id: sg-shortest-path-p2-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 纸上有两个互不相连的三角形，可以不抬笔沿边画完两个三角形。
+    answer: false
+    explanation: 两个三角形之间没有线相连。画完一个后，笔不能沿着已有的线走到另一个。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-2]
+    source: 自编
+  - id: sg-shortest-path-p2-07
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 下面的图都是连通的。把奇点数和一笔画结果连起来。
+    pairs: [[0个奇点, 能画完，回到起点], [2个奇点, 能画完，停在另一奇点], [4个奇点, 不能一笔画完]]
+    explanation: 中途经过一个点，总是沿一条线进、另一条线出。只有起点和终点不同时，这两个点才各有一条线不配对。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-2]
+    source: 自编
+  - id: sg-shortest-path-p2-08
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 洒水车想每条街只走一次再回车库。按先判断、再选路线的顺序排列。
+    steps: [把相连的街道画成点线图, 数出图中每个点连着几条边, 根据数出的结果判断能否按要求走完, 若能走完，就从车库开始选路线]
+    explanation: 先用点线图看清街道怎样相连。图连通且每个点都连着偶数条边，才有可能每条街只走一次再回车库。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-2]
+    source: 自编
+  - id: sg-shortest-path-p2-09
+    type: fill
+    difficulty: 3
+    tags: [simulate]
+    question: 七桥图原有4个奇点。在两个奇点间加一座桥后，还剩几个奇点？
+    answers: ['2', 二, 两, 2个, 二个, 两个]
+    normalize: number
+    explanation: 新桥两端的点各多一条边，都从奇点变成了偶点。另外两个点没变，所以还剩4－2＝2个奇点。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-2]
+    source: 自编
+  # --- scenegen p2 结束 ---

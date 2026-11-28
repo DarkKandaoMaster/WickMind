@@ -1,0 +1,41 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第7课 重复操作用循环
+# 场景：小兔站在斑马线前等行人绿灯，从一次次抬头看灯的动作里发现循环。
+# 构图 k-sign-board；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u2-3.webp
+style: kid
+intro: 小兔抬头看了看对面的行人信号灯，红灯还亮着，它接下来要做什么呢？先去告示牌找找线索吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：还不知道要看几次灯，怎么画出等灯的流程图呢？
+summary: 今天你学会了找出重复的动作，用菱形写出判断条件，用箭头画出什么时候绕回来，什么时候走出去。
+sticker: {id: loop-detective, title: 循环小侦探}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 1.2, y: 31.3, w: 19.3, h: 18.0, skin: wood, label: 讲一讲, sub: 等灯要看几次}
+  cards:
+  - title: 看一次就够了吗？
+    text: 小兔到了路口，看见对面的行人灯还是红的。它原地等了一会儿。怎么知道现在是不是绿灯呢？
+    visual: {kind: image, src: img/u2-3-c1.webp}
+  - title: 再看一次
+    text: 只要行人绿灯还没亮，小兔就原地等一等，再看灯。像这样**重复执行**某些步骤，就是循环。
+  - title: 让箭头绕回来
+    text: 从“看灯”连到菱形“绿灯还没亮吗”。“是”指向“原地等待”，再连回**看灯**；“否”指向“确认安全后过马路”。
+  - title: 每轮都一样长吗？
+    text: 灯色循环变换，但亮灯的**时长**可以调整。比如，路口等着过街的人多时，可以给行人留出更长的通行时间。
+  - title: 动手试试
+    text: 画一画热水壶烧水的流程。水温低于100摄氏度就继续加热，否则停止。加热后，箭头该连回哪一步，才能知道新的水温？
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u2-3
+  entry: {type: object, x: 82.9, y: 41.3, w: 14.9, h: 17.2, skin: chalk, label: 玩一玩, sub: 接好等灯路线}
+- id: story
+  kind: story
+  story: control-flow.p2.ys-xxkj-g5-u2-3
+  entry: {type: bubble, x: 31.0, y: 24.0, icon: book, label: 听故事, sub: 小兔的回头箭头}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 47.0, y: 23.0, icon: question, label: 考考你, sub: 循环在哪里}

@@ -1,0 +1,43 @@
+{
+ "title": "多出来的转轮",
+ "pages": [
+  {
+   "heading": "咔哒，装好啦",
+   "text": "班里办行李箱模型展，小夏给三位玩具锁添了一个数字转轮。\n同桌小安猜：“多一个轮，密码就多一种吧？”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "转回起点",
+   "text": "小夏按住前面的轮：“别动这边，只转新轮试试。”\n小安从零转到九，再拨一下，又回到了零。\n“咦，刚才经过了十种搭配！”",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "换个开头呢",
+   "text": "小夏把前面的轮拨成另一种组合，小安又转了一圈。\n“还是十种！”\n他这才明白：原来的每种组合，都能配上十种结尾。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "要数多久",
+   "text": "三位数字锁有一千种组合，添上新轮，就有一万种。\n要是不漏不重地试，每秒试一种呢？\n小安说：“要是最后才猜中，就得一万秒！”",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "只分享数法",
+   "text": "收展时，小夏请大家玩个猜数游戏：“再添一个数字轮，组合会变成多少种？”\n小安捂住自己的真锁，笑着说：“数法可以分享，真密码可要保密！”",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "每添一个能从零转到九的数字轮，组合就变成原来的十倍，逐个尝试所需的最长时间也会变成原来的十倍。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u4-3",
+  "characters": "Xia is a girl with a black bob, a yellow headband, and teal overalls. Her classmate An is a boy with curly brown hair and an orange hoodie.",
+  "scenes": [
+   "At the classroom exhibit, Xia snaps a smooth dial onto her cardboard suitcase lock while An leans over the table with a curious smile.",
+   "At the exhibit table, Xia steadies the lock while An rolls the ridged dial under his thumb and raises his eyebrows in surprise.",
+   "Beside the model suitcase, Xia adjusts the lock and watches as An spins the end dial again with a delighted grin.",
+   "At the classroom display, Xia and An look up from the suitcase lock in amazement as their classmates gather around.",
+   "As the classroom exhibit ends, Xia lifts a loose dial with a playful smile while An cups his hand over his own suitcase lock."
+  ]
+ }
+}

@@ -1,0 +1,16 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第7课 重复操作用循环 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 等灯箭头连连看
+  intro: 左边是小兔走到的步骤，右边是下一步。连一连，让小兔等一会儿之后还能再看灯。
+  praise:
+  - 你把等待后的箭头接回了看灯这一步！
+  - 绿灯一亮，小兔也有路走出循环啦。
+  hints:
+  - 等了一会儿，不一定就变绿了。小兔要怎么知道灯色变没变？
+  pairs:
+  - {left: 原地等待了一会儿, right: 再看对面的行人灯}
+  - {left: 刚看清行人灯的颜色, right: 判断绿灯是不是还没亮}
+  - {left: 绿灯还没亮, right: 留在原地等一等}
+  - {left: 绿灯已经亮了, right: 确认安全后过马路，留意车辆}

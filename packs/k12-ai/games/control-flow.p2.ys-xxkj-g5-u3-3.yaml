@@ -1,0 +1,22 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第11课 闰年平年我知道（1） 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 给年份找篮子
+  intro: 看看年份卡，把它拖进闰年或平年的篮子。碰到能被100整除的年份，记得再查查它能不能被400整除。
+  praise:
+  - 年份卡都放对啦！
+  - 你找出的每个闰年，都能给小兔贴上生日草莓。
+  hints:
+  - 能被4整除，而且不能被100整除，就是闰年。
+  - 不满足刚才的条件，再看能不能被400整除。能，就是闰年；不能，就是平年。
+  baskets:
+  - {id: leap, label: 闰年}
+  - {id: common, label: 平年}
+  cards:
+  - {text: 2008年, basket: leap}
+  - {text: 1900年, basket: common}
+  - {text: 2000年, basket: leap}
+  - {text: 2033年, basket: common}
+  - {text: 2024年, basket: leap}
+  - {text: 2400年, basket: leap}

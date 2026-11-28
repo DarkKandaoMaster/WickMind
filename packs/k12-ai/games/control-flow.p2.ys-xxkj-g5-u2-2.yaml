@@ -1,0 +1,22 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第6课 判断选择用分支 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 公园售票员
+  intro: 读一张身高卡，问问自己，身高小于120厘米吗？把卡片拖进对应的票篮吧。
+  praise:
+  - 每张身高卡都找到了对应的票！
+  - 正好120厘米的那张，你也判对了。
+  hints:
+  - 只有比120厘米矮，才走半价这条路。
+  - 正好等于120厘米，可不算小于120厘米。
+  baskets:
+  - {id: half, label: 是：半价票5元}
+  - {id: full, label: 否：全价票10元}
+  cards:
+  - {text: 小智：138厘米, basket: full}
+  - {text: 妹妹：116厘米, basket: half}
+  - {text: 身高120厘米, basket: full}
+  - {text: 身高119厘米, basket: half}
+  - {text: 身高121厘米, basket: full}
+  - {text: 身高118厘米, basket: half}

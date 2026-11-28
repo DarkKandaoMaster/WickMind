@@ -1,0 +1,41 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第1课 生活处处有算法
+# 场景：在学校图书馆，小夏从书架上抽出想借的书，邀请同学一起找出借书过程里藏着的算法。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u1-1.webp
+style: kid
+intro: 小夏从书架上找到了想借的书，现在就能带走吗？先点开海报，看看借一本书要分几步。
+why_hint: 有不懂的就按住黄色按钮问我，比如：怎么把查书这一步说得更清楚？
+summary: 今天你发现了借书和做菜里的算法，也学会了把解决问题的办法说成一组明确、有顺序、能做到的步骤。
+sticker: {id: step-detective, title: 步骤小侦探}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 2.5, y: 23.4, w: 19.7, h: 29.6, skin: paper, label: 讲一讲, sub: 借书里的算法}
+  cards:
+  - title: 找到就能带走吗？
+    text: 小夏找到书，转身就想走。等等，他还没**办理借阅手续**呢！从进馆到借走书，要经过哪些步骤？
+    visual: {kind: image, src: img/u1-1-c1.webp}
+  - title: 跟着小夏借本书
+    text: 进馆后，先查图书信息，记下**书架号**，再到对应书架取书。办好借阅手续，就能带着书离开啦。
+  - title: 把查书说仔细
+    text: 借书里的**查书**这一步，还能拆开讲：登录系统，进入查询界面，输入书名，再看结果里的图书位置。
+  - title: 什么是算法？
+    text: 解决一个问题的办法，如果能说成一组**明确、有顺序**的步骤，每一步都能做到，做完就有结果，这就是算法。
+  - title: 替机器人问一句
+    text: 菜谱上说放适量盐。要是请机器人炒菜，它怎么知道该放多少？试着把这一步说清楚，比如**放5克盐**。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u1-1
+  entry: {type: object, x: 74.4, y: 24.5, w: 22.9, h: 19.0, skin: screen, label: 排一排, sub: 借书先做哪一步}
+- id: story
+  kind: story
+  story: what-is-algorithm.p2.ys-xxkj-g5-u1-1
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 姐姐的拿手菜}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 哪一步说清楚了}

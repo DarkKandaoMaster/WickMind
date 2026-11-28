@@ -1,0 +1,41 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第9课 互传密信有诀窍
+# 场景：在圆滚滚的动物邮局里，小兔把密信递给小熊，小熊转动纸盘，想读出朋友捎来的话。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u3-1.webp
+style: kid
+intro: 小兔捎来一封信，小熊拆开一看，怎么连熟悉的字母都变样了？先去看看邮局的海报，帮小熊读出原话吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：加密时向右移了3位，解密时该怎么走？
+summary: 你会把明文里的字母逐个移位写成密文，也会按密钥反向移回去，还知道简单的移位密码不适合保护重要信息。
+sticker: {id: secret-mail-reader, title: 密信小邮差}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 3.0, y: 24.0, w: 22.0, h: 28.0, skin: paper, label: 讲一讲, sub: 字母怎样变身}
+  cards:
+  - title: 纸条怎么变样了？
+    text: 想给朋友传纸条，又不想让旁人一眼读懂？原来的话叫**明文**，按规则加密后写出来的叫**密文**。
+    visual: {kind: image, src: img/u3-1-c1.webp}
+  - title: 约好移几位
+    text: 约好把每个字母向右移3位，这里的3就是**密钥**。从A出发，走过B、C，第3步落在D。
+  - title: 走过Z怎么办？
+    text: 走过Z，就**接着从A走**。比如Y向右走3步，依次走到Z、A、B。一个字母移好，再移下一个，直到整封信写完。
+  - title: 沿原路走回去
+    text: 小熊收到FDW，把每个字母都**向左移3位**，就读出了CAT。这叫解密。向左走过A，就接着从Z走。
+  - title: 移得远就安全吗？
+    text: 移7位不一定比移3位安全。字母表里只有**25种不同的非零移法**，别人可以逐个试。重要信息不能只靠它保护。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u3-1
+  entry: {type: object, x: 74.0, y: 24.0, w: 23.0, h: 21.0, skin: screen, label: 连一连, sub: 给密信找原文}
+- id: story
+  kind: story
+  story: encryption.p2.ys-xxkj-g5-u3-1
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: book, label: 听故事, sub: 方格里的约定}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 64.0, y: 24.0, icon: question, label: 考考你, sub: 移位解密小考}

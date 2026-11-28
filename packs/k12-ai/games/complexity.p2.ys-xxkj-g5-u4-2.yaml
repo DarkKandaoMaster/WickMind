@@ -1,0 +1,16 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第14课 算法效率比一比 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 求和计时赛
+  intro: 来算从1到100的和，每次加法都算1秒。看看每张卡的算法和计时规则，把它连到对应的总用时。
+  praise:
+  - 你把每一步用的时间都算进去了！
+  - 同样是3步，换个计时规则，比赛结果就变了。
+  hints:
+  - 从1开始，逐个加到100，要做99次加法。
+  - 用公式时，把一次加法、一次乘法和一次除法的时间加起来。
+  pairs:
+  - {left: 从1开始，逐个加到100, right: 99秒}
+  - {left: 用公式，乘用10秒，除用15秒, right: 26秒}
+  - {left: 用公式，乘和除各用50秒, right: 101秒}

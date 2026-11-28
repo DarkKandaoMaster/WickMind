@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第2课 算法认识与体验
+# 场景：在厨房教室里，小兔搅蛋，小熊把炒好的西红柿鸡蛋盛进盘子，让孩子从一道菜里找到输入、处理和输出。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u1-2.webp
+style: kid
+intro: 篮子里是西红柿和鸡蛋，盘子里是香喷喷的菜，中间做了什么？先去看看海报吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：做加法时，进位算输入还是处理呢？
+summary: 今天你学会了用自己的话说清做事的步骤，还能从做菜和算加法中找出输入、处理和输出。
+sticker: {id: step-detective, title: 步骤小侦探}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 2.2, y: 23.7, w: 20.7, h: 28.5, skin: paper, label: 讲一讲, sub: 一道菜里的算法}
+  cards:
+  - title: 只说菜名够吗？
+    text: 小兔想做西红柿炒鸡蛋，菜谱只写菜名可不够。解决问题的一组**明确、有限、能做到的步骤**，就是算法。
+    visual: {kind: image, src: img/u1-2-c1.webp}
+  - title: 跟着菜谱找流程
+    text: 原料是**输入**。切西红柿、搅蛋、按菜谱翻炒，这些操作是**处理**。炒好的一盘菜是**输出**。
+  - title: 加法也有这三步
+    text: 输入是28和15。个位对齐，先算8加5得13，写3进1；再算2加1加进来的1得4。算的过程是处理，输出是43。
+  - title: 换你当小老师
+    text: 给小兔讲讲怎样用竖式算36加27。先说输入，再按顺序说你怎样算，最后说出输出。别漏掉**进位**哦！
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u1-2
+  entry: {type: object, x: 74.2, y: 24.7, w: 22.9, h: 21.9, skin: screen, label: 分一分, sub: 给流程卡找家}
+- id: story
+  kind: story
+  story: what-is-algorithm.p2.ys-xxkj-g5-u1-2
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 小兔漏了哪一步}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 认出三个环节}

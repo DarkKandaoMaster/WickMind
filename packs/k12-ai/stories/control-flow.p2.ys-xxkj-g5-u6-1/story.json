@@ -1,0 +1,43 @@
+{
+ "title": "脚印变变变",
+ "pages": [
+  {
+   "heading": "脚印小挑战",
+   "text": "我是小灯，今天陪农场女孩米娅玩脚印印章。小鸡一盖，留下两个脚印；兔子一盖，留下四个。怎样让六个小伙伴留下十八个脚印呢？",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "先让小鸡来",
+   "text": "米娅摆好六枚小鸡印章，蘸好印泥，往纸上一盖。她挨个数过去：“十二个脚印，还没到十八个呢！”",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "换只兔子试试",
+   "text": "米娅把一枚小鸡印章换成一枚兔子印章，在新纸上一盖。十四个脚印！她摸摸兔耳朵：“换一次，就多两个脚印呀！”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "该停了吗",
+   "text": "没到十八个，就再把一只鸡换成一只兔，换张新纸盖一盖。十六个，还得换！米娅又换了一次，在新纸上一盖：十八个，停！",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "翻回去看看",
+   "text": "我请米娅翻回去看：“每张纸上都有六个小伙伴，变的是什么？”“鸡少了，兔多了，脚印也多了；最后是三只鸡、三只兔！”你也试试：从六只鸡开始，盖到十六个脚印就停。",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "按顺序逐个试组合，每次都判断，没找到就重复，找到了就停，这就是用循环来遍历。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u6-1",
+  "characters": "Xiaodeng is a golden lantern robot with rosy cheeks and a teal scarf. Mia is a farm girl with curly brown hair, a straw hat and green overalls.",
+  "scenes": [
+   "At the farmyard workbench, Mia explores the wooden animal stamps while Xiaodeng leans closer with a playful grin.",
+   "At the farmyard workbench, Mia presses the chick stamps against the ink pad while Xiaodeng watches eagerly.",
+   "Beside the stamp tray, Mia strokes the carved rabbit ears with a delighted smile while Xiaodeng peers over her shoulder.",
+   "At the farmyard workbench, Mia lifts her ink smudged hands in triumph while Xiaodeng beams beside the stamps.",
+   "Under the barn awning, Mia leafs through the stack with a thoughtful smile while Xiaodeng rests beside the open stamp box."
+  ]
+ }
+}

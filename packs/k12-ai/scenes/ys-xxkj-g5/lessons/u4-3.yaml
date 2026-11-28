@@ -1,0 +1,42 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第15课 简单密码易破解
+# 场景：教室中央，小夏给行李箱旁的玩具锁添上一个转轮，请同学们想想密码组合会多出多少。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u4-3.webp
+style: kid
+intro: 小夏给玩具锁添了一个转轮，能设置的密码只多了一种吗？先去看海报，一起算一算吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：为什么数字密码多一位，组合数就变成原来的10倍？
+summary: 你会用乘法数出密码组合，再按每秒判断的次数估算用时，也知道设置密码要避开生日了。
+sticker: {id: combination-counter, title: 组合计数员}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 1.8, y: 25.3, w: 21.1, h: 27.0, skin: paper, label: 算一算, sub: 转轮藏着多少种}
+  cards:
+  - title: 添一个转轮
+    text: 数字转轮能从0转到9。前面的转轮都不动，只转新添的这个，能配出几种不同的密码？
+    visual: {kind: image, src: img/u4-3-c1.webp}
+  - title: 四个转轮一起数
+    text: 每位都有10种选择，开头也能是0。四位共有10×10×10×10种组合。不重复地逐个判断，**最多要判断10000次**。
+    say: 每位都有10种选择，开头也能是0。把4个10乘起来，就有1万种组合。逐个判断，不漏也不重复，最多要判断1万次。
+  - title: 字母也来参加
+    text: 每位可选10个数字、26个大写字母或26个小写字母，共62种选择。六位的组合数就是**六个62相乘**。
+  - title: 要花多少秒
+    text: '**最多判断次数除以每秒判断次数**，就是最多用的秒数。假设每秒判断100种，判断完10000种就要100秒。'
+  - title: 给自己的密码把关
+    text: 密码设得长一些，不用姓名、生日或电话号码。我们只算纸上的组合数，**不试别人的密码**。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u4-3
+  entry: {type: object, x: 75.1, y: 25.7, w: 22.5, h: 20.2, skin: screen, label: 连一连, sub: 给组合数找算式}
+- id: story
+  kind: story
+  story: encryption.p2.ys-xxkj-g5-u4-3
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 多出来的转轮}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 估估判断时间}

@@ -1,0 +1,23 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第2课 算法认识与体验 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 给流程卡找家
+  intro: 这里有做菜和算加法的卡片。把每张卡拖进输入、处理或输出的篮子吧！
+  praise:
+  - 你把搅蛋和算个位分到了同一个篮子！
+  - 它们做的事不同，却都是得到结果要做的处理。
+  hints:
+  - 想想这张卡说的是一开始用的东西、中间做的动作，还是最后得到的结果？
+  baskets:
+  - {id: input, label: 输入}
+  - {id: process, label: 处理}
+  - {id: output, label: 输出}
+  cards:
+  - {text: 做菜用的西红柿和鸡蛋, basket: input}
+  - {text: 把两个数的个位对齐, basket: process}
+  - {text: 炒好的一盘西红柿炒鸡蛋, basket: output}
+  - {text: 要相加的两个数28和15, basket: input}
+  - {text: 把蛋液搅匀, basket: process}
+  - {text: 算个位，写3进1, basket: process}
+  - {text: 最后得到的和43, basket: output}

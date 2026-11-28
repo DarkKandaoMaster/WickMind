@@ -1,0 +1,109 @@
+# scenegen 生成（tools/scenegen/quiz.py）：查找算法 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: searching
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-searching-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 在1到100中猜数，先猜哪个数，能让两边剩下的数差不多一样多？
+    options: ['10', '50', '90']
+    answer: 1
+    explanation: 50左边有49个数，右边有50个数。猜50如果没猜中，不管提示是大了还是小了，都能排除大约一半的数。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-2]
+    source: 自编
+  - id: sg-searching-p2-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 卡片随意摆放时，翻到中间是30，就能确定37在它右边。
+    answer: false
+    explanation: 卡片没有按大小排好，37可能在30的左边，也可能在右边。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-2]
+    source: 自编
+  - id: sg-searching-p2-03
+    type: match
+    difficulty: 2
+    tags: [simulate]
+    prompt: 在1到31中猜16，把提示和下一步连起来。
+    pairs: [[猜大了, 在1到15中找], [猜小了, 在17到31中找], [猜对了, 停止查找]]
+    explanation: 猜大了，目标数比16小；猜小了，目标数比16大。猜对了就不用再找了。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-2]
+    source: 自编
+  - id: sg-searching-p2-04
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 快递上午8时还在，晚上8时已被拿走。按二分法排列查看步骤。
+    steps: [先看下午2时的画面, 发现快递还在, 把范围缩到下午2时至5时以后的晚上8时, 再看下午5时的画面]
+    explanation: 上午8时到晚上8时的中间是下午2时。这时快递还在，就查后半段；下午2时到晚上8时的中间是下午5时。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-2]
+    source: 自编
+  - id: sg-searching-p2-05
+    type: fill
+    difficulty: 3
+    tags: [simulate]
+    question: 在1到15中猜数，猜8小了，猜12大了。接下来应猜哪个中间数？
+    answers: ['10', １０, 十, 一十]
+    normalize: number
+    explanation: 猜8小了，剩下9到15；猜12大了，又排除了12到15。剩下9、10、11，中间是10。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-2]
+    source: 自编
+  - id: sg-searching-p2-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 网页卡片的编号没按大小排列，只找一次37号，哪种办法最合适？
+    options: [从第一张起逐张查, 直接用二分查找, 只查最后一张]
+    answer: 0
+    explanation: 逐张核对编号是顺序查找。编号没排好，不能看一张中间的卡片就排除半边。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-4]
+    source: 自编
+  - id: sg-searching-p2-07
+    type: truefalse
+    difficulty: 2
+    tags: [simulate]
+    statement: 网页卡按编号从小到大排好，查37号时翻到中间的42号，接下来应查右边。
+    answer: false
+    explanation: 37比42小，右边的编号都不小于42，所以应在左边继续找。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-4]
+    source: 自编
+  - id: sg-searching-p2-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 搜索“恐龙”时，把每个动作和它的作用连起来。
+    pairs: [[找出和恐龙有关的网页, 查找结果], [数一数哪些网页链接到它, 统计票数], [把结果按得分从高到低排列, 决定展示顺序]]
+    explanation: 查找决定哪些网页入选，排序决定谁先显示。被其他网页链接的次数可以作为打分的依据之一。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-4]
+    source: 自编
+  - id: sg-searching-p2-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用一张空记录表找出被链接最多的网页，步骤怎样排？
+    steps: [把各网页的票数记为零, 查看第一张网页卡的链接, 给它指向的网页各加一票, 照此查完其余卡片并记票, 比较总票数，找出票最多的]
+    explanation: 链接指向谁，票就记给谁。查完所有卡片再比较，才不会漏掉后面卡片上的票。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-4]
+    source: 自编
+  - id: sg-searching-p2-10
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: A链接C和D，B链接C，C链接D，D链接C。C被链接了几次？
+    answers: ['3', 三, 3次, 三次]
+    normalize: number
+    explanation: 依次查四页：A给C一票，B再给一票；C指向D，不给自己加票；D再给C一票，共3票。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-4]
+    source: 自编
+  # --- scenegen p2 结束 ---

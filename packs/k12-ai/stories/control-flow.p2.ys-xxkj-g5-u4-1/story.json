@@ -1,0 +1,43 @@
+{
+ "title": "没报出的十一",
+ "pages": [
+  {
+   "heading": "队伍排好啦",
+   "text": "教室里，同学们排好了队。小兔请小机器人滴答给大家报数，从1报到10。滴答把起始数设成1，等着小兔发令。",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "开口前先检查",
+   "text": "小兔问：“现在的数小于或等于10吗？”他们约好：如果是，就报出这个数；否则就停。滴答检查过了，朝排头报：“1！”",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "箭头绕回来",
+   "text": "报完1，滴答把数加1，变成2。小兔在流程图上画好方框：先报数，再加1。她把箭头从“加1”绕回判断用的菱形，滴答又检查了一遍，报出2。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "轮到十了",
+   "text": "检查、报数、加1，再回去检查，滴答就这样循环着报了3、4、5、6、7、8、9。轮到10，小兔竖起耳朵：正好等于10，也能报吗？“10！”滴答的声音响到了队尾。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "安静的十一",
+   "text": "小兔凑近一看：滴答加完1，已经准备好了11。可教室里静悄悄的。原来它又检查了一次：11比10大，该停啦！你来演滴答，让同桌选个终点，看你能不能停得刚刚好。",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "循环报数时，每次先判断，能报就按顺序报数、加1，再回去判断，不能报就停。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u4-1",
+  "characters": "Tu is a fluffy white rabbit with a green neckerchief. Dida is a round sky-blue robot with an orange bow tie and expressive eyes. Their classmates are woodland animals in plain sweaters.",
+  "scenes": [
+   "In the classroom, Tu welcomes the waiting classmates while Dida stands eagerly beside the line.",
+   "At the front of the classroom line, Tu tilts an ear toward Dida as Dida calls out with a confident smile.",
+   "Beside the classroom line, Tu sweeps her paw in a looping motion while Dida watches with bright attentive eyes.",
+   "At the tail of the classroom line, Tu perks up her ears while Dida calls out and the classmates beam.",
+   "In the quiet classroom, Tu leans close to Dida with a curious smile as Dida rests contentedly beside the line."
+  ]
+ }
+}

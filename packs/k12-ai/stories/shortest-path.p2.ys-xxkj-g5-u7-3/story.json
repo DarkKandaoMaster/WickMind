@@ -1,0 +1,43 @@
+{
+ "title": "七分钟到校",
+ "pages": [
+  {
+   "heading": "桌上的街区",
+   "text": "上学前，小兔把街区地图摊在桌上：走哪条路最快？我叫小灯，陪它把路口画成点，把道路连成线。这些路都是单行道，图上只能向右或向下走。",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "先走快的吧",
+   "text": "“去公园只要2分钟，去书店要3分钟，我选公园！”小兔的爪尖往下一跳。我没急着跟：“这两条路都能到花坛，咱们比到那儿吧。”",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "花坛边碰头",
+   "text": "从公园到花坛还要3分钟，一共5分钟。从书店到花坛只要1分钟，一共4分钟！小兔把花坛旁的5擦掉，记下“4分钟，从书店来”。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "来路也要记",
+   "text": "小兔接着算：每到一个路口，就比从家走到这里的总用时，记下最少用时和来路。到面包店，绕过池塘要7分钟，经过花坛只要6分钟。到邮局也是经过花坛最快，只要5分钟。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "爪尖连起上学路",
+   "text": "邮局到学校还要3分钟，共8分钟；面包店到学校只要1分钟，共7分钟！小兔顺着记下的来路倒着找，再用爪尖从家连到书店、花坛、面包店和学校。你也用手指走一遍吧！",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "开头快不一定全程快；记下从家到每个路口的最少用时和来路，就能从终点倒着找出最快的路线。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u7-3",
+  "characters": "Bunny is a cream rabbit with a green satchel and floppy ears. Xiaodeng is a golden lamp sprite with a teal scarf and mittenlike hands.",
+  "scenes": [
+   "Bunny leans eagerly across the kitchen table while Xiaodeng arranges pebbles and yarn in the morning light.",
+   "Bunny taps the tabletop with a confident grin while Xiaodeng leans closer with a curious smile.",
+   "Bunny rubs the table with a soft cloth in surprise while Xiaodeng looks on warmly beside the window.",
+   "Bunny guides yarn between pebbles with a thoughtful frown while Xiaodeng steadies the yarn on the kitchen table.",
+   "Bunny sweeps a paw along the yarn with a delighted grin while Xiaodeng holds the green satchel by the kitchen table."
+  ]
+ }
+}

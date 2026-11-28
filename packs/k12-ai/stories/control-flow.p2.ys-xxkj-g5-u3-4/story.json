@@ -1,0 +1,43 @@
+{
+ "title": "年历机走错道",
+ "pages": [
+  {
+   "heading": "咦，进错盒了",
+   "text": "小兔给年历机装上滑道，帮年份卡找对盒子。机器只问：“能被4整除吗？”咔哒，1900年滑进了闰年盒，可它明明是平年呀！",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "整百年都一样吗",
+   "text": "小兔想把整百的年份都送进平年盒。小鼠递来2000年的卡：“那这张怎么办？”小兔的爪子停住了：“它也是整百年，却是闰年！”",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "沿着箭头走",
+   "text": "小兔画起流程图，在菱形里问：“能被4整除，而且不能被100整除吗？”“是”的箭头通向闰年盒。“否”的箭头通向下一个菱形。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "接着问什么",
+   "text": "小鼠在下一个菱形里补上：“能被400整除吗？”是，就滑向闰年盒；否，就滑向平年盒。小兔照着箭头接好滑道，推下开关。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "再跑一遍",
+   "text": "它们一张张试，直到卡片用完。2024年从第一道出口滑进闰年盒，2000年从第二道出口也进了闰年盒。1900年从第三道出口滑进平年盒！你用手指沿箭头走走，试试2100年吧。",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "按顺序判断条件，沿对应的分支走，就能分清闰年和平年；换一张卡重复试，还能检验规则对不对。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u3-4",
+  "characters": "Tu is a white rabbit in teal overalls with floppy ears; Shu is a gray mouse in an amber vest with round copper goggles.",
+  "scenes": [
+   "In the workshop, Tu crouches beside the wooden chute and peers into the bin with startled eyes.",
+   "Beside the sorting machine, Shu leans forward with a questioning look as Tu pauses with a paw above the lever.",
+   "At the workbench, Tu thoughtfully traces the curve of the wooden chute with a paw while Shu follows the movement.",
+   "By the workshop bench, Shu steadies the curved chutes while Tu presses the switch with an eager grin.",
+   "Beside the sorting machine, Tu and Shu beam and clap as the chutes empty into the waiting bins."
+  ]
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "title": "灯光会转弯",
+ "pages": [
+  {
+   "heading": "两头会灭吗",
+   "text": "我是小灯，今天和朵朵来科技馆玩生命游戏。灯台中央只有横着的三格亮着。我们约好只走两代，朵朵猜：“两头的灯会一直亮！”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "谁是邻居",
+   "text": "我请朵朵数数每格周围的亮邻居。上下左右、斜角都要看，别数自己。亮灯有两个或三个亮邻居才会继续亮，否则就灭。灭着的灯要恰好有三个亮邻居才会亮。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "先别动灯",
+   "text": "朵朵照着灯台，在纸上给每格记下亮邻居的个数。“咦，两头各只有一个，会灭！”中间那格有两个，会继续亮。正上方和正下方各有三个，会从灭变亮。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "一起变",
+   "text": "“要是边数边改，后面数的就不是原来的灯啦！”朵朵等每格都数好，才按下按钮。所有格子一起更新，横着的三格变成竖着的三格。第一代到了！",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "横排回来了",
+   "text": "照着竖排再数一遍，朵朵发现，这回该灭的是上下两头。一起更新，横排回来了！两代到了，我们停手。你也画个横排，按这套步骤试试吧！",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "从起始灯阵出发，每代都先数亮邻居，再按规则一起更新，到约定的代数就停，这套明确、有限又做得到的步骤就是算法。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u8-3",
+  "characters": "Xiaodeng is a golden lamp-shaped robot teacher with a teal scarf. Duoduo is a curious child with dark curly hair, a peach sweater, and denim overalls.",
+  "scenes": [
+   "At the museum lamp table, Xiaodeng leans over the warm glow while Duoduo points confidently.",
+   "Beside the museum lamp table, Xiaodeng traces the rim of a tile while Duoduo peers at the surrounding tiles with curious eyes.",
+   "At the museum lamp table, Duoduo pauses with her pencil tucked behind her ear and raises her eyebrows while Xiaodeng smiles.",
+   "Duoduo presses the museum lamp table button and watches the shifting glow in delight while Xiaodeng leans closer.",
+   "At the museum lamp table, Duoduo sweeps her hand sideways with a grin while Xiaodeng opens his arms in celebration."
+  ]
+ }
+}

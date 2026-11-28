@@ -1,0 +1,49 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第12课 闰年平年我知道（2）
+# 场景：在年历工坊里，小兔把年历页送进纸卡机，邀请孩子用多分支程序判断每张年历页该走哪个出口。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u3-4.webp
+style: kid
+intro: 小兔把一张年历页送进纸卡机，它会从哪个出口滑出来呢？先去看看海报，帮小兔弄懂机器里的判断程序吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：1900 和 2000 都能被 4 整除，为什么一个是平年，一个是闰年？
+summary: 你学会了用多分支程序判断平年和闰年，还会换几个年份，检查程序走的是哪条分支。
+sticker: {id: calendar-detective, title: 年历小侦探}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 2.0, y: 22.0, w: 22.0, h: 36.0, skin: paper, label: 讲一讲, sub: 年份走哪条路}
+  cards:
+  - title: 两个闰年出口？
+    text: 纸卡机有三个出口，两个报闰年，一个报平年。输入一个年份，程序怎么选出口？
+  - title: 先看第一个条件
+    text: |-
+      if year%4 == 0 and year%100 != 0:
+      能被4整除，**并且**不能被100整除，就报闰年。
+    say: 先看第一个条件。年份除以 4 的余数是 0，并且除以 100 的余数不是 0，就报闰年。两个小条件都要满足。
+  - title: 没选中，再判断
+    text: |-
+      elif year%400 == 0:
+      只有前一个条件不成立，才检查这一个。能被400整除，也报闰年。
+    say: 只有前一个条件不成立，才接着检查年份能不能被 400 整除。如果能，也报闰年。
+  - title: 剩下的走哪儿
+    text: |-
+      else:
+      前两个条件都不成立，就报**平年**。每次输入一个年份，只走一条分支。
+    say: 前两个条件都不成立，就走最后一条分支，报平年。每次输入一个年份，只走一条分支。
+  - title: 动手试试
+    text: 试试2024、2000和1900。先猜各走哪个出口，再分别输入程序，看结果和你想的一样吗？
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u3-4
+  entry: {type: object, x: 74.0, y: 24.0, w: 23.0, h: 22.0, skin: screen, label: 玩一玩, sub: 把年份送到出口}
+- id: story
+  kind: story
+  story: control-flow.p2.ys-xxkj-g5-u3-4
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 小兔修年历机}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 读懂年份分支}

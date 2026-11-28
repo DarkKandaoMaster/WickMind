@@ -185,3 +185,58 @@ items:
     lessons: [ys-xxkj-ai/u4-1]
     source: 自编
   # --- scenegen p3 结束 ---
+
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-decision-tree-p2-01
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 按游乐项目决策树，晴天想玩轻松的项目，该选什么？
+    options: [过山车, 小火车游览, 避雨并玩简单游戏]
+    answer: 1
+    explanation: 先走“晴天”分支，再走“玩轻松的项目”分支，就到了“小火车游览”。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-1]
+    source: 自编
+  - id: sg-decision-tree-p2-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 计算机能从许多打球记录中，学出一棵决策树。
+    answer: true
+    explanation: 把天气、气温和那天去没去打球的记录放在一起，计算机就能从中找出哪些问题有助于判断。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-1]
+    source: 自编
+  - id: sg-decision-tree-p2-03
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把植物分类树里的内容和它的作用连起来。
+    pairs: [[该植物有种子吗？, 根：最先问的问题], [“是”或“否”的路线, 分支：按答案选的路], [A类植物, 叶子：最后的分类结果]]
+    explanation: 从“该植物有种子吗”出发，每次按答案选一条分支，直到得到植物的类别。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-1]
+    source: 自编
+  - id: sg-decision-tree-p2-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 给建立并测试商品推荐决策树的步骤排排队。
+    steps: [收集购物记录, 选择最佳问题, 创建推荐决策树, 测试推荐是否准确]
+    explanation: 先看购物记录，找出能区分不同兴趣的问题，再用这些问题建树。树建好后，要用数据检验推荐结果。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-1]
+    source: 自编
+  - id: sg-decision-tree-p2-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 按去公园决策树，今天没下雨，作业也写完了，共回答了几个问题？
+    answers: ['2', ２, 二, 两, 2个, ２个, 两个, 二个]
+    normalize: number
+    explanation: 先回答“下雨吗”：不下雨。再回答“作业写完了吗”：写完了。这时已经得到“去公园”的结论，共回答了2个问题。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-1]
+    source: 自编
+  # --- scenegen p2 结束 ---

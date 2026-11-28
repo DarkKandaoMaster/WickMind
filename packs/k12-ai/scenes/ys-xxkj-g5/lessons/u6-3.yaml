@@ -1,0 +1,41 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第23课 兔子增长有规律（2）
+# 场景：兔园中央，小记录员蹲在草地上，把两只篮子里的计数石合到一块儿，试着用前两个月的兔子对数算出下个月的对数。
+# 构图 k-sign-board；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u6-3.webp
+style: kid
+intro: 看，两篮小石子合到了一起！它们怎么帮我们算出第12个月有多少对兔子？先去告示牌看看吧。
+why_hint: 有不懂的就按住黄色按钮问我，比如：算完第12个月，还要回去判断一次吗？
+summary: 你会画出兔子逐月增长的循环，也能对照程序，检查第12个月是不是有144对兔子。
+sticker: {id: rabbit-loop, title: 兔园记录员}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 0.3, y: 27.1, w: 22.9, h: 22.4, skin: wood, label: 讲一讲, sub: 沿着月份画循环}
+  cards:
+  - title: 兔园的第12个月
+    text: 第1个月和第2个月都是1对兔子。从第3个月起，每个月的对数都是**前两个月的对数之和**。怎么算到第12个月呢？
+    visual: {kind: chips, values: [1, 1, 2, 3, 5]}
+  - title: 月份和格子对齐
+    text: 程序用列表记对数。第0格放0，不算一个月。第1格和第2格各放1，再把**要计算的月份**设为3。
+  - title: 在菱形处分路
+    text: 画个菱形，写上“月份不超过12吗”。沿“是”走：给列表添一格，把前两个月的对数相加，填进新格。
+  - title: 箭头绕回哪里
+    text: 填好后，把月份加1，画箭头**回到菱形**。算完第12个月，月份变成13，这次沿“否”走，输出第12格的值。
+  - title: 动手试试
+    text: 用手指走一遍回头的箭头。第10格是55，第11格是89，你算出的第12格，和程序输出的144一样吗？
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u6-3
+  entry: {type: object, x: 82.0, y: 38.0, w: 14.5, h: 19.4, skin: chalk, label: 连一连, sub: 给程序找搭档}
+- id: story
+  kind: story
+  story: control-flow.p2.ys-xxkj-g5-u6-3
+  entry: {type: bubble, x: 31.0, y: 24.0, icon: book, label: 听故事, sub: 漏掉的第12格}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 47.0, y: 23.0, icon: question, label: 考考你, sub: 循环何时停下}

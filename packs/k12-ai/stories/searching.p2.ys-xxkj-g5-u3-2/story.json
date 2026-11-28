@@ -1,0 +1,43 @@
+{
+ "title": "小兔查录像",
+ "pages": [
+  {
+   "heading": "箱子去哪儿了",
+   "text": "早上八点，蓝箱子还在架上；晚上八点，架上空了。快递员熊伯伯急得直挠头。小兔说：“我们查查录像，看箱子是什么时候被拿走的！”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "先跳到正中间",
+   "text": "熊伯伯打算从头往后看，这叫顺序查找。小兔摆摆耳朵：“录像按时间排好了，咱们先看正中间！”下午两点，蓝箱子还在。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "这回往哪儿找",
+   "text": "两点还在，就往后找。小兔跳到下午两点和晚上八点的正中间：下午五点。箱子不在了！“那就回到两点和五点之间找！”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "每次只留一半",
+   "text": "正中间是下午三点半，箱子还在！小兔就留下三点半到五点这段，再看中间，箱子还在吗？还在就找后半段，不在就找前半段。每次只留一半，这叫二分查找。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "找到那一幕",
+   "text": "最后只剩几秒，小兔按下播放键：小松鼠正抱起蓝箱子！小松鼠赶来换回拿错的箱子，红着脸道了谢。你也来玩：请同伴从一到一百中想个数，每次猜中间，听提示再找！",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "顺序查找是挨个看，二分查找靠数据的顺序每次排除一半；搜索引擎查到网页后，还会给结果排序。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u3-2",
+  "characters": "Tu is a white rabbit with a mint scarf and floppy ears. Bo is a brown bear courier in a blue vest. Lu is a russet squirrel with a yellow satchel.",
+  "scenes": [
+   "At the parcel shelf, Tu peers into the empty space while Bo scratches his head with a worried frown.",
+   "In the parcel room, Tu leans forward eagerly with her paw on the playback dial while Bo watches her with raised eyebrows.",
+   "In the parcel room, Tu turns the playback dial back with a determined look while Bo leans closer.",
+   "Beside the playback desk, Tu slides her paws closer together while Bo follows the movement with a delighted grin.",
+   "At the parcel shelf, Lu shyly hands the blue box to Bo while Tu smiles with relief."
+  ]
+ }
+}

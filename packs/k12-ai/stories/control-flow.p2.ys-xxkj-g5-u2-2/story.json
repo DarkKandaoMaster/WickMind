@@ -1,0 +1,43 @@
+{
+ "title": "过街走哪条路",
+ "pages": [
+  {
+   "heading": "先看看",
+   "text": "小智和妹妹走到路口，停在人行道上。妹妹踮起脚问：“附近有过街天桥或地下通道吗？”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "如果有呢",
+   "text": "小智闭上眼睛想了想：“如果附近有天桥，我们就从桥上走。”妹妹也闭上眼睛：“要是找到地下通道，就从马路底下穿过去！”",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "要是没有呢",
+   "text": "妹妹又想：“要是都没有呢？”小智说：“那就到有红绿灯的路口。”想象中，他们等到行人绿灯亮起，看清车辆停稳，才沿斑马线过街。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "手指画条路",
+   "text": "小智用手指在空中画流程图：“把刚才的问题放进菱形框。”妹妹接着比画：“‘是’的箭头通向天桥或地下通道，‘否’的箭头通向红绿灯路口。”你也伸出手，试着画画这两条分支吧！",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "这回我带路",
+   "text": "妹妹朝树荫后面一看：“有天桥！”她牵着小智走上台阶，沿着天桥到了马路对面。小智笑了：“今天，我们走的是‘是’这条分支！”",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "先观察，再判断条件是否成立，根据答案选择相应的走法，这就是分支。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u2-2",
+  "characters": "Xiaozhi is a boy with tousled black hair, a teal jacket and a yellow backpack. His little sister Mei has a black bob, a peach headband and a lavender coat.",
+  "scenes": [
+   "On the sidewalk at a leafy intersection, Mei rises onto her toes and peers around curiously while Xiaozhi follows her gaze.",
+   "In a dreamy imagined underpass, Mei leads Xiaozhi along a gently curving walkway beneath the street, their faces bright with curiosity.",
+   "In a dreamy imagined street crossing, Xiaozhi and Mei walk attentively along the crosswalk beneath a glowing green pedestrian light while traffic stands still.",
+   "Back on the sidewalk, Xiaozhi sweeps his finger through the air while Mei playfully stretches her arm toward the intersection.",
+   "Mei beams and leads Xiaozhi by the hand up the shaded steps of the pedestrian bridge as he smiles at her."
+  ]
+ }
+}

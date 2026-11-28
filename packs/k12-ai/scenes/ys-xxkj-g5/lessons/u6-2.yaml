@@ -1,0 +1,42 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第22课 兔子增长有规律（1）
+# 场景：农场中央，一对大兔身边探出一对小兔，引出从1月开始逐月记录兔子对数的任务。
+# 构图 k-sign-board；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u6-2.webp
+style: kid
+intro: 瞧，大兔身边多了一对小兔！先去告示牌看看农场的规则，咱们来算算12月会有多少对兔。
+why_hint: 有不懂的就按住黄色按钮问我，比如：为什么2月已经有大兔了，兔子的总对数却没变？
+summary: 你学会了按月列表找规律，从3月起，把前两个月的总对数相加，重复算到12月，就得到144对兔。
+sticker: {id: rabbit-counter, title: 兔场记录员}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 0.0, y: 28.1, w: 22.1, h: 21.0, skin: wood, label: 讲一讲, sub: 兔场每月有几对}
+  cards:
+  - title: 最初只有一对
+    text: 1月，农场只有一对小兔。假设兔子都活着，到12月，农场里一共有**多少对兔**？
+    visual: {kind: image, src: img/u6-2-c1.webp}
+  - title: 刚长大，还不生
+    text: 小兔下个月长成大兔，**再过一个月**才第一次生小兔。所以第一对兔2月长大，3月才生。以后每月生一对。
+  - title: 给兔子记本账
+    text: 每月一列，分三行记小兔、大兔和总数，单位都是**对**。4月有1对小兔、2对大兔，总数就填3。
+  - title: 新来的有几对
+    text: 上上月的兔到上月都已长大，这个月每对各生一对。所以本月总数就是**前两个月的总数之和**。看看前6个月吧！
+    visual: {kind: chips, values: [1, 1, 2, 3, 5, 8]}
+  - title: 动手试试
+    text: 从3月开始，填好一个月，就向后移一列。**重复**把前两列的总数相加，直到填完12月。最后一格是多少？
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u6-2
+  entry: {type: object, x: 83.0, y: 41.5, w: 14.0, h: 19.0, skin: chalk, label: 排步骤, sub: 逐月填好兔场账}
+- id: story
+  kind: story
+  story: control-flow.p2.ys-xxkj-g5-u6-2
+  entry: {type: bubble, x: 31.0, y: 24.0, icon: book, label: 听故事, sub: 小灯值班记}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 47.0, y: 23.0, icon: question, label: 考考你, sub: 算算下个月}

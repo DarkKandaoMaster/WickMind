@@ -1,0 +1,43 @@
+{
+ "title": "适量是多少",
+ "pages": [
+  {
+   "heading": "今晚姐姐掌勺",
+   "text": "小夏把西红柿、鸡蛋、油和盐摆好。\n“姐姐，今天能炒出妈妈做的味道吗？”\n姐姐挽起袖子：“咱们照妈妈的菜谱试试！”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "听，滋啦",
+   "text": "姐姐把西红柿切成块，小夏在碗里把鸡蛋打散。\n姐姐往锅里倒油，开火烧热。\n滋啦！蛋液刚倒进锅，她就用锅铲翻炒起来。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "熟悉的味道",
+   "text": "姐姐倒入西红柿块，接着翻炒。\n快熟时，她撒盐炒匀，炒熟了就关火装盘。\n小夏尝了一口：“跟妈妈做的真像！”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "豆豆问住了他",
+   "text": "小夏得意地给厨房机器人豆豆讲起菜谱。\n刚讲到“锅里放适量油”，豆豆就举起量勺：“适量是多少呀？”\n小夏挠挠头，原来光记住先后顺序还不够。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "让量勺来帮忙",
+   "text": "姐姐拿来刚才用的量勺：“今天用了十毫升油。”\n小夏改口说：“用量勺量出十毫升油，再倒进锅里。”\n豆豆点点头，拿起了量勺。\n你也试试，把“撒适量盐”说得更清楚吧！",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "把解决问题的办法写成有顺序的步骤，每一步都说得清、做得到，而且能在有限步内完成，这就是算法。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u1-1",
+  "characters": "Xia is a curious boy with tousled black hair and a green sweater. His sister wears a yellow apron over blue overalls and has a black ponytail. Doudou is a mint-green kitchen robot with mitten-shaped grippers.",
+  "scenes": [
+   "At the kitchen counter, Xia eagerly sets out ingredients while his sister rolls up her sleeves with a grin.",
+   "Beside the kitchen stove, Xia watches wide-eyed as his sister gently stirs the sizzling egg with a spatula.",
+   "At the kitchen table, Xia tastes the tomato and egg with a delighted smile while his sister leans closer expectantly.",
+   "In the kitchen, Doudou tilts a measuring spoon toward Xia, who scratches his head with a puzzled frown.",
+   "At the kitchen counter, Xia beams as Doudou carefully holds a measuring spoon over the pan and his sister looks on approvingly."
+  ]
+ }
+}

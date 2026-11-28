@@ -1,0 +1,43 @@
+{
+ "title": "积木阶梯赛",
+ "pages": [
+  {
+   "heading": "从顶上数起",
+   "text": "这座积木阶梯用了多少块？小兔从顶上往下看，每排都比上一排多一块。它从1加到10，刚报出“55块”，小熊却问：“能把旁边那座也借我用用吗？”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "倒过来一拼",
+   "text": "小熊把借来的阶梯倒过来，贴着原来的阶梯一拼。小兔摸摸积木：“每排都是11块啦！”11乘10是110，再除以2，原来那座正好是55块。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "阶梯长高啦",
+   "text": "“要是有100排呢？咱们来场计时赛！”小兔说。它们约好只算运算时间：加一次用1秒，乘一次用10秒，除一次用15秒。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "谁先算完",
+   "text": "小兔从1加到100，加了99次，用了99秒。小熊算每排，用1加100；算总数，乘100；算半份，除以2。同样是5050块，小熊只用3步，花了26秒！",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "再赛一回",
+   "text": "小兔把乘一次、除一次的用时都改成50秒，加法不变。小熊还是3步，却用了101秒，比小兔慢了2秒！换你试试：要是只有10排，新规则下谁快？",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "比算法效率，不光要数做了几步，还要看数据有多少、每一步要花多久。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u4-2",
+  "characters": "Tu is a white rabbit with a mint scarf; Xiong is a brown bear in yellow overalls.",
+  "scenes": [
+   "On the playroom rug, Tu proudly traces the stepped edge of the coral blocks while Xiong reaches eagerly toward the teal blocks.",
+   "On the playroom rug, Xiong fits the inverted teal staircase against the coral steps while Tu runs a paw along the flat top in delight.",
+   "Beside the playroom blocks, Tu stretches upward on tiptoe while Xiong gazes toward the ceiling with an excited grin.",
+   "On the playroom floor, Xiong beams beside the joined blocks while Tu follows the seam with an admiring smile.",
+   "Back on the playroom rug, Tu playfully separates the staircases while Xiong scratches his head in surprise."
+  ]
+ }
+}

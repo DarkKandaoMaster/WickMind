@@ -1,0 +1,43 @@
+{
+ "title": "小夏的初雪诗卡",
+ "pages": [
+  {
+   "heading": "车铃落了雪",
+   "text": "窗外，雪落在车铃上。小夏给初雪诗卡写下自己的诗：“车铃戴上小白帽，按一按，冬天响了。”他跑去问爸爸：“智能工具会怎么写？”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "轮到工具写",
+   "text": "小夏和爸爸请智能工具写首初雪诗，每行七个字。它很快接出诗句：“小巷悄悄换银装。”爸爸说：“写诗的大语言模型像在接龙，猜出下一个词，接上去再猜。”",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "藏起下一个词",
+   "text": "爸爸跟小夏玩猜词：“雪花落在热乎乎的手心，就……”小夏摊开手：“化了！”模型训练时也这样练：读大量文字，猜下一个词，猜错就调整，慢慢学到语言的规律。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "七个还是八个",
+   "text": "工具说：“每行都是七个字。”你也帮小夏数数这行：“毛茸茸的雪落枝头。”咦，八个，删掉“的”才是七个！模型接的是听起来合适的词，不一定核对过答案。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "雪景是哪儿的",
+   "text": "小夏请人工智能画了雪景，配在诗旁。安安指着雪里的车铃问：“你在哪儿拍的？”小夏这才发现，画得像照片，也会让人误会。他在图旁注明：“雪景由人工智能绘制。”",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "大语言模型从大量文字中学会预测下一个词，写得顺不等于说得对，用它创作时要自己核实，也要说清配图的来源。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u8-2",
+  "characters": "Xiaoxia, curious boy with tousled black hair and teal sweater; Dad, gentle man with round glasses and brown cardigan; Anan, cheerful girl with braided hair and yellow scarf.",
+  "scenes": [
+   "By the frosty window, Xiaoxia gazes delightedly at snow settling on his bicycle bell while Dad leans closer.",
+   "At home beside the snowy window, Xiaoxia listens with wide eyes as Dad leans forward and gestures playfully.",
+   "On the doorstep, Xiaoxia grins at melting snow on his open palm while Dad watches with a playful smile.",
+   "Beside a snow-laden shrub, Xiaoxia taps his fingertips in turn and raises his eyebrows in surprise as Dad smiles.",
+   "In the cozy classroom, Anan points down curiously while Xiaoxia bends over the desk with a pencil and a thoughtful smile."
+  ]
+ }
+}

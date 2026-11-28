@@ -1,0 +1,23 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第25课 有趣的七桥问题 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 一笔画侦探
+  intro: 卡片上的数，是每个点连着的边数。先看图连不连通，再把卡片送进合适的篮子吧！
+  praise:
+  - 你把七桥图送对篮子啦！
+  - 不用把每条路线都试一遍，你也能判断了。
+  hints:
+  - 别光看数字，图要是分成两片，笔就过不去。
+  - 图连通时，数数有几个奇数，可别把它们加起来。
+  baskets:
+  - {id: loop, label: 画完回到起点}
+  - {id: open, label: 画完停在别处}
+  - {id: 'no', label: 不能一笔画完}
+  cards:
+  - {text: 三角形，连通：2、2、2, basket: loop}
+  - {text: 七桥图，连通：3、3、3、5, basket: 'no'}
+  - {text: 一条折线，连通：1、2、1, basket: open}
+  - {text: 正方形，连通：2、2、2、2, basket: loop}
+  - {text: 两个分开的三角形：每个点都连着2条边, basket: 'no'}
+  - {text: 正方形加一条对角线，连通：3、2、3、2, basket: open}

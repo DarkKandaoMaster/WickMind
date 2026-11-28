@@ -1,0 +1,10 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 五年级 第一单元 无处不在的算法 闯关地图
+image: img/map-u1.webp
+style: kid
+intro: 欢迎来到算法小镇！跟小灯闯四关，找出生活里的算法吧！
+levels:
+- {lesson: u1-1, x: 28.2, y: 83.2}
+- {lesson: u1-2, x: 49.8, y: 66.7}
+- {lesson: u1-3, x: 65.3, y: 50.6}
+- {lesson: u1-4, x: 85.2, y: 39.5}
+chest: {x: 94.0, y: 43.0}

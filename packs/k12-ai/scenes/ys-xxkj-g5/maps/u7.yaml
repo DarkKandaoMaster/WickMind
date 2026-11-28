@@ -1,0 +1,10 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 五年级 第七单元 了解更多的算法 闯关地图
+image: img/map-u7.webp
+style: kid
+intro: 欢迎来到算法纸岛！巧排渡船、探七桥、寻捷径，再看哪间树屋最受欢迎吧！
+levels:
+- {lesson: u7-1, x: 23.4, y: 76.8}
+- {lesson: u7-2, x: 48.2, y: 64.1}
+- {lesson: u7-3, x: 67.9, y: 51.2}
+- {lesson: u7-4, x: 87.5, y: 31.3}
+chest: {x: 93.0, y: 41.0}

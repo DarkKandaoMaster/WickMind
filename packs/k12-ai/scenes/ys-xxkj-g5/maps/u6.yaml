@@ -1,0 +1,9 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 五年级 第六单元 快速遍历数据 闯关地图
+image: img/map-u6.webp
+style: kid
+intro: 欢迎来到巧算农场！跟小灯数数鸡兔的脚，再逐月追踪兔群的增长规律吧！
+levels:
+- {lesson: u6-1, x: 23.0, y: 77.0}
+- {lesson: u6-2, x: 53.0, y: 60.0}
+- {lesson: u6-3, x: 84.0, y: 37.0}
+chest: {x: 94.0, y: 45.0}

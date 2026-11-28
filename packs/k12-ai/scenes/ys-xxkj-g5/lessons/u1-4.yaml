@@ -1,0 +1,41 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第4课 算法应用在身边
+# 场景：小镇岔路口，小兔和小熊用手机导航去公园，桥上排起的车队让它们留意到算法选路时还要看路况。
+# 构图 k-sign-board；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u1-4.webp
+style: kid
+intro: 小桥上堵车啦，小兔的手机怎么知道还有别的路可走？先去告示牌那儿，找找算法帮忙的地方吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：为什么导航有时不选距离最短的路？
+summary: 你发现了身边的算法，还能说出它们怎样用关键词找网页、用路况选路线、用浏览记录推荐商品。
+sticker: {id: algorithm-detective, title: 算法小侦探}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 0.0, y: 27.3, w: 21.4, h: 21.3, skin: wood, label: 讲一讲, sub: 算法在哪儿帮忙}
+  cards:
+  - title: 手机怎么帮小兔？
+    text: 小兔想查公园资料，还想找条路去公园。手机解决这些问题，靠的是**算法**，也就是一组明确、有限的步骤。
+  - title: 查资料，先搜一搜
+    text: 小兔输入公园的名字。搜索算法找出相关网页，再参考**关键词**、内容质量等给网页排个队。
+  - title: 路近就一定快吗？
+    text: 桥上堵车了，近路不一定快。导航算法会比较路线的距离和**预计用时**，还会根据路况提醒小兔绕开拥堵。
+    visual: {kind: image, src: img/u1-4-c3.webp}
+  - title: 是谁挑的背包？
+    text: 小兔没有搜索，购物网站也推荐了背包。**推荐算法**会参考它以前看过、买过的商品，猜它可能喜欢什么。
+  - title: 换你来找线索
+    text: 选一个你用过的应用，说说：我想解决什么问题？算法用到了**哪些信息**？最后给了我什么结果？
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u1-4
+  entry: {type: object, x: 83.0, y: 37.6, w: 15.2, h: 18.1, skin: chalk, label: 连一连, sub: 给任务找算法}
+- id: story
+  kind: story
+  story: what-is-algorithm.p2.ys-xxkj-g5-u1-4
+  entry: {type: bubble, x: 31.0, y: 24.0, icon: book, label: 听故事, sub: 小兔的公园之行}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 47.0, y: 23.0, icon: question, label: 考考你, sub: 认出身边的算法}

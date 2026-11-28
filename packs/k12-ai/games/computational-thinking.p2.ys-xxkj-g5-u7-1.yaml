@@ -1,0 +1,22 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第24课 多人过河巧安排 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 小船的四趟路
+  intro: 大家和船都在原岸，这一轮约好少年甲先划回来。排好四趟船，送1个队员过河，再让两个少年带着船在原岸会合。
+  praise:
+  - 你给对岸留下了一个能把船划回来的人！
+  - 现在队员留在对岸，两个少年和船又可以照这个办法送下一个人了。
+  hints:
+  - 先想想：少年甲把船划回来时，要让谁留在对岸？
+  - 队员到了对岸就留下，看看谁能接过船桨。
+  steps:
+  - {id: both-cross, text: 少年甲和少年乙一起划到对岸}
+  - {id: first-return, text: 少年甲独自划回原岸}
+  - {id: adult-cross, text: 1个成年队员独自划到对岸}
+  - {id: second-return, text: 少年乙独自划回原岸}
+  start:
+  - adult-cross
+  - first-return
+  - second-return
+  - both-cross

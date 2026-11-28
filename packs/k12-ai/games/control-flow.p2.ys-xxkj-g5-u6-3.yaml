@@ -1,0 +1,19 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第23课 兔子增长有规律（2） 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 兔园程序连线
+  intro: 看看左边的程序，每一行在流程图里做什么？把它和右边的动作连起来吧。
+  praise:
+  - 你给每行程序都找到了搭档！
+  - 月份加1以后，程序就回去检查还要不要接着算。
+  hints:
+  - 先找判断月份的那一行，等于12时也要接着算。
+  - 添一个空格和填入兔子对数，是两个不同的动作。
+  pairs:
+  - {left: n = 3, right: 从第3个月开始算}
+  - {left: 'while n <= 12:', right: 判断月份是否不超过12，是就进入循环}
+  - {left: 'F = F + [0]', right: 在列表末尾添一个值为0的格子}
+  - {left: 'F[n] = F[n-1] + F[n-2]', right: 把前两个月的对数之和记在本月}
+  - {left: n = n + 1, right: 把要计算的月份往后移一个月}
+  - {left: 'print(F[12])', right: 输出第12个月的兔子对数}

@@ -1,0 +1,43 @@
+{
+ "title": "花开的密信",
+ "pages": [
+  {
+   "heading": "花苞里的秘密",
+   "text": "花苞快开了，小兔想给小熊送封密信。“明天一起看花”，这句邀请就是明文。怎么藏起它呢？",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "让字排好队",
+   "text": "小兔画出约好的两行三列方格，把明文从左往右按行填好。上行是“明天一”，下行是“起看花”。方格大小和移位规则，合起来就是他们的密钥。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "绕回顶格",
+   "text": "小兔把第一列和第三列各向下移一格，中间那列不动。底下的字绕回顶格，“起”和“花”都到上面啦！她按行读出“起天花明看一”，只把这串密文寄出去。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "倒着移回来",
+   "text": "小熊把密文按行填进两行三列的方格。他把第一列和第三列各向上移一格，顶格的字绕回底下。“明天一起看花！”他按行读出了邀请，解密成功！",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "花丛里的挑战",
+   "text": "花开了，小兔和小熊在花丛里玩起凯撒密码。字母往后移三位，遇到末尾就绕回开头。只有二十五种不同的非零移法，挨个试就能猜出明文。你也试试把字母往前移三位吧！",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "用密钥加密，再反向操作，就能读回邀请；真正保护信息时，现代加密会用更强的算法和难以猜中的密钥。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u3-1",
+  "characters": "Bunny is a cream rabbit with a mint scarf. Bear is a cinnamon bear in a blue vest.",
+  "scenes": [
+   "Bunny crouches beside budding tulips in the garden and rubs her chin thoughtfully.",
+   "Bunny sits at the garden table and carefully arranges petals on the wood with a focused smile.",
+   "Bunny slips a sealed envelope into the garden mailbox with a delighted grin.",
+   "Bear springs from the armchair in his cozy den and hugs the envelope with a broad grin.",
+   "Bunny and Bear sit among blooming tulips in the garden and whisper playfully behind their paws."
+  ]
+ }
+}

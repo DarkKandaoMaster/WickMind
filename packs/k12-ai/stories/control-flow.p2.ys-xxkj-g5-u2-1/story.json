@@ -1,0 +1,43 @@
+{
+ "title": "气温怎么报",
+ "pages": [
+  {
+   "heading": "笔尖停住了",
+   "text": "小记者宁宁要介绍友好学校，那里的二月平均气温是五十华氏度。她停下笔，问我：“小灯，能直接写成五十摄氏度吗？”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "先减一减",
+   "text": "“不能只换名字，我们按换算公式来！”我落在她的笔杆上。宁宁先用五十减去三十二，得到十八。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "接着怎么算",
+   "text": "宁宁接着用十八乘五，得到九十。“算完了吗？”我提醒她：“别急，最后还要除以九。”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "气温报对了",
+   "text": "九十除以九，正好是十！宁宁在报道里写下：“友好学校所在地的二月平均气温是十摄氏度。”",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "让箭头带路",
+   "text": "宁宁还画了张流程图：从输入华氏温度开始，先减三十二，再乘五，最后除以九，输出摄氏温度。她用箭头把这些步骤依次连起来。你也画一张，让同桌沿着箭头算算看！",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "把解决问题的方法说成明确、能照着做的步骤，就是在描述算法；像温度换算这样一步接一步地做，用的就是顺序结构。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u2-1",
+  "characters": "Ningning is a young human reporter with a chestnut bob, a teal jacket, and a yellow hairband. Xiaodeng is a golden firefly teacher with a blue scarf and a glowing belly.",
+  "scenes": [
+   "At the school newsroom desk, Ningning pauses with her pencil in midair and gives Xiaodeng a puzzled look.",
+   "In the cozy newsroom, Xiaodeng perches on Ningning’s pencil while Ningning listens with a thoughtful smile.",
+   "Beside the newsroom window, Ningning tilts her head expectantly as Xiaodeng gently raises a wing.",
+   "In the school newsroom, Ningning bends happily over her desk with her pencil moving as Xiaodeng glows beside her shoulder.",
+   "At the newsroom desk, Ningning traces a path in the air with her pencil while Xiaodeng follows its tip with a delighted grin."
+  ]
+ }
+}

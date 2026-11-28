@@ -1,0 +1,512 @@
+# scenegen 生成（tools/scenegen/quiz.py）：顺序、分支与循环 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: control-flow
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-control-flow-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 输入华氏温度，按公式计算，再输出摄氏温度。这是哪种结构？
+    options: [分支结构, 顺序结构, 循环结构]
+    answer: 1
+    explanation: 输入、计算、输出这三步依次执行，不需要选路，也不需要重复执行。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-1]
+    source: 自编
+  - id: sg-control-flow-p2-02
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 给温度换算流程图里的每项内容选一个图框。
+    pairs: [[开始, 圆角矩形], [计算摄氏温度, 直角矩形], [输出摄氏温度, 平行四边形]]
+    explanation: 圆角矩形表示开始或结束，直角矩形表示处理，平行四边形表示输入或输出。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-1]
+    source: 自编
+  - id: sg-control-flow-p2-03
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 按公式计算前n组的种子总数，该怎么排？
+    steps: [输入组数n, 算第n组粒数m＝n×2＋1, 算总数s＝n×（3＋m）÷2, 输出总数s]
+    explanation: 先用组数n算出第n组的粒数m，再把m用到总数公式里，最后输出总数。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-1]
+    source: 自编
+  - id: sg-control-flow-p2-04
+    type: truefalse
+    difficulty: 2
+    tags: [concept, simulate]
+    statement: 把50华氏度换算成摄氏度时，5×（50－32）可以算成5×50－32。
+    answer: false
+    explanation: 括号里的50－32要先算，得到18，再乘5得90。如果先算5×50再减32，就会得到218。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-1]
+    source: 自编
+  - id: sg-control-flow-p2-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 阅读签到1次共得1分，以后每多签到1次多3分。签到15次共得几分？
+    answers: ['43', 四十三]
+    normalize: number
+    explanation: 第1次得1分，剩下14次共增加14×3＝42分，所以总积分是1＋42＝43分。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-1]
+    source: 自编
+  - id: sg-control-flow-p2-06
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 按买水果的顺序流程图，给程序步骤排序。
+    steps: [输入两种水果的质量, 算出各自的总价, 把两种水果的总价相加, 显示总金额]
+    explanation: 程序从上往下执行：先取得质量，才能计算价格；算出总金额后，才能显示它。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-4]
+    source: 自编
+  - id: sg-control-flow-p2-07
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把水果计价程序中的指令与它做的事连起来。
+    pairs: [[a = input('苹果质量：'), 把输入的内容存入a], [c = float(a)*8.5, 计算苹果总价], [print(c), 显示苹果总价]]
+    explanation: 这三条指令依次完成输入、处理和输出。float(a)把输入的内容转成数值，程序才能用它计算价格。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-4]
+    source: 自编
+  - id: sg-control-flow-p2-08
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 身高不足120厘米买半价票。哪组输入能测到两种票价？
+    options: [118和119厘米, 119和120厘米, 120和121厘米]
+    answer: 1
+    explanation: 输入119时，119小于120，程序走半价分支；输入120时，120不小于120，程序走全价分支。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-4]
+    source: 自编
+  - id: sg-control-flow-p2-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 连续运行购票程序三次，说明程序里有循环结构。
+    answer: false
+    explanation: 手动启动三次是做了三次测试。循环是程序在一次运行中按指令重复执行某些步骤。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-4]
+    source: 自编
+  - id: sg-control-flow-p2-10
+    type: truefalse
+    difficulty: 3
+    tags: [simulate]
+    statement: 单种水果超过4千克才打折。买4千克苹果应走打折分支。
+    answer: false
+    explanation: 把4代入程序的条件“苹果质量大于4”，判断结果是“否”，所以苹果按原价计费。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-4]
+    source: 自编
+  - id: sg-control-flow-p2-11
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 过马路时，哪句话适合写在流程图的菱形框里？
+    options: [观察路口附近, 附近有天桥或地下通道吗？, 走过街天桥]
+    answer: 1
+    explanation: 菱形框里写的是判断条件。“附近有天桥或地下通道吗？”可以用“是”或“否”来回答。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-2]
+    source: 自编
+  - id: sg-control-flow-p2-12
+    type: order
+    difficulty: 1
+    tags: [concept]
+    prompt: 公园按身高售票，售票员应按什么顺序做？
+    steps: [询问购票人的身高, 判断身高是否小于120厘米, 根据判断结果确定票价, 告知购票人票价]
+    explanation: 先知道身高，才能判断走哪条分支；确定票价后，再告诉购票人。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-2]
+    source: 自编
+  - id: sg-control-flow-p2-13
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 公园规定身高小于120厘米买半价票，其余买全价票。正好120厘米买半价票。
+    answer: false
+    explanation: 正好120厘米不属于“小于120厘米”，所以应买全价票。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-2]
+    source: 自编
+  - id: sg-control-flow-p2-14
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 下面三个条件都判断为“是”，分别该怎么做？
+    pairs: [[附近有过街天桥, 从天桥过马路], [学生团体人数≥5, 按原票价打八折], [出门时正在下雨, 带上雨伞]]
+    explanation: 判断结果为“是”表示条件成立。每个条件都有对应的做法，例如学生团体满5人就符合八折优惠条件。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-2]
+    source: 自编
+  - id: sg-control-flow-p2-15
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 要输出较小数。输入a＝9、b＝4，判断“a＜b吗？”后输出几？
+    answers: ['4', 四]
+    normalize: number
+    explanation: 9不小于4，判断结果是“否”。这时较小的是b，所以输出4。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-2]
+    source: 自编
+  - id: sg-control-flow-p2-16
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 只看2月的日历，怎样判断这一年是闰年？
+    options: [看有没有2月28日, 看有没有2月29日, 看有没有2月30日]
+    answer: 1
+    explanation: 平年的2月只有28天，闰年的2月有29天。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-3]
+    source: 自编
+  - id: sg-control-flow-p2-17
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 1900能被4整除，所以1900年一定是闰年。
+    answer: false
+    explanation: 1900虽然能被4整除，但也能被100整除。这时要看它能不能被400整除：1900÷400余300，所以1900年是平年。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-3]
+    source: 自编
+  - id: sg-control-flow-p2-18
+    type: match
+    difficulty: 2
+    tags: [simulate]
+    prompt: 把年份和它符合的整除情况连起来。
+    pairs: [[2008年, 能被4整除但不能被100整除], [2400年, 能被400整除], [2033年, 不能被4整除]]
+    explanation: 2008÷4＝502，但2008÷100有余数。2400÷400＝6，而2033÷4＝508余1。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-3]
+    source: 自编
+  - id: sg-control-flow-p2-19
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 判断闰年时，能被400整除的年份可直接判为闰年。
+    answer: true
+    explanation: 闰年的两个条件用“或者”连接。只要符合“能被400整除”这一条，就不用再检查另一条。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-3]
+    source: 自编
+  - id: sg-control-flow-p2-20
+    type: order
+    difficulty: 3
+    tags: [simulate]
+    prompt: 按先查4、再查100的顺序，排出判断2024年的步骤。
+    steps: [输入年份2024, 确认能被4整除, 确认不能被100整除, 输出“是闰年”]
+    explanation: 先算2024÷4＝506，再算2024÷100＝20余24。2024能被4整除而且不能被100整除，所以输出“是闰年”。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-3]
+    source: 自编
+  - id: sg-control-flow-p2-21
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 年份程序中，哪个条件表示年份能被400整除？
+    options: [year%400!=0, year%400==0, year==400]
+    answer: 1
+    explanation: year%400是年份除以400的余数。余数等于0，就表示能整除。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-4]
+    source: 自编
+  - id: sg-control-flow-p2-22
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 在购票程序中，执行了if分支，还会接着判断elif条件。
+    answer: false
+    explanation: 只有if条件不成立时，程序才会判断elif条件。执行了if分支，就会跳过后面的elif和else分支。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-4]
+    source: 自编
+  - id: sg-control-flow-p2-23
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把穿衣程序中的气温条件和建议连起来。
+    pairs: [[低于15℃, 穿厚一些], [15℃到30℃（含两端）, 穿春秋装], [高于30℃, 穿薄衣并防晒]]
+    explanation: 中间的条件是15≤气温≤30，所以15℃和30℃都建议穿春秋装。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-4]
+    source: 自编
+  - id: sg-control-flow-p2-24
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 输入1900，按年份程序的实际执行顺序排列。
+    steps: [读取年份1900, 判断if条件，不成立, 判断elif条件，不成立, 执行else，输出平年]
+    explanation: 1900能被100整除，所以不满足if中“不能被100整除”的要求。1900除以400余300，elif条件也不成立，最后输出平年。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u3-4]
+    source: 自编
+  - id: sg-control-flow-p2-25
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 等行人绿灯时，流程图里的回头箭头应指向哪一步？
+    options: [到达路口, 原地观察信号灯, 开始过马路]
+    answer: 1
+    explanation: 绿灯还没亮，就要留在原地，再看信号灯。回头箭头指向需要重复做的步骤。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-3]
+    source: 自编
+  - id: sg-control-flow-p2-26
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 同一路口的信号灯反复交替，各时段的绿灯时长必须相同。
+    answer: false
+    explanation: 重复的是灯色的变换顺序，每次亮灯的时间不一定相同。例如，放学时过街的人多，可以延长行人绿灯的时间。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-3]
+    source: 自编
+  - id: sg-control-flow-p2-27
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把重复进行的活动和结束它的条件连起来。
+    pairs: [[等行人绿灯, 行人绿灯亮起], [洗衣机定时洗衣, 设定时间已到], [空调反复检测室温, 收到关机命令]]
+    explanation: 绿灯亮起就不用再等，定时时间到了就不用再洗。空调暂时停止制冷后还会检测室温，直到关机。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-3]
+    source: 自编
+  - id: sg-control-flow-p2-28
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 热水壶先测得水温低于100℃，再测得100℃。请排序。
+    steps: [测得水温低于100℃, 继续加热, 再次测温，已达100℃, 停止加热]
+    explanation: 第一次测温时，水温还低于100℃，所以继续加热。回到测温这一步后发现已达100℃，就停止加热。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-3]
+    source: 自编
+  - id: sg-control-flow-p2-29
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 小雨依次看到红、红、绿。她从判断框返回观察步骤几次？
+    answers: ['2', 二, 两, 2次, 二次, 两次]
+    normalize: number
+    explanation: 第一次看到红灯，返回观察；第二次还是红灯，再返回一次。第三次看到绿灯，不再返回，所以共返回2次。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u2-3]
+    source: 自编
+  - id: sg-control-flow-p2-30
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 让计算机从1数到100，哪个判断能让它恰好数到100？
+    options: [当前数小于100就输出, 当前数不超过100就输出, 当前数等于100才输出]
+    answer: 1
+    explanation: 从1开始，每输出一个数就加1。100不超过100，所以还要输出；到了101才停止。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-1]
+    source: 自编
+  - id: sg-control-flow-p2-31
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 计算机只在心里“数”，不把数显示出来，也能完成加1运算。
+    answer: true
+    explanation: 加1和输出是两个不同的操作。不输出时，计算机仍然能算出下一个数。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-1]
+    source: 自编
+  - id: sg-control-flow-p2-32
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把数数任务和对应的数法连起来，都数到不超过10为止。
+    pairs: [[数出1到10的所有数, 从1开始，每次加1], [只数1到10的奇数, 从1开始，每次加2], [只数1到10的偶数, 从2开始，每次加2]]
+    explanation: 连续的数相差1，相邻的两个奇数或两个偶数相差2。数奇数从1开始，数偶数从2开始。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-1]
+    source: 自编
+  - id: sg-control-flow-p2-33
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 从1数到5，排好从开始到第一次返回判断的步骤。
+    steps: [把当前数设为1, 判断1是否不超过5, 输出1, 把当前数加1，变成2, 返回判断当前数是否不超过5]
+    explanation: 先设好起点；因为1不超过5，所以输出1。加1后当前数变成2，要回去判断能不能继续输出。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-1]
+    source: 自编
+  - id: sg-control-flow-p2-34
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 从2起，每输出一个偶数就加2。数到不超过9为止，共输出几个数？
+    answers: ['4', 四]
+    normalize: number
+    explanation: 依次输出2、4、6、8。再加2就到了10，超过9，不再输出，所以一共输出4个数。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-1]
+    source: 自编
+  - id: sg-control-flow-p2-35
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 兔子增长程序用 F=[0,1,1] 开头，为什么先放一个 0？
+    options: [表示第1个月有0对兔, 让列表下标对上月份, 让程序从第0个月算起]
+    answer: 1
+    explanation: 列表从第0项开始。用0占住这一项，F[1]和F[2]就能分别记录第1个月和第2个月的兔子对数。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-3]
+    source: 自编
+  - id: sg-control-flow-p2-36
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把兔子增长程序中的语句和它的作用连起来。
+    pairs: [[n=3, 从第3个月开始算], ['F=F+[0]', 给列表添一个位置], ['F[n]=F[n-1]+F[n-2]', 把前两个月的对数相加]]
+    explanation: 前两个月的对数已经存好，所以从第3个月开始算。每算一个月，先添一个位置，再把算出的对数存进去。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-3]
+    source: 自编
+  - id: sg-control-flow-p2-37
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 判断出 n≤12 后，程序接下来按什么顺序做？
+    steps: [给列表添一个位置, 算出并存入本月对数, 把月份 n 加1, 回到判断框再判断]
+    explanation: 要先存好本月的对数，再把月份加1。回到判断框后，程序才知道是否还要算下一个月。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-3]
+    source: 自编
+  - id: sg-control-flow-p2-38
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 当 n 等于12时，程序会从“n≤12？”的“否”分支退出。
+    answer: false
+    explanation: 12等于12，满足“n≤12”，所以走“是”分支，计算第12个月的对数。等到n变成13，才走“否”分支。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-3]
+    source: 自编
+  - id: sg-control-flow-p2-39
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 第10、11个月分别有55、89对兔，程序会输出第12个月有多少对？
+    answers: ['144', 一百四十四]
+    normalize: number
+    explanation: 程序取出前两个月的对数，相加得到55＋89＝144，把144存入F[12]。循环结束后，输出的就是144对。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-3]
+    source: 自编
+  - id: sg-control-flow-p2-40
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 要找35个头、94只脚的鸡兔组合，何时输出结果？
+    options: [刚设好35只鸡时, 算出94只脚时, 每换一只兔时]
+    answer: 1
+    explanation: 每次用一只兔换下一只鸡，头数仍是35。算出的脚数也等于94时，两个条件才都满足。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-1]
+    source: 自编
+  - id: sg-control-flow-p2-41
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 把一只鸡换成一只兔后，可以直接用上一次的脚数做判断。
+    answer: false
+    explanation: 鸡有2只脚，兔有4只脚，换完后总脚数多了2。要用更新后的脚数做判断。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-1]
+    source: 自编
+  - id: sg-control-flow-p2-42
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把鸡兔算法中的做法与对应的结构连起来。
+    pairs: [[先设定鸡兔数量，再算脚数, 顺序], [按脚数选择输出或换一只兔, 分支], [反复尝试组合，直到脚数符合, 循环]]
+    explanation: 顺序看先后，分支看条件，循环看哪些操作会重复。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-1]
+    source: 自编
+  - id: sg-control-flow-p2-43
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 有6个头、18只脚。从全是兔开始，把首次尝试的步骤排好。
+    steps: [设鸡为0只、兔为6只, 算出总脚数是24, 判断24是否等于18, 因不相等，把一只兔换成一只鸡]
+    explanation: 先确定鸡兔各有几只，才能算脚数。24只脚比目标多，所以要用脚少的鸡换下兔，再试一次。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-1]
+    source: 自编
+  - id: sg-control-flow-p2-44
+    type: fill
+    difficulty: 3
+    tags: [simulate]
+    question: 6个头、18只脚。从全是鸡起，每次换一只兔，第几次计算脚数时正好？
+    answers: ['4', 四, 第4次, 第四次, 4次, 四次]
+    normalize: number
+    explanation: 全是鸡时，第一次算得12只脚。每换一只兔就多2只脚，接下来依次是14、16、18，所以第四次正好。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-1]
+    source: 自编
+  - id: sg-control-flow-p2-45
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 农场里1月的那对小兔，第一次生小兔是几月？
+    options: [2月, 3月, 4月]
+    answer: 1
+    explanation: 这对小兔2月长成大兔，到3月才第一次生出一对小兔。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-2]
+    source: 自编
+  - id: sg-control-flow-p2-46
+    type: match
+    difficulty: 2
+    tags: [simulate]
+    prompt: 4月有2对大兔、1对小兔。给5月的记录连线。
+    pairs: [[小兔, 2对], [大兔, 3对], [总数, 5对]]
+    explanation: 4月的2对大兔各生1对小兔，所以5月有2对小兔。4月的1对小兔长大后，大兔有2＋1＝3对，一共有3＋2＝5对兔。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-2]
+    source: 自编
+  - id: sg-control-flow-p2-47
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 从3月起，把前两个月的兔子总对数相加，就得到本月总对数。
+    answer: true
+    explanation: 例如3月有2对、4月有3对，相加就是5月的5对。往后每个月也按这个规律计算。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-2]
+    source: 自编
+  - id: sg-control-flow-p2-48
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 已记好1月和2月的总数。把算出12月总数的步骤排好。
+    steps: [把月份设为3月, 把前两月总数相加，记为本月总数, 若还没算到12月，就前进一个月，重复上一步, 输出12月的总数]
+    explanation: 头两个月的总数已知，所以从3月开始算。每记好一个月才能接着算下个月，记好12月就可以输出结果。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-2]
+    source: 自编
+  - id: sg-control-flow-p2-49
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 兔子总数8月是21对，9月是34对。11月是几对？
+    answers: ['89', ８９, 八十九, 89对, 八十九对]
+    normalize: number
+    explanation: 先算10月：21＋34＝55（对）。再算11月：34＋55＝89（对）。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u6-2]
+    source: 自编
+  # --- scenegen p2 结束 ---

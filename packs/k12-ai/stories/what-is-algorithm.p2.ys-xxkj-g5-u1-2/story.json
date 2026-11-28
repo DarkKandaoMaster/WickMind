@@ -1,0 +1,43 @@
+{
+ "title": "少画了什么",
+ "pages": [
+  {
+   "heading": "照着画做菜",
+   "text": "小兔在一张纸上画食材，在另一张纸上画了一盘西红柿炒鸡蛋。\n“照着做吧！”\n小熊拿着鸡蛋问：“先打蛋，还是先开火？”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "中间空着呢",
+   "text": "小熊指着两幅画说：“要用什么、要做成什么，我都知道。\n可中间怎么做呢？”\n小兔把画挪开，在中间腾出地方。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "把动作补上",
+   "text": "小兔照着菜谱补画步骤，用自己的话讲给小熊听。\n“先把洗好的西红柿切成块。\n再把鸡蛋打进碗里，把蛋清和蛋黄搅匀。”\n小熊挽起袖子，跟着做起来。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "香味出来啦",
+   "text": "小兔说：“锅里放油，把蛋炒熟盛出来，再把西红柿炒软。”\n小熊把蛋倒回锅里，按菜谱放盐，炒匀就关火装盘。\n他笑了：“每一步都说得清、做得到，也知道怎样算做完！”",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "找到了",
+   "text": "小熊端起盘子：“食材是输入，做好的菜是输出。”\n小兔说：“缺的就是中间的处理过程！”\n为了解决问题，把能做到的事排成明确、有限的步骤，就是算法。\n小厨师，你也来讲讲步骤吧！",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "从食材到成菜，按菜谱做的每一步，连起来就是输入和输出之间的处理过程。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u1-2",
+  "characters": "Bunny is a white rabbit with floppy ears and a mint apron. Bear is a brown bear with round ears and a yellow neckerchief.",
+  "scenes": [
+   "In the cozy kitchen, Bunny smiles expectantly while Bear cradles an egg and casts an uncertain glance at the stove.",
+   "At the kitchen table, Bear gestures from the tomatoes and eggs to the empty plate and looks at Bunny with a puzzled frown. Bunny rubs her chin, then slides the plate aside to clear space.",
+   "At the counter, Bunny smiles brightly and mimes whisking with her paw. Bear rolls up his sleeves and cheerfully whisks eggs beside the chopped tomatoes.",
+   "By the stove, Bear switches off the heat and proudly slides the cooked tomatoes and eggs onto a plate. Bunny leans closer with a delighted grin.",
+   "At the kitchen table, Bear holds out the steaming dish with a proud smile. Bunny beams and beckons the viewer closer with an open paw."
+  ]
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "title": "小兔的公园之旅",
+ "pages": [
+  {
+   "heading": "公园里有什么",
+   "text": "小兔沫沫想去月牙公园，园里有什么好玩的呢？\n她搜了搜“月牙公园”。\n搜索算法根据关键词，找出相关的网页。",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "找到公园介绍",
+   "text": "网页排好队啦！\n排名算法看内容和关键词有多相关，也看内容质量。\n沫沫点开排在前面的公园介绍：“我想去看植物园！”",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "怎么要绕路",
+   "text": "上车后，沫沫把导航终点设在公园门口。\n导航算法比一比各条路的距离和路况，算算大概要走多久。\n妈妈刚出发，沫沫就问：“怎么不走近路？”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "近路上的长队",
+   "text": "到了岔路口，沫沫看见近路上的车排着长队，几乎没动。\n“原来路短，不一定用时短！”\n妈妈沿导航推荐的河边路绕过去，顺顺当当到了公园。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "叶子像小扇子",
+   "text": "在植物园里，沫沫拍下像小扇子的绿叶。\n识别算法从照片里找出形状、颜色等特征，再跟特征库里的信息比一比。\n可能是银杏！\n你能说说从拍照到认出叶子有哪几步吗？",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "从搜公园、选路线到认植物，算法都是解决问题的步骤：每一步都说得清、做得到，而且能在有限步内结束。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u1-4",
+  "characters": "Momo is a cream-colored rabbit with floppy ears, a green vest and a carrot-orange backpack. Mama is a gray rabbit with a lavender scarf.",
+  "scenes": [
+   "Momo taps her phone at home with her head tilted curiously.",
+   "Momo leans toward Mama on the sofa and hugs her backpack excitedly.",
+   "Momo sits buckled in the back seat with a puzzled frown while Mama drives along the leafy road.",
+   "Momo peers in surprise through the car window at traffic backed up beside the riverside fork.",
+   "Momo crouches beneath a ginkgo tree in the park and delightedly photographs its fan-shaped leaves."
+  ]
+ }
+}

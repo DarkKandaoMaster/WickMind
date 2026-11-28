@@ -1,0 +1,43 @@
+{
+ "title": "给蓝环让路",
+ "pages": [
+  {
+   "heading": "蓝环搬不动",
+   "text": "教室里，小兔要把汉诺塔从柱1搬到柱3。它想拿蓝色大环，可上面还叠着中环和小环呢！每次只能拿顶上的一个环，大环也不能压小环。",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "先练小塔",
+   "text": "小熊摆好练习塔：“先试两个环，从柱1搬到柱3。”小兔把小环放到柱2，再把中环放到柱3。最后，小环落在中环上，嗒！",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "给蓝环让路",
+   "text": "回到原来的塔，小兔说：“这回，小塔要搬到柱2，给蓝环让路！”小环先去柱3，中环去柱2，小环再跟到柱2。蓝环露出来啦！",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "小塔再搬家",
+   "text": "小兔把蓝环从柱1搬到柱3。“再用一次刚才的办法！”小环先去柱1，中环去柱3，小环再跟到柱3。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "七步到家",
+   "text": "小熊数了数：“三步让路，一步搬蓝环，三步叠回去！”小兔摸摸塔尖：“七步正好，每步都说得清、做得到，这就是搬塔的算法。”换你来试试，边搬边说吧！",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "算法就是解决问题的一组明确、可行、有限的步骤，就像搬塔时知道每一步搬哪个环、搬到哪里，也知道什么时候完成。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u1-3",
+  "characters": "Bunny is a white rabbit with a yellow neckerchief; Bear is a cinnamon bear in green overalls.",
+  "scenes": [
+   "At the classroom table, Bunny reaches toward the blue ring beneath the stacked wooden rings and frowns while Bear leans closer.",
+   "At the classroom table, Bunny gently lowers the small red ring onto the wider orange ring while Bear smiles encouragingly.",
+   "At the classroom table, Bunny points excitedly at the uncovered blue ring while Bear admires the little stack beside it.",
+   "At the classroom table, Bunny carefully lowers the orange ring onto the blue ring while Bear watches the red ring perched on a neighboring peg.",
+   "At the classroom table, Bunny proudly touches the red ring crowning the finished tower while Bear claps with delight."
+  ]
+ }
+}

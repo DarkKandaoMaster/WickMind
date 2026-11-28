@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第6课 判断选择用分支
+# 场景：小智和妹妹在公园窗口买票，售票员要根据两人的身高选出票价。
+# 构图 k-sign-board；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u2-2.webp
+style: kid
+intro: 小智和妹妹在同一个窗口买票，为什么票价不一样呢？先去告示牌看看这座公园的购票规则吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：身高正好是120厘米，该走哪条分支？
+summary: 你学会了用分支做选择：把条件写进流程图的菱形框，条件成立走“是”，不成立走“否”。
+sticker: {id: branch-guide, title: 分支小向导}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 0.3, y: 33.0, w: 22.1, h: 22.6, skin: wood, label: 讲一讲, sub: 票价怎么选}
+  cards:
+  - title: 先问什么？
+    text: 小智说：“我和妹妹各买一张票。”售票员却没马上报出总价。她得先问两人的什么信息？
+    visual: {kind: image, src: img/u2-2-c1.webp}
+  - title: 听听售票规则
+    text: 先问每个人的**身高**。如果身高小于120厘米，就买5元的半价票；否则，买10元的全价票。
+  - title: 画出两条路
+    text: 输入身高后，在**菱形框**里写“身高小于120厘米吗”。从框里画两条箭头：“是”指向半价票，“否”指向全价票。
+  - title: 动手试试
+    text: 妹妹身高116厘米，小智身高138厘米。用手指替他们各走一次流程图，再算算两张票一共多少钱。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u2-2
+  entry: {type: object, x: 83.2, y: 46.6, w: 13.8, h: 21.2, skin: chalk, label: 玩一玩, sub: 帮游客选票}
+- id: story
+  kind: story
+  story: control-flow.p2.ys-xxkj-g5-u2-2
+  entry: {type: bubble, x: 31.0, y: 24.0, icon: book, label: 听故事, sub: 去路口的另一边}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 47.0, y: 23.0, icon: question, label: 考考你, sub: 认条件选分支}

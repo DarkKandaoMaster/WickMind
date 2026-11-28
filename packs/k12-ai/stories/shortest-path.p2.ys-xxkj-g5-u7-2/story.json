@@ -1,0 +1,43 @@
+{
+ "title": "小熊的蓝色路线",
+ "pages": [
+  {
+   "heading": "广场出发",
+   "text": "清早，小熊在小广场发动了洒水车。小兔跳上副驾驶：“每条街都洒一次，不走重复的街，还能回广场吗？”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "藏起房子和树",
+   "text": "小兔把地点画成点，把街道画成连着点的边。小熊瞧了瞧：“树和房子都没画，我还是知道哪儿通哪儿！”街道连成了一片。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "进出配成对",
+   "text": "小兔说：“从一条街进，从另一条街出，进和出正好配成对。”七桥问题里，四块陆地连着的桥都是奇数，配不齐。小熊数数自己的图：“每个点连的边都是偶数，能绕回来！”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "蓝线过超市",
+   "text": "小熊从小广场开到学校，经过菜市场，再到超市。水花沙沙响，车子拐向服装城，又开到文具店。每走过一条街，小兔就把图上对应的边涂成蓝色。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "又见小广场",
+   "text": "从文具店回到超市，再到学校，小熊走的都是没洒过的街。经过文具店，小广场就在眼前！小兔喊：“全涂蓝啦！”你也试试，用手指一笔走完这条路线。",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "把地点画成点、街道画成边，只要图连成一片，每个点连的边数都是偶数，就能每条边只走一次，最后回到起点。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u7-2",
+  "characters": "Bear is a chestnut bear in teal overalls and a yellow cap; Bunny is a cream rabbit with a sky-blue scarf.",
+  "scenes": [
+   "At the town plaza, Bear grips the wheel of the sprinkler truck while Bunny hops into the passenger seat with an eager grin.",
+   "Beside the parked truck, Bunny sketches in the sandy ground while Bear crouches nearby and follows her paw with curious eyes.",
+   "At the street corner, Bunny traces a sweeping turn through the air while Bear looks along the streets with a delighted smile.",
+   "Outside the stationery shop, Bear steers the sprinkler truck through sparkling mist while Bunny leans forward happily with a blue crayon.",
+   "Back at the plaza, Bear parks the sprinkler truck beside the gleaming wet pavement while Bunny raises her paws in triumph."
+  ]
+ }
+}

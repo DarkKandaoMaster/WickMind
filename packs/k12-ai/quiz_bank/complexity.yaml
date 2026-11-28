@@ -1,0 +1,57 @@
+# scenegen 生成（tools/scenegen/quiz.py）：算法效率 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: complexity
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-complexity-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 计算1到100的和，下面哪种算法的运算步数更少？
+    options: [从1开始逐个相加, 计算（1＋100）×100÷2, 从100开始逐个相加]
+    answer: 1
+    explanation: 用公式只做一次加法、一次乘法和一次除法。逐个相加，不管从哪头开始，都要做99次加法。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-2]
+    source: 自编
+  - id: sg-complexity-p2-02
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 比较两种求和算法，把想知道的问题和做法连起来。
+    pairs: [[哪种步数少, 数一数各做几次运算], [哪种用时短, 记录并比较运行时间], [计时结果是否稳定, 相同条件下多测几次]]
+    explanation: 数运算次数比的是步数，计时比的是实际用时。重复测试，可以看看每次测得的时间是否接近。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-2]
+    source: 自编
+  - id: sg-complexity-p2-03
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 积木从上到下每层1到10块。用拼图法求总数，怎样做？
+    steps: [另取同样一堆，倒过来拼好, 算出拼后每层有1＋10块, 把每层块数乘以10, 把两堆的总块数除以2]
+    explanation: 拼好后每层有11块，10层共有110块。这是两堆的块数，所以原来一堆有110÷2＝55块。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-2]
+    source: 自编
+  - id: sg-complexity-p2-04
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 加、乘、除一次分别用1、10、15秒，按（1＋80）×80÷2算要几秒？
+    answers: ['26', ２６, 二十六, 26秒, 二十六秒]
+    normalize: number
+    explanation: 先算1＋80，再乘80，最后除以2。三次运算共用1＋10＋15＝26秒。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-2]
+    source: 自编
+  - id: sg-complexity-p2-05
+    type: truefalse
+    difficulty: 3
+    tags: [concept]
+    statement: 算同一个和，步数少的算法一定用时更短。
+    answer: false
+    explanation: 每一步用时可能不同。求1到100的和，若加法用1秒、乘法和除法各用50秒，公式法要101秒，逐个相加却只要99秒。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u4-2]
+    source: 自编
+  # --- scenegen p2 结束 ---

@@ -1,0 +1,252 @@
+# scenegen 生成（tools/scenegen/quiz.py）：什么是算法 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: what-is-algorithm
+items:
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-what-is-algorithm-p2-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 做西红柿炒鸡蛋时，把每一项连到对应的阶段。
+    pairs: [[一盘炒好的菜, 输出], [西红柿、鸡蛋等原料, 输入], [切西红柿、炒鸡蛋, 处理]]
+    explanation: 原料是输入，按菜谱加工原料是处理，做好的菜是输出。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-2]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-02
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 让计算机按步骤做事时，每一步都要说清楚。
+    answer: true
+    explanation: 每一步都要让计算机知道具体做什么，而且是它能做到的。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-2]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-03
+    type: choice
+    difficulty: 2
+    tags: [concept, simulate]
+    question: 用竖式算47＋26，个位相加后，十位该怎么算？
+    options: [4＋2, 4＋2＋1, 4＋2＋3]
+    answer: 1
+    explanation: 个位上7＋6＝13，写下3，向十位进1。十位要算4＋2＋1。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-2]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用2、4、6、9算24点时，可以把9用两次。
+    answer: false
+    explanation: 抽到的四个数都要用，而且每个数只能用一次。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-2]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-05
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 把计算（9－6）×4×2的步骤排好。
+    steps: [用9减去6, 用所得的差乘4, 用所得的积乘2]
+    explanation: 先算9－6＝3，再算3×4＝12，最后算12×2＝24。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-2]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-06
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 导航要选出用时最短的路线。哪一项是算法步骤？
+    options: [想早点到达学校, 比较各路线的预计用时, 屏幕上显示的路线图]
+    answer: 1
+    explanation: 比较预计用时是导航软件能执行的步骤。想早点到是目标，显示出来的路线图是结果。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-4]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-07
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 只告诉购物软件“推荐好东西”，就说清了挑选商品的步骤。
+    answer: false
+    explanation: “好东西”没有说清按什么标准挑选。推荐算法需要明确的步骤，比如先根据浏览记录找出用户常看的商品类别。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-4]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-08
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每项任务和算法要做的事连起来。
+    pairs: [[搜索网页, 匹配网页与关键词], [翻译句子, 把文字转成另一种语言], [监测运动, 分析传感器记录的运动数据]]
+    explanation: 搜索要找相关网页，翻译要换一种语言表达，监测运动则要分析运动数据。算法的步骤与要解决的问题有关。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-4]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 小雨刷脸进校门，请把验证身份的步骤排好。
+    steps: [获取小雨的人脸图像, 提取图像中的人脸特征, 与已登记的人脸特征比较, 给出是否匹配的结果]
+    explanation: 先有图像，才能提取特征；把特征与已登记的信息比较后，才能给出判断。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-4]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-10
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 相机处理一张照片时，如果步骤永远做不完，就不符合算法的有穷性。
+    answer: true
+    explanation: 有穷性要求步骤总会结束。处理这张照片的步骤可以很多，但不能永远做下去。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-4]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-11
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 菜谱中的哪部分是在用算法说明怎样做菜？
+    options: [菜的名称, 按顺序写出的做法, 对口味的评价]
+    answer: 1
+    explanation: 做法把做菜的过程写成了可以照着做的步骤。菜名和口味评价没有告诉我们怎样做。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-1]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 两个人用相同的食材照同一份菜谱做菜，口味一定一样。
+    answer: false
+    explanation: 如果菜谱只写“放适量盐”，两个人放的盐可能不一样，菜的咸淡也可能不同。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-1]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-13
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 在图书馆借书时，把每个动作和它的用途连起来。
+    pairs: [[在查询框输入书名, 查找想借的书], [记下书架号, 按编号找到书架], [扫描图书的编码, 登记借的是哪本书]]
+    explanation: 书名能帮助查书，书架号能帮助找位置。办理借阅时，扫描图书的编码就能登记这本书。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-1]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-14
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 食材已切好、蛋液已打散。按课本菜谱给下面的步骤排序。
+    steps: [锅中放油烧热, 倒入蛋液翻炒, 放入西红柿块翻炒, 炒熟后装盘]
+    explanation: 这份菜谱要求先热油炒蛋，再加入西红柿一起炒，炒熟后才装盘。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-1]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-15
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 菜谱规定用油10克。请补全机器人指令：向锅中加入____克油。
+    answers: ['10', １０, 十, 一十]
+    normalize: number
+    explanation: 把“适量油”写成“10克油”，机器人就知道要加多少，不用猜。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-1]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-16
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 三个环都在柱1上，哪条指令能让同伴照着走出明确的一步？
+    options: [把小环移到合适的柱上, 把小环从柱1移到柱3, 把三个环一起移到柱3]
+    answer: 1
+    explanation: 第二条说清了移动哪个环、从哪里移到哪里，而且符合每次只移一个环的规则。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-3]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-17
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: “把三个环从柱1移到柱3”只说了目标，没有给出具体步骤。
+    answer: true
+    explanation: 目标告诉我们最后要摆成什么样。要让同伴照着做，还要说明每一步怎么移。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-3]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-18
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 大小两个环叠在柱1上。怎样用三步把它们移到柱3？
+    steps: [小环从柱1移到柱2, 大环从柱1移到柱3, 小环从柱2移到柱3]
+    explanation: 先把小环移到柱2，给大环让路；等大环到了柱3，再把小环叠到它上面。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-3]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-19
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 玩汉诺塔游戏时，输入、处理、输出分别对应什么？
+    pairs: [[输入, 选定的圆环数], [处理, 按规则移动圆环], [输出, 圆环移到目标柱的结果]]
+    explanation: 开始时选几个环，游戏就从几个环开始。移动是解决问题的过程，最后目标柱上的摆法是结果。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-3]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-20
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 5升杯已满，3升杯中有2升水。从大杯倒满小杯后，大杯还剩几升？
+    answers: ['4', 四, 4升, 四升]
+    normalize: number
+    explanation: 小杯还能装3－2＝1升，所以只需从大杯倒出1升。大杯还剩5－1＝4升。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u1-3]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-21
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪条点灯规则说得最清楚，能让大家照着做？
+    options: [熄灯周围亮灯较多就点亮, 熄灯周围恰有3盏亮灯才点亮, 熄灯周围不太挤就点亮]
+    answer: 1
+    explanation: “恰有3盏”可以数出来，“较多”和“不太挤”却没有说清楚是多少。算法的步骤要明确。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-3]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-22
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 设定进化4代，完成第4代就停止，不必等图案不再变化。
+    answer: true
+    explanation: 指定的代数就是停止条件。即使图案还在变化，做到第4代也已经完成了任务。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-3]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-23
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把得到第3代图案的任务和算法的三个部分连起来。
+    pairs: [[起始图案和代数3, 输入], [逐代按规则判断亮灭, 处理步骤], [第3代的图案, 输出]]
+    explanation: 开始前给出的是输入，中间照着做的是处理步骤，完成后得到的图案就是输出。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-3]
+    source: 自编
+  - id: sg-what-is-algorithm-p2-24
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用两张方格纸推演一代，把步骤排好。
+    steps: [在第一张纸画出初始图案, 照初始图案数出各格周围的亮灯数, 按亮灭规则判断各格的新状态, 在第二张纸画出新图案]
+    explanation: 这一代的判断都要以第一张纸为准。把结果画在第二张纸上，就不会把刚点亮的灯误算为原有的亮灯。
+    profiles: [p2]
+    lessons: [ys-xxkj-g5/u8-3]
+    source: 自编
+  # --- scenegen p2 结束 ---

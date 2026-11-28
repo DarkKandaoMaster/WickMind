@@ -1,0 +1,40 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第21课 鸡兔同笼巧计算
+# 场景：农场中央的小围栏里，鸡和兔探出脑袋，孩子蹲下来数脚印，引出鸡兔同笼的谜题。
+# 构图 k-sign-board；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u6-1.webp
+style: kid
+intro: 瞧，围栏里探出一排小脑袋！只知道头数和脚数，怎么猜出鸡和兔各有几只？先去告示牌看看吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：为什么把一只鸡换成一只兔，头数不变，脚却多了两只？
+summary: 你学会了用枚举法解鸡兔同笼题：保持头数不变，按顺序试每种搭配，脚数对上就找到了。
+sticker: {id: barnyard-detective, title: 鸡兔小侦探}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 0.3, y: 29.3, w: 23.6, h: 23.1, skin: wood, label: 讲一讲, sub: 从头和脚找线索}
+  cards:
+  - title: 先猜个小谜题
+    text: 鸡和兔一共有**6个头，18只脚**。每只鸡有2只脚，每只兔有4只脚。鸡和兔各有几只？
+  - title: 假设全是鸡
+    text: 6只鸡只有12只脚，还少6只脚。把1只鸡换成1只兔，就**多2只脚**。换3次，正好是3只鸡、3只兔！
+  - title: 大谜题，逐个试
+    text: 这次有35个头，94只脚。从35只鸡、0只兔开始，每次**少1只鸡，多1只兔**。这样按顺序试，就是枚举。
+  - title: 什么时候停
+    text: 每换一次，就重新算脚数。不是94就继续换，是94就停。23只鸡有46只脚，12只兔有48只脚，正好！
+  - title: 动手试试
+    text: 画个表，三列写上鸡、兔、脚。第一行填35、0、70。接着填两行：哪两个数加起来不变？脚数怎么变？
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u6-1
+  entry: {type: object, x: 80.8, y: 42.2, w: 16.5, h: 19.8, skin: chalk, label: 排一排, sub: 给枚举步骤排队}
+- id: story
+  kind: story
+  story: control-flow.p2.ys-xxkj-g5-u6-1
+  entry: {type: bubble, x: 31.0, y: 24.0, icon: book, label: 听故事, sub: 脚印印章的秘密}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 47.0, y: 23.0, icon: question, label: 考考你, sub: 该换还是该停}

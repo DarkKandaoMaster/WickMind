@@ -1,0 +1,43 @@
+{
+ "title": "谁把船划回来",
+ "pages": [
+  {
+   "heading": "桌上有条河",
+   "text": "我是小灯，我和同桌把蓝布铺成河，让棋子扮成10个成年队员和两个少年。\n小纸船一次只能载一个大人，或最多两个少年。\n大家都会划船，怎么让探险队过河呢？",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "船停住了",
+   "text": "我让一个队员先划到对岸。\n同桌捏住船头问：“他留在这儿，谁把船划回来？”\n我把棋子和船摆回起点：先想办法送过一个人，还得让船回来！",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "留谁接桨",
+   "text": "这回，我们先让两个少年一起划过去。\n绿衣少年划船回来，黄衣少年留在对岸。\n同桌指指黄棋子：“待会儿，就靠你接桨啦！”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "船又回来了",
+   "text": "绿衣少年下船，一个队员独自划过去。\n队员上了岸，黄衣少年接过桨，把船划回来。\n瞧，队员留下了，两个少年和船又在起点碰头啦！",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "轮到下一位",
+   "text": "每照着刚才的四步走一轮，对岸就多一个队员。\n走完10轮，探险队全到对岸啦！\n换你摆棋子试试：如果队伍变长了，每一轮的走法要改吗？",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "把整队过河拆成“送过一人，再让船回来”的小任务，找到步骤，重复做就行。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u7-1",
+  "characters": "Xiaodeng is a golden lamp-shaped robot with a teal scarf and rosy cheeks. Momo is a curly-haired child in rust-colored overalls. Tall wooden pawns represent adult explorers, and short green and yellow pawns represent young rowers.",
+  "scenes": [
+   "At the classroom desk, Xiaodeng eagerly spreads blue cloth into a river while Momo lines up the explorer and rower pawns beside the boat.",
+   "Momo holds the bow at the far bank beside the tall explorer pawn. Xiaodeng looks back toward the waiting rowers and scratches her rosy cheek in puzzlement.",
+   "Xiaodeng slides the boat back across the blue cloth with the green rower aboard. Momo smiles and points to the yellow rower waiting on the far bank.",
+   "The tall explorer pawn stands on the far bank. Xiaodeng beams as Momo brings the boat back with the yellow rower aboard and docks beside the waiting green rower.",
+   "At the classroom desk, Xiaodeng and Momo throw up their hands and cheer. The tall explorer pawns stand in line on the far bank, while the green and yellow rowers rest beside the boat on the starting bank."
+  ]
+ }
+}

@@ -1,0 +1,10 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 五年级 第三单元 用算法解决问题 闯关地图
+image: img/map-u3.webp
+style: kid
+intro: 欢迎来到发条算法岛！传密信、巧猜数，再帮日历花园找出闰年吧！
+levels:
+- {lesson: u3-1, x: 27.3, y: 77.6}
+- {lesson: u3-2, x: 50.5, y: 63.4}
+- {lesson: u3-3, x: 71.0, y: 50.5}
+- {lesson: u3-4, x: 86.3, y: 30.2}
+chest: {x: 90.0, y: 36.0}

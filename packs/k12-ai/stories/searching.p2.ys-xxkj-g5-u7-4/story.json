@@ -1,0 +1,43 @@
+{
+ "title": "小兔找恐龙",
+ "pages": [
+  {
+   "heading": "模型没了尾巴",
+   "text": "图书馆里，小兔捏好了霸王龙，就差一条尾巴。尾巴该拖着，还是抬着呢？它从书架一头挨本找图，这叫顺序查找。",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "从中间找",
+   "text": "想找的恐龙书，书号是37。书按书号从小到大排好了，小兔先看中间：50！它只在左半边找，每回都这么比，这叫二分查找。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "谁排在前面",
+   "text": "书里的霸王龙只露了头，小兔又上网搜“霸王龙”。搜索引擎先查找相关网页，再给结果排序。好多博物馆网页都链接到《恐龙图册》，难怪它排得靠前！",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "往后翻翻",
+   "text": "图册里满是化石特写，小兔往后翻搜索结果，才发现小龟刚做的网页。链接到它的网页还不多。可小龟画了霸王龙走路的侧面图：尾巴向后伸，不拖地！",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "给好图指路",
+   "text": "小兔给霸王龙接上了离地的长尾巴。它在自己的网页上加了链接，点一下就能看到小龟的原图。你也试试：往后翻翻搜索结果，挑一页推荐给朋友，说说它帮了你什么忙。",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "资料有序时，可以用二分查找缩小范围；搜索引擎查到网页后，还会参考内容和链接来排序，最合用的那页不一定排在最前面。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u7-4",
+  "characters": "Bunny is a white rabbit in teal overalls with floppy ears. Turtle is a moss-green turtle with a chestnut shell and a yellow scarf.",
+  "scenes": [
+   "Bunny studies a tailless clay dinosaur in the library and peers along the bookshelf with a puzzled frown.",
+   "Bunny reaches toward the middle of the library shelf and glances left with an eager smile.",
+   "Bunny leans forward at the library desk with ears pricked and a curious smile beside the clay dinosaur.",
+   "Bunny stretches an arm behind like a tail beside the library worktable while Turtle grins in delight.",
+   "Bunny proudly holds up the finished clay dinosaur at the library table while Turtle admires its outstretched tail."
+  ]
+ }
+}

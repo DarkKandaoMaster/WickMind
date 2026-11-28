@@ -1,0 +1,42 @@
+# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第8课 算法验证与实现
+# 场景：超市水果区里，小智把苹果放上秤，妈妈拎着香蕉等在旁边，正好一起试试用程序算总价。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u2-4.webp
+style: kid
+intro: 苹果称好了，香蕉也在这儿，怎么让计算机帮小智算出一共要付多少钱？先去看看水果区的海报吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：我敲进去的明明是数字，为什么程序还不能拿它乘单价？
+summary: 你学会了把算水果钱的步骤写成程序，还会用手算的答案检查程序算得对不对。
+sticker: {id: fruit-bill-checker, title: 验算小能手}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 1.9, y: 23.7, w: 22.6, h: 29.1, skin: paper, label: 讲一讲, sub: 让程序算果价}
+  cards:
+  - title: 还差什么数据？
+    text: 苹果每千克8.5元，香蕉每千克12.6元。要算总金额，还得知道两种水果**各买了多少千克**。
+    visual: {kind: image, src: img/u2-4-c1.webp}
+  - title: 把输入留下来
+    text: a = input('苹果多少千克？') 会等你输入。这里的等号叫**赋值号**，把右边得到的内容存进左边的变量a。
+    say: 程序先等你输入苹果的质量。变量就像有名字的小盒子，赋值就是把右边得到的内容存进左边的盒子里。
+  - title: 数字怎么成了文字？
+    text: input()收到的是**文字**，不能直接乘8.5。用float(a)把质量转成数，就能算半千克苹果要多少钱了。
+  - title: 从上往下算
+    text: 把这些步骤写成程序：输入两种质量，转成数，各乘各的单价，再把两笔钱相加。最后用**print()**显示总金额。
+  - title: 动手验一验
+    text: 两种水果各买1千克，手算是21.1元。运行程序，两次都输入1。显示的金额和手算的一样吗？再换一组试试。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u2-4
+  entry: {type: object, x: 73.4, y: 23.0, w: 24.8, h: 23.4, skin: screen, label: 排一排, sub: 拼好结账程序}
+- id: story
+  kind: story
+  story: control-flow.p2.ys-xxkj-g5-u2-4
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 售票亭验一验}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 水果结账三问}

@@ -1,0 +1,17 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第4课 算法应用在身边 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 谁来帮这个忙
+  intro: 看看小兔遇到的任务，把每个任务和能帮忙的算法连起来吧！
+  praise:
+  - 你找对帮手啦！
+  - 查资料和挑路线，用到的线索可不一样。
+  hints:
+  - 想想小兔要的结果，是一排网页、一条路线，还是它可能喜欢的商品？
+  - 要判断照片里是什么，就得看看图像里的特征。
+  pairs:
+  - {left: 输入公园名字，找介绍公园的网页, right: 搜索算法}
+  - {left: 桥上堵车，挑一条去公园更快的路, right: 路径规划算法}
+  - {left: 看看逛店记录，猜小兔喜欢哪款背包, right: 推荐算法}
+  - {left: 拍下路边的植物，认认它是什么, right: 图像识别算法}
