@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-28 22:02）：教学指南 五年级 第20课 化大为小桶排序
+# scenegen 生成（tools/scenegen，2026-11-28 23:29）：教学指南 五年级 第20课 化大为小桶排序
 # 场景：朗诵活动报名处的小兔正把一大摞报名表分进五个彩色小桶，准备按年龄从小到大排好。
 # 构图 k-poster-screen；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -38,4 +38,4 @@ activities:
   kind: quiz
   core: true
   count: 3
-  entry: {type: bubble, x: 50.0, y: 21.0, icon: question, label: 考考你, sub: 分桶之后怎么排}
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 分桶之后怎么排}

@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-28 22:02）：教学指南 五年级 第16课 比较交换找最值
+# scenegen 生成（tools/scenegen，2026-11-28 23:29）：教学指南 五年级 第16课 比较交换找最值
 # 场景：在暖黄色的小邮局里，小兔依次查看桌上的信封，用一张记录卡留下看过的数中最大的那个。
 # 构图 k-poster-screen；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -39,4 +39,4 @@ activities:
   kind: quiz
   core: true
   count: 3
-  entry: {type: bubble, x: 50.0, y: 21.0, icon: question, label: 考考你, sub: 该不该改记录}
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 该不该改记录}

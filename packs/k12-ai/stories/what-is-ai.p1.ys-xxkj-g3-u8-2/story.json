@@ -1,0 +1,43 @@
+{
+ "title": "笑声也能学吗",
+ "pages": [
+  {
+   "heading": "熊猫滑起来",
+   "text": "小禾和妈妈请电脑画画。\n“让熊猫穿着红唐装滑雪吧！”\n瞧，画里的熊猫扬起了雪花！",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "电脑也会听",
+   "text": "小禾问：“电脑能听懂我的话？”\n妈妈说：“听话、画画本来都要人动脑。”\n“让机器也能做这些事，就是人工智能。”",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "熟悉的笑声",
+   "text": "叮！视频里是舅舅的脸。\n“嘿嘿，能借我点钱吗？”\n连笑声都像舅舅！",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "先别转钱",
+   "text": "小禾拉拉妈妈：“先别转钱。”\n妈妈挂了视频。\n她照着平时存的号码打给舅舅。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "听舅舅怎么说",
+   "text": "舅舅说：“我没借钱呀！”\n原来，人工智能能模仿脸和声音。\n小禾松了口气：“还好我们打电话问了！”",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "人工智能让机器也能做原本要人动脑的事，连熟悉的脸和笑声也能模仿。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g3/u8-2",
+  "characters": "Xiaohe is a rosy-cheeked child with cropped black hair and a yellow hoodie. Mom wears a mint sweater and has wavy brown hair. Uncle wears a blue jacket and has bushy eyebrows.",
+  "scenes": [
+   "Xiaohe and Mom grin beside the sofa as they lean into skiing poses and imagine a panda in a red silk jacket gliding through powdery snow.",
+   "Xiaohe cups an ear curiously beside the sofa while Mom leans closer with an encouraging smile.",
+   "Xiaohe peers over Mom’s shoulder beside the sofa as Mom raises her phone with a surprised smile.",
+   "Xiaohe gently tugs Mom’s sleeve beside the sofa as Mom nods thoughtfully and lifts her phone to her ear.",
+   "Xiaohe relaxes against Mom on the sofa as Mom listens to her phone and gives Xiaohe a grateful hug."
+  ]
+ }
+}

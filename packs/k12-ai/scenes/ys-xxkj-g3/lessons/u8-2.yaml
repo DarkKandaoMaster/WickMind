@@ -1,0 +1,40 @@
+# scenegen 生成（tools/scenegen，2026-11-28 23:34）：教学指南 三年级 第28课 初识人工智能
+# 场景：科技馆的体验角里，一个孩子请智能音箱放儿歌，另一个孩子蹲下来看扫地机器人绕过桌腿。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u8-2.webp
+style: kid
+intro: 你说想听儿歌，音箱怎么就放起歌来了？先去看看海报吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：手机相册能帮我找出小猫吗？
+summary: 人工智能能认图、听话、画画，可听到熟悉的声音，也要先确认是谁。
+sticker: {id: smart-helper-scout, title: 智能小侦探}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 1.8, y: 22.9, w: 20.8, h: 27.8, skin: paper, label: 讲一讲, sub: 音箱怎么听懂话}
+  cards:
+  - title: 音箱会听话？
+    text: 你说“放儿歌”，音箱就放歌。让机器学着听懂话，是**人工智能**的一种本领。
+    say: 音箱会听话？你说放儿歌，音箱就放歌。机器学着听懂话，这就是人工智能的一种本领。
+  - title: 照片里的小猫
+    text: 手机相册能**认出小猫**。它会把猫的照片放在一起。
+  - title: 请它画一画
+    text: 试着对画图工具说：画一只滑雪的熊猫！它能照你的话**画出新图**。
+    visual: {kind: image, src: img/u8-2-c3.webp}
+  - title: 真的是家人吗？
+    text: 机器也能模仿声音。视频里的脸也可能是假的。有人借钱，**先找大人确认**。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g3-u8-2
+  entry: {type: object, x: 73.5, y: 22.3, w: 24.1, h: 24.0, skin: screen, label: 连一连, sub: 谁有这个本领}
+- id: story
+  kind: story
+  story: what-is-ai.p1.ys-xxkj-g3-u8-2
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 真是舅舅吗}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.9, icon: question, label: 考考你, sub: 认本领辨真假}

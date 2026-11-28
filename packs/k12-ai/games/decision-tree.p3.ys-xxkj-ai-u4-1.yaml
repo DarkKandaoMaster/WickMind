@@ -1,0 +1,25 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 人工智能专册 第16课 决策树与智能推理 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/split-pick.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: split-pick
+config:
+  title: 领养记录怎么分
+  intro: 从三个问题中选一个来分这8条记录。目标不是把两边分得一样多，而是让每边的领养结果尽量一致。
+  praise:
+  - 选得有依据！按年龄分，幼年组的4条记录全是已领养。
+  - 你也找到了还要继续提问的地方：成年组里，两种结果都有。
+  hints:
+  - 别只看其中一边。一个问题把短毛宠物分出去后，另一边的领养结果还混在一起吗？
+  - 再看看按年龄分的两边：哪一组已经不需要继续提问？
+  samples:
+  - {name: 幼年长毛狗, label: 已领养, features: {品种: 狗, 年龄: 幼年, 毛发: 长}}
+  - {name: 成年短毛猫, label: 未领养, features: {品种: 猫, 年龄: 成年, 毛发: 短}}
+  - {name: 幼年长毛猫, label: 已领养, features: {品种: 猫, 年龄: 幼年, 毛发: 长}}
+  - {name: 成年长毛狗, label: 未领养, features: {品种: 狗, 年龄: 成年, 毛发: 长}}
+  - {name: 幼年中毛狗, label: 已领养, features: {品种: 狗, 年龄: 幼年, 毛发: 中}}
+  - {name: 成年长毛猫, label: 未领养, features: {品种: 猫, 年龄: 成年, 毛发: 长}}
+  - {name: 幼年短毛狗, label: 已领养, features: {品种: 狗, 年龄: 幼年, 毛发: 短}}
+  - {name: 成年短毛狗, label: 已领养, features: {品种: 狗, 年龄: 成年, 毛发: 短}}
+  candidates:
+  - {label: 是猫吗, feature: 品种, op: eq, value: 猫}
+  - {label: 是幼年吗, feature: 年龄, op: eq, value: 幼年}
+  - {label: 是短毛吗, feature: 毛发, op: eq, value: 短}

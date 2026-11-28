@@ -1,0 +1,199 @@
+# scenegen 生成（tools/scenegen/quiz.py）：信息隐私与安全 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: privacy
+items:
+  # --- scenegen p1 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-privacy-p1-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 哪一项是你的个人信息？
+    options: [今天的天气, 你的名字, 彩虹的颜色]
+    answer: 1
+    explanation: 你的名字是你自己的信息，不能随便告诉陌生人。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 网上陌生人问你在哪所学校，你怎么做？
+    options: [告诉他校名, 发校门照片, 不告诉他]
+    answer: 2
+    explanation: 校名能告诉别人你在哪里上学，不要随便说，也不要用照片告诉他。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 我的照片也是我的个人信息。
+    answer: true
+    explanation: 你的照片能让别人看到你的样子，不能随便发给陌生人。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-04
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小游戏让你填电话号码，先做什么？
+    options: [先问爸爸妈妈, 先填妈妈电话, 先填自己电话]
+    answer: 0
+    explanation: 玩游戏要填写信息时，先问爸爸妈妈，再决定要不要填。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-05
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 照片里只有爸爸，我就能随便发给陌生人。
+    answer: false
+    explanation: 照片里虽然没有你，但有爸爸。家人的照片也不能随便发给陌生人。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-06
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 请智能音箱讲故事，哪句话合适？
+    options: [我家住在……, 讲个小兔故事吧, 妈妈的电话是……]
+    answer: 1
+    explanation: 想听故事，说想听什么就好，不用说家里的地址或妈妈的电话。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 网上不认识的人夸我，我就可以告诉他住址。
+    answer: false
+    explanation: 就算对方说了好听的话，他还是陌生人，不要告诉他你住哪里。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 哪张小纸条写的是个人信息？
+    options: [一首儿歌, 一个谜语, 我家的地址]
+    answer: 2
+    explanation: 家里的地址会让别人知道你住在哪里，是个人信息。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 和聊天机器人说话，哪句话不该说？
+    options: [爸爸的电话是……, 小鱼怎样游泳, 请讲一个笑话]
+    answer: 0
+    explanation: 爸爸的电话号码是家人的个人信息，和机器人聊天时也别说。
+    profiles: [p1]
+    source: 自编
+  - id: sg-privacy-p1-10
+    type: match
+    difficulty: 3
+    tags: [concept]
+    prompt: 遇到这些事，你会怎么做？
+    pairs: [[游戏要填名字, 先问爸爸妈妈], [陌生人要合照, 不发照片], [音箱问家在哪, 不说住址]]
+    explanation: 游戏要你填信息，先问爸爸妈妈。别给陌生人发照片，也别对智能音箱说住址。
+    profiles: [p1]
+    source: 自编
+  # --- scenegen p1 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-privacy-p3-01
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 活动记录里没有姓名。哪条记录仍然包含个人信息？
+    options: [全校共有六个社团参加活动, 与值日表对照就能认出本次记录员的座号, 当天的室外温度是二十摄氏度, 活动室里有十二张桌子]
+    answer: 1
+    explanation: 座号与值日表结合后能识别具体的人，因此也是个人信息。
+    profiles: [p3]
+    source: 自编
+  - id: sg-privacy-p3-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 你想用 AI 润色班级通知，原稿末尾有同学的姓名和手机号。怎样提交更合适？
+    options: [把通知拍成照片，连同联系方式一起上传, 先提交完整通知，再请 AI 删去姓名和手机号, 用“联系人”和“联系电话”代替真实信息，再提交正文]
+    answer: 2
+    explanation: 润色通知不需要真实姓名和手机号。应在提交前替换这些信息，拍成照片也不能避免个人信息被上传。
+    profiles: [p3]
+    source: 自编
+  - id: sg-privacy-p3-03
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 计算器 App 请求读取通讯录，但你只想计算一道算式。哪种做法符合最小化原则？
+    options: [拒绝通讯录权限，因为计算不需要联系人信息, 先允许读取，算完再关闭权限, 只要 App 免费，就允许它读取通讯录]
+    answer: 0
+    explanation: 最小化原则要求只提供完成任务所必需的信息。计算与联系人无关，不需要先开放权限。
+    profiles: [p3]
+    source: 自编
+  - id: sg-privacy-p3-04
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: 学校考虑用 AI 摄像头判断学生上课是否专心。哪组问题最有助于评估隐私风险？
+    options: [画面够清楚吗？摄像头装几个？能覆盖教室吗？, 设备多少钱？安装要多久？维修方便吗？, 报告多久生成？能按周汇总吗？图表易读吗？, 有必要拍摄吗？学生是否知情并同意？数据会交给谁？]
+    answer: 3
+    explanation: 应先看拍摄是否必要，再看学生是否知情并同意，以及拍摄数据的去向。设备好用不代表收集信息就合适。
+    profiles: [p3]
+    source: 自编
+  - id: sg-privacy-p3-05
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小宁发现某 App 的个人资料中，自己的生日被记错了。她可以行使哪项权利来改正日期？
+    options: [查询个人信息, 更正个人信息, 拒绝自动化推送]
+    answer: 1
+    explanation: 查询是查看记录，更正才是把不准确的个人信息改对。
+    profiles: [p3]
+    source: 自编
+  - id: sg-privacy-p3-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 人脸信息一旦泄露，就像密码泄露一样，可以靠更换人脸信息来补救。
+    answer: false
+    explanation: 密码可以重设，人脸特征却不能像密码那样更换，因此收集和使用人脸信息要格外谨慎。
+    profiles: [p3]
+    source: 自编
+  - id: sg-privacy-p3-07
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 13 岁同学的个人信息，即使不涉及指纹或病历，也属于敏感个人信息。
+    answer: true
+    explanation: 不满十四周岁未成年人的个人信息属于敏感个人信息，不限于生物识别或医疗健康信息。
+    profiles: [p3]
+    source: 自编
+  - id: sg-privacy-p3-08
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 把每个情境与它直接体现的风险配对。
+    pairs: [[网站保存的用户密码被公开, 数据泄露], [有人冒用同学的人脸照片通过验证, 身份冒用], [平台根据浏览记录判断消费能力，对部分用户提高报价, 画像与歧视], [上传的照片被用作生成模型的训练样本, AI 训练数据风险]]
+    explanation: 密码被公开是泄露，假扮他人通过验证是冒用。按画像区别报价和把照片用于训练，则体现了数据在不同用途下的风险。
+    profiles: [p3]
+    source: 自编
+  - id: sg-privacy-p3-09
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 某 App 根据服务器收到的点击记录推荐内容。请按先后顺序排列这次数据旅程。
+    steps: [用户点击感兴趣的内容, App 记录这次点击, App 将点击记录上传到服务器, 推荐系统利用收到的记录推荐内容]
+    explanation: 点击发生后才能留下记录；在这个情境中，推荐系统要先收到上传的记录，才能用它推荐内容。
+    profiles: [p3]
+    source: 自编
+  - id: sg-privacy-p3-10
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 处理指纹等敏感个人信息时，不能只靠一次笼统授权，而需要取得个人的“____同意”。
+    answers: [单独]
+    explanation: 指纹属于生物识别信息，是敏感个人信息，处理这类信息需要取得单独同意。
+    profiles: [p3]
+    source: 自编
+  # --- scenegen p3 结束 ---

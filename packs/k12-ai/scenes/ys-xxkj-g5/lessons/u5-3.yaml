@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-28 22:04）：教学指南 五年级 第18课 冒泡排序齐体验（1）
+# scenegen 生成（tools/scenegen，2026-11-28 23:29）：教学指南 五年级 第18课 冒泡排序齐体验（1）
 # 场景：操场中央的小动物各举着一张高矮不同的彩色卡片，挨在一起的两位正在比卡片的高矮，准备换位排队。
 # 构图 k-sign-board；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -45,4 +45,4 @@ activities:
   kind: quiz
   core: true
   count: 3
-  entry: {type: bubble, x: 64.0, y: 21.0, icon: question, label: 考考你, sub: 这轮谁就位}
+  entry: {type: bubble, x: 64.0, y: 21.9, icon: question, label: 考考你, sub: 这轮谁就位}

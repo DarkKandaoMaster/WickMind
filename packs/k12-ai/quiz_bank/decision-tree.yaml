@@ -10,6 +10,7 @@ items:
     pairs: [[内部节点, 判断“湿度是否大于75%”], [分支, 判断结果为“是”时所走的路线], [叶节点, 给出“不前往游乐场”的预测]]
     explanation: 内部节点提出问题，分支对应问题的答案，叶节点给出最终的分类结果。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
     source: 自编
   - id: sg-decision-tree-p4-02
     type: choice
@@ -20,6 +21,7 @@ items:
     answer: 1
     explanation: 先沿“晴”分支到达湿度节点。75%不满足“大于75%”，因此走“否则”分支，预测去。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
     source: 自编
   - id: sg-decision-tree-p4-03
     type: truefalse
@@ -29,6 +31,7 @@ items:
     answer: true
     explanation: 预测只需回答从根到叶的路径上实际出现的问题，未被用于划分的特征不影响结果。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
     source: 自编
   - id: sg-decision-tree-p4-04
     type: choice
@@ -39,6 +42,7 @@ items:
     answer: 2
     explanation: 两类各占一半时，只知道样本位于该节点，并不能判断哪一类更可能出现，此时二分类熵最大。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
     source: 自编
   - id: sg-decision-tree-p4-05
     type: fill
@@ -49,6 +53,7 @@ items:
     normalize: number
     explanation: 两类比例分别是3/4和1/4，故G＝1－(3/4)²－(1/4)²＝6/16＝0.375。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
     source: 自编
   - id: sg-decision-tree-p4-06
     type: choice
@@ -59,6 +64,7 @@ items:
     answer: 0
     explanation: 划分后的加权熵为(2/6)×0＋(4/6)×1≈0.667。信息增益约为0.918－0.667＝0.251，不能把两个子节点的熵简单平均。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
     source: 自编
   - id: sg-decision-tree-p4-07
     type: order
@@ -68,6 +74,7 @@ items:
     steps: [列出当前节点可用的候选划分, 计算每个候选划分带来的不纯度下降量, 选出下降量最大的划分，按它把样本分到子节点, 检查各子节点，对仍需划分的子节点重复上述过程]
     explanation: 先在当前节点比较候选划分，再实施最佳划分。之后，每个子节点都根据分到的样本独立决定是否继续划分。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
     source: 自编
   - id: sg-decision-tree-p4-08
     type: choice
@@ -78,6 +85,7 @@ items:
     answer: 1
     explanation: 到达“晴”分支后，划分的对象就变成了晴天样本。对全部样本有效的划分，不一定最适合这个子集。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
     source: 自编
   - id: sg-decision-tree-p4-09
     type: truefalse
@@ -87,6 +95,7 @@ items:
     answer: false
     explanation: 过深的树可能记住训练样本的个别特点，导致过拟合。训练误差为零并不能保证对新样本的预测更准确。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
     source: 自编
   - id: sg-decision-tree-p4-10
     type: choice
@@ -97,6 +106,7 @@ items:
     answer: 2
     explanation: 剪前评分为0.10＋0.02×6＝0.22，剪后为0.14＋0.02×3＝0.20。叶子减少带来的评分下降超过了误差的增加。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
     source: 自编
   - id: sg-decision-tree-p4-11
     type: choice
@@ -107,5 +117,71 @@ items:
     answer: 0
     explanation: 随机森林通过样本和候选特征的随机选择，使各棵树有所不同，再用投票减弱单棵树预测波动的影响。依次拟合残差则是梯度提升树的思路。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-4]
     source: 自编
   # --- scenegen p4 结束 ---
+
+  # --- scenegen p3 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-decision-tree-p3-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把午餐决策树中的内容与它在树中的作用连起来。
+    pairs: [[最先问的“愿意做饭吗？”, 根节点], [选择愿意做饭后问的“具备烹饪条件吗？”, 分支节点], [最终给出的“自制午餐”, 叶节点]]
+    explanation: 要看它在判断过程中起什么作用：根节点提出第一个问题，分支节点继续提问，叶节点给出结论。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-1]
+    source: 自编
+  - id: sg-decision-tree-p3-02
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 8条领养记录中，幼年组全被领养，成年组多数未被领养；猫组、狗组都混有两种结果。先问哪个问题更能分清结果？
+    options: [是猫吗？, 是幼年宠物吗？, 两问效果相同，因为都分成两组]
+    answer: 1
+    explanation: 要比较的是每组的领养结果是否一致，而不只是分成几组。按年龄划分，幼年组的结果完全一致，成年组也以未被领养为主。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-1]
+    source: 自编
+  - id: sg-decision-tree-p3-03
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 成年组有两只长毛宠物，均未被领养；两只短毛宠物只有一只被领养。按毛发划分后，结果仍混杂的组有几个？
+    answers: ['1', 一, 1个, 一个]
+    normalize: number
+    explanation: 长毛组是“否、否”，结果一致；短毛组是“是、否”，还有两种结果。因此只有1个组仍然混杂。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-1]
+    source: 自编
+  - id: sg-decision-tree-p3-04
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 要为成年分支选择下一个问题，应比较各特征在成年组中区分领养结果的效果。
+    answer: true
+    explanation: 只有成年宠物会进入这条分支，因此下一问要能分清成年组中的记录，而不是照搬各特征在全部记录中的排名。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-1]
+    source: 自编
+  - id: sg-decision-tree-p3-05
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从已有领养记录开始，排出用决策树分析器建树、再用预测软件判断一只新宠物的操作顺序。
+    steps: [在分析器中选择领养记录文件, 让分析器根据文件中的特征和领养结果生成决策树, 在预测软件中输入新宠物的特征, 利用生成的树沿相应分支走到叶节点，得到预测结果]
+    explanation: 建树时用的是已有结果的记录；预测时才把新宠物的特征代入这棵树，不需要预先知道它的领养结果。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-1]
+    source: 自编
+  - id: sg-decision-tree-p3-06
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 树把一只幼年小猫判为“会被领养”，而且能展示完整的判断路径，这就足以保证它将来被领养。
+    answer: false
+    explanation: 判断路径能解释树为什么这样预测，却不能保证预测成真。已有记录中的幼年宠物全被领养，不等于每只新来的幼年宠物都会被领养。
+    profiles: [p3]
+    lessons: [ys-xxkj-ai/u4-1]
+    source: 自编
+  # --- scenegen p3 结束 ---

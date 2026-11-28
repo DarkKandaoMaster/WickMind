@@ -1,0 +1,11 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 人工智能专册 第四单元 智能推理的应用 闯关地图
+image: img/map-u4.webp
+style: teen
+intro: 欢迎来到推理云城！跟小灯闯过五座岛，看看结论是怎么推出来的！
+levels:
+- {lesson: u4-1, x: 17.1, y: 79.1}
+- {lesson: u4-2, x: 33.1, y: 53.7}
+- {lesson: u4-3, x: 53.3, y: 43.9}
+- {lesson: u4-4, x: 71.6, y: 59.1}
+- {lesson: u4-5, x: 83.7, y: 28.7}
+chest: {x: 90.5, y: 34.5}

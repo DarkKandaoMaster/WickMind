@@ -1,0 +1,16 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 三年级 第28课 初识人工智能 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 帮手找本领
+  intro: 这些帮手各会做什么？把帮手和它的本领连起来吧！
+  praise:
+  - 你给帮手找对了本领！
+  - 从家里到快递站，你都找到人工智能啦！
+  hints:
+  - 想听儿歌时，你会对谁说话？
+  - 想想快递站里堆着的包裹。
+  pairs:
+  - {left: 智能音箱, right: 听话放儿歌}
+  - {left: 手机相册, right: 找出小猫照片}
+  - {left: 智能分拣机, right: 把快递分开}

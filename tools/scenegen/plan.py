@@ -12,7 +12,7 @@ from pathlib import Path
 
 import layouts
 from common import (
-    PACK_DIR, PLANNER_MODEL, ROOT, RUN, lesson_pages, lesson_work, light_pack, read_json, respond_json, sha,
+    PACK_DIR, PLANNER_MODEL, ROOT, RUN, is_low, lesson_pages, lesson_work, light_pack, read_json, respond_json, sha,
     style_of, textbook_pages_text, write_json,
 )
 
@@ -20,8 +20,19 @@ from app.agent import games as games_mod  # noqa: E402  (common 先把 backend �
 
 VERSION = 4
 ACT_ID = {"notes": "learn", "animation": "anim", "play": "play", "story": "story", "quiz": "quiz", "code": "code"}
-CARD_LIMIT = {"kid": 60, "teen": 120}
-LINE_LIMIT = {"kid": 70, "teen": 90}
+CARD_LIMIT = {"kid": 60, "teen": 120, "low": 40}     # low = 小学低年级（p1）
+LINE_LIMIT = {"kid": 70, "teen": 90, "low": 50}
+# p1 小游戏要小：各模板的"件数"上限（validate_config 的下限照旧）
+LOW_GAME = {
+    "classify": ("cards", 6), "sequence": ("steps", 4), "pair-match": ("pairs", 3), "path-pick": ("nodes", 5),
+    "sort-swap": ("items", 5),
+}
+LOW_TEXT = 8          # p1 小游戏卡片 / 步骤 / 配对每项文字上限（字）
+
+
+def tier(style: str, profile_id: str) -> str:
+    """卡片 / 台词长度档：low（p1）/ kid / teen。"""
+    return "low" if style == "kid" and is_low(profile_id) else style
 _GAMES_DIR = ROOT / "backend" / "app" / "agent" / "templates" / "generators" / "games"
 _EXAMPLE = PACK_DIR / "scenes" / "ys-xxkj-g5" / "lessons" / "u5-4.yaml"
 
@@ -74,9 +85,21 @@ def lesson_context(tb, unit, lesson, profile, pack) -> dict:
     }
 
 
-def instructions(style: str) -> str:
+LOW_RULES = f"""
+## 小学低年级（1～3 年级，6～9 岁）特别要求（比上面的通用要求更严）
+- 字更少：讲义卡片 3～4 张，正文每张 ≤{CARD_LIMIT['low']} 字，一句话不超过 15 个字；台词每条 ≤{LINE_LIMIT['low']} 字。
+- 句子短、口语化，**多用比喻和身边的事**（"像……一样"），讲"是什么"和"身边的例子"，不讲原理，不出现专业术语
+  （必须用的词先用一句大白话解释）；不出现英文缩写、公式、代码。
+- 台词像和小朋友面对面聊天："我们一起来看看吧！""你发现了吗？"
+- 小游戏更简单：首选 classify（2 个篮子、6 张卡）、pair-match（2～3 对）、sequence（4 步）；path-pick 最多 5 个地点；
+  pixel-paint 最多 5×5、2 种颜色；不要用 split-pick；卡片 / 步骤 / 配对每项文字 ≤{LOW_TEXT} 字，最好配 emoji。
+- 必须有 story（听故事），绘本是这个学段最重要的入口之一。
+"""
+
+
+def instructions(style: str, low: bool = False) -> str:
     example = _EXAMPLE.read_text(encoding="utf-8") if _EXAMPLE.is_file() else ""
-    lim, line = CARD_LIMIT[style], LINE_LIMIT[style]
+    lim, line = CARD_LIMIT["low" if low else style], LINE_LIMIT["low" if low else style]
     kid = style == "kid"
     return f"""你是 WickMind 游戏版的关卡策划。WickMind 是 K12 人工智能 / 信息科技学习助教，现在做成"闯关游戏"：
 一本教材的一课 = 一关 = 一张整屏场景插画，画面里的物件（告示牌、黑板、海报、屏幕……）和漂浮气泡是入口，点开做活动；
@@ -125,6 +148,7 @@ label = 入口大字（2～4 字，如"讲一讲""看动画""玩一玩""听故�
 - `summary`：过关页一句话小结，≤{line} 字，说清本课学会了什么。
 - `sticker`：{{"id": 英文小写连字符, "title": 中文 ≤6 字，如"排序小能手"}}。
 
+{LOW_RULES if low else ""}
 ## 参考样板（第19课，已人审，学它的口吻、卡片写法、入口文字）
 ```yaml
 {example}
@@ -159,6 +183,7 @@ def user_prompt(ctx: dict) -> str:
 def check_plan(plan: dict, ctx: dict) -> list[str]:
     errs: list[str] = []
     style = ctx["profile"]["style"]
+    tr = tier(style, ctx["profile"]["id"])
     if not isinstance(plan, dict):
         return ["顶层应是 JSON 对象"]
     lay = layouts.LAYOUTS.get(plan.get("layout"))
@@ -168,8 +193,8 @@ def check_plan(plan: dict, ctx: dict) -> list[str]:
         if not isinstance(plan.get(k), str) or not plan[k].strip():
             errs.append(f"缺 {k}")
     for k in ("intro", "why_hint", "summary"):
-        if isinstance(plan.get(k), str) and len(plan[k]) > LINE_LIMIT[style] + 10:
-            errs.append(f"{k} 太长（{len(plan[k])} 字，上限 {LINE_LIMIT[style]}）")
+        if isinstance(plan.get(k), str) and len(plan[k]) > LINE_LIMIT[tr] + 10:
+            errs.append(f"{k} 太长（{len(plan[k])} 字，上限 {LINE_LIMIT[tr]}）")
     if isinstance(plan.get("image_subject"), str) and re.search(r"[一-鿿]", plan["image_subject"]):
         errs.append("image_subject 要用英文")
     st = plan.get("sticker")
@@ -209,8 +234,9 @@ def check_plan(plan: dict, ctx: dict) -> list[str]:
             if a.get("slot") != "obj1":
                 errs.append("notes 要放 obj1")
             cards = a.get("cards")
-            if not isinstance(cards, list) or not 3 <= len(cards) <= 5:
-                errs.append("notes 要 3～5 张 cards")
+            hi = 4 if tr == "low" else 5
+            if not isinstance(cards, list) or not 3 <= len(cards) <= hi:
+                errs.append(f"notes 要 3～{hi} 张 cards")
                 cards = []
             n_img = 0
             for j, c in enumerate(cards, 1):
@@ -218,8 +244,8 @@ def check_plan(plan: dict, ctx: dict) -> list[str]:
                     errs.append(f"第 {j} 张卡片要 title 和 text")
                     continue
                 plain = re.sub(r"\*\*(.+?)\*\*", r"\1", c["text"])
-                if len(plain) > CARD_LIMIT[style]:
-                    errs.append(f"第 {j} 张卡片正文 {len(plain)} 字，超过 {CARD_LIMIT[style]}")
+                if len(plain) > CARD_LIMIT[tr]:
+                    errs.append(f"第 {j} 张卡片正文 {len(plain)} 字，超过 {CARD_LIMIT[tr]}")
                 if len(c["title"]) > 14:
                     errs.append(f"第 {j} 张卡片标题太长")
                 if re.search(r"(?<!\*)\*(?!\*)|`|#|<|\[", c["text"]):
@@ -260,6 +286,8 @@ def check_plan(plan: dict, ctx: dict) -> list[str]:
                         errs.append("play.config 要写 intro")
                 if len(cfg.get("praise") or []) < 2 or len(cfg.get("hints") or []) < 1:
                     errs.append("play.config 要 2～3 句 praise、1～2 句 hints")
+                if tr == "low":
+                    errs += low_game_problems(tmpl, cfg)
         elif k == "story":
             if style != "kid":
                 errs.append("teen 不放 story")
@@ -285,21 +313,53 @@ def check_plan(plan: dict, ctx: dict) -> list[str]:
     return errs
 
 
+def low_game_problems(tmpl: str, cfg: dict) -> list[str]:
+    """小学低年级的小游戏要小、字要少。"""
+    out = []
+    if tmpl == "split-pick":
+        out.append("小学低年级不用 split-pick（换 classify / pair-match / sequence）")
+    if tmpl in LOW_GAME:
+        field, mx = LOW_GAME[tmpl]
+        n = len(cfg.get(field) or [])
+        if n > mx:
+            out.append(f"小学低年级的 {tmpl} 最多 {mx} 个 {field}（现在 {n} 个）")
+    if tmpl == "classify" and len(cfg.get("baskets") or []) > 2:
+        out.append("小学低年级的 classify 只用 2 个篮子")
+    if tmpl == "pixel-paint":
+        px = cfg.get("pixels") or []
+        if len(px) > 5 or int(cfg.get("levels") or 2) > 2:
+            out.append("小学低年级的 pixel-paint 最多 5×5、levels 2")
+    texts = []
+    for f in ("cards", "steps"):
+        texts += [str(x.get("text", "")) for x in cfg.get(f) or [] if isinstance(x, dict)]
+    for x in cfg.get("pairs") or []:
+        if isinstance(x, dict):
+            texts += [str(x.get("left", "")), str(x.get("right", ""))]
+    long = [t for t in texts if len(t) > LOW_TEXT + 2]
+    if long:
+        out.append(f"小学低年级的小游戏每项文字 ≤{LOW_TEXT} 字：{long[:3]}")
+    return out
+
+
 async def plan_lesson(tb, unit, lesson, *, force: bool = False) -> dict | None:
     pack = light_pack()
     profile = pack.profile(tb.profile)
     if not lesson.topics:
         RUN.note("plan", f"{lesson.id} 暂未收录（没有知识点），跳过")
+        RUN.mark(tb.id, lesson.id, "plan", "skip：暂未收录")
         return None
     ctx = lesson_context(tb, unit, lesson, profile, pack)
     style = ctx["profile"]["style"]
-    instr = instructions(style)
+    instr = instructions(style, low=tier(style, profile.id) == "low")
     user = user_prompt(ctx)
     key = sha(VERSION, PLANNER_MODEL, instr, user)
     out = lesson_work(tb.id, lesson.id) / "plan.json"
     old = read_json(out, {})
-    if not force and old.get("input_hash") == key and old.get("plan"):
-        RUN.note("plan", f"{lesson.id} 缓存命中，跳过")
+    # 粘性缓存：已有策划就用（后面的插画 / 绘本 / 配音都以它为准，提示词改动不会悄悄触发整课重做）；要重做用 --force
+    if not force and old.get("plan"):
+        same = old.get("input_hash") == key
+        RUN.note("plan", f"{lesson.id} 已有策划，跳过" + ("" if same else "（输入 / 提示词有变化，要按新规则重做用 --force）"))
+        RUN.mark(tb.id, lesson.id, "plan", "cached")
         return old
     RUN.note("plan", f"{lesson.id} 策划中（{PLANNER_MODEL}）", title=lesson.title)
     plan = await respond_json(PLANNER_MODEL, instr, user, kind="plan", check=lambda p: check_plan(p, ctx))
@@ -311,6 +371,7 @@ async def plan_lesson(tb, unit, lesson, *, force: bool = False) -> dict | None:
     write_json(out, data)
     RUN.note("plan", f"{lesson.id} 完成", layout=plan.get("layout"),
              acts=",".join(f"{a['kind']}@{a['slot']}" for a in plan["activities"]))
+    RUN.mark(tb.id, lesson.id, "plan", "ok")
     return data
 
 

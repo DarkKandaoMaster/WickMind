@@ -1,0 +1,10 @@
+# scenegen 生成（tools/scenegen/images.py）：教学指南 三年级 第八单元 守护在线安全 闯关地图
+image: img/map-u8.webp
+style: kid
+intro: 欢迎来到云上灯城！跟小灯闯过四关，一起守护在线家园吧！
+levels:
+- {lesson: u8-1, x: 32.6, y: 77.1}
+- {lesson: u8-2, x: 54.7, y: 62.3}
+- {lesson: u8-3, x: 73.4, y: 48.9}
+- {lesson: u8-4, x: 87.2, y: 37.8}
+chest: {x: 94.0, y: 42.0}

@@ -12,10 +12,10 @@ import json
 import sys
 
 from common import (
-    GEN_MARK, PACK_DIR, PLANNER_MODEL, ROOT, RUN, Flow, dump_yaml, lesson_work, read_json, respond_json, sha, write_json,
-    write_text,
+    GEN_MARK, PACK_DIR, PLANNER_MODEL, ROOT, RUN, Fatal, Flow, dump_yaml, is_low, lesson_work, read_json, respond_json, sha,
+    write_json, write_text,
 )
-from plan import load_plan
+from plan import load_plan, low_game_problems
 
 from app.agent import games as games_mod  # noqa: E402
 from app.agent.generators.base import theme_css  # noqa: E402
@@ -37,7 +37,10 @@ async def solve(html: str, path) -> str:
     if not CHROME_OK:
         return "跳过（没有 Chrome）"
     async with _chrome_sem:
-        return await asyncio.to_thread(autosolve, path.as_uri())
+        res = await asyncio.to_thread(autosolve, path.as_uri())
+        if res.startswith("失败（Chrome") or res.startswith("失败（Timeout") or res.startswith("失败（OSError"):
+            res = await asyncio.to_thread(autosolve, path.as_uri())     # Chrome 本身偶发失败：再跑一次，不算配置问题
+        return res
 
 
 def _yaml_cfg(cfg: dict) -> dict:
@@ -54,10 +57,13 @@ def _yaml_cfg(cfg: dict) -> dict:
 async def one(tb, lesson, *, force: bool) -> dict | None:
     pd = load_plan(tb.id, lesson.id)
     if not pd:
+        RUN.mark(tb.id, lesson.id, "games", "skip：没有策划结果" if lesson.topics else "skip：暂未收录")
         return None
     act = next((a for a in pd["plan"]["activities"] if a["kind"] == "play"), None)
     if not act:
+        RUN.mark(tb.id, lesson.id, "games", "skip：策划里没有小游戏")
         return None
+    low = is_low(pd["profile"])
     from assemble import game_id
 
     topic = act.get("topic") or pd["topics"][0]
@@ -72,10 +78,11 @@ async def one(tb, lesson, *, force: bool) -> dict | None:
     key = sha(tmpl, cfg)
     if not force and state.get("key") == key and state.get("ok") and out.is_file():
         RUN.note("games", f"{lesson.id} 缓存命中（{tmpl}）")
+        RUN.mark(tb.id, lesson.id, "games", f"cached（{tmpl}）")
         return state
     result, errs = "", []
     for k in range(2):
-        errs = games_mod.validate_config(tmpl, cfg)
+        errs = games_mod.validate_config(tmpl, cfg) + (low_game_problems(tmpl, cfg) if low else [])
         if not errs:
             html = games_mod.render_game(tmpl, cfg, theme_css())
             result = await solve(html, work / "game.html")
@@ -89,7 +96,8 @@ async def one(tb, lesson, *, force: bool) -> dict | None:
                 "你在修一个教学小游戏的配置 JSON。按模板 schema 改正问题，保持教学内容正确、贴合原意。只输出改好的完整配置 JSON。",
                 f"模板：{tmpl}\n问题：{'；'.join(errs)}\n原配置：{json.dumps(cfg, ensure_ascii=False)}",
                 kind="game-fix",
-                check=lambda c: games_mod.validate_config(tmpl, {**c, "style": pd["style"]}) if isinstance(c, dict) else ["要对象"],
+                check=lambda c: (games_mod.validate_config(tmpl, {**c, "style": pd["style"]})
+                                 + (low_game_problems(tmpl, c) if low else [])) if isinstance(c, dict) else ["要对象"],
             )
             cfg = {**fixed, "style": pd["style"]}
     ok = result == "3 星" or result.startswith("跳过")
@@ -100,8 +108,10 @@ async def one(tb, lesson, *, force: bool) -> dict | None:
                 f"# 模板 backend/app/agent/templates/generators/games/{tmpl}.html（配置说明见模板顶部）；无头 Chrome 自动通关：{result}")
         write_text(out, dump_yaml(body, head))
         RUN.note("games", f"{lesson.id} {tmpl} 通过（{result}）")
+        RUN.mark(tb.id, lesson.id, "games", f"ok（{tmpl} {result}）")
     else:
         RUN.problem("games", f"{tb.id}/{lesson.id} 小游戏 {tmpl} 没通过：{'；'.join(errs)}")
+        RUN.mark(tb.id, lesson.id, "games", f"FAIL：{tmpl} 没通过自动通关，场景里不放玩一玩")
     write_json(state_p, state)
     return state
 
@@ -112,7 +122,10 @@ async def run(tb, sel, *, force: bool = False) -> dict:
     for (_, ls), r in zip(sel, res):
         if isinstance(r, Exception):
             fail += 1
-            RUN.problem("games", f"{ls.id}：{r!r}"[:400])
+            RUN.problem("games", f"{tb.id}/{ls.id}：{r!r}"[:400])
+            RUN.mark(tb.id, ls.id, "games", f"FAIL：{r!r}")
+            if isinstance(r, Fatal):
+                raise r
         elif r:
             ok += bool(r.get("ok"))
             fail += not r.get("ok")

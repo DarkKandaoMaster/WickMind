@@ -2,7 +2,9 @@
 
 - 手写样板（第一行没有 GEN_MARK）不覆盖。
 - 没通过自动通关的小游戏、还没生成的绘本、没画出来的卡片插图：对应活动 / visual 不写（yaml 永远和已有素材一致）。
-- 写完一批立刻 load_pack；不通过就把这批新写的 yaml 挪回草稿区（data/scenegen/<tb>/rejected/），保证课程包始终能加载。
+- 写完一批立刻 load_pack；不通过就整批先撤回，再一课一课重新写入、每课 load_pack，只把出问题的那几课挪回草稿区
+  （data/scenegen/<tb>/rejected/），别的课照常落盘，课程包始终能加载。
+- check：load_pack + 每课 Pack.scene()，再按前端实际尺寸查入口间距（layouts.scene_entry_problems，手写样板也查）。
 """
 
 from __future__ import annotations
@@ -42,7 +44,10 @@ def scene_yaml(tb, lesson, pd: dict, img: dict) -> tuple[dict, list[str]]:
         kind = a["kind"]
         aid = ACT_ID[kind]
         topic = a.get("topic") or first
-        e = entries[a["slot"]]
+        e = entries.get(a["slot"])
+        if e is None:
+            notes.append(f"{a.get('label', kind)}（{a['slot']}）：气泡位不够，这个非核心入口不放")
+            continue
         if e["type"] == "object":
             entry = Flow(type="object", x=e["x"], y=e["y"], w=e["w"], h=e["h"], skin=e["skin"], label=a["label"], sub=a["sub"])
         else:
@@ -109,39 +114,80 @@ def _header(tb, lesson, pd: dict, img: dict) -> str:
     )
 
 
+def _restore(out, old, rej) -> None:
+    rej.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(out, rej / out.name)
+    if old is None:
+        shutil.move(str(out), str(rej / (out.name + ".moved")))
+    else:
+        write_text(out, old)
+
+
 async def run(tb, sel) -> dict:
     written, skipped = [], []
-    backups: dict = {}
+    pending: dict = {}          # out → (lesson_id, 新内容, 旧内容)
     for _, ls in sel:
         out = PACK_DIR / "scenes" / tb.id / "lessons" / f"{ls.id}.yaml"
         if not is_generated(out):
             skipped.append(ls.id)
+            RUN.mark(tb.id, ls.id, "write", "skip：手写样板")
             continue
         pd = load_plan(tb.id, ls.id)
         img = read_json(lesson_work(tb.id, ls.id) / "images.json", {})
         if not pd or not img.get("entries") or not (PACK_DIR / "scenes" / tb.id / img.get("image", "-")).is_file():
+            if ls.topics:
+                RUN.mark(tb.id, ls.id, "write", "skip：缺策划或场景图（用通用场景）")
             continue
-        data, notes = scene_yaml(tb, ls, pd, img)
+        try:
+            data, notes = scene_yaml(tb, ls, pd, img)
+        except Exception as e:  # noqa: BLE001
+            RUN.problem("write", f"{tb.id}/{ls.id} 拼场景 yaml 失败：{e!r}"[:400])
+            RUN.mark(tb.id, ls.id, "write", f"FAIL：{e!r}")
+            continue
         for n in notes:
             RUN.note("write", f"{ls.id}：{n}")
-        backups[out] = out.read_text(encoding="utf-8") if out.exists() else None
-        write_text(out, dump_yaml(data, _header(tb, ls, pd, img)))
-        written.append(ls.id)
-    if written:
+        text = dump_yaml(data, _header(tb, ls, pd, img))
+        prev = out.read_text(encoding="utf-8") if out.exists() else None
+        if prev is not None and prev.split("\n", 1)[1:] == text.split("\n", 1)[1:]:
+            RUN.mark(tb.id, ls.id, "write", "ok（没有变化）")      # 只差第一行的时间戳：不重写，免得 git 里来回变
+            continue
+        pending[out] = (ls.id, text, prev)
+    if not pending:
+        return {"written": written, "skipped_handwritten": skipped}
+    for out, (_lid, text, _old) in pending.items():
+        write_text(out, text)
+    rej = WORK / tb.id / "rejected"
+    try:
+        pack(fresh=True)
+        written = [lid for lid, _t, _o in pending.values()]
+        RUN.note("write", f"写了 {len(written)} 课场景 yaml，load_pack 通过", lessons=",".join(written))
+    except Exception as e:  # noqa: BLE001
+        RUN.note("write", f"整批 load_pack 不通过，逐课重试：{str(e)[:300]}")
+        # 先整批撤回：原来就有的文件写回旧内容，原来没有的挪到草稿区暂存（不删文件）
+        for out, (_lid, _t, old) in pending.items():
+            if old is not None:
+                write_text(out, old)
+            elif out.exists():
+                rej.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(out), str(rej / (out.name + ".hold")))
         try:
             pack(fresh=True)
-            RUN.note("write", f"写了 {len(written)} 课场景 yaml，load_pack 通过", lessons=",".join(written))
-        except Exception as e:  # noqa: BLE001
-            RUN.problem("write", f"load_pack 不通过，这批 yaml 挪回草稿区：{e}"[:2000])
-            rej = WORK / tb.id / "rejected"
-            rej.mkdir(parents=True, exist_ok=True)
-            for out, old in backups.items():
-                shutil.copy2(out, rej / out.name)
-                if old is None:
-                    shutil.move(str(out), str(rej / (out.name + ".moved")))
-                else:
-                    write_text(out, old)
-            written = []
+        except Exception as e0:  # noqa: BLE001
+            RUN.problem("write", f"撤回本批后 load_pack 仍不通过（问题不在这批场景 yaml）：{e0}"[:1500])
+            return {"written": [], "skipped_handwritten": skipped, "load_pack": "broken"}
+        for out, (lid, text, old) in pending.items():
+            write_text(out, text)
+            try:
+                pack(fresh=True)
+                written.append(lid)
+            except Exception as e1:  # noqa: BLE001
+                RUN.problem("write", f"{tb.id}/{lid} 场景 yaml 让 load_pack 不通过，挪回草稿区：{e1}"[:1500])
+                RUN.mark(tb.id, lid, "write", "FAIL：load_pack 不通过（见问题清单）")
+                _restore(out, old, rej)
+        RUN.note("write", f"逐课写入：{len(written)} 课通过", lessons=",".join(written))
+    for out, (lid, _t, _o) in pending.items():
+        if lid in written:
+            RUN.mark(tb.id, lid, "write", "ok")
     return {"written": written, "skipped_handwritten": skipped}
 
 
@@ -152,12 +198,20 @@ async def check(tb, sel) -> dict:
     except Exception as e:  # noqa: BLE001
         RUN.problem("check", f"load_pack 失败：{e}"[:2000])
         return {"ok": False}
+    import layouts
+
     summary = {}
     for _, ls in sel:
         sc = pk.scene(tb.id, ls.id)
         if sc is None:
-            RUN.problem("check", f"{ls.id} 没有场景")
+            RUN.problem("check", f"{tb.id}/{ls.id} 没有场景")
             continue
         summary[ls.id] = {"default": sc.default, "activities": [f"{a.id}:{a.kind}" for a in sc.activities]}
         RUN.note("check", f"{ls.id} {'通用场景' if sc.default else '专属场景'}", acts=" ".join(summary[ls.id]["activities"]))
+        if not sc.default:
+            ents = [a.entry.model_dump() if hasattr(a.entry, "model_dump") else dict(a.entry) for a in sc.activities]
+            probs = layouts.scene_entry_problems(ents, sc.style or "kid")
+            for p in probs:
+                RUN.problem("check", f"{tb.id}/{ls.id} 入口间距：{p}")
+            summary[ls.id]["spacing"] = probs
     return {"ok": True, "pack": PACK_ID, "lessons": summary}

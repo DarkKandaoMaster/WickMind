@@ -72,11 +72,68 @@ def client():
         s = get_settings()
         if not s.openai_api_key:
             raise SystemExit("没有 OPENAI_API_KEY（config/.env）")
+        # SDK 自己只快速重试 2 次（0.5～8 s）；长时间无人值守靠下面 api() 的指数退避（5 s 起，最长 2 分钟，共 6 次）
         _client = AsyncOpenAI(
             api_key=s.openai_api_key, base_url=s.openai_base_url,
-            timeout=httpx.Timeout(600.0, connect=20.0), max_retries=4,
+            timeout=httpx.Timeout(600.0, connect=20.0), max_retries=2,
         )
     return _client
+
+
+class Fatal(RuntimeError):
+    """继续跑也没用的错误（key 无效 / 没额度 / 没权限）：整次运行停下（已完成的照常落盘、写日志）。"""
+
+
+RETRY_TRIES = 6
+RETRY_BASE = 5.0
+RETRY_MAX = 120.0
+
+
+def _retryable(e: BaseException) -> tuple[bool, str]:
+    """(可重试?, 说明)。超时 / 连接错误 / 429（限速）/ 5xx 重试；没额度 / 401 / 403 → Fatal；其它（400 之类）不重试。"""
+    import openai
+
+    if isinstance(e, (openai.APITimeoutError, openai.APIConnectionError)):
+        return True, type(e).__name__
+    if isinstance(e, openai.APIStatusError):
+        code = e.status_code
+        body = str(getattr(e, "body", "") or e)
+        if code == 429 and ("insufficient_quota" in body or "billing" in body.lower()):
+            raise Fatal(f"OpenAI 额度用完：{body[:200]}") from e
+        if code in (401, 403) and "model" not in body.lower():
+            raise Fatal(f"OpenAI 鉴权失败（{code}）：{body[:200]}") from e
+        if code in (408, 409, 429) or code >= 500:
+            return True, f"HTTP {code}"
+        return False, f"HTTP {code}"
+    if isinstance(e, (asyncio.TimeoutError, TimeoutError, ConnectionError)):
+        return True, type(e).__name__
+    return False, type(e).__name__
+
+
+async def api(kind: str, fn, *args, **kw):
+    """调一次 OpenAI 接口（fn = client().xxx.create 之类的协程函数），超时 / 429 / 5xx 指数退避重试。"""
+    import random as _r
+
+    if RUN.fatal:
+        raise Fatal(RUN.fatal)
+    for k in range(RETRY_TRIES):
+        try:
+            return await fn(*args, **kw)
+        except Fatal:
+            raise
+        except Exception as e:  # noqa: BLE001
+            try:
+                ok, why = _retryable(e)
+            except Fatal as f:
+                RUN.fatal = str(f)
+                RUN.problem("api", f"致命错误，停止后续调用：{f}")
+                raise
+            if not ok or k == RETRY_TRIES - 1:
+                raise
+            wait = min(RETRY_MAX, RETRY_BASE * (2.5 ** k)) * (0.8 + 0.4 * _r.random())
+            RUN.note("api", f"{kind} 调用失败（{why}），{wait:.0f} s 后第 {k + 2} 次", err=str(e)[:160])
+            await asyncio.sleep(wait)
+    raise RuntimeError("unreachable")
 
 
 # ---------------------------------------------------------------- 运行记录
@@ -88,6 +145,10 @@ class Run:
     problems: list[str] = field(default_factory=list)
     steps: dict[str, dict] = field(default_factory=dict)
     args: dict = field(default_factory=dict)
+    # 每课各步结果：{"<tb>/<lesson>": {"plan": "ok" | "cached" | "skip：…" | "FAIL：…", ...}}
+    lessons: dict[str, dict[str, str]] = field(default_factory=dict)
+    fatal: str = ""
+    _saved: float = 0.0
 
     def usage(self, kind: str, model: str, **kw: Any) -> None:
         row = {"t": round(time.time() - self.started, 1), "kind": kind, "model": model, **kw}
@@ -99,10 +160,16 @@ class Run:
         self.events.append(row)
         extra = " ".join(f"{k}={v}" for k, v in kw.items() if not isinstance(v, (dict, list)))
         print(f"[{row['t']:>7.1f}s] {step}: {msg} {extra}".rstrip(), flush=True)
+        if time.time() - self._saved > 30:      # 被 kill 时最多丢 30 s 的日志
+            self.save()
 
     def problem(self, step: str, msg: str) -> None:
         self.problems.append(f"{step}: {msg}")
         self.note(step, "⚠ " + msg)
+
+    def mark(self, tb_id: str, lesson_id: str, step: str, status: str) -> None:
+        """记一课某一步的结果（汇总表用）。status：ok / cached / skip：原因 / FAIL：原因。"""
+        self.lessons.setdefault(f"{tb_id}/{lesson_id}", {})[step] = status[:160]
 
     def totals(self) -> dict:
         by_model: dict[str, dict] = {}
@@ -115,18 +182,59 @@ class Run:
                     m[k] = round(m.get(k, 0) + c[k], 1)
         return {"usd": round(sum(c["usd"] for c in self.calls), 3), "by_model": by_model}
 
+    def log_path(self) -> Path:
+        ts = time.strftime("%Y%m%d-%H%M%S", time.localtime(self.started))
+        return LOG_DIR / f"scenegen-{ts}.json"
+
     def save(self) -> Path:
         LOG_DIR.mkdir(parents=True, exist_ok=True)
-        ts = time.strftime("%Y%m%d-%H%M%S", time.localtime(self.started))
-        p = LOG_DIR / f"scenegen-{ts}.json"
+        self._saved = time.time()
+        p = self.log_path()
         data = {
             "started": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(self.started)),
             "seconds": round(time.time() - self.started, 1),
-            "args": self.args, "totals": self.totals(), "steps": self.steps,
-            "problems": self.problems, "events": self.events, "calls": self.calls,
+            "args": self.args, "totals": self.totals(), "steps": self.steps, "fatal": self.fatal,
+            "problems": self.problems, "lessons": self.lessons, "events": self.events, "calls": self.calls,
         }
-        p.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp = p.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp.replace(p)
         return p
+
+    def report(self) -> str:
+        """人看的汇总：每课各步结果表 + 问题清单 + 花费（本次 / 历次 scenegen 日志累计）。"""
+        lines = []
+        steps = ["plan", "images", "quiz", "games", "stories", "write", "voice"]
+        if self.lessons:
+            lines.append("每课各步结果（ok 新做 / cached 缓存 / skip 跳过 / FAIL 失败）：")
+            for key, st in self.lessons.items():
+                cells = [f"{s}={st[s]}" for s in steps if s in st] + [f"{s}={v}" for s, v in st.items() if s not in steps]
+                lines.append(f"  {key}: " + "  ".join(cells))
+        fails = [(k, s, v) for k, st in self.lessons.items() for s, v in st.items() if v.startswith("FAIL")]
+        lines.append(f"\n失败 {len(fails)} 项；问题 {len(self.problems)} 条" + ("：" if self.problems else ""))
+        for x in self.problems:
+            lines.append("  - " + x)
+        t = self.totals()
+        cum = cumulative_usd(exclude=self.log_path())
+        lines.append(f"\n花费估计：本次 ≈ {t['usd']} 美元；历次 scenegen 日志累计（含本次）≈ {round(cum + t['usd'], 2)} 美元；"
+                     f"用时 {time.time() - self.started:.0f} s")
+        for m, v in t["by_model"].items():
+            lines.append(f"  {m}: {v}")
+        if self.fatal:
+            lines.append(f"\n!! 致命错误，运行提前停止：{self.fatal}")
+        return "\n".join(lines)
+
+
+def cumulative_usd(exclude: Path | None = None) -> float:
+    tot = 0.0
+    for f in LOG_DIR.glob("scenegen-*.json"):
+        if exclude is not None and f == exclude:
+            continue
+        try:
+            tot += float(json.loads(f.read_text(encoding="utf-8"))["totals"]["usd"])
+        except Exception:  # noqa: BLE001
+            continue
+    return tot
 
 
 RUN = Run()
@@ -160,7 +268,7 @@ async def respond(
         kw["max_output_tokens"] = max_output_tokens
     async with _llm_sem:
         t0 = time.time()
-        r = await client().responses.create(**kw)
+        r = await api(kind, client().responses.create, **kw)
     u = getattr(r, "usage", None)
     RUN.usage(kind, model, input=getattr(u, "input_tokens", 0) or 0, output=getattr(u, "output_tokens", 0) or 0,
               secs=round(time.time() - t0, 1))
@@ -368,7 +476,9 @@ def lesson_pages(lesson: loader.Lesson, unit: loader.Unit) -> tuple[int | None, 
 
 
 def select_lessons(tb: loader.Textbook, units: list[str] | None, lessons: list[str] | None):
-    """[(unit, lesson)]：按单元 / 课筛选（都不给 = 全书）。"""
+    """[(unit, lesson)]：按单元 / 课筛选（都不给 / units = ["all"] = 全书）。"""
+    if units and "all" in units:
+        units = None
     out = []
     for u in tb.units:
         if units and u.id not in units:
@@ -382,6 +492,14 @@ def select_lessons(tb: loader.Textbook, units: list[str] | None, lessons: list[s
 
 def style_of(profile: loader.Profile) -> str:
     return profile.scene_style or "kid"
+
+
+# 学段细分（同一画风里低年级更简单）：p1 = 小学低年级（字更少、句子更短、多比喻、小游戏更小）
+LOW_PROFILES = {"p1"}
+
+
+def is_low(profile_id: str) -> bool:
+    return profile_id in LOW_PROFILES
 
 
 def to_webp(raw: bytes, out: Path, long_side: int = 1920, max_kb: int = 400) -> tuple[int, int]:

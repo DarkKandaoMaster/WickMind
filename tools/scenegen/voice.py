@@ -20,7 +20,9 @@ import subprocess
 import time
 from pathlib import Path
 
-from common import AUDIO_MODEL, PACK_DIR, RUN, TRANSCRIBE_MODEL, TTS_MODEL, VOICE, client, pack, read_json, style_of, write_json
+from common import (
+    AUDIO_MODEL, PACK_DIR, RUN, TRANSCRIBE_MODEL, TTS_MODEL, VOICE, Fatal, api, client, pack, read_json, style_of, write_json,
+)
 
 from app.speech import tts as backend_tts  # noqa: E402
 
@@ -131,7 +133,7 @@ def duration(path: Path) -> float:
 # ---------------------------------------------------------------- 合成
 async def _gpt_audio(text: str, style: str) -> bytes:
     t0 = time.time()
-    r = await client().chat.completions.create(
+    r = await api("voice", client().chat.completions.create,
         model=AUDIO_MODEL, modalities=["text", "audio"], audio={"voice": VOICE, "format": "mp3"},
         messages=[{"role": "system", "content": STYLES[style] + READ_ONLY}, {"role": "user", "content": text}],
     )
@@ -144,7 +146,7 @@ async def _gpt_audio(text: str, style: str) -> bytes:
 
 async def _tts(text: str, style: str) -> bytes:
     t0 = time.time()
-    r = await client().audio.speech.create(model=TTS_MODEL, voice=VOICE, input=text, instructions=STYLES[style],
+    r = await api("voice-tts", client().audio.speech.create, model=TTS_MODEL, voice=VOICE, input=text, instructions=STYLES[style],
                                            response_format="mp3")
     data = r.content
     RUN.usage("voice-tts", TTS_MODEL, seconds=len(text) / 4.5, secs=round(time.time() - t0, 1))
@@ -152,7 +154,7 @@ async def _tts(text: str, style: str) -> bytes:
 
 
 async def _transcribe(raw: bytes, seconds: float, model: str = TRANSCRIBE_MODEL) -> str:
-    r = await client().audio.transcriptions.create(model=model, file=("line.mp3", raw, "audio/mpeg"),
+    r = await api("transcribe", client().audio.transcriptions.create, model=model, file=("line.mp3", raw, "audio/mpeg"),
                                                    language="zh", prompt="说话的是学习助手“小灯”。")
     RUN.usage("transcribe", model, seconds=seconds)
     return r.text or ""
@@ -228,6 +230,8 @@ async def ensure(text: str, profile, *, force: bool = False) -> dict | None:
         for k in range(MAX_TRIES):
             try:
                 raw = await _gpt_audio(text, style)
+            except Fatal:
+                raise
             except Exception as e:  # noqa: BLE001
                 tries.append({"err": str(e)[:200]})
                 continue
@@ -246,6 +250,8 @@ async def ensure(text: str, profile, *, force: bool = False) -> dict | None:
                 best = ((chk["ok"], chk["sim"]), raw, chk, TTS_MODEL)
                 RUN.problem("voice", f"gpt-audio {MAX_TRIES} 次都不合格，改用 {TTS_MODEL}（相似度 {chk['sim']}，"
                                      f"{'合格' if chk['ok'] else '仍不合格，需人听'}）：{text[:40]}")
+            except Fatal:
+                raise
             except Exception as e:  # noqa: BLE001
                 RUN.problem("voice", f"配音失败：{text[:40]}：{e}")
                 if best is None:
@@ -313,14 +319,21 @@ async def run(tb, sel, *, force: bool = False, units=None) -> dict:
     lines = lines_for(tb, sel, units)
     RUN.note("voice", f"收集到 {len(lines)} 句台词")
     res = await asyncio.gather(*(ensure(t, p, force=force) for _, t, p in lines), return_exceptions=True)
-    stats = {"lines": len(lines), "ok": 0, "first_try": 0, "retried": 0, "fallback_tts": 0, "failed": 0, "seconds": 0.0}
+    stats = {"lines": len(lines), "ok": 0, "first_try": 0, "retried": 0, "fallback_tts": 0, "failed": 0, "audio_s": 0.0}
+    per: dict[str, list[int]] = {}
     for (src, t, _), r in zip(lines, res):
+        lid = src.split(".", 1)[0]
+        cnt = per.setdefault(lid, [0, 0])
         if isinstance(r, Exception) or r is None:
             stats["failed"] += 1
-            RUN.problem("voice", f"{src}：{r!r}"[:300])
+            cnt[1] += 1
+            RUN.problem("voice", f"{tb.id}/{src}：{r!r}"[:300])
+            if isinstance(r, Fatal):
+                raise r
             continue
+        cnt[0] += 1
         stats["ok"] += 1
-        stats["seconds"] = round(stats["seconds"] + (r.get("seconds") or 0), 1)
+        stats["audio_s"] = round(stats["audio_s"] + (r.get("seconds") or 0), 1)
         if r.get("model") == TTS_MODEL:
             stats["fallback_tts"] += 1
         elif r.get("tries", 1) > 1:
@@ -330,6 +343,9 @@ async def run(tb, sel, *, force: bool = False, units=None) -> dict:
     # 绘本页音频复制成 stories/<id>/p<k>.mp3（接口按这个文件名找）
     copied = copy_story_audio(tb, sel)
     stats["story_audio"] = copied
+    for lid, (ok, bad) in per.items():
+        if lid != "map":
+            RUN.mark(tb.id, lid, "voice", f"ok（{ok} 句）" if not bad else f"FAIL：{bad} 句没配上（重跑会补）")
     RUN.note("voice", "配音完成", **{k: v for k, v in stats.items()})
     return stats
 

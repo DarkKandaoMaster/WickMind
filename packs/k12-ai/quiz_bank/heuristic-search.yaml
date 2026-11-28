@@ -10,6 +10,7 @@ items:
     pairs: [[初始状态, 小华位于 A 站], [动作, 从当前站乘车到一个相邻站], [目标测试, 判断当前站是否为 G 站], [路径代价, 沿所选路线各段乘车时间之和]]
     explanation: 初始状态和目标测试分别说明从哪里出发、怎样判断到达；动作决定怎样移动，路径代价用来比较路线。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-3]
     source: 自编
   - id: sg-heuristic-search-p4-02
     type: choice
@@ -20,6 +21,7 @@ items:
     answer: 1
     explanation: 两个节点表示同一个车站，但根节点表示尚未出发，另一个节点记录了经过 B 再回到 A 的路径。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-3]
     source: 自编
   - id: sg-heuristic-search-p4-03
     type: order
@@ -29,6 +31,7 @@ items:
     steps: [A, B, C, D, E]
     explanation: A 出队后队列为 B、C；B 出队时，D、E 排在 C 后面。因此接下来依次取出 C、D、E。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-3]
     source: 自编
   - id: sg-heuristic-search-p4-04
     type: truefalse
@@ -38,6 +41,7 @@ items:
     answer: false
     explanation: 深度优先搜索先沿一个分支深入，可能先遇到较深的目标，而另一个尚未搜索的分支上有更浅的目标。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-3]
     source: 自编
   - id: sg-heuristic-search-p4-05
     type: choice
@@ -48,6 +52,7 @@ items:
     answer: 1
     explanation: 分别计算 g+h：甲为 2+6=8，乙为 5+2=7，丙为 8+1=9。乙的估价最小，优先出队。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-3]
     source: 自编
   - id: sg-heuristic-search-p4-06
     type: fill
@@ -58,6 +63,7 @@ items:
     normalize: number
     explanation: 两个方向的坐标差绝对值分别为 4 和 3，因此曼哈顿距离为 4+3=7。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-3]
     source: 自编
   - id: sg-heuristic-search-p4-07
     type: choice
@@ -68,6 +74,7 @@ items:
     answer: 2
     explanation: 当 h=0 时，f=g，A* 只按累计路径代价排序。道路长短可能不同，走过的路段少不代表累计距离短。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-3]
     source: 自编
   - id: sg-heuristic-search-p4-08
     type: truefalse
@@ -77,6 +84,7 @@ items:
     answer: true
     explanation: 可采纳要求对每个状态都不高估真实剩余代价。仅这一站出现 10 大于 8 的情况，就已违反要求。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u2-3]
     source: 自编
   - id: sg-heuristic-search-p4-09
     type: choice
@@ -87,6 +95,7 @@ items:
     answer: 0
     explanation: 局面评分为比较候选走法提供依据，是对优劣的估计，并不能代替终局的胜负判断。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u4-3]
     source: 自编
   - id: sg-heuristic-search-p4-10
     type: choice
@@ -97,6 +106,7 @@ items:
     answer: 1
     explanation: 对手会使己方得分尽量低，甲、乙两支分别取较小值 −2 和 3。己方再取两者中较大的 3，所以选乙。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u4-3]
     source: 自编
   - id: sg-heuristic-search-p4-11
     type: truefalse
@@ -106,6 +116,7 @@ items:
     answer: true
     explanation: 对手取较小值，所以乙分支的最终评分至多是 2；即使其他应对能给己方更高分，乙也不会优于能保证 5 分的甲。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u4-3]
     source: 自编
   - id: sg-heuristic-search-p4-12
     type: choice
@@ -116,5 +127,6 @@ items:
     answer: 2
     explanation: 蒙特卡洛树搜索是采样式搜索，不要求遍历整棵游戏树，也不等同于查询已有棋谱。
     profiles: [p4]
+    lessons: [gz-zj-xb4/u4-3]
     source: 自编
   # --- scenegen p4 结束 ---

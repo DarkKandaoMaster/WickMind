@@ -132,6 +132,7 @@ items:
     answer: 1
     explanation: 只有发现更大的数才需要改写，这样A卡上始终是目前见过的最大数。
     profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-1]
     source: 自编
   - id: sg-sorting-p2-02
     type: fill
@@ -142,6 +143,7 @@ items:
     normalize: number
     explanation: 3比6小，不改；8比6大，改成8。5比8小，不改；9比8大，改成9，共改写2次。
     profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-1]
     source: 自编
   - id: sg-sorting-p2-03
     type: choice
@@ -152,6 +154,7 @@ items:
     answer: 2
     explanation: 先记住4，看到3改记3，看到1改记1，最后的2不比1小。把最小的1和首位的4交换，得到1、3、4、2。
     profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-2]
     source: 自编
   - id: sg-sorting-p2-04
     type: order
@@ -161,6 +164,7 @@ items:
     steps: [从五张中找最大数, 把最大数放到首位, 在剩下四张中找最大数, 把选中的数放到第二位]
     explanation: 每轮都从还没排好的卡片中挑出最大的，放到这几张卡片的最前面。
     profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-2]
     source: 自编
   - id: sg-sorting-p2-05
     type: choice
@@ -171,6 +175,7 @@ items:
     answer: 0
     explanation: 3和1交换，变成1、3、4、2；接着3和4不换；最后4和2交换，得到1、3、2、4。
     profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-3]
     source: 自编
   - id: sg-sorting-p2-06
     type: truefalse
@@ -180,6 +185,7 @@ items:
     answer: false
     explanation: 冒泡排序每次比较的是相邻两张卡片，不能跳过中间的卡片交换。
     profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-3]
     source: 自编
   - id: sg-sorting-p2-07
     type: fill
@@ -190,6 +196,7 @@ items:
     normalize: number
     explanation: 第一轮有5张卡片，相邻比较4次。以后每轮少比一次，共比较4＋3＋2＋1＝10次。
     profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-4]
     source: 自编
   - id: sg-sorting-p2-08
     type: choice
@@ -200,6 +207,7 @@ items:
     answer: 1
     explanation: 同样是把这些数排好，两种算法用的步骤不同，需要比较的次数也可能相差很大。
     profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-4]
     source: 自编
   - id: sg-sorting-p2-09
     type: match
@@ -209,6 +217,7 @@ items:
     pairs: [[7岁11个月, 满7岁未满8岁], [刚满8岁, 满8岁未满9岁], [9岁2个月, 满9岁未满10岁]]
     explanation: 看已经过了第几个生日：7岁11个月还没满8岁，刚过8岁生日就进满8岁的桶。
     profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-5]
     source: 自编
   - id: sg-sorting-p2-10
     type: order
@@ -218,6 +227,7 @@ items:
     steps: [划分年龄段并设桶, 把每张卡放进对应的桶, 把各桶内的卡从小到大排, 按年龄段从小到大接起来]
     explanation: 分桶先把大任务拆小。桶里排好后，还要先取年龄小的桶，再取年龄大的桶，整排才有序。
     profiles: [p2]
+    lessons: [ys-xxkj-g5/u5-5]
     source: 自编
   - id: sg-sorting-p2-11
     type: choice
@@ -228,6 +238,7 @@ items:
     answer: 2
     explanation: 甲给乙、丙各投一票，乙给丙投一票，丙给甲投一票。丙有两票，甲和乙各有一票，所以丙排第一。
     profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-4]
     source: 自编
   - id: sg-sorting-p2-12
     type: truefalse
@@ -237,5 +248,6 @@ items:
     answer: true
     explanation: 排序后，可以先看与问题更相关的网页，不必逐个翻看许多不相关的结果。
     profiles: [p2]
+    lessons: [ys-xxkj-g5/u7-4]
     source: 自编
   # --- scenegen p2 结束 ---

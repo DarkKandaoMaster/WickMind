@@ -1,0 +1,59 @@
+# scenegen 生成（tools/scenegen/quiz.py）：什么是人工智能 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: what-is-ai
+items:
+  # --- scenegen p1 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-what-is-ai-p1-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 人工智能让机器学着像人一样做什么？
+    options: [长高长大, 认东西、做判断, 吃饭睡觉]
+    answer: 1
+    explanation: 认出照片里的小猫，原本要人动脑筋。人工智能让机器也能学着做这样的事。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-2]
+    source: 自编
+  - id: sg-what-is-ai-p1-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 你说“放首儿歌”，音箱要先做到哪件事？
+    options: [认出你的照片, 画出儿歌里的花, 听懂你的话]
+    answer: 2
+    explanation: 音箱先从你的话里认出你想听儿歌，再按你的要求播放。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-2]
+    source: 自编
+  - id: sg-what-is-ai-p1-03
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 扫地机器人做哪件事时，用到了“判断”？
+    options: [遇到桌腿选路绕开, 被爸爸抱到客厅, 被妈妈擦干净]
+    answer: 0
+    explanation: 桌腿挡住了路，机器人自己决定换个方向走，这就是在做判断。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-2]
+    source: 自编
+  - id: sg-what-is-ai-p1-04
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 机器能认出照片里的小狗，就说明它像人一样懂小狗。
+    answer: false
+    explanation: 机器可以从许多小狗的照片中学着认小狗。认得出小狗，不等于像人一样懂小狗。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-2]
+    source: 自编
+  - id: sg-what-is-ai-p1-05
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 哪件事说明机器能按你的话画一幅新图？
+    options: [打开一张熊猫照片, 照你说的画熊猫滑雪, 把你的熊猫画放大]
+    answer: 1
+    explanation: 你说出想看的样子，机器就按要求画出来。打开照片和放大画，都只是在看已有的图。
+    profiles: [p1]
+    lessons: [ys-xxkj-g3/u8-2]
+    source: 自编
+  # --- scenegen p1 结束 ---
