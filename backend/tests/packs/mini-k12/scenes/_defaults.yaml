@@ -8,6 +8,7 @@ kid:
   unmapped_intro: 「{lesson}」还在准备。
   unmapped_title: {type: object, x: 2, y: 20, w: 20, h: 20, skin: wood, label: "{number} {lesson}", sub: 这一课还在准备}
   unmapped_ask: {type: object, x: 75, y: 35, w: 15, h: 20, skin: chalk, icon: question, label: 问问小灯, sub: 想知道什么都行}
+  free_ask: {type: object, x: 75, y: 45, w: 15, h: 20, skin: chalk, icon: question, label: 问问小灯, sub: "「{topic}」哪里不懂就问我"}
   sticker: {id: level-star, title: 闯关小星星}
   activities:
     - {id: learn, kind: notes, core: true, entry: {type: object, x: 2, y: 20, w: 20, h: 20, skin: wood, label: 讲一讲, sub: "{topic}"}}

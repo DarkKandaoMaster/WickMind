@@ -16,10 +16,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, type Artifact, type JudgeResult, type Textbook, type WidgetEvent } from "@/lib/api";
 import { ArtifactFrame } from "@/components/workspace/artifact-frame";
-import { gameApi, normalizeScene, type NotesCard, type Scene, type SceneActivity, type SceneProgress, type SceneStyle } from "@/lib/game";
+import { gameApi, normalizeScene, type NotesCard, type Scene, type SceneActivity, type SceneEntry, type SceneProgress, type SceneStyle } from "@/lib/game";
 import { lessonHref, useLessonSession } from "@/lib/lesson";
 import { say, stopVoice } from "@/lib/voice";
 import { useChat } from "@/store/chat";
+import { LampPanel } from "@/components/lamp/lamp-panel";
 import { findLesson, useCourse } from "@/store/course";
 import { useLearning } from "@/store/learning";
 import type { Profile } from "@/lib/api";
@@ -249,6 +250,17 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
   const current = activities.find((a) => a.id === openId) ?? null;
   const [win, setWin] = useState(false);
   const sheetOpen = !!current || win;
+  // "问问小灯"物件（通用场景里空着的黑板 / 平板）：面板里和小灯文字对话，用本课的上课会话
+  const [askOpen, setAskOpen] = useState(false);
+  const askEntry = sc?.ask_entry && sc.ask_entry.label ? sc.ask_entry : null;
+  const userAsked = useChat((s) => (s.session?.id === sessionId ? s.messages.some((m) => m.role === "user") : false));
+  const chatBusy = useChat((s) => !!s.streamingId);
+  const sendChat = useChat((s) => s.send);
+  const openAsk = () => {
+    stopVoice();
+    setCaption(null);
+    setAskOpen(true);
+  };
 
   const assign = useCallback((activityId: string, art: Artifact) => {
     artifactAct.current[art.id] = activityId;
@@ -487,9 +499,25 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
   const entries = activities.map((a, i) => (
     <Entry key={a.id} activity={a} teen={teen} done={done.has(a.id)} hint={a.id === hintId} tray={narrow} delay={i * 0.8} onOpen={() => open(a)} />
   ));
+  if (askEntry) {
+    entries.push(
+      <Entry
+        key="__ask"
+        activity={{ id: "__ask", kind: "chat", core: false, entry: narrow ? { ...askEntry, type: "bubble" } : askEntry }}
+        teen={teen}
+        done={false}
+        hint={false}
+        tray={narrow}
+        onOpen={openAsk}
+      />,
+    );
+  }
+  const askTopic = place?.lesson.topics.find((t) => t.id === topicId)?.title ?? place?.lesson.title ?? "";
+  const firstAsk = askTopic ? `「${askTopic}」我还没太懂，再给我讲简单一点吧` : "这一课我还没太懂，再给我讲简单一点吧";
+  const chestAt = chestSpot(teen, [...activities.map((a) => a.entry), ...(askEntry ? [askEntry] : [])]);
   const chest = allCore ? (
     teen ? (
-      <button type="button" className="g-gpill chest" style={narrow ? undefined : { left: "86%", top: "72%" }} onClick={openWin}>
+      <button type="button" className="g-gpill chest" style={narrow ? undefined : chestAt} onClick={openWin}>
         <span className="gi">
           <ChestIcon style={{ width: 26, height: 26 }} />
         </span>
@@ -499,7 +527,7 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
         </span>
       </button>
     ) : (
-      <button type="button" className="g-bubble chest hint" style={narrow ? undefined : { left: "89.5%", top: "70%" }} onClick={openWin}>
+      <button type="button" className="g-bubble chest hint" style={narrow ? undefined : chestAt} onClick={openWin}>
         <ChestIcon className="b-ic" />
         <span className="b-t">领星星</span>
         <span className="b-s">本课小结</span>
@@ -616,9 +644,43 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
         })}
       </GameSheet>
 
+      {askEntry && (
+        <GameSheet open={askOpen && !sheetOpen} onClose={() => setAskOpen(false)} title={askEntry.label} tag={title} tall narrow className="g-fs-sheet">
+          <div className="g-fs-chat">
+            {!userAsked && (
+              <div className="g-fs-suggest">
+                <span>可以这样问：</span>
+                <button type="button" className={cn("g-btn sm", !teen && "sun")} disabled={!sessionId || chatBusy} onClick={() => void sendChat(firstAsk)}>
+                  {firstAsk}
+                </button>
+              </div>
+            )}
+            <LampPanel variant="page" emptyText="这一课哪里不懂，直接问我就行。" className="g-fs-panel" />
+          </div>
+        </GameSheet>
+      )}
+
       <CallSheet call={call} onClose={closeCall} />
     </GameRoot>
   );
+}
+
+/** "领星星"宝箱放哪：按顺序试几个右下方的位置，挑第一个不压住入口（物件热区 / 气泡）的；都压住就用第一个 */
+function chestSpot(teen: boolean, entries: SceneEntry[]): { left: string; top: string } {
+  const spots: [number, number][] = teen
+    ? [[86, 72], [86, 82], [70, 82], [55, 82]]
+    : [[89.5, 70], [89.5, 81], [74, 81], [58, 81]];
+  // 宝箱大约占 ±6% × ±6%（气泡）/ ±6% × ±4%（玻璃药丸）
+  const hw = 6, hh = teen ? 4.5 : 6.5;
+  const boxOf = (e: SceneEntry): [number, number, number, number] =>
+    e.type === "object" ? [e.x, e.y, e.x + (e.w ?? 18), e.y + (e.h ?? 18)] : [e.x - 6, e.y - 6, e.x + 6, e.y + 6];
+  const hits = (x: number, y: number) =>
+    entries.some((e) => {
+      const [x0, y0, x1, y1] = boxOf(e);
+      return x - hw < x1 && x0 < x + hw && y - hh < y1 && y0 < y + hh;
+    });
+  const [x, y] = spots.find(([sx, sy]) => !hits(sx, sy)) ?? spots[0];
+  return { left: `${x}%`, top: `${y}%` };
 }
 
 function Loading({ teen, waiting = true }: { teen: boolean; waiting?: boolean }) {

@@ -571,6 +571,16 @@ class SceneEntry(BaseModel):
                 raise ValueError(f"bubble 入口落在左下角小灯的位置（x < {lx:g}% 且 y > {ly:g}%）")
         return self
 
+    def box(self) -> tuple[float, float, float, float]:
+        """占用的矩形 (x0, y0, x1, y1)，插画百分比；气泡按中心 ±6% 估。"""
+        if self.type == "object":
+            return self.x, self.y, self.x + (self.w or 0), self.y + (self.h or 0)
+        return self.x - 6, self.y - 6, self.x + 6, self.y + 6
+
+    def overlaps(self, other: "SceneEntry") -> bool:
+        a, b = self.box(), other.box()
+        return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
 
 class SceneCard(BaseModel):
     """讲义卡片：text 里只用 **加粗**；visual = {kind: chips|bubble-demo, values} 或 {kind: image, src}（src 相对场景目录）。
@@ -671,6 +681,8 @@ class Scene(BaseModel):
     暂未收录的课（没有知识点、没有活动）另有两个入口（都是 SceneEntry，坐标规则同活动入口，label / sub 可用占位）：
     unmapped_title = 只展示的物件（type 必须 object；告示牌 / 玻璃板上写课号课名 + 一行小字），
     unmapped_ask = "问问小灯"入口（object 或 bubble；点开 = 和小灯自由对话）。已收录的课解析后这两个是 None。
+    free_ask = 已收录的课的"问问小灯"入口（多半写在通用场景里，放在右边黑板 / 平板上）：解析后只在这块地方没被
+    任何活动入口占用时保留（例如这一课没有演示，"看动画"黑板空着），否则 None；暂未收录的课也是 None（用 unmapped_ask）。
     image 相对 base（专属场景 = scenes/<textbook>，通用场景 = scenes）。"""
 
     model_config = ConfigDict(extra="ignore")
@@ -684,6 +696,7 @@ class Scene(BaseModel):
     unmapped_intro: str = ""
     unmapped_title: SceneEntry | None = None
     unmapped_ask: SceneEntry | None = None
+    free_ask: SceneEntry | None = None
     sticker: SceneSticker | None = None
     activities: list[SceneActivity] = Field(default_factory=list)
     # 加载器 / Pack.scene 填
@@ -1001,7 +1014,10 @@ class Pack(BaseModel):
                     c.title, c.text, c.say = _fill(c.title, values), _fill(c.text, values), _fill(c.say, values)
         if topic_ids:
             sc.unmapped_title = sc.unmapped_ask = None
+            if sc.free_ask is not None:
+                sc.free_ask.label, sc.free_ask.sub = _fill(sc.free_ask.label, values), _fill(sc.free_ask.sub, values)
         else:
+            sc.free_ask = None
             for e in (sc.unmapped_title, sc.unmapped_ask):
                 if e is not None:
                     e.label, e.sub = _fill(e.label, values), _fill(e.sub, values)
@@ -1019,6 +1035,8 @@ class Pack(BaseModel):
                 continue
             kept.append(a)
         sc.activities = kept
+        if sc.free_ask is not None and any(a.entry.overlaps(sc.free_ask) for a in kept):
+            sc.free_ask = None  # 那块地方有活动入口了（例如有演示的课，黑板上是"看动画"）
         return sc
 
     def _default_activity_ok(self, a: SceneActivity, profile_id: str) -> bool:

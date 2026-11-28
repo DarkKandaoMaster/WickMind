@@ -8,7 +8,7 @@
   streak-3      连续学习 3 天   连续学习天数 ≥ 3
   streak-7      连续学习 7 天   连续学习天数 ≥ 7
   five-mastered 掌握 5 个知识点 掌握度 ≥ 60% 的知识点 ≥ 5 个
-  explorer      学习方式探索家  用过 3 种学习方式（演示 / 练习 / 编程 / 绘本，按学习事件判断）
+  explorer      学习方式探索家  用过 3 种学习方式（演示 / 练习 / 小游戏 / 编程 / 绘本，按学习事件判断）
   story-lover   故事迷          看完一本绘本（story_done 事件）
   coder         小程序员        有一次编程题全部用例通过（code_result passed == total > 0）
 
@@ -37,7 +37,7 @@ BADGES: tuple[dict, ...] = (
     {"id": "streak-3", "title": "连续学习 3 天", "desc": "连续 3 天都在学习"},
     {"id": "streak-7", "title": "连续学习 7 天", "desc": "连续 7 天都在学习"},
     {"id": "five-mastered", "title": "掌握 5 个知识点", "desc": "5 个知识点的掌握度达到 60%"},
-    {"id": "explorer", "title": "学习方式探索家", "desc": "用过 3 种学习方式（演示、练习、编程、绘本）"},
+    {"id": "explorer", "title": "学习方式探索家", "desc": "用过 3 种学习方式（演示、练习、小游戏、编程、绘本）"},
     {"id": "story-lover", "title": "故事迷", "desc": "看完一本绘本"},
     {"id": "coder", "title": "小程序员", "desc": "编程题全部测试用例通过"},
 )
@@ -55,6 +55,7 @@ _EVENT_MODALITY = {
     "code_check_passed": "codelab",
     "code_check_failed": "codelab",
     "story_done": "storybook",
+    "play_done": "play",  # 游戏版场景课的"玩一玩"小游戏（高中没有绘本、也多没有编程题，不算它就很难集齐 3 种）
 }
 _NOT_STUDY = {"interest", "badge"}
 

@@ -108,6 +108,8 @@ export interface Scene {
   aspect?: number;
   /** 后端的通用场景（_defaults）或前端兜底 */
   generic?: boolean;
+  /** "问问小灯"物件入口（场景接口的 ask_entry：已收录的课只在右边黑板 / 平板空着时才有） */
+  ask_entry?: SceneEntry | null;
 }
 
 // ---------------------------------------------------------------- 接口
@@ -233,6 +235,10 @@ export function normalizeScene(raw: Record<string, unknown>, fallbackStyle: Scen
     done: Array.isArray(done) ? done.filter((x): x is string => typeof x === "string") : [],
     aspect: num(raw.aspect, 0) || undefined,
     generic: raw.default === true || raw.generic === true,
+    ask_entry:
+      raw.ask_entry && typeof raw.ask_entry === "object" && str((raw.ask_entry as Record<string, unknown>).label)
+        ? { ...normalizeEntry(raw.ask_entry, 0), icon: str((raw.ask_entry as Record<string, unknown>).icon) || "question" }
+        : null,
   };
 }
 

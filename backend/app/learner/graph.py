@@ -143,10 +143,14 @@ def _context(db: Session, pack: Pack, profile_id: str, user_id: str, textbook: T
         "scores": scores, "events": events, "status": {t.id: status(t.id) for t in topics}, "in_tb": in_tb,
         "tb_order": tb_order,
         "interests": ints, "nums": pack.topic_numbers(profile_id), "textbook": textbook,
+        # 游戏版学段（有 scene_style）的理由里不写知识点编号（"2.2 的先修 2.1"），孩子看不懂，改写「知识点名」
+        "by_title": bool(getattr(pack.profile(profile_id), "scene_style", None)),
     }
 
 
 def _label(ctx: dict, pack: Pack, tid: str) -> str:
+    if ctx.get("by_title"):
+        return f"「{pack.topic(tid).title}」"
     num = ctx["nums"].get(tid, (0, ""))[1]
     return num or pack.topic(tid).title
 
@@ -199,21 +203,24 @@ def _path(pack: Pack, ctx: dict) -> tuple[list[str], dict[str, str]]:
 def _reason(pack: Pack, ctx: dict, t: Topic, path: list[str], blocked: dict[str, str], interest: dict) -> str:
     scores, prereqs, status = ctx["scores"], ctx["prereqs"], ctx["status"]
     me = _label(ctx, pack, t.id)
+    kid = bool(ctx.get("by_title"))  # 游戏版学段：不说"先修"，用知识点名
     if t.id in blocked:
         other = blocked[t.id]
-        line = f"{_label(ctx, pack, other)} 的先修 {me} 只有 {_pct(scores.get(t.id, 0.0))}%，先补 {me}"
+        pct = _pct(scores.get(t.id, 0.0))
+        line = (f"学{_label(ctx, pack, other)}要先会{me}，现在只有 {pct}%，先补一补" if kid
+                else f"{_label(ctx, pack, other)} 的先修 {me} 只有 {pct}%，先补 {me}")
     elif status[t.id] == "learning":
         pct = _pct(scores.get(t.id, 0.0))
         line = "刚开了个头，接着学" if pct < 5 else f"已经学了一部分（掌握度 {pct}%），接着学完"
     else:
         earlier = [p for p in prereqs[t.id] if p in path[:-1]]
         if earlier:
-            line = f"学完 {_label(ctx, pack, earlier[-1])} 之后接着学"
+            line = f"学完{_label(ctx, pack, earlier[-1])}再学它" if kid else f"学完 {_label(ctx, pack, earlier[-1])} 之后接着学"
         elif prereqs[t.id]:
             names = "、".join(_label(ctx, pack, p) for p in prereqs[t.id][:3])
-            line = f"先修 {names} 已掌握，可以开始"
+            line = f"{names}已经会了，可以开始" if kid else f"先修 {names} 已掌握，可以开始"
         else:
-            line = "不需要先修，可以直接开始"
+            line = "不用先学别的，可以直接开始" if kid else "不需要先修，可以直接开始"
     if t.id in interest:
         line += "，也是你常问的方向"
     return line

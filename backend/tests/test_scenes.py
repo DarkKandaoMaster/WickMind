@@ -74,8 +74,25 @@ def test_default_scene_fallback():
     assert un.unmapped_title.type == "object" and un.unmapped_title.label == "项目一 整理书包" and un.unmapped_title.sub == "这一课还在准备"
     assert un.unmapped_ask.type == "object" and un.unmapped_ask.skin == "chalk" and un.unmapped_ask.label == "问问小灯"
     assert sc.unmapped_title is None and sc.unmapped_ask is None
+    # 已收录的课：右边那块物件没被活动占用 → free_ask（占位已代入）；暂未收录的课用 unmapped_ask，free_ask 为 None
+    assert sc.free_ask is not None and sc.free_ask.label == "问问小灯" and sc.free_ask.sub == "「什么是人工智能」哪里不懂就问我"
+    assert un.free_ask is None
     assert pack.default_scenes["kid"].unmapped_title.label == "{number} {lesson}"   # 模板本身不被改写
+    assert pack.default_scenes["kid"].free_ask.sub == "「{topic}」哪里不懂就问我"
     assert pack.scene(TB, "nope") is None and pack.scene("nope", "l1") is None
+
+
+def test_free_ask_hidden_when_spot_taken(tmp_path):
+    """通用场景里 free_ask 那块地方被某个活动入口占了（例如有演示的课，黑板上是"看动画"）→ 不给问问小灯入口。"""
+    base = _pack_copy(tmp_path)
+    f = base / "mini-k12/scenes/_defaults.yaml"
+    s = f.read_text(encoding="utf-8")
+    f.write_text(s.replace("{type: bubble, x: 80, y: 30, icon: question, label: 考考你}",
+                           "{type: bubble, x: 80, y: 50, icon: question, label: 考考你}", 1), encoding="utf-8")
+    pack = load_pack("mini-k12", base_dir=base)
+    assert [a.id for a in pack.scene(TB, "l1").activities] == ["learn", "quiz"] and pack.scene(TB, "l1").free_ask is None
+    # 专属场景没写 free_ask：没有
+    assert pack.scene(TB, LESSON).free_ask is None
 
 
 def test_default_scene_filters_by_modality(tmp_path):
@@ -185,7 +202,9 @@ def test_scene_api(anon_client):
     # 通用场景 / 学段不符 / 大学没有场景
     d2 = anon_client.get(f"/api/pack/mini-k12/textbooks/{TB}/lessons/l1/scene").json()
     assert d2["default"] is True and d2["title"] == "第1课 机器也会想"
-    assert d2["title_entry"] is None and d2["ask_entry"] is None and data["title_entry"] is None
+    assert d2["title_entry"] is None and data["title_entry"] is None and data["ask_entry"] is None
+    # 通用场景、右边那块物件空着：ask_entry = free_ask（点开和小灯对话）
+    assert d2["ask_entry"]["label"] == "问问小灯" and d2["ask_entry"]["x"] == 75.0 and d2["ask_entry"]["y"] == 45.0
     # 暂未收录的课：activities 为空，给 title_entry（只展示）与 ask_entry
     d3 = anon_client.get(f"/api/pack/mini-k12/textbooks/{TB}/lessons/l3/scene").json()
     assert d3["lesson"]["mapped"] is False and d3["activities"] == []

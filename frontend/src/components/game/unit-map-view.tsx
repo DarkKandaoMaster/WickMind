@@ -79,6 +79,12 @@ export function UnitMapView({ gameStyle }: { gameStyle: SceneStyle }) {
     return mapState.map && mapState.map.levels.length ? mapState.map : genericMap(unit.lessons, gameStyle);
   }, [unit, mapState, key, gameStyle]);
 
+  // 整本书的"当前关"：第一个没过的已映射课（与首页"继续闯关"同一口径）；它不在本单元时，本单元没过的关都画成未解锁
+  const globalCur = useMemo(
+    () => textbook?.units.flatMap((u) => u.lessons).find((l) => l.topics.length > 0 && !lessonPassed(l)) ?? null,
+    [textbook],
+  );
+
   // 关卡状态
   const levels: LevelView[] = useMemo(() => {
     if (!map || !unit) return [];
@@ -92,13 +98,13 @@ export function UnitMapView({ gameStyle }: { gameStyle: SceneStyle }) {
         passed: mapped && (lesson ? lessonPassed(lesson) : stars > 0),
       };
     });
-    const cur = views.findIndex((v) => v.level.mapped && !v.passed);
+    const cur = globalCur ? views.findIndex((v) => v.level.lesson_id === globalCur.id && v.level.mapped && !v.passed) : -1;
     return views.map((v, i) => ({
       level: v.level,
       stars: v.stars,
       state: !v.level.mapped ? "unmapped" : v.passed ? "passed" : i === cur ? "current" : "locked",
     }));
-  }, [map, unit]);
+  }, [map, unit, globalCur]);
 
   const mappedCount = levels.filter((v) => v.level.mapped).length;
   const starsGot = typeof unit?.stars === "number" ? unit.stars : levels.reduce((n, v) => n + (v.level.mapped ? v.stars : 0), 0);
@@ -125,12 +131,20 @@ export function UnitMapView({ gameStyle }: { gameStyle: SceneStyle }) {
       intro ??
       (current
         ? `欢迎来到「${unit.title}」！下一关是${current.level.number}「${current.level.title}」，点闪闪的那一关出发吧！`
-        : mappedCount
-          ? `「${unit.title}」的关卡都闯过啦！想再玩哪一关都可以。`
-          : `「${unit.title}」的关卡还在准备中，先去别的单元看看吧。`);
+        : !mappedCount
+          ? `「${unit.title}」的关卡还在准备中，先去别的单元看看吧。`
+          : levels.every((v) => v.state !== "locked")
+            ? `「${unit.title}」的关卡都闯过啦！想再玩哪一关都可以。`
+            : `欢迎来到「${unit.title}」！${globalCur ? `你现在闯到${globalCur.number}「${globalCur.title}」，` : ""}想先来这里看看也可以。`);
     speak(text, map.intro?.voice_url);
-  }, [map, unit, key, current, mappedCount, speak]);
+  }, [map, unit, key, current, mappedCount, levels, globalCur, speak]);
   useEffect(() => () => stopVoice(), []);
+  // 小灯的字幕气泡在右下角，会挡住那边关卡的名牌和星星：说完过一会儿自动收起（点小灯 / 关卡会再说）
+  useEffect(() => {
+    if (!caption) return;
+    const t = window.setTimeout(() => setCaption(null), Math.max(9000, caption.length * 300));
+    return () => window.clearTimeout(t);
+  }, [caption]);
 
   const { call, start, close, blocked } = useLampCall(freeCallSession);
 
@@ -149,7 +163,11 @@ export function UnitMapView({ gameStyle }: { gameStyle: SceneStyle }) {
     }
     if (v.state === "locked" && confirmId !== lesson.id) {
       setConfirmId(lesson.id);
-      const prev = current ? `${current.level.number}「${current.level.title}」` : "上一关";
+      const prev = current
+        ? `${current.level.number}「${current.level.title}」`
+        : globalCur
+          ? `${globalCur.number}「${globalCur.title}」`
+          : "上一关";
       speak(`先完成${prev}再来这一关吧～想先看看也可以，再点一次就进去。`);
       return;
     }

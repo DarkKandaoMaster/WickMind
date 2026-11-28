@@ -424,7 +424,8 @@ function render() {
     const place = button(point.label, () => go(point.id), 'place' + (route.includes(point.id) ? ' route' : ''));
     place.dataset.point = point.id;
     if (point.id === cfg.start || point.id === cfg.goal) {
-      place.append(node('small', '', point.id === cfg.start ? '起点' : '终点'));
+      const tag = point.id === cfg.start ? '起点' : '终点';
+      if (String(point.label || '').trim() !== tag) place.append(node('small', '', tag));  // 地点名本身就叫"起点 / 终点"时不再重复标
     }
     position(place, point);
     map.append(place);

@@ -1,4 +1,3 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第2课 什么是人工智能
 # 场景：在模拟图灵测试的研究站，一名学生正向隔板后的两个匿名对象提问，尝试只凭文字回复分辨人与机器。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -7,7 +6,7 @@ style: teen
 intro: 隔板后有一位同学和一台计算机，只看文字回复，你能分清谁是谁吗？先去玻璃展示板，看看这样的测试能告诉我们什么。
 why_hint: 点我可以直接语音提问，比如：如果我猜错了对面是谁，就能说明机器听懂了我的话吗？
 summary: 你认识了人工智能模拟的智力活动，梳理了它的发展历程，也学会了区分对话像人和真正理解。
-sticker: {id: intelligence-inquirer, title: 智能观察员}
+sticker: {id: intelligence-inquirer, title: 智能探究员}
 activities:
 - id: learn
   kind: notes

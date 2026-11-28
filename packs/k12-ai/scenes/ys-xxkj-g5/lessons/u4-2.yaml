@@ -1,4 +1,3 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第14课 算法效率比一比
 # 场景：在积木工坊里，小兔逐排数积木，小熊把两块相同的阶梯拼成长方形，让大家比较哪种数法更省步骤。
 # 构图 k-poster-screen；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -7,7 +6,7 @@ style: kid
 intro: 小兔在一排排数积木，小熊却拿来了一块一模一样的积木阶梯。先去看看海报，猜猜小熊要怎么数！
 why_hint: 有不懂的就按住黄色按钮问我，比如：算的步数少，就一定用时短吗？
 summary: 同一道题可以有不同的算法，比效率时，不光要数算了几步，还要看每一步花多久。
-sticker: {id: step-detective, title: 效率小侦探}
+sticker: {id: efficiency-detective, title: 效率小侦探}
 activities:
 - id: learn
   kind: notes

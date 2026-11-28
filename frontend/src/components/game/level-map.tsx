@@ -50,6 +50,20 @@ export function LevelMap({ map, gameStyle, levels, confirmId, starsGot, starsTot
   const teen = gameStyle === "teen";
   const path = useMemo(() => (map.generic ? smoothPath(levels.map((v) => ({ x: v.level.x, y: v.level.y + 2 }))) : ""), [map.generic, levels]);
   const chestOpen = starsTotal > 0 && starsGot >= starsTotal;
+  // 宝箱提示别压在关卡名牌 / 圆盘上：离某一关太近（名牌在圆盘上方约 9%）就挪到那一关圆盘的下方
+  const chestAt = useMemo(() => {
+    if (!map.chest) return null;
+    const x = map.chest.x;
+    let y = map.chest.y;
+    for (const v of levels) {
+      const { x: lx, y: ly } = v.level;
+      if (Math.abs(lx - x) < 13 && y > ly - 11 && y < ly + 7) {
+        y = Math.min(90, ly + 10);
+        break;
+      }
+    }
+    return { x, y };
+  }, [map.chest, levels]);
 
   // 竖屏（整幅横向滑动）：进场把当前关卡滚到屏幕中间
   const scroller = useRef<HTMLDivElement>(null);
@@ -101,10 +115,20 @@ export function LevelMap({ map, gameStyle, levels, confirmId, starsGot, starsTot
             </div>
           );
         })}
-        {map.chest && starsTotal > 0 && (
-          <div className={cn("g-mapchest", chestOpen && "open")} style={{ left: `${map.chest.x}%`, top: `${map.chest.y}%` }}>
+        {chestAt && starsTotal > 0 && (
+          <div
+            className={cn("g-mapchest", chestOpen && "open")}
+            title={chestOpen ? "单元宝箱打开啦" : `单元宝箱：集齐 ${starsTotal}★ 就能打开`}
+            aria-label={chestOpen ? "单元宝箱打开啦" : `单元宝箱：集齐 ${starsTotal} 颗星就能打开`}
+            // 宝箱多半画在右边缘附近：靠右的标签往左展开、靠左的往右展开，免得字被裁出画面
+            style={{
+              left: `${chestAt.x}%`,
+              top: `${chestAt.y}%`,
+              transform: chestAt.x >= 70 ? "translate(calc(-100% + 22px), -50%)" : chestAt.x <= 30 ? "translate(-22px, -50%)" : undefined,
+            }}
+          >
             <ChestIcon />
-            {chestOpen ? "宝箱打开啦！" : `单元宝箱：集齐 ${starsTotal}★`}
+            {chestOpen ? "宝箱打开啦！" : `集齐 ${starsTotal}★`}
           </div>
         )}
       </Stage>

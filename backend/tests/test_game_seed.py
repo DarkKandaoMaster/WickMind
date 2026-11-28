@@ -92,3 +92,9 @@ def test_reason_low_mastery_wording():
     assert graphs._reason(pack, ctx, t, [t.id], {}, {}) == "刚开了个头，接着学"
     ctx["scores"][t.id] = 0.4
     assert "掌握度 40%" in graphs._reason(pack, ctx, t, [t.id], {}, {})
+    # 游戏版学段（by_title）：不写知识点编号、不说"先修"
+    ctx = {"scores": {t.id: 0.4}, "prereqs": {t.id: []}, "status": {t.id: "new"}, "nums": pack.topic_numbers("k1"), "by_title": True}
+    line = graphs._reason(pack, ctx, t, [t.id], {t.id: t.id}, {})
+    assert "先修" not in line and f"「{t.title}」" in line and "40%" in line
+    ctx["by_title"] = False
+    assert "先修" in graphs._reason(pack, ctx, t, [t.id], {t.id: t.id}, {})

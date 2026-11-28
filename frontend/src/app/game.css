@@ -345,7 +345,8 @@ button.g-ribbon { cursor: pointer; }
 .g-bubble .b-ic { width: 44%; transition: transform 0.2s; }
 .g-bubble .b-t { font-weight: 900; font-size: clamp(16px, 1.35vw, 20px); line-height: 1.1; }
 .g-bubble .b-s { font-weight: 700; font-size: clamp(11px, 0.85vw, 13px); color: var(--g-ink-2); padding: 0 8px; line-height: 1.2; }
-.g-bubble .g-done { position: absolute; right: -6px; top: -6px; width: 40px; height: 40px; animation: g-pop 0.4s; }
+/* 勾放在右下角：气泡多半飘在画面上沿，右上角的勾会被顶栏彩带挡住 */
+.g-bubble .g-done { position: absolute; right: -6px; bottom: -6px; width: 40px; height: 40px; animation: g-pop 0.4s; }
 .g-bubble.hint { animation: g-float 3.6s ease-in-out infinite, g-glow 1.4s ease-in-out infinite; }
 .g-bubble.chest {
   background: radial-gradient(circle at 32% 28%, #fff 0 14%, #fff1c2 30%, #ffd46b 100%);
@@ -439,9 +440,10 @@ button.g-ribbon { cursor: pointer; }
 .skin-paper b { font-size: clamp(20px, 2vw, 32px); font-weight: 900; letter-spacing: 2px; }
 .skin-paper span { font-size: clamp(12px, 1vw, 16px); font-weight: 700; color: #6b5537; margin-top: 4px; }
 /* 屏幕 / 平板 */
-.skin-screen { color: #dff4ff; text-shadow: 0 0 8px rgba(120, 210, 255, 0.65); font-family: var(--g-font); }
+/* 生成的插画里屏幕多是亮青色：白字 + 深色描影，亮屏暗屏都看得清 */
+.skin-screen { color: #fff; text-shadow: 0 2px 3px rgba(0, 32, 64, 0.95), 0 0 14px rgba(0, 40, 80, 0.75); font-family: var(--g-font); }
 .skin-screen b { font-size: clamp(18px, 1.8vw, 28px); font-weight: 800; letter-spacing: 1px; }
-.skin-screen span { font-size: clamp(11px, 0.95vw, 14px); font-weight: 600; opacity: 0.85; margin-top: 4px; }
+.skin-screen span { font-size: clamp(11px, 0.95vw, 14px); font-weight: 700; margin-top: 4px; }
 
 /* ---------------- 闯关地图 ---------------- */
 .g-level {
@@ -525,11 +527,16 @@ button.g-ribbon { cursor: pointer; }
   display: flex;
   align-items: center;
   gap: 8px;
-  z-index: 5;
+  z-index: 4; /* 压在关卡名牌下面：宝箱多画在最后一关旁边，名牌比宝箱提示要紧 */
   white-space: nowrap;
 }
 .g-mapchest svg { width: 30px; height: 30px; }
-.g-mapchest.open { background: var(--g-sun); box-shadow: 0 5px 0 var(--g-sun-d); animation: g-bump 0.6s; }
+/* 用 scale 属性跳一下（不动 transform：标签靠左 / 靠右展开用的是行内 transform） */
+.g-mapchest.open { background: var(--g-sun); box-shadow: 0 5px 0 var(--g-sun-d); animation: g-bump-scale 0.6s; }
+@keyframes g-bump-scale {
+  30% { scale: 1.25; }
+  60% { scale: 0.95; }
+}
 .g-unit-menu {
   position: absolute;
   top: calc(100% + 10px);
@@ -986,7 +993,7 @@ a.g-tile:active, button.g-tile:active { transform: translateY(3px); box-shadow: 
   .g-tray { flex-wrap: wrap; justify-content: center; overflow-x: visible; gap: 8px 10px; padding-top: 14px; }
   .g-tray .g-bubble { width: 80px; }
   .g-tray .g-bubble .b-t { font-size: 14px; }
-  .g-tray .g-bubble .g-done { width: 28px; height: 28px; right: -4px; top: -4px; }
+  .g-tray .g-bubble .g-done { width: 28px; height: 28px; right: -4px; top: -4px; bottom: auto; }
   .g-scene-lamp.g-lamp { top: 70px; bottom: auto; align-items: flex-start; }
   .g-scene-lamp .g-say { margin-bottom: 0; margin-top: 14px; }
   .g-scene-lamp .g-say::before { bottom: auto; top: 22px; }

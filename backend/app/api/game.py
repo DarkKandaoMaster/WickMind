@@ -116,9 +116,10 @@ def scene_out(pack: Pack, tb: Textbook, unit, lesson, profile: Profile, sc: Scen
         "summary": _line(pack, profile, sc.summary),
         "sticker": sc.sticker.model_dump() if sc.sticker else None,
         "activities": acts,
-        # 暂未收录的课：画里只展示的物件（课号课名 + 一行小字）与"问问小灯"入口；已收录的课为 null
+        # 暂未收录的课：画里只展示的物件（课号课名 + 一行小字）与"问问小灯"入口；已收录的课 title_entry 为 null，
+        # ask_entry 只在场景写了 free_ask 且那块物件没被活动占用时给（通用场景里没有演示的课：右边黑板 / 平板 = 问问小灯）
         "title_entry": sc.unmapped_title.model_dump() if sc.unmapped_title else None,
-        "ask_entry": sc.unmapped_ask.model_dump() if sc.unmapped_ask else None,
+        "ask_entry": (sc.unmapped_ask or sc.free_ask).model_dump() if (sc.unmapped_ask or sc.free_ask) else None,
     }
 
 
@@ -146,9 +147,10 @@ def _auto_levels(n: int) -> list[tuple[float, float]]:
         return []
     out = []
     for i in range(n):
-        x = 12 + (76 * i / (n - 1) if n > 1 else 38)
-        y = 80 - (55 * i / (n - 1) if n > 1 else 25) + (6 if i % 2 else -6)
-        out.append((round(x, 1), round(max(18, min(88, y)), 1)))
+        # 右上角留给星星计数、顶上留给单元彩带：最后一关不超过 x 84% / y 30%（关卡名牌画在圆盘上方）
+        x = 12 + (72 * i / (n - 1) if n > 1 else 36)
+        y = 78 - (46 * i / (n - 1) if n > 1 else 20) + (5 if i % 2 else -5)
+        out.append((round(x, 1), round(max(30, min(84, y)), 1)))
     return out
 
 

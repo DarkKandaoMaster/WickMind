@@ -1,4 +1,3 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:03）：教学指南 五年级 第2课 算法认识与体验
 # 场景：在厨房教室里，小兔搅蛋，小熊把炒好的西红柿鸡蛋盛进盘子，让孩子从一道菜里找到输入、处理和输出。
 # 构图 k-poster-screen；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -7,7 +6,7 @@ style: kid
 intro: 篮子里是西红柿和鸡蛋，盘子里是香喷喷的菜，中间做了什么？先去看看海报吧！
 why_hint: 有不懂的就按住黄色按钮问我，比如：做加法时，进位算输入还是处理呢？
 summary: 今天你学会了用自己的话说清做事的步骤，还能从做菜和算加法中找出输入、处理和输出。
-sticker: {id: step-detective, title: 步骤小侦探}
+sticker: {id: step-explainer, title: 步骤讲解员}
 activities:
 - id: learn
   kind: notes

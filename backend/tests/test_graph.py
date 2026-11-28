@@ -64,7 +64,8 @@ def test_graph_k2_path_and_reasons(anon_client):
     node = {n["id"]: n for n in g["nodes"]}
     assert node["what-is-ai"]["status"] == "mastered" and node["sorting"]["status"] == "learning"
     assert g["path"][0] == "what-is-algorithm"
-    assert g["reasons"]["what-is-algorithm"] == "2.2 的先修 2.1 只有 40%，先补 2.1"
+    # k2 是游戏版学段（scene_style teen）：理由用知识点名、不说"先修"（数据结构那种编号写法见 _reason 的 by_title=False）
+    assert g["reasons"]["what-is-algorithm"] == "学「排序」要先会「什么是算法」，现在只有 40%，先补一补"
     assert "what-is-ai" not in g["path"] and g["path"].index("what-is-algorithm") < g["path"].index("sorting")
     # 换教材：in_textbook 跟着变；不属于学段的教材 404
     g2 = anon_client.get("/api/learner/graph", params={"textbook_id": "tb-junior-b"}).json()
