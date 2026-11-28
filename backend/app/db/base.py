@@ -71,6 +71,7 @@ def _migrate(engine: Engine) -> None:
     7. users.username_lower：用户名小写副本 + 唯一索引，回填老账号。
     8. users.role / display_name / class_id（2026-10-25 数据结构版：角色 + 班级），老账号一律 student（比赛版不再使用 role / class_id）。
     9. users.stage_id / pack_id / textbook_id、chat_sessions.textbook_id / lesson_id（2026-11-06 比赛版），可空。
+    10. messages.source（2026-11-28 实时语音通话："realtime" = 通话转写），可空。
     users / auth_tokens 是新表，create_all 直接建。
     比赛版去掉了课堂 / 作业 / 班级 / 邀请码 / 节开放（classes / assignments / invite_codes / live_* / topic_visibility），
     老库里这些表不 drop，只是不再建、不再读写。
@@ -111,6 +112,7 @@ def _migrate(engine: Engine) -> None:
 
     _add_nullable_columns(engine, "users", {"stage_id": 32, "pack_id": 64, "textbook_id": 64})
     _add_nullable_columns(engine, "chat_sessions", {"textbook_id": 64, "lesson_id": 64})
+    _add_nullable_columns(engine, "messages", {"source": 16})
 
 
 def _add_nullable_columns(engine: Engine, table: str, columns: dict[str, int]) -> None:

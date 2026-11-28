@@ -79,6 +79,53 @@ class SpeechConfig(BaseModel):
     tts_fallback_seconds: int = 10    # 服务端这么久还没出声，前端改用浏览器 speechSynthesis
 
 
+class RealtimeConfig(BaseModel):
+    """和小灯实时语音通话（OpenAI Realtime API，经后端 WebSocket 中转；backend/app/realtime/）。
+
+    协议依据（2026-11-28 查的官方文档）：
+    - https://developers.openai.com/api/docs/guides/realtime-websocket   wss://api.openai.com/v1/realtime?model=…，Authorization: Bearer
+    - https://developers.openai.com/api/docs/guides/realtime-conversations   session.update / 打断 / 函数调用流程
+    - https://developers.openai.com/api/reference/resources/realtime/client-events   session 字段、取值范围
+    - https://developers.openai.com/api/reference/resources/realtime/server-events   服务端事件名
+    - https://developers.openai.com/api/docs/guides/realtime-vad   server_vad / semantic_vad
+    - https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini
+    """
+
+    enabled: bool = True
+    # gpt-realtime-2.1-mini：文档称"distilled reasoning model for faster, lower-cost realtime voice interactions"，
+    # 支持函数调用（检索教材要用）；音频单价是 gpt-realtime-2.1 的约 1/3（$10 / $20 每百万 token 对 $32 / $64）。
+    # gpt-live-1.1 走另一套 /v1/live/sessions 接口、工具只能"委派"给 Responses，接不上我们自己的检索工具，不选。
+    model: str = "gpt-realtime-2.1-mini"
+    url: str = ""                     # 空 = 由 OPENAI_BASE_URL（没有则 https://api.openai.com/v1）推出 wss://…/realtime
+    # 出网代理：空 = 读环境变量 HTTPS_PROXY / https_proxy / ALL_PROXY（遵守 NO_PROXY）；"none" = 直连；
+    # 也可直接写 "http://127.0.0.1:7890"。websockets 库按 HTTP CONNECT 走代理（socks5:// 要另装 python-socks）。
+    proxy: str = ""
+    connect_timeout_s: float = 20     # 连上游（含代理握手）超时；经 Clash 偶尔要十几秒
+    voice: str = "marin"              # 文档推荐 marin / cedar；第一次出声后不能再换
+    speed: float = 1.0                # 0.25～1.5
+    reasoning_effort: str = "low"     # minimal / low（文档默认）/ medium / high / xhigh；空 = 不传
+    max_output_tokens: int = 4096     # 1～4096；音频 token 也算（约 20 个 / 秒），1024 实测会截断 25 s 的回答
+    # 输入转写（学生说的话落库、显示字幕）。gpt-4o-transcribe 收 language（ISO-639-1）；
+    # gpt-transcribe / gpt-live-transcribe 收 languages 数组（代码按模型名自动选字段）
+    transcription_model: str = "gpt-4o-transcribe"
+    transcription_language: str = "zh"
+    transcription_prompt: str = ""    # 只有 gpt-4o-transcribe / whisper-1 用；空 = 不传
+    noise_reduction: str = "near_field"   # near_field（手机 / 耳麦）/ far_field（笔记本 / 会场外放）/ 空 = 关
+    # 断句：semantic_vad 按"话有没有说完"判断，孩子说话停顿多，比按静音时长切更不容易抢话；
+    # eagerness low / medium（= auto）/ high，最长等待 8 / 4 / 2 s。改 server_vad 时用下面三个参数
+    turn_detection: str = "semantic_vad"
+    vad_eagerness: str = "auto"
+    vad_threshold: float = 0.5
+    vad_prefix_padding_ms: int = 300
+    vad_silence_duration_ms: int = 500
+    greet: bool = True                # 接通后小灯先开口打招呼
+    history_turns: int = 6            # 带进通话的最近文字对话轮数（挂断前后能接着聊）
+    max_call_seconds: int = 600       # 单次通话上限（文档：单个 Realtime 会话最长 60 分钟）
+    idle_timeout_seconds: int = 90    # 这么久双方都没说话就挂断
+    max_concurrent: int = 20          # 全站同时通话数上限（防费用失控）
+    answer_chars_ratio: float = 0.3   # 通话里每次开口的字数上限 = profile.max_answer_chars × 该系数
+
+
 class CoderunConfig(BaseModel):
     """C / C++ / Python 运行器（backend/app/coderun/）。机器差异（gcc_dir / python_exe）写在 config/settings.local.toml。"""
 
@@ -104,6 +151,7 @@ class Settings(BaseModel):
     rag: RagConfig = RagConfig()
     expected_seconds: ExpectedSecondsConfig = ExpectedSecondsConfig()
     speech: SpeechConfig = SpeechConfig()
+    realtime: RealtimeConfig = RealtimeConfig()
     coderun: CoderunConfig = CoderunConfig()
 
     # 来自 .env

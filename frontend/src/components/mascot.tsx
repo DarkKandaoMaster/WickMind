@@ -3,6 +3,7 @@
 //   thinking  思考中：眼睛看向右上、嘴抿成一条线，火苗微晃，右上三个思考点依次闪
 //   cheer     答对鼓励：眯眼笑 + 张嘴笑，整盏灯小跳
 //   listening 等你说话：眼睛睁圆、小圆嘴，外圈琥珀光晕脉冲
+//   speaking  正在说话（实时通话里小灯出声时）：圆眼睛 + 一张一合的小嘴
 // 浅底上底座墨色；放在墨色底上（小灯卡片、登录页品牌区）设 onDark，底座换成白 / 浅灰。
 // 尺寸约定：18～22 顶栏 / 卡片标题，20 浮窗头，40～64 首页 / 空态，96 以上登录页。
 // 光晕与思考点画在 64×64 视框外一点（overflow visible），放进紧凑布局时注意留白。
@@ -13,7 +14,7 @@ const FLAME = "#F5AE39";
 const INNER = "#FFE196";
 const FACE = "#392A1E";
 
-export type MascotState = "idle" | "thinking" | "cheer" | "listening";
+export type MascotState = "idle" | "thinking" | "cheer" | "listening" | "speaking";
 
 interface Props {
   size?: number;
@@ -31,6 +32,7 @@ const STATE_LABEL: Record<MascotState, string> = {
   thinking: "小灯正在思考",
   cheer: "小灯在为你鼓掌",
   listening: "小灯在等你说话",
+  speaking: "小灯正在说话",
 };
 
 export function Mascot({ size = 22, state = "idle", onDark = false, decorative = true, className }: Props) {
@@ -95,6 +97,14 @@ function Face({ state }: { state: MascotState }) {
           <circle cx="24.5" cy="35.5" r="0.9" fill="#FFFFFF" />
           <circle cx="37.5" cy="35.5" r="0.9" fill="#FFFFFF" />
           <ellipse cx="32" cy="44.5" rx="2.4" ry="2.1" fill={FACE} />
+        </>
+      );
+    case "speaking":
+      return (
+        <>
+          <circle cx="25.5" cy="36.5" r="2.6" fill={FACE} />
+          <circle cx="38.5" cy="36.5" r="2.6" fill={FACE} />
+          <ellipse className="mascot-mouth" cx="32" cy="44.5" rx="3.6" ry="2.6" fill={FACE} />
         </>
       );
     default:

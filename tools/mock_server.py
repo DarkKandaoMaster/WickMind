@@ -23,6 +23,8 @@
 - 生成器：不调模型；算法演示 / 题库 / labs 本来就不调模型；兜底动画、补题、出编程题、讲义返回内置内容，
   sleep 模拟真实耗时（--fast 缩短）。/api/code/run|submit 走真编译器（config/settings.local.toml 的 gcc_dir）/ Python 解释器（[coderun] python_exe，空 = 本解释器）。
 - 语音：/api/speech/asr 不加载 funasr，固定回一句假文本；/api/speech/status 报 tts_engine = browser，前端朗读直接用浏览器 speechSynthesis。
+- 实时通话（/api/realtime/ws）：后端中转照真的走，上游换成 MockRealtime（不连 OpenAI）：接通先打招呼；按音量粗判一句话，
+  回固定转写（MOCK_CALL_TEXTS 轮流）→ 调 search_course 检索（fake_retrieve，出处真实）→ 字幕 + 合成提示音（不是人声）。
 
 - 登录照真实后端（强制登录、开放注册）：启动时按五个学段各建（或复用）一个演示账号 demo-<stage_id> / demo123456
   （auth.service.ensure_demo_user，课程包能加载的学段顺带种一份演示学习记录），把账号密码打印出来；
@@ -988,6 +990,183 @@ tts._fetch_segment = fake_segment
 tts.TTS_DIR = tts.TTS_DIR.parent / "tts-mock"
 tts.TTS_URL = "/api/media/tts-mock"
 
+# ---------------------------------------------------------------- 实时通话：不连 OpenAI 的假上游
+# 接通后先打招呼；收到的麦克风音频按音量做个粗糙的 VAD（说话 → 停顿 0.7 s 算一句），每句话回固定转写
+# （MOCK_CALL_TEXTS 轮流），然后像真模型一样先调 search_course 检索（走上面的 fake_retrieve，出处是真的教材 / 讲义），
+# 再"说"一段话：字幕逐字给，音频是按字合成的柔和提示音（24 kHz PCM16，不是人声）。插话时取消当前回答。
+from app.realtime import upstream as rtupstream  # noqa: E402
+
+MOCK_CALL_TEXTS = ["人工智能是什么呀", "那机器是怎么学习的呢", "谢谢小灯"]
+MOCK_GREETING = "你好呀！我是小灯，这是离线演示通话。有什么想问的，直接说就行。"
+
+
+def _mock_tone(text: str) -> bytes:
+    """每个字 0.16 s 的柔和提示音（音高随字变化），句末停顿；返回 PCM16 小端字节。"""
+    import numpy as np
+
+    sr = 24000
+    parts = []
+    for i, ch in enumerate(text):
+        if ch in "，。！？、,.!?…":
+            parts.append(np.zeros(int(sr * 0.12)))
+            continue
+        n = int(sr * 0.16)
+        t = np.arange(n) / sr
+        f = 200 + (ord(ch) % 7) * 25
+        env = np.sin(np.pi * t / t[-1]) ** 2
+        parts.append(0.12 * env * np.sin(2 * np.pi * f * t))
+    pcm = np.concatenate(parts) if parts else np.zeros(sr // 4)
+    return (pcm * 32767).astype("<i2").tobytes()
+
+
+class MockRealtime:
+    def __init__(self):
+        self.q: asyncio.Queue = asyncio.Queue()
+        self.n_item = 0
+        self.n_resp = 0
+        self.turn = 0
+        self.speaking = False
+        self.silence_ms = 0.0
+        self.cur_user: str | None = None
+        self.last_user_text = ""
+        self.tool_output: str | None = None
+        self.resp_task: asyncio.Task | None = None
+        self.closed = False
+
+    def _id(self, p: str) -> str:
+        self.n_item += 1
+        return f"{p}_mock{self.n_item}"
+
+    async def send(self, ev: dict) -> None:
+        t = ev.get("type")
+        if t == "session.update":
+            await self.q.put({"type": "session.updated", "session": {}})
+        elif t == "response.create":
+            self._respond()
+        elif t == "response.cancel":
+            self._cancel()
+        elif t == "conversation.item.create":
+            item = ev.get("item") or {}
+            if item.get("type") == "function_call_output":
+                self.tool_output = item.get("output") or ""
+        elif t == "input_audio_buffer.clear":
+            self.speaking, self.silence_ms = False, 0.0
+        elif t == "input_audio_buffer.append":
+            await self._vad(ev.get("audio") or "")
+
+    async def _vad(self, b64: str) -> None:
+        import base64 as _b64
+
+        import numpy as np
+
+        pcm = np.frombuffer(_b64.b64decode(b64), dtype="<i2").astype("float32")
+        if pcm.size == 0:
+            return
+        ms = pcm.size / 24.0
+        loud = float(np.sqrt(np.mean(pcm**2))) > 700
+        if loud and not self.speaking:
+            self.speaking, self.silence_ms = True, 0.0
+            self.cur_user = self._id("item_user")
+            self._cancel()  # 插话：打断正在说的回答（真 API 的 interrupt_response）
+            await self.q.put({"type": "input_audio_buffer.speech_started", "item_id": self.cur_user, "audio_start_ms": 0})
+        elif self.speaking:
+            self.silence_ms = 0.0 if loud else self.silence_ms + ms
+            if self.silence_ms >= 700:
+                self.speaking = False
+                uid = self.cur_user
+                await self.q.put({"type": "input_audio_buffer.speech_stopped", "item_id": uid, "audio_end_ms": 0})
+                await self.q.put({"type": "input_audio_buffer.committed", "item_id": uid, "previous_item_id": None})
+                text = MOCK_CALL_TEXTS[self.turn % len(MOCK_CALL_TEXTS)]
+                self.turn += 1
+                self.last_user_text = text
+                await self.q.put({"type": "conversation.item.input_audio_transcription.delta", "item_id": uid,
+                                  "content_index": 0, "delta": text[:4]})
+                await self.q.put({"type": "conversation.item.input_audio_transcription.completed", "item_id": uid,
+                                  "content_index": 0, "transcript": text})
+                self.tool_output = None
+                self._respond(tool_query=text)
+
+    def _cancel(self) -> None:
+        if self.resp_task and not self.resp_task.done():
+            self.resp_task.cancel()
+
+    def _respond(self, tool_query: str | None = None) -> None:
+        self._cancel()
+        self.resp_task = asyncio.create_task(self._run_response(tool_query))
+
+    def _answer_text(self) -> str:
+        if self.n_resp <= 1 and not self.last_user_text:
+            return MOCK_GREETING
+        out = self.tool_output or ""
+        self.tool_output = None
+        m = re.search(r"\[1\][^\n]*\n(.+)", out)
+        if m:
+            snippet = re.sub(r"\s+", "", m.group(1))[:36]
+            return f"我翻了翻课本：{snippet}……这就是要点。（离线演示，不是真回答）还有哪里想问吗？"
+        if "谢谢" in self.last_user_text:
+            return "不客气！想继续学的时候再叫我。"
+        return "这个问题课本里没查到，我们换个问法试试？（离线演示）"
+
+    async def _run_response(self, tool_query: str | None) -> None:
+        import base64 as _b64
+
+        self.n_resp += 1
+        rid = f"resp_mock{self.n_resp}"
+        cancelled = False
+        output: list[dict] = []
+        try:
+            await self.q.put({"type": "response.created", "response": {"id": rid, "status": "in_progress"}})
+            await asyncio.sleep(0.4 * SLOW)
+            if tool_query and "谢谢" not in tool_query:
+                cid = self._id("call")
+                await self.q.put({"type": "response.function_call_arguments.done", "response_id": rid, "item_id": self._id("item_fc"),
+                                  "call_id": cid, "name": "search_course", "arguments": json.dumps({"query": tool_query}, ensure_ascii=False)})
+                output.append({"type": "function_call", "call_id": cid, "name": "search_course"})
+                return
+            text = self._answer_text()
+            iid = self._id("item_asst")
+            output.append({"type": "message", "id": iid, "role": "assistant"})
+            await self.q.put({"type": "response.output_item.added", "response_id": rid,
+                              "item": {"id": iid, "type": "message", "role": "assistant"}})
+            audio = _mock_tone(text)
+            step = 4800  # 100 ms
+            chars_per = max(1, round(len(text) / max(1, len(audio) // step)))
+            ci = 0
+            for i in range(0, len(audio), step):
+                await self.q.put({"type": "response.output_audio.delta", "response_id": rid, "item_id": iid,
+                                  "delta": _b64.b64encode(audio[i:i + step]).decode("ascii")})
+                if ci < len(text):
+                    await self.q.put({"type": "response.output_audio_transcript.delta", "response_id": rid, "item_id": iid,
+                                      "delta": text[ci:ci + chars_per]})
+                    ci += chars_per
+                await asyncio.sleep(0.05)  # 比实时快一倍，和真模型一样先到先排队
+            if ci < len(text):
+                await self.q.put({"type": "response.output_audio_transcript.delta", "response_id": rid, "item_id": iid, "delta": text[ci:]})
+            await self.q.put({"type": "response.output_audio.done", "response_id": rid, "item_id": iid})
+            await self.q.put({"type": "response.output_audio_transcript.done", "response_id": rid, "item_id": iid, "transcript": text})
+        except asyncio.CancelledError:
+            cancelled = True
+        finally:
+            if not self.closed:
+                self.q.put_nowait({"type": "response.done", "response": {
+                    "id": rid, "status": "cancelled" if cancelled else "completed", "output": output}})
+
+    async def recv(self) -> dict:
+        return await self.q.get()
+
+    async def close(self) -> None:
+        self.closed = True
+        self._cancel()
+
+
+async def mock_realtime_connect(*, model, user_id):
+    await asyncio.sleep(0.3 * SLOW)
+    return MockRealtime()
+
+
+rtupstream.connect = mock_realtime_connect
+
+
 def seed_demo_accounts() -> None:
     """五个学段各建（或复用）一个演示账号 demo-<stage_id>（幂等），课程包加载得了的顺带种演示学习记录；打印出来。"""
     from app.auth import service as auth_service
@@ -1009,6 +1188,7 @@ def seed_demo_accounts() -> None:
     print(f"  访问地址：后端 http://127.0.0.1:{ARGS.port}/api/health；前端 http://localhost:3000/login"
           f"（frontend/ 下 pnpm dev；后端不是 8000 时先设 BACKEND_URL=http://127.0.0.1:{ARGS.port}）")
     print(f"  语音：识别固定回「{MOCK_ASR_TEXT}」，朗读用浏览器 speechSynthesis（不加载 funasr）")
+    print("  实时通话：假上游（固定转写 + 合成提示音），不连 OpenAI")
     print(f"  冒烟：python tools/lesson_smoke.py --base http://127.0.0.1:{ARGS.port} --register 用户名:密码:姓名[:stage_id]")
     print("=" * 60, flush=True)
 

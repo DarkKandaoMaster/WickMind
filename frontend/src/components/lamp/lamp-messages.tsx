@@ -9,7 +9,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { LoaderCircle, Volume2 } from "lucide-react";
+import { LoaderCircle, Phone, Volume2 } from "lucide-react";
 import type { Artifact, LessonHint, LessonSummary, Message } from "@/lib/api";
 import { MODALITY_META, modalityOf } from "@/lib/theme";
 import { TIMEOUT_SECONDS } from "@/lib/waiting";
@@ -70,6 +70,7 @@ export function LampMessages({ messages, streamingId, status, actions, onAction,
         if (m.role === "user") {
           return (
             <div key={m.id} className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-[10px_10px_2px_10px] bg-chip px-3.5 py-2.5">
+              {m.source === "realtime" && <Phone className="mr-1.5 inline size-3 -translate-y-px text-ink-2" aria-label="通话里说的" />}
               {m.content}
             </div>
           );

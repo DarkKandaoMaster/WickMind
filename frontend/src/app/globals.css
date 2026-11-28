@@ -336,18 +336,21 @@
 @utility fade-in {
   animation: fade-in 0.18s ease-out both;
 }
-/* 整页淡入只动透明度：带位移的话，动画期间 transform 会让页面里 position: fixed 的浮钮 / 抽屉以内容区为基准 */
+/* 整页淡入只动透明度：带位移的话，动画期间 transform 会让页面里 position: fixed 的浮钮 / 抽屉以内容区为基准。
+   填充模式用 backwards 不用 both：both 让透明度动画一直"生效"，内容区永久成为层叠上下文，里面 z-50 的手机抽屉
+   （问小灯 / 通话）就压不过外面 z-40 的底部标签栏，输入框和通话按钮被盖住（11-28 修）。 */
 @keyframes fade-page {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 @utility fade-page {
-  animation: fade-page 0.18s ease-out both;
+  animation: fade-page 0.18s ease-out backwards;
 }
 
-/* ---- 小灯吉祥物的四种状态（components/mascot.tsx）：idle 静止；thinking 火苗微晃 + 思考点闪；
-   cheer 小跳；listening 光晕脉冲。transform-box 让 SVG 子元素按自身外框定原点。 ---- */
-.mascot-flame, .mascot-body, .mascot-halo { transform-box: fill-box; }
+/* ---- 小灯吉祥物的五种状态（components/mascot.tsx）：idle 静止；thinking 火苗微晃 + 思考点闪；
+   cheer 小跳；listening 光晕脉冲；speaking 嘴一张一合（实时通话）。transform-box 让 SVG 子元素按自身外框定原点。 ---- */
+.mascot-flame, .mascot-body, .mascot-halo, .mascot-mouth { transform-box: fill-box; }
+.mascot-mouth { transform-origin: 50% 50%; }
 .mascot-flame { transform-origin: 50% 100%; }
 .mascot-halo { transform-origin: 50% 50%; }
 @keyframes mascot-sway {
@@ -371,6 +374,13 @@
 .mascot--cheer .mascot-body { animation: mascot-hop 1.6s ease-out infinite; }
 .mascot--listening .mascot-halo { animation: mascot-pulse 1.6s ease-out infinite; }
 .mascot--listening .mascot-halo + .mascot-halo { animation-delay: 0.8s; }
+/* speaking：实时通话里小灯出声时嘴一张一合，火苗轻晃 */
+@keyframes mascot-talk {
+  0% { transform: scaleY(0.35); }
+  100% { transform: scaleY(1.15); }
+}
+.mascot--speaking .mascot-mouth { animation: mascot-talk 0.22s ease-in-out infinite alternate; }
+.mascot--speaking .mascot-flame { animation: mascot-sway 2.2s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .lamp-dots span { animation: none; opacity: 0.7; }
@@ -378,7 +388,9 @@
   .card-hover, .card-hover:hover { transform: none; transition: none; }
   .mascot--thinking .mascot-flame,
   .mascot--thinking .mascot-dots circle,
-  .mascot--cheer .mascot-body { animation: none; }
+  .mascot--cheer .mascot-body,
+  .mascot--speaking .mascot-mouth,
+  .mascot--speaking .mascot-flame { animation: none; }
   .mascot--listening .mascot-halo { animation: none; opacity: 0.35; transform: none; }
 }
 

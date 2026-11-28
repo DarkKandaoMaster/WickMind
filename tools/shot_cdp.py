@@ -51,6 +51,9 @@ import websocket  # type: ignore
 
 EDGE = (os.path.join(os.environ["ProgramFiles(x86)"], "Microsoft", "Edge", "Application", "msedge.exe")
         if os.name == "nt" else "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge")
+# Mac 上没装 Edge 时用 Chrome（CDP 一样）
+if not os.path.exists(EDGE) and os.path.exists("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"):
+    EDGE = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 
 class CDP:
@@ -265,6 +268,8 @@ def main() -> int:
     ap.add_argument("--settle", type=int, default=2500, help="导航后先等多少毫秒再执行步骤")
     ap.add_argument("--steps-file", default="", help="步骤写在文件里，一行一步（JS 里可以有分号；# 开头是注释）")
     ap.add_argument("--profile", default="", help="固定的浏览器用户目录（保留 cookie / localStorage，不删）")
+    ap.add_argument("--browser-arg", action="append", default=[],
+                    help="额外的浏览器启动参数，可重复（如实时通话截图用 --use-fake-ui-for-media-stream --use-fake-device-for-media-stream）")
     a = ap.parse_args()
 
     port = free_port()
@@ -275,7 +280,7 @@ def main() -> int:
         [EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
          "--no-default-browser-check", f"--user-data-dir={prof}",
          f"--remote-debugging-port={port}", "--remote-allow-origins=*",
-         f"--window-size={a.width},{a.height}",
+         f"--window-size={a.width},{a.height}", *a.browser_arg,
          "about:blank"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     cdp = None

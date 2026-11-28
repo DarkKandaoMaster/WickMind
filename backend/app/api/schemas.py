@@ -112,6 +112,7 @@ class MessageOut(TimestampedOut):
     artifacts: list | None = None
     citations: list | None = None
     voice: bool | None = None
+    source: str | None = None  # "realtime" = 实时语音通话的转写
     created_at: datetime
 
 

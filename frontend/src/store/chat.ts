@@ -92,6 +92,8 @@ interface ChatState {
   load: (sessionId: string) => Promise<void>;
   send: (text: string | null, opts?: SendOptions) => Promise<void>;
   stop: () => void;
+  /** 重新拉当前会话的消息（实时通话挂断后：通话转写已经由后端写进会话）；正在流式回答时不动 */
+  reload: () => Promise<void>;
   /** 掐掉正在跑的流并清空当前会话（登录 / 退出后身份变了） */
   reset: () => void;
   setActiveArtifact: (id: string | null) => void;
@@ -248,6 +250,21 @@ export const useChat = create<ChatState>((set, get) => ({
     } finally {
       if (loadingId === sessionId) loadingId = null;
     }
+  },
+
+  async reload() {
+    const cur = get().session;
+    if (!cur || get().streamingId) return;
+    const session = await api.getSession(cur.id);
+    if (get().session?.id !== cur.id || get().streamingId) return;
+    const artifacts = session.messages.flatMap((m) => m.artifacts ?? []);
+    set({
+      session,
+      lesson: session.lesson ?? get().lesson,
+      messages: withSummaryCard(session.messages, session.lesson),
+      artifacts,
+      activeArtifactId: get().activeArtifactId ?? artifacts.at(-1)?.id ?? null,
+    });
   },
 
   async send(text, opts) {

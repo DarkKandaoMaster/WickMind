@@ -6,8 +6,9 @@
 // 每条小灯回复下面有"读给我听"。
 // 浮窗里就是 chat store 加载的那个会话（节页 = 绑本节的上课会话）；动作胶囊 / 外部按钮都经 send() 替学生发话。
 // variant：aside = 桌面右栏（自己滚动），sheet = 手机底部抽屉（420 高），page = 自由提问页的整栏。
+// 开了 voice 的学段头部还有"通话"按钮：和小灯实时语音通话（call-overlay.tsx，通话层盖在面板上，挂断后文字对话接着用）。
 
-import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowUp, Mic } from "lucide-react";
 import type { Artifact } from "@/lib/api";
 import { Mascot } from "@/components/mascot";
@@ -15,6 +16,9 @@ import { useChat } from "@/store/chat";
 import { useLearning } from "@/store/learning";
 import { LampMessages, type LampAction } from "./lamp-messages";
 import { HoldToTalk, MicButton, appendTranscript, useMicBlocked, useTalkMode, useVoiceInput } from "./voice-input";
+import { CallButton, CallOverlay, useCallBlocked } from "./call-overlay";
+import { RealtimeCall } from "@/lib/realtime";
+import { useSpeech } from "@/lib/speech";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -59,6 +63,27 @@ export function LampPanel({
   const ready = !!session;
   const sheet = variant === "sheet";
 
+  // 实时通话：实例在点击时创建（iOS 只认用户手势里建的 AudioContext）；面板卸载 / 换会话时挂断
+  const callBlocked = useCallBlocked();
+  const [call, setCall] = useState<RealtimeCall | null>(null);
+  const [callHint, setCallHint] = useState<string | null>(null);
+  useEffect(() => () => call?.hangup(), [call]);
+  useEffect(() => setCall(null), [session?.id]);
+  useEffect(() => {
+    if (!callHint) return;
+    const t = window.setTimeout(() => setCallHint(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [callHint]);
+  const startCall = () => {
+    if (!session || call) return;
+    stop();
+    useSpeech.getState().stop();
+    const c = new RealtimeCall(session.id);
+    void c.start();
+    setCall(c);
+  };
+  const closeCall = useCallback(() => setCall(null), []);
+
   const lastUser = [...messages].reverse().find((m) => m.role === "user")?.content ?? null;
   const retry = useCallback(() => {
     if (!lastUser) return;
@@ -75,7 +100,7 @@ export function LampPanel({
     <aside
       aria-label="问小灯"
       className={cn(
-        "flex min-h-0 flex-col bg-panel",
+        "relative flex min-h-0 flex-col bg-panel",
         variant === "aside" && "panel",
         sheet && "rounded-t-2xl shadow-[0_-8px_24px_rgba(22,33,59,0.12)]",
         variant === "page" && "panel",
@@ -93,13 +118,18 @@ export function LampPanel({
           <span className="text-[14px] font-bold">问小灯</span>
           {context && <span className="truncate text-[12px] text-ink-2">正在看：{context}</span>}
         </div>
+        {voiceOn && (
+          <div className="ml-auto shrink-0">
+            <CallButton blocked={callBlocked} disabled={!ready || !!call} onStart={startCall} onBlocked={setCallHint} />
+          </div>
+        )}
         {onCollapse && (
           <button
             type="button"
             aria-label="收起"
             title="收起"
             onClick={onCollapse}
-            className="ml-auto inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent hover:bg-chip"
+            className={cn(!voiceOn && "ml-auto", "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent hover:bg-chip")}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ink-2)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               {sheet ? <path d="M6 9l6 6 6-6" /> : <path d="M9 6l6 6-6 6" />}
@@ -107,6 +137,12 @@ export function LampPanel({
           </button>
         )}
       </div>
+
+      {callHint && (
+        <p role="status" className="m-0 shrink-0 border-b border-line-soft bg-amber-soft px-4 py-1.5 text-[12px] text-ink">
+          {callHint}
+        </p>
+      )}
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-4 text-[14px] leading-[1.7]">
         {ready ? (
@@ -150,6 +186,8 @@ export function LampPanel({
         onSend={(t, o) => void send(t, o)}
         onStop={stop}
       />
+
+      {call && <CallOverlay call={call} onClose={closeCall} compact={sheet} />}
     </aside>
   );
 }

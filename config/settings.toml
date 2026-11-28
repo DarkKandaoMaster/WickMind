@@ -39,6 +39,33 @@ tts_max_chars = 1500
 tts_chunk_chars = 80          # 按句切成 ≤80 字的段并行合成（3 路），边生成边播
 tts_fallback_seconds = 10     # 服务端合成超过这么久还没出声，前端自动改用浏览器朗读
 
+[realtime]                    # 和小灯实时语音通话：浏览器 ↔ 后端 WebSocket ↔ OpenAI Realtime（wss）。只对 profile.modalities 含 voice 的学段开放
+# 依据 2026-11-28 官方文档（developers.openai.com/api/docs/guides/realtime*、reference/resources/realtime/*）。字段说明见 backend/app/config.py RealtimeConfig
+enabled = true
+model = "gpt-realtime-2.1-mini"   # 蒸馏版推理模型，文档定位"更快、更便宜的实时语音"，支持函数调用；音频价约为 gpt-realtime-2.1 的 1/3
+url = ""                      # 空 = 由 OPENAI_BASE_URL 推出 wss://api.openai.com/v1/realtime
+proxy = ""                    # 空 = 读环境变量 HTTPS_PROXY / ALL_PROXY（遵守 NO_PROXY）；"none" = 直连；或写 "http://127.0.0.1:7890"
+connect_timeout_s = 20
+voice = "marin"               # 文档推荐 marin / cedar
+speed = 1.0
+reasoning_effort = "low"      # minimal / low / medium / high / xhigh；口语答疑 low 足够
+max_output_tokens = 4096      # 音频 token 也算在内（约 20 个 / 秒）；11-28 实测 1024 会把 25 s 的回答截断（status incomplete）。长短靠指令控制
+transcription_model = "gpt-4o-transcribe"   # 学生说的话转成文字（字幕 + 落库）；gpt-live-transcribe 不支持 VAD，不能用在对话会话里
+transcription_language = "zh"
+transcription_prompt = "对话里的学习助手名叫“小灯”。"   # gpt-4o-transcribe 的提示：11-28 实测不给会把“小灯”听成“小登”
+noise_reduction = "near_field"   # near_field：手机 / 耳麦；far_field：笔记本外放、会场
+turn_detection = "semantic_vad"  # semantic_vad：按话说没说完断句（孩子停顿多）；server_vad：按静音时长
+vad_eagerness = "auto"        # semantic_vad：low / medium(auto) / high
+vad_threshold = 0.5           # 以下三项只对 server_vad 生效
+vad_prefix_padding_ms = 300
+vad_silence_duration_ms = 500
+greet = true                  # 接通后小灯先打招呼
+history_turns = 6             # 带进通话的最近文字对话轮数
+max_call_seconds = 600        # 单次通话上限（秒）
+idle_timeout_seconds = 90     # 双方都不说话这么久自动挂断
+max_concurrent = 20           # 全站同时通话数上限
+answer_chars_ratio = 0.3      # 通话里每次开口字数上限 = profile.max_answer_chars × 该系数（K12：60 / 120 / 210 / 360 字；0.5 实测一段话 40 s 太长）
+
 [coderun]                     # C / C++ 运行器（方案 §6）。机器差异（gcc_dir）写在 config/settings.local.toml
 gcc_dir = ""                  # 空 = 用 PATH 上的 gcc / g++；本机 / 服务器在 settings.local.toml 里指向 w64devkit 的 bin
 compile_timeout_s = 15

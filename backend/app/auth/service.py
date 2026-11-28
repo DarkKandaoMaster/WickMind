@@ -19,7 +19,8 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException
+from starlette.requests import HTTPConnection
 from sqlalchemy import delete as sa_delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -278,7 +279,7 @@ def user_for_token(db: Session, token: str | None) -> User | None:
 
 
 # ---------------------------------------------------------------- FastAPI 依赖
-def current_user(request: Request, db: Session = Depends(get_db)) -> User | None:
+def current_user(request: HTTPConnection, db: Session = Depends(get_db)) -> User | None:
     """Cookie 里的令牌对应的用户；没有 / 失效 → None。只给 enforce_login 与 /api/auth/* 判断用，业务路由用 require_user。"""
     return user_for_token(db, request.cookies.get(COOKIE_NAME))
 
@@ -296,9 +297,13 @@ def is_public_path(method: str, path: str) -> bool:
     return False
 
 
-def enforce_login(request: Request, user: User | None = Depends(current_user)) -> None:
-    """全局依赖（main.py 挂到 FastAPI(dependencies=…)）：/api/* 未登录 → 401 "请先登录"，例外见 is_public_path。"""
-    if user is None and not is_public_path(request.method, request.url.path):
+def enforce_login(request: HTTPConnection, user: User | None = Depends(current_user)) -> None:
+    """全局依赖（main.py 挂到 FastAPI(dependencies=…)）：/api/* 未登录 → 401 "请先登录"，例外见 is_public_path。
+    WebSocket（/api/realtime/ws）不在这里拦：握手阶段抛 HTTPException 浏览器拿不到原因，由接口自己按 Cookie 鉴权后
+    发错误事件再关（api/realtime.py）。参数类型用 HTTPConnection 是为了 WebSocket 路由也能解析这个全局依赖。"""
+    if request.scope.get("type") == "websocket":
+        return
+    if user is None and not is_public_path(request.scope.get("method", "GET"), request.url.path):
         raise HTTPException(401, "请先登录")
 
 

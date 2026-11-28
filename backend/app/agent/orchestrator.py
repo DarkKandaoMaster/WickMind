@@ -105,9 +105,11 @@ def build_lesson_prompt(
     summary_mode: bool = False,
     workspace: str = "",
     review_mode: bool = False,
+    voice_mode: bool = False,
 ) -> str:
     """上课会话的系统提示。state = learner.lesson.lesson_state()。workspace = workspace_text() 的结果。
-    review_mode = 演示播完后的自动点评轮（intent="demo_review"）：不走当前步骤的指示，按学生消息里的要求说两三句。"""
+    review_mode = 演示播完后的自动点评轮（intent="demo_review"）：不走当前步骤的指示，按学生消息里的要求说两三句。
+    voice_mode = 实时语音通话（realtime/）：不走当前步骤的"这一轮要做的事"（通话里没有工作区工具），换成 step_voice 一段。"""
     steps = state["steps"]
     cur = state["current"]
     if summary_mode:
@@ -143,12 +145,13 @@ def build_lesson_prompt(
             "current_label": cur["label"] if cur else "全部完成",
             "current_kind": kind,
             "next_label": nxt["label"] if nxt else "",
-            "step_explain": kind == "explain" and not review_mode,
-            "step_generator": kind in GENERATOR_KINDS and not review_mode,
-            "step_await_summary": kind == "summary" and not summary_mode and not review_mode,
-            "step_summary": summary_mode,
-            "step_demo_review": review_mode,
-            "step_done": step_done and not review_mode,
+            "step_explain": kind == "explain" and not review_mode and not voice_mode,
+            "step_generator": kind in GENERATOR_KINDS and not review_mode and not voice_mode,
+            "step_await_summary": kind == "summary" and not summary_mode and not review_mode and not voice_mode,
+            "step_summary": summary_mode and not voice_mode,
+            "step_demo_review": review_mode and not voice_mode,
+            "step_done": step_done and not review_mode and not voice_mode,
+            "step_voice": voice_mode,
             "done_next_advice": advice,
             "learner_summary": learner_summary,
             "references": references,

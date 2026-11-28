@@ -8,6 +8,7 @@ numpy>=1.26
 pyyaml>=6.0
 python-dotenv>=1.2
 httpx>=0.28
+websockets>=15.0   # 实时语音通话连 OpenAI Realtime（wss，原生支持 HTTP CONNECT 代理）；uvicorn[standard] 也会带上，这里显式写出
 python-docx>=1.2
 pytest>=9
 python-multipart>=0.0.20

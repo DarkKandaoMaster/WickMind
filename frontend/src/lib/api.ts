@@ -123,6 +123,8 @@ export interface Message {
   citations?: Citation[] | null;
   /** 这条消息是不是语音输入（只有 user 消息有意义） */
   voice?: boolean | null;
+  /** 消息来源："realtime" = 和小灯实时语音通话里的转写；空 = 文字对话 */
+  source?: string | null;
   created_at: string;
   /** 以下仅前端：挂在这条助手消息末尾的"去上这一节"卡 / 掌握度卡 */
   lessonHint?: LessonHint | null;

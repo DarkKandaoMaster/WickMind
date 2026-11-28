@@ -74,6 +74,8 @@ class Message(Base):
     citations: Mapped[list | None] = mapped_column(JSON, nullable=True)
     # 这条消息是不是语音输入（仅 user 消息有意义），可空，老数据一律当 False
     voice: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)
+    # 消息来源：NULL = 文字对话（含按住说话转成文字的提问）；"realtime" = 实时语音通话里的转写（学生说的 / 小灯说的）
+    source: Mapped[str | None] = mapped_column(String(16), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
 
     session: Mapped[ChatSession] = relationship(back_populates="messages")
