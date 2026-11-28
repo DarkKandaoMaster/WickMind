@@ -5,10 +5,12 @@
 learner/scene.py 据此算本课进度与星星。
 
 各 kind：
-  quiz       题库抽 count 题（QuizGenerator：题库优先；题库不够才调模型补——这是唯一可能调模型的情况）
+  quiz       题库抽 count 题（QuizGenerator：按课分层 本课的题 → 通用题 → 同知识点别的课的题，没做过的优先；
+             题库总数不够才调模型补——这是唯一可能调模型的情况）
   animation  活动写的 prebuilt，或 syllabus demos 里给本学段的第 demo 个（预制动画 / 算法演示追踪器）
   story      stories/<story>/story.json（+ p<k>.webp / p<k>.mp3）装订成 storybook 产物
-  play       小游戏模板 + games/ 配置（agent/games.py 渲染；模块不在时出占位产物 meta.placeholder = true）
+  play       小游戏模板 + games/ 配置（agent/games.py 渲染；模块不在时出占位产物 meta.placeholder = true）；
+             data.voice_lines = {台词原文: 预合成配音 URL}（intro / praise / hints 里查得到 mp3 的，前端朗读时直接播）
   code       labs 题库（CodelabGenerator；本知识点没有编程题 → fallback，不让模型现出）
   notes      不出产物，记一条 notes_done 事件
   material   一律 fallback（讲义 / 课件文件要模型现做，前端把 ask 发到对话里）
@@ -151,6 +153,39 @@ def _placeholder_game(title: str, topic_id: str | None) -> str:
     )
 
 
+def game_lines(cfg: dict) -> list[str]:
+    """小游戏模板会念的配置台词（模板里 say(intro) / say(praise[i]) / say(hints[i]) 原样念；去首尾空白）。
+    tools/scenegen/voice.py 按同一组字段预合成配音。模板自带的默认台词（配置没写时用）不在这里，现场合成。"""
+    out: list[str] = []
+    for t in [cfg.get("intro"), *(cfg.get("praise") or []), *(cfg.get("hints") or [])]:
+        t = t.strip() if isinstance(t, str) else ""
+        if t and t not in out:
+            out.append(t)
+    return out
+
+
+def voice_lines(pack: Pack, profile: Profile, texts: list[str]) -> dict[str, str]:
+    """{台词原文（去首尾空白）: 预合成配音 URL}，只收查得到 mp3 的（查法同场景台词：sha1 文件名 → voice/index.json 原文）。
+    前端朗读桥（lib/narration.ts）收到 NARRATE 时按 text.trim() 查这张表，查到直接播、查不到走即时 TTS。"""
+    from ..api.game import voice_url   # 懒导入：api.game 在模块级导入本模块
+
+    out: dict[str, str] = {}
+    for t in texts:
+        url = voice_url(pack, profile, t)
+        if url:
+            out[t] = url
+    return out
+
+
+def play_voice_data(pack: Pack, profile: Profile, act: SceneActivity) -> dict | None:
+    """play 产物的 data：{"voice_lines": {台词: URL}}；一句都没有预合成配音时 None。"""
+    found = pack.game_config(act.topic or "", profile.id, act.game or "", act.config)
+    if found is None:
+        return None
+    lines = voice_lines(pack, profile, game_lines(found[1]))
+    return {"voice_lines": lines} if lines else None
+
+
 def play_artifact(pack: Pack, profile: Profile, act: SceneActivity, style: str) -> Artifact | None:
     found = pack.game_config(act.topic or "", profile.id, act.game or "", act.config)
     if found is None:
@@ -171,7 +206,8 @@ def play_artifact(pack: Pack, profile: Profile, act: SceneActivity, style: str) 
     except (ValueError, OSError) as e:
         raise ActivityError(f"小游戏 {template} 配置有问题：{e}") from e
     meta["brief"] = _play_brief(template, cfg)
-    return Artifact(kind="html", title=title, html=html, meta=meta)
+    lines = voice_lines(pack, profile, game_lines(cfg))
+    return Artifact(kind="html", title=title, html=html, meta=meta, data={"voice_lines": lines} if lines else None)
 
 
 # ---------------------------------------------------------------- 主入口
@@ -204,6 +240,11 @@ async def open_activity(
     if not new:
         old = find_existing(session, textbook.id, lesson.id, act.id)
         if old is not None:
+            if act.kind == "play":  # 旧产物生成后才合成的配音也带上（只改返回的副本，不改库）
+                vd = play_voice_data(pack, profile, act)
+                if vd:
+                    data = old.get("data") if isinstance(old.get("data"), dict) else {}
+                    old = {**old, "data": {**data, **vd}}
             return {**base, "artifact": old, "reused": True}
 
     ctx = GenContext(pack=pack, profile=profile, topic=pack.topic(act.topic), references="", session_id=session.id)
@@ -216,8 +257,12 @@ async def open_activity(
         art = play_artifact(pack, profile, act, style)
     elif act.kind == "quiz":
         gen = generators.get("create_quiz")
+        from .quizbank import lesson_key
+
+        # 按课出题：本课的题 → 通用题 → 同知识点别的课的题；题库（按学段过滤后）总数不够 count 才调模型
         art = await gen.run(
-            {"topic_id": act.topic, "title": act.display_title(), "count": act.count or 3}, ctx,
+            {"topic_id": act.topic, "title": act.display_title(), "count": act.count or 3,
+             "_lesson": lesson_key(textbook.id, lesson.id), "_bank_first": True}, ctx,
         )
         art.meta.setdefault("modality", gen.modality)
     elif act.kind == "code":

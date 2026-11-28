@@ -14,6 +14,7 @@
 //   WIDGET_VISIBILITY {visible, narration:{voice}}（voice = 当前学段 profile.modalities 含 voice）；
 //   iframe 发 NARRATE {seq, text, rate?} → 父页面朗读、读完回 NARRATE_DONE {seq, ok}；NARRATE_STOP → 停读；
 //   NARRATE_PREFETCH {texts} → 预热后端 TTS。iframe 隐藏 / 卸载 / 换产物时停掉它的朗读；全页同一时刻只有一路朗读。
+//   产物 data.voice_lines（{台词: 预合成 mp3 URL}，游戏版小游戏）命中的台词直接播 mp3，见 narration.ts。
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { Download, FileText, Presentation } from "lucide-react";
@@ -21,7 +22,7 @@ import type { Artifact, JudgeResult, MaterialData, WidgetEvent, WorkspaceState }
 import { MODALITY_META, modalityOf } from "@/lib/theme";
 import { useChat } from "@/store/chat";
 import { useLearning } from "@/store/learning";
-import { narrate, prefetchNarration, stopNarration } from "@/lib/narration";
+import { narrate, prefetchNarration, stopNarration, voiceLinesOf, warmVoiceLines } from "@/lib/narration";
 import { handleCodeRequest, parseCodeRequest } from "./code-bridge";
 import { cn } from "@/lib/utils";
 
@@ -109,6 +110,11 @@ export function ArtifactFrame({
     postVisibility();
   }, [active, voice, artifact.id, onState, postVisibility]);
 
+  // 有预合成配音的产物：开语音时先把 mp3 取进缓存，第一句也不用等
+  useEffect(() => {
+    if (voice) warmVoiceLines(voiceLinesOf(artifact));
+  }, [artifact, voice]);
+
   useEffect(() => {
     setCounter(null);
     // 换产物（iframe 跟着换）/ 卸载：停掉旧 iframe 的朗读
@@ -129,7 +135,7 @@ export function ArtifactFrame({
         // 演示朗读：只给当前可见的 iframe 读（隐藏的直接回 ok:false）
         const win = e.source as Window;
         winRef.current = win;
-        narrate(win, data.seq, data.text, data.rate, voiceRef.current && activeRef.current);
+        narrate(win, data.seq, data.text, data.rate, voiceRef.current && activeRef.current, voiceLinesOf(artifact));
         return;
       }
       if (data.type === "NARRATE_STOP") {
@@ -137,7 +143,7 @@ export function ArtifactFrame({
         return;
       }
       if (data.type === "NARRATE_PREFETCH") {
-        prefetchNarration(data.texts, voiceRef.current);
+        prefetchNarration(data.texts, voiceRef.current, voiceLinesOf(artifact));
         return;
       }
       if (data.type === "CODE_RUN" || data.type === "CODE_SUBMIT") {

@@ -10,7 +10,9 @@
   - id 跨文件全局唯一；
   - tree 能按扩展先序串解析；tree_order 若写了 answer，必须与 app/ds/tree.py 重算的序列一致；
   - fill / steps 写了 derive 又写了 answers / answer 的，两者必须一致；答案非空；resolve 能成功；
-  - topic 在 syllabus.yaml 里存在（找不到 syllabus 时跳过这条）。
+  - topic 在 syllabus.yaml 里存在（找不到 syllabus 时跳过这条）；
+  - 写了 lessons（["<textbook_id>/<lesson_id>", …]）的题：教材存在、教材里有这一课、这一课映射了本题的知识点；
+    题目写了 profiles 的，教材的学段要在 profiles 里（否则这一课永远抽不到它）。课程包加载失败时这条记为错误。
 覆盖统计（默认只警告，--strict 时算错误）：
   - 每节题数：必修节 ≥ --min（默认 8），选学节（syllabus optional: true）≥ --min-optional（默认 4）；
   - tags 覆盖：concept / trace / simulate / complexity 各至少 1 题；该节 steps 里没有 code（概念节）时可以没有 trace；
@@ -72,6 +74,39 @@ def _run_hook(item: dict):
     return res if res is not None else []
 
 
+def _load_pack(pack_dir: Path):
+    """按目录加载课程包（核对 lessons 用）；失败返回 (None, 错误信息)。"""
+    from app.packs.loader import load_pack
+
+    try:
+        return load_pack(pack_dir.name, base_dir=pack_dir.parent), None
+    except Exception as e:  # noqa: BLE001
+        return None, f"{type(e).__name__}: {e}"
+
+
+def check_lessons(it: dict, topic: str, pack, where: str) -> list[str]:
+    """题目 lessons 字段：每一课 "<textbook>/<lesson>" 要存在且映射了 topic；profiles 要含教材学段。"""
+    errs: list[str] = []
+    label = f"{where} 题 {it['id']}"
+    for ref in it.get("lessons") or []:
+        tb_id, _, ls_id = ref.partition("/")
+        tb = pack.textbook(tb_id)
+        if tb is None:
+            errs.append(f"{label}：lessons 里的教材 {tb_id} 不存在（{ref}）")
+            continue
+        hit = tb.lesson(ls_id)
+        if hit is None:
+            errs.append(f"{label}：教材 {tb_id} 没有课 {ls_id}（{ref}）")
+            continue
+        if topic not in hit[1].topics:
+            errs.append(f"{label}：{ref}（{hit[1].number} {hit[1].title}）没有映射知识点 {topic}"
+                        f"（映射的是 {hit[1].topics or '无'}）")
+        profiles = it.get("profiles") or []
+        if profiles and tb.profile not in profiles:
+            errs.append(f"{label}：{ref} 属于学段 {tb.profile}，不在题目的 profiles {profiles} 里")
+    return errs
+
+
 def check_item(it: dict, where: str) -> list[str]:
     """单题的答案一致性检查（字段校验已在 load_file 里做过）。返回错误列表。"""
     errs: list[str] = []
@@ -127,6 +162,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     syl = _syllabus(pack_dir)
+    pack = None
+    pack_err: str | None = None
     errors: list[str] = []
     warnings: list[str] = []
     pending_run: list[str] = []
@@ -146,6 +183,13 @@ def main(argv: list[str] | None = None) -> int:
                 errors.append(f"{path.name} 题 {it['id']}：id 与 {seen[it['id']]} 里的题重复（id 要全局唯一）")
             seen.setdefault(it["id"], path.name)
             errors += check_item(it, path.name)
+            if it.get("lessons"):
+                if pack is None and pack_err is None:
+                    pack, pack_err = _load_pack(pack_dir)
+                    if pack_err:
+                        errors.append(f"课程包加载失败，lessons 没法核对：{pack_err}")
+                if pack is not None:
+                    errors += check_lessons(it, topic, pack, path.name)
             if it["type"] == "fill" and it.get("verify") == "run":
                 try:
                     res = _run_hook(it)
@@ -172,7 +216,8 @@ def main(argv: list[str] | None = None) -> int:
         parts = [int(p) if p.isdigit() else 0 for p in num.split(".")] if num else [999]
         return parts, tid
 
-    print(f"题库：{bdir}（{len(files)} 个文件，{sum(len(v) for v in stats.values())} 题）\n")
+    n_lesson = sum(1 for v in stats.values() for it in v if it.get("lessons"))
+    print(f"题库：{bdir}（{len(files)} 个文件，{sum(len(v) for v in stats.values())} 题，其中 {n_lesson} 题限定了课）\n")
     print(f"{'节号':<6}{'知识点':<28}{'题数':>4}  {'概念':>3}{'追踪':>4}{'模拟':>4}{'复杂度':>5}  难度1/2/3   题型")
     for tid in sorted(set(topics), key=sort_key):
         info = syl.get(tid, {})

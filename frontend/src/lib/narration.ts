@@ -12,6 +12,9 @@
 //   开始朗读时停掉问小灯的"读给我听"，"读给我听"开始时也停掉演示朗读（speech.ts 的 onLampSpeak）。
 // - 引擎：后端 TTS（[speech] tts_engine = browser 时直接浏览器朗读）；拿 URL 失败、音频出错、LOAD_TIMEOUT_MS 内没开始出声
 //   都退回浏览器 speechSynthesis。audio.playbackRate = rate（默认 1）。
+// - 预合成配音（游戏版）：产物 data.voice_lines = {台词原文（去首尾空白）: mp3 URL}（后端只收课程包里真有 mp3 的）。
+//   NARRATE 的 text.trim() 在表里 → 直接播这个 mp3（不管 tts_engine，不等合成）；播不了 / LOAD_TIMEOUT_MS 内没出声
+//   → 退回后端 TTS → 浏览器朗读。表里有的台词不参与 NARRATE_PREFETCH 的 TTS 预热，改为预取 mp3（warmVoiceLines）。
 // - 超时保护：开始出声后 估计时长（字数 / 5.5 字每秒 ÷ rate）× 1.6 + 2.5 s 内没读完就停掉、回 ok:false
 //   （无头浏览器的 speechSynthesis 可能永远不触发 onend）；加载阶段另有 LOAD_TIMEOUT_MS，所以最坏也有上限。
 
@@ -102,9 +105,62 @@ async function engine(): Promise<"server" | "browser"> {
   return status && status.tts_engine !== "browser" ? "server" : "browser";
 }
 
+// ---------------------------------------------------------------- 预合成配音表
+/** 台词原文 → 预合成配音 URL（产物 data.voice_lines；后端 agent/activity.voice_lines） */
+export type VoiceLines = Record<string, string>;
+
+/** 从产物里取预合成配音表；没有 / 形状不对返回 null（只收站内 /api/ 开头的 URL） */
+export function voiceLinesOf(artifact: { data?: unknown } | null | undefined): VoiceLines | null {
+  const data = artifact?.data;
+  if (!data || typeof data !== "object") return null;
+  const raw = (data as { voice_lines?: unknown }).voice_lines;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const out: VoiceLines = {};
+  let n = 0;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === "string" && v.startsWith("/api/") && k.trim()) {
+      out[k.trim()] = v;
+      n++;
+    }
+  }
+  return n ? out : null;
+}
+
+function presetUrl(lines: VoiceLines | null | undefined, rawText: unknown): string | undefined {
+  if (!lines || typeof rawText !== "string") return undefined;
+  const t = rawText.trim();
+  return t && Object.prototype.hasOwnProperty.call(lines, t) ? lines[t] : undefined;
+}
+
+const warmed = new Set<string>();
+const WARM_MAX = 400;
+
+/** 预取预合成配音（进 HTTP 缓存，后端给了 Cache-Control: max-age=86400），每个 URL 只取一次、失败忽略 */
+export function warmVoiceLines(lines: VoiceLines | null | undefined) {
+  if (!lines || typeof fetch === "undefined") return;
+  for (const url of Object.values(lines).slice(0, 40)) {
+    if (warmed.has(url) || warmed.size >= WARM_MAX) continue;
+    warmed.add(url);
+    fetch(url, { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.arrayBuffer() : undefined))
+      .catch(() => {
+        warmed.delete(url);
+      });
+  }
+}
+
 // ---------------------------------------------------------------- 朗读
-/** 朗读一句（iframe 发来的 NARRATE）。voice = 当前学段开了语音；没开 / 空文本直接回 ok:false */
-export function narrate(owner: Window, seq: unknown, rawText: unknown, rawRate: unknown, voice: boolean) {
+/** 朗读一句（iframe 发来的 NARRATE）。voice = 当前学段开了语音；没开 / 空文本直接回 ok:false。
+ *  lines = 这个产物的预合成配音表（voiceLinesOf），命中就直接播 mp3 */
+export function narrate(
+  owner: Window,
+  seq: unknown,
+  rawText: unknown,
+  rawRate: unknown,
+  voice: boolean,
+  lines?: VoiceLines | null,
+) {
+  const preset = presetUrl(lines, rawText);
   const text = typeof rawText === "string" ? rawText.trim().slice(0, MAX_TEXT) : "";
   const rate = typeof rawRate === "number" && Number.isFinite(rawRate) ? Math.min(2, Math.max(0.5, rawRate)) : 1;
   // 先停掉正在读的（不管是哪个 iframe 的）
@@ -122,10 +178,10 @@ export function narrate(owner: Window, seq: unknown, rawText: unknown, rawRate: 
   // 和"读给我听"互斥：演示开始朗读时停掉小灯的朗读
   if (useSpeech.getState().speakingId) useSpeech.getState().stop();
   cur = job;
-  void run(job, text, rate);
+  void run(job, text, rate, preset);
 }
 
-async function run(job: Job, text: string, rate: number) {
+async function run(job: Job, text: string, rate: number, preset?: string) {
   const alive = () => cur === job;
   let phase: "load" | "audio" | "browser" = "load";
   let guarded = false;
@@ -142,9 +198,8 @@ async function run(job: Job, text: string, rate: number) {
     const ms = ((text.length / CHARS_PER_SECOND / rate) * 1.6 + 2.5) * 1000;
     timers.push(setTimeout(() => finish(false, "timeout"), ms));
   };
-  const browser = () => {
-    if (!alive() || phase === "browser") return;
-    phase = "browser";
+  /** 撤掉当前的 audio 与计时器（换引擎前） */
+  const dropAudio = () => {
     timers.forEach(clearTimeout);
     timers = [];
     guarded = false;
@@ -155,50 +210,75 @@ async function run(job: Job, text: string, rate: number) {
       audio.load();
       audio = null;
     }
+  };
+  const browser = () => {
+    if (!alive() || phase === "browser") return;
+    phase = "browser";
+    dropAudio();
     usingSynth = true;
     const ok = speakInBrowser(text, () => finish(true), { rate: 0.95 * rate, onError: () => finish(false, "browser_error") });
     if (!ok) return finish(false, "unsupported");
     guard();
   };
-
-  if ((await engine()) === "browser") return browser();
-  if (!alive()) return;
-  timers.push(setTimeout(browser, LOAD_TIMEOUT_MS));
-  let url: string;
-  try {
-    url = await ttsUrl(text);
-  } catch {
-    return browser();
-  }
-  if (!alive() || phase !== "load") return;
-  phase = "audio";
-  const el = new Audio();
-  audio = el;
-  el.preload = "auto";
-  el.defaultPlaybackRate = rate;
-  el.playbackRate = rate;
-  el.onplaying = () => {
-    if (!alive() || audio !== el) return;
-    // 开始出声：撤掉加载超时，换成朗读超时
-    if (!guarded) {
-      timers.forEach(clearTimeout);
-      timers = [];
+  /** 播一个 mp3；出错 / 播不了时调 onFail */
+  const play = (url: string, onFail: () => void) => {
+    phase = "audio";
+    const el = new Audio();
+    audio = el;
+    el.preload = "auto";
+    el.defaultPlaybackRate = rate;
+    el.playbackRate = rate;
+    el.onplaying = () => {
+      if (!alive() || audio !== el) return;
+      // 开始出声：撤掉加载超时，换成朗读超时
+      if (!guarded) {
+        timers.forEach(clearTimeout);
+        timers = [];
+      }
+      guard();
+    };
+    el.onended = () => {
+      if (audio === el) finish(true);
+    };
+    el.onerror = () => {
+      if (audio === el) onFail();
+    };
+    el.src = url;
+    el.playbackRate = rate; // 换 src 后部分浏览器会把 playbackRate 重置成 defaultPlaybackRate，再设一次
+    el.play().catch(() => {
+      if (audio === el) onFail();
+    });
+  };
+  /** 后端即时 TTS（拿 URL 失败 / 超时 / 播不了 → 浏览器朗读） */
+  const server = async () => {
+    if ((await engine()) === "browser") return browser();
+    if (!alive() || phase === "browser") return;
+    phase = "load";
+    timers.push(setTimeout(browser, LOAD_TIMEOUT_MS));
+    let url: string;
+    try {
+      url = await ttsUrl(text);
+    } catch {
+      return browser();
     }
-    guard();
+    if (!alive() || phase !== "load") return;
+    play(url, browser);
   };
-  el.onended = () => {
-    if (audio === el) finish(true);
-  };
-  el.onerror = () => {
-    if (audio === el) browser();
-  };
-  el.src = url;
-  el.playbackRate = rate; // 换 src 后部分浏览器会把 playbackRate 重置成 defaultPlaybackRate，再设一次
-  try {
-    await el.play();
-  } catch {
-    if (audio === el) browser();
+
+  if (preset) {
+    // 预合成配音：直接播；播不了或 LOAD_TIMEOUT_MS 内没出声 → 退回即时 TTS
+    let fellBack = false;
+    const fallback = () => {
+      if (fellBack || !alive() || phase === "browser") return;
+      fellBack = true;
+      dropAudio();
+      void server();
+    };
+    timers.push(setTimeout(fallback, LOAD_TIMEOUT_MS));
+    play(preset, fallback);
+    return;
   }
+  return server();
 }
 
 // ---------------------------------------------------------------- 预热
@@ -206,16 +286,24 @@ const prefetched = new Set<string>();
 const queue: string[] = [];
 let inflight = 0;
 
-/** 预热一批字幕的后端 TTS（不播）：去重、最多 2 路并发、失败忽略；浏览器朗读模式 / 没开语音时什么都不做 */
-export function prefetchNarration(texts: unknown, voice: boolean) {
+/** 预热一批字幕的后端 TTS（不播）：去重、最多 2 路并发、失败忽略；浏览器朗读模式 / 没开语音时什么都不做。
+ *  lines 里有预合成配音的台词不走 TTS，改为预取 mp3 */
+export function prefetchNarration(texts: unknown, voice: boolean, lines?: VoiceLines | null) {
   if (!voice || !Array.isArray(texts)) return;
+  const hits: VoiceLines = {};
   for (const t of texts.slice(0, 80)) {
+    const pre = presetUrl(lines, t);
+    if (pre) {
+      hits[pre] = pre;
+      continue;
+    }
     const text = typeof t === "string" ? t.trim().slice(0, MAX_TEXT) : "";
     const key = `${profileId() ?? ""}|${text}`;
     if (!text || prefetched.has(key)) continue;
     prefetched.add(key);
     queue.push(text);
   }
+  warmVoiceLines(hits);
   void pump();
 }
 

@@ -9,6 +9,12 @@ items[] = {i, item_id, type, tags, correct, mistakes, credit?}；retry = true �
 SET_WIDGET_STATE {state: {mastery_before, mastery_after}} 推真实值。
 题库题和模型补的题都过 ``quizbank.resolve``：tree_order 的标准序列、带 derive 的 fill / steps 答案一律由服务端（app/ds/tree.py）重算。
 题目字段说明见 ``agent/quizbank.py`` 顶部。
+
+按课出题：题目可带 ``lessons: ["<textbook>/<lesson>", …]``。知道当前是哪一课时（内部参数 ``_lesson``，场景活动传；
+否则取上课会话的面包屑 textbook_id / lesson_id）按 本课的题 → 通用题 → 同知识点别的课的题 的顺序抽（quizbank.pick_for_lesson）。
+内部参数 ``_bank_first``（场景活动传 True）：没做过的题不够时先拿做过的题（同样的层次顺序）补齐，题库总数（按学段过滤后）
+不够 count 才调模型；不传（聊天里）时照旧：没做过的题不够就先让模型补、模型失败再拿做过的题补。
+以 ``_`` 开头的参数不在工具 schema 里，模型不会传。
 """
 
 from __future__ import annotations
@@ -82,6 +88,7 @@ def parse_config(raw: str) -> dict:
         try:
             v = quizbank.validate_item(it, strict=False, where="模型补题")
             v.pop("book_page", None)  # 模型不许编页码
+            v.pop("lessons", None)
             v["source"] = "AI 补题"
             items.append(v)
         except quizbank.BankError as e:
@@ -149,7 +156,7 @@ def render_html(cfg: dict, theme: str = "") -> str:
 
 
 # 发给前端的每题字段（其余如 verify / stdin / derive 不下发）
-_CLIENT_DROP = {"verify", "stdin", "derive", "profiles"}
+_CLIENT_DROP = {"verify", "stdin", "derive", "profiles", "lessons"}
 
 
 def _client_item(it: dict) -> dict:
@@ -179,6 +186,28 @@ def _done_ids(ctx: GenContext, topic_id: str | None) -> set[str]:
     except Exception:  # noqa: BLE001
         log.warning("查做过的题失败，按没做过处理", exc_info=True)
         return set()
+
+
+def _session_lesson(ctx: GenContext) -> str | None:
+    """上课会话面包屑上的课（"<textbook>/<lesson>"）；查不到 None（= 不按课分层）。"""
+    if not ctx.session_id:
+        return None
+    db = getattr(ctx, "db", None)
+    try:
+        from ...db.base import get_session_factory
+        from ...db.models import ChatSession
+
+        own = db is None
+        db = db or get_session_factory()()
+        try:
+            s = db.get(ChatSession, ctx.session_id)
+            return quizbank.lesson_key(s.textbook_id, s.lesson_id) if s and s.topic_id else None
+        finally:
+            if own:
+                db.close()
+    except Exception:  # noqa: BLE001
+        log.warning("查会话的课失败，不按课分层", exc_info=True)
+        return None
 
 
 def _mastery_snapshot(ctx: GenContext, topic_id: str | None) -> tuple[float | None, float | None]:
@@ -270,9 +299,15 @@ class QuizGenerator(Generator):
                 bank = quizbank.for_profile(quizbank.load_bank(ctx.pack.dir, topic_id), ctx.profile.id)
             except quizbank.BankError:
                 log.exception("题库 %s 不合法，跳过题库", topic_id)
+        lesson = args.get("_lesson") or (_session_lesson(ctx) if bank else None)
+        bank_first = bool(args.get("_bank_first"))
         done = _done_ids(ctx, topic_id) if bank else set()
         rng = random.Random()
-        items = await _resolve_all(quizbank.pick(bank, count, done, tags=tags, difficulty_spread=False, rng=rng))
+        items = await _resolve_all(quizbank.pick_for_lesson(bank, count, lesson, done, tags=tags, rng=rng))
+        if bank_first and len(items) < count and bank:
+            # 场景活动：题库里做过的题也算（同样的层次顺序），题库总数不够才调模型
+            used = {it["id"] for it in items}
+            items += await _resolve_all(quizbank.pick_for_lesson(bank, count - len(items), lesson, used, tags=tags, rng=rng))
 
         # 2. 不够：模型按同一 schema 补
         intro = praise = ""
@@ -289,7 +324,7 @@ class QuizGenerator(Generator):
         # 3. 还不够：放宽"没做过"，用题库里做过的题补齐
         if len(items) < count and bank:
             used = {it["id"] for it in items}
-            items += await _resolve_all(quizbank.pick(bank, count - len(items), used, tags=tags, difficulty_spread=False, rng=rng))
+            items += await _resolve_all(quizbank.pick_for_lesson(bank, count - len(items), lesson, used, tags=tags, rng=rng))
         if not items:
             raise ValueError("没有可用的题目")
         items = sorted(items[:count], key=lambda it: it.get("difficulty", 2))
@@ -310,6 +345,7 @@ class QuizGenerator(Generator):
                 "count": len(items),
                 "bank_count": n_bank,
                 "item_ids": [it["id"] for it in items],
+                "lesson": lesson,
                 "brief": build_brief(cfg),
                 "mastery_before": cfg.get("mastery_before"),
             },

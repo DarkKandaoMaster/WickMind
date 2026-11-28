@@ -209,12 +209,18 @@ export interface MaterialData {
   sections: { heading: string; bullets: string[]; notes?: string }[];
 }
 
+/** 游戏版小游戏（meta.modality = "play"）产物的 data：voice_lines = {台词原文（去首尾空白）: 预合成配音 URL}，
+ *  只收课程包里真有 mp3 的台词；朗读桥（lib/narration.ts）收到 NARRATE 时先查它 */
+export interface PlayData {
+  voice_lines?: Record<string, string>;
+}
+
 export interface Artifact {
   id: string;
   kind: "html" | "quiz" | "material" | string;
   title: string;
   html?: string;
-  data?: MaterialData | unknown;
+  data?: MaterialData | PlayData | unknown;
   /** brief = 后端生成器写的纯文本产物说明（给模型看；老产物没有） */
   meta?: { generator?: string; topic_id?: string | null; brief?: string } & Record<string, unknown>;
 }

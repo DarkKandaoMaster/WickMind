@@ -26,6 +26,7 @@
 | difficulty    | 选填 | 1 基础 / 2 中等 / 3 提高，默认 2；抽题后按它从易到难排 |
 | tags          | 选填 | 子集 of [concept 概念, trace 代码追踪, simulate 手工模拟, complexity 复杂度] |
 | profiles      | 选填 | 只给这些学段（profile id）抽，如 [p2]；空 = 所有学段（多学段共用一个知识点时用，见 for_profile） |
+| lessons       | 选填 | 专属哪几课：``["<textbook_id>/<lesson_id>", …]``，如 ``[ys-xxkj-g5/u5-1]``；空 = 本知识点的通用题。抽题按课分层：本课的题 → 通用题 → 同知识点别的课的题（见 by_lesson / pick_for_lesson）。verify_bank 核对教材与课存在、且该课映射了本知识点 |
 | source        | 选填 | "自编" / "教材习题 5(2)" / "课件 p40" |
 | book_page     | 选填 | 教材印刷页码：整数，或 "148-149" 这样的字符串；结算页显示"教材第 N 页"。模型补题不写 |
 | prompt        | 视题型 | 题干 / 操作说明（match / order / tree_order / steps 用它当题干） |
@@ -105,9 +106,11 @@ DERIVES = ("pre", "in", "post", "level", "depth", "nodes", "leaves", "wpl")
 _DERIVE_MODE = {"pre": "seq", "in": "seq", "post": "seq", "level": "seq",
                 "depth": "number", "nodes": "number", "leaves": "number", "wpl": "number"}
 _ID_RE = re.compile(r"^[A-Za-z0-9_.\-]+$")
+_LESSON_RE = re.compile(r"^[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+$")
 
 # 每种题型允许出现的字段（题库严格模式下多余字段报错，防止拼错字段名）
-_COMMON = {"id", "type", "difficulty", "tags", "source", "book_page", "prompt", "explanation", "code", "tree", "array", "profiles"}
+_COMMON = {"id", "type", "difficulty", "tags", "source", "book_page", "prompt", "explanation", "code", "tree", "array", "profiles",
+           "lessons"}
 _FIELDS: dict[str, set[str]] = {
     "choice": {"question", "options", "answer"},
     "truefalse": {"statement", "answer"},
@@ -187,6 +190,7 @@ class BankItem(BaseModel):
     difficulty: int = 2
     tags: list[str] = Field(default_factory=list)
     profiles: list[str] = Field(default_factory=list)   # 限定学段（profile id）；空 = 所有学段
+    lessons: list[str] = Field(default_factory=list)    # 专属的课 "<textbook_id>/<lesson_id>"；空 = 本知识点通用题
     source: str = ""
     book_page: int | str | None = None
     prompt: str = ""
@@ -223,6 +227,19 @@ class BankItem(BaseModel):
         if bad:
             raise ValueError(f"未知 tags {bad}（只能是 {'/'.join(TAGS)}）")
         return list(dict.fromkeys(v))
+
+    @field_validator("lessons", mode="before")
+    @classmethod
+    def _lessons(cls, v: Any) -> list[str]:
+        if v is None:
+            return []
+        if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
+            raise ValueError('lessons 应是字符串列表，如 ["ys-xxkj-g5/u5-1"]')
+        out = [x.strip() for x in v]
+        bad = [x for x in out if not _LESSON_RE.match(x)]
+        if bad:
+            raise ValueError(f"lessons 的格式应是 <textbook_id>/<lesson_id>：{bad}")
+        return list(dict.fromkeys(out))
 
     @field_validator("tree")
     @classmethod
@@ -419,6 +436,54 @@ def for_profile(items: list[dict], profile_id: str | None) -> list[dict]:
     if profile_id is None:
         return list(items)
     return [it for it in items if not it.get("profiles") or profile_id in it["profiles"]]
+
+
+def lesson_key(textbook_id: str | None, lesson_id: str | None) -> str | None:
+    """题目 lessons 字段里一课的写法 "<textbook_id>/<lesson_id>"；缺一个就 None（= 不按课分层）。"""
+    tb, ls = (textbook_id or "").strip(), (lesson_id or "").strip()
+    return f"{tb}/{ls}" if tb and ls else None
+
+
+def lesson_tier(item: dict, lesson: str | None) -> int:
+    """0 = 本课的题（lessons 含本课）；1 = 通用题（没有 lessons）；2 = 同知识点别的课的题。lesson 为 None 时一律 1。"""
+    tagged = item.get("lessons") or []
+    if not tagged:
+        return 1
+    if lesson is None:
+        return 1
+    return 0 if lesson in tagged else 2
+
+
+def by_lesson(items: list[dict], lesson: str | None) -> list[list[dict]]:
+    """按课分三层 [本课, 通用, 别的课]（层内保持原顺序）。lesson 为 None（没有课的上下文）：只有一层，全部题平等。"""
+    if lesson is None:
+        return [list(items)]
+    tiers: list[list[dict]] = [[], [], []]
+    for it in items:
+        tiers[lesson_tier(it, lesson)].append(it)
+    return tiers
+
+
+def pick_for_lesson(
+    items: list[dict],
+    n: int,
+    lesson: str | None,
+    exclude_ids: Iterable[str] = (),
+    tags: Iterable[str] | None = None,
+    rng: random.Random | None = None,
+) -> list[dict]:
+    """按课分层抽至多 n 道没做过的题：先本课的题，不够再通用题，再不够同知识点别的课的题（每层内部仍按 pick 的 tag 混搭）。
+    items 应已按学段过滤（for_profile）。结果按层的先后排（调用方再按难度排）；够不够由调用方判断。"""
+    rng = rng or random.Random()
+    out: list[dict] = []
+    used = set(exclude_ids or ())
+    for tier in by_lesson(items, lesson):
+        if len(out) >= n:
+            break
+        got = pick(tier, n - len(out), used, tags=tags, difficulty_spread=False, rng=rng)
+        out += got
+        used |= {it.get("id") for it in got}
+    return out
 
 
 def pick(
