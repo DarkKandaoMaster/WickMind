@@ -22,6 +22,7 @@ import json
 import re
 import subprocess
 import sys
+import os
 from pathlib import Path
 
 from PIL import Image
@@ -43,7 +44,8 @@ BUILD = HERE / "_build"
 OUT_PDF = HERE / "WickMind-海报-v2.pdf"
 OUT_PNG = HERE / "WickMind-海报-v2-预览.png"
 POPPLER = Path(sys.executable).parent / "Library" / "bin"
-VF_FONT = Path("C:/Windows/Fonts/NotoSansSC-VF.ttf")
+font_dir = Path(os.environ["WINDIR"]) / "Fonts" if os.name == "nt" else Path.home() / "Library/Fonts"
+VF_FONT = font_dir / "NotoSansSC-VF.ttf"
 
 # ---------------------------------------------------------------- 模板实测（同 v1，见 NOTES §1）
 PAGE_W, PAGE_H = 453.543, 680.315
@@ -214,6 +216,8 @@ def ensure_fonts() -> tuple[str, str]:
     for w, style in ((400, "Regular"), (700, "Bold")):
         p = BUILD / f"NotoSansSC-{style}.ttf"
         if not p.exists():
+            if not VF_FONT.is_file():
+                raise FileNotFoundError(f"海报需要原字体：{VF_FONT}")
             from fontTools.ttLib import TTFont as FTFont
             from fontTools.varLib import instancer
             f = instancer.instantiateVariableFont(FTFont(str(VF_FONT)), {"wght": w}, updateFontNames=False)

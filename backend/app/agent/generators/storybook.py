@@ -25,6 +25,7 @@ import html
 import io
 import json
 import logging
+import os
 import re
 import uuid
 from functools import lru_cache
@@ -53,9 +54,8 @@ IMAGE_MAX = (960, 640)            # 落盘前缩到这么大（JPEG）
 PLACEHOLDER_SIZE = (768, 512)
 DEFAULT_STYLE = "soft watercolor children's book illustration, gentle muted colors, simple shapes, no text"
 # 占位图用的中文字体（Windows 自带）；都没有就只画页码
-_FONT_CANDIDATES = (
-    "C:/Windows/Fonts/msyhbd.ttc", "C:/Windows/Fonts/msyh.ttc", "C:/Windows/Fonts/simhei.ttf", "C:/Windows/Fonts/Deng.ttf",
-)
+_FONT_DIR = Path(os.environ["WINDIR"]) / "Fonts" if os.name == "nt" else Path.home() / "Library/Fonts"
+_FONT_CANDIDATES = tuple(_FONT_DIR / name for name in ("msyhbd.ttc", "msyh.ttc", "simhei.ttf", "Deng.ttf"))
 
 
 class OfflineError(RuntimeError):
@@ -162,6 +162,8 @@ def _font(size: int):
                 return ImageFont.truetype(path, size), True
             except OSError:
                 continue
+    if os.name != "nt":
+        log.warning("绘本占位图缺少可用的原中文字体（%s），按原有规则只绘制页码", _FONT_DIR)
     try:
         return ImageFont.load_default(size=size), False
     except TypeError:  # 老 Pillow 的 load_default 不收 size

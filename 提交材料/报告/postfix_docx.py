@@ -337,7 +337,7 @@ def shrink_formula(om, half_points):
 
 
 # ---------------------------------------------------------------- Word 实测（导出 PDF + 墨迹测量）
-POPPLER_DIRS = [r"D:/Programs/DevEnvironments/Anaconda/anaconda3/envs/myenv/Library/bin"]
+POPPLER_DIRS = [os.path.join(sys.prefix, "Library", "bin")] if os.name == "nt" else []
 LEFT_MARGIN_PT = 90.0                       # 1800 twips
 RIGHT_EDGE_PT = LEFT_MARGIN_PT + TEXT_WIDTH_PT
 

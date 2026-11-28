@@ -33,7 +33,7 @@ import uuid
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from functools import lru_cache
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from ..config import DATA_DIR, CoderunConfig, get_settings
 from . import messages
@@ -180,6 +180,8 @@ def norm_lang(lang: str | None) -> str:
 def _toolchain(gcc_dir: str) -> dict | None:
     """{gcc, gxx, bin, major}；找不到返回 None。"""
     exe = ".exe" if IS_WINDOWS else ""
+    if sys.platform == "darwin" and PureWindowsPath(gcc_dir).drive:
+        gcc_dir = ""
     if gcc_dir:
         d = Path(gcc_dir)
         gcc, gxx = d / f"gcc{exe}", d / f"g++{exe}"
@@ -217,6 +219,8 @@ def python_exe() -> str | None:
     所以优先用 sys._base_executable（conda / 普通安装时与 sys.executable 相同）。
     """
     cfg = (_cfg().python_exe or "").strip()
+    if sys.platform == "darwin" and PureWindowsPath(cfg).drive:
+        cfg = ""
     if cfg:
         return cfg if Path(cfg).is_file() else None
     exe = getattr(sys, "_base_executable", None) or sys.executable
@@ -268,13 +272,15 @@ def _diag_flags(major: int) -> list[str]:
 
 
 def compile_command(tc: dict, lang: str, link: str) -> list[str]:
+    diag = (["-fno-caret-diagnostics", "-fno-color-diagnostics"]
+            if "clang" in tc["version"].lower() else _diag_flags(tc["major"]))
     if lang == "c":
-        cmd = [tc["gcc"], "-std=c11", "-O1", *_diag_flags(tc["major"])]
+        cmd = [tc["gcc"], "-std=c11", "-O1", *diag]
         src = "main.c"
     else:
-        cmd = [tc["gxx"], "-std=c++14", "-O1", *_diag_flags(tc["major"])]
+        cmd = [tc["gxx"], "-std=c++14", "-O1", *diag]
         src = "main.cpp"
-    if link == "static":
+    if link == "static" and sys.platform != "darwin":
         cmd.append("-static")
     cmd += ["-o", EXE_NAME, src]
     if lang == "c" and not IS_WINDOWS:

@@ -92,8 +92,8 @@ def test_python_limits_use_time_factor(monkeypatch):
     assert runner.limits_for("py", 1000).wall_s == 3.0 and runner.limits_for("cpp", 1000).wall_s == 1.0
 
 
-def test_python_exe_config(monkeypatch):
-    cfg = runner._cfg().model_copy(update={"python_exe": "Z:/no/such/python.exe"})
+def test_python_exe_config(monkeypatch, tmp_path):
+    cfg = runner._cfg().model_copy(update={"python_exe": str(tmp_path / "missing")})
     monkeypatch.setattr(runner, "_cfg", lambda: cfg)
     assert runner.available("py") is False
     r = runner.run("print(1)\n", "py", "")

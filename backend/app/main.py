@@ -1,7 +1,7 @@
 """FastAPI 入口。
 
 启动：在仓库根目录
-  D:/Programs/DevEnvironments/Anaconda/anaconda3/envs/myenv/python.exe -m uvicorn app.main:app --app-dir backend --reload --port 8000
+  python -m uvicorn app.main:app --app-dir backend --reload --port 8000
 """
 
 from __future__ import annotations

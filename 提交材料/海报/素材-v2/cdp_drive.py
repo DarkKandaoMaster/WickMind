@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import tempfile
 import subprocess
 import sys
 import time
@@ -29,7 +30,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import shot_cdp  # noqa: E402
 
 STATE = HERE / "_edge_state.json"
-SCRATCH_PROFILE = Path.home() / "AppData" / "Local" / "Temp" / "wm-poster-edge"
+SCRATCH_PROFILE = Path(tempfile.gettempdir()) / "wm-poster-edge"
 
 
 def start(port: int) -> None:

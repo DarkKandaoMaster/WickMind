@@ -6,12 +6,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const JS_DIR = path.join(ROOT, "backend", "app", "agent", "templates", "generators", "algoviz");
-const PY = process.env.PY || "D:/Programs/DevEnvironments/Anaconda/anaconda3/envs/myenv/python.exe";
+const PY = process.env.PY || (process.platform === "win32"
+  ? path.join(execFileSync("conda.exe", ["info", "--base"], { encoding: "utf8" }).trim(), "envs/myenv/python.exe")
+  : "python");
 
 // ---------------------------------------------------------------- 加载追踪器
 const ctx = { console };

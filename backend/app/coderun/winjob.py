@@ -392,6 +392,8 @@ def _run_posix(argv: list[str], stdin: bytes, limits: Limits, cwd: str | None) -
             env=limits.env,
             preexec_fn=_preexec,
         )
+    except subprocess.SubprocessError as e:
+        return RawRun(start_error=f"无法设置子进程资源限制：{e}")
     except OSError as e:
         return RawRun(start_error=f"无法启动程序：{e}")
     res, threads = _collect(proc, stdin, limits, proc.kill)

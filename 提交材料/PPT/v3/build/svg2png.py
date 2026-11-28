@@ -25,6 +25,7 @@ import json
 import re
 import shutil
 import socket
+import os
 import subprocess
 import tempfile
 import time
@@ -33,7 +34,8 @@ from pathlib import Path
 
 import websocket  # type: ignore
 
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+EDGE = (os.path.join(os.environ["ProgramFiles(x86)"], "Microsoft", "Edge", "Application", "msedge.exe")
+        if os.name == "nt" else "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge")
 
 
 class _CDP:

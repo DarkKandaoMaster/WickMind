@@ -1,7 +1,7 @@
 param([switch]$Mock, [switch]$Fast)
 $ErrorActionPreference = "Stop"
-$root = "D:\Release\WickMind"
-$py = "D:\Programs\DevEnvironments\Anaconda\anaconda3\envs\myenv\python.exe"
+$root = Split-Path -Parent $PSScriptRoot
+$py = Join-Path ((conda info --base).Trim()) "envs/myenv/python.exe"
 $sp = Join-Path $env:TEMP "wickmind-dev"; New-Item -ItemType Directory -Force $sp | Out-Null
 $env:PYTHONIOENCODING = "utf-8"
 $args8000 = if ($Mock) { @("tools\mock_server.py","--port","8000") + $(if ($Fast) { @("--fast") } else { @() }) } else { @("-m","uvicorn","app.main:app","--app-dir","backend","--port","8000") }

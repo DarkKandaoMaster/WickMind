@@ -85,10 +85,11 @@ def test_compare_modes():
 
 def test_local_settings_override(tmp_path):
     (tmp_path / "settings.toml").write_text('active_pack = "x"\n[coderun]\ngcc_dir = ""\nmemory_mb = 256\n', encoding="utf-8")
-    (tmp_path / "settings.local.toml").write_text('[coderun]\ngcc_dir = "D:/gcc/bin"\n', encoding="utf-8")
+    gcc_dir = (tmp_path / "gcc/bin").as_posix()
+    (tmp_path / "settings.local.toml").write_text(f'[coderun]\ngcc_dir = "{gcc_dir}"\n', encoding="utf-8")
     raw = load_raw_settings(tmp_path)
     assert raw["active_pack"] == "x"
-    assert raw["coderun"] == {"gcc_dir": "D:/gcc/bin", "memory_mb": 256}
+    assert raw["coderun"] == {"gcc_dir": gcc_dir, "memory_mb": 256}
 
 
 def test_clean_compile_output():
@@ -262,8 +263,8 @@ def test_busy_when_queue_full(monkeypatch):
     assert runner.run(HELLO_C, "c", "").status == "ok"
 
 
-def test_unavailable_without_compiler(monkeypatch):
-    cfg = CoderunConfig(gcc_dir="Z:/no/such/dir")
+def test_unavailable_without_compiler(monkeypatch, tmp_path):
+    cfg = CoderunConfig(gcc_dir=str(tmp_path / "missing"))
     monkeypatch.setattr(runner, "_cfg", lambda: cfg)
     assert runner.available() is False
     r = runner.run(HELLO_C, "c", "")

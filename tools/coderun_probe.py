@@ -157,9 +157,14 @@ class Probe:
         )
         self.env_path = dict(os.environ, PATH=str(self.bin) + os.pathsep + os.environ.get("PATH", ""))
         # 运行时"PATH 注入"模式：只有编译器 bin + 系统目录，确认 exe 确实从 gcc_dir 拿 DLL
-        sysroot = os.environ.get("SystemRoot", r"C:\Windows")
-        self.run_env_path = dict(os.environ, PATH=str(self.bin) + os.pathsep + sysroot + os.pathsep + sysroot + r"\System32")
-        self.run_env_bare = dict(os.environ, PATH=sysroot + os.pathsep + sysroot + r"\System32")
+        system_path = os.defpath
+        if os.name == "nt":
+            windows = Path(os.environ["SystemRoot"])
+            system_path = os.pathsep.join(map(str, (windows, windows / "System32")))
+        self.run_env_path = dict(os.environ, PATH=str(self.bin) + os.pathsep + system_path)
+        self.run_env_bare = dict(os.environ, PATH=system_path)
+        if "clang" in self.version.lower():
+            self.diag = ["-fno-caret-diagnostics", "-fno-color-diagnostics"]
 
     def compile(self, code: str, lang: str, static: bool) -> tuple[bool, float, str, Path]:
         d = self.work / uuid.uuid4().hex[:10]
