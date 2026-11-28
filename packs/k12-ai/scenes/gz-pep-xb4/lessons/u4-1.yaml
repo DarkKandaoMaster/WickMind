@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:57）：人教版 选必 4 主题学习项目 优势局限之我见
+# scenegen 生成（tools/scenegen，2026-11-29 01:57）：人教版 选必 4 主题学习项目 优势局限之我见
 # 场景：校园辩论教室里，两组同学把案例照片摊在桌上，讨论哪些证据能说明人工智能的优势，哪些能揭示它的局限。
 # 构图 t-board-monitor；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -12,7 +12,7 @@ activities:
 - id: learn
   kind: notes
   core: true
-  entry: {type: object, x: 1.0, y: 23.0, w: 29.0, h: 29.0, skin: chalk, label: 项目板, sub: 从照片到论据}
+  entry: {type: object, x: 0.5, y: 25.5, w: 29.1, h: 25.5, skin: chalk, label: 项目板, sub: 从照片到论据}
   cards:
   - title: 认对一次就算懂了吗
     text: 模型能认出照片里的熊猫。可是在照片上加一点人眼难以察觉的扰动，它就可能把熊猫认成长臂猿。讨论优势和局限，不妨先问：**什么变了，结果又怎么变了**？
@@ -25,7 +25,7 @@ activities:
 - id: anim
   kind: animation
   core: true
-  entry: {type: object, x: 75.0, y: 35.0, w: 17.0, h: 14.0, skin: screen, label: 看演示, sub: 辨认能力边界}
+  entry: {type: object, x: 73.5, y: 36.5, w: 19.0, h: 13.7, skin: screen, label: 看演示, sub: 辨认能力边界}
 - id: play
   kind: play
   core: true
