@@ -1,0 +1,43 @@
+{
+ "title": "步数卡到家啦",
+ "pages": [
+  {
+   "heading": "谁走得最多",
+   "text": "散步回来，小兔和小熊从左到右排好五只盒子，每盒放一张步数卡。小熊念：“三百、五百、两百、一百、四百。”小兔说：“从多到少排一排，看谁走得最多！”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "先比再换",
+   "text": "小熊从左往右看，先记三百，看到五百就改记五百。后面三张都没超过五百。他把二号盒的五百和一号盒的三百对换。啪嗒，小兔盖好一号盒！",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "它到家啦",
+   "text": "第二轮，小熊又想拿五百。小兔按住一号盒：“它到家啦！”小熊只比开着的四张卡，四百最大。他把四百和二号盒的三百对换，盖好二号盒。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "越找越少",
+   "text": "三只盒子还开着，从左到右是两百、一百、三百。小熊把最大的三百和三号盒的两百对换，盖好三号盒。再比一百和两百，他把两百换到四号盒，啪嗒，盖好啦！",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "最后一张呢",
+   "text": "只剩五号盒开着，小熊说：“一百不用换，也到家啦！”小兔揭开盒盖念：“五百、四百、三百、两百、一百。”你也用五张步数卡试试选择排序，排好一张就翻过去。每轮要比的卡是不是越来越少？",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "用选择排序从大到小排卡片，每轮只在还没排好的卡里选出最大的一张，把它放到剩下位置的最前面。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u5-2",
+  "characters": "Bunny is a white rabbit in green overalls with a carrot pocket. Bear is a cinnamon-brown bear wearing a blue hiking vest and a yellow neckerchief.",
+  "scenes": [
+   "At a woodland picnic table, Bunny and Bear tuck five cards painted with green, red, blue, yellow and orange boot prints into five open boxes in that order.",
+   "Bear slips the green-print card into the second box as Bunny closes the leftmost lid over the red-print card, with the other three boxes still open.",
+   "As Bear reaches toward the closed leftmost box, Bunny gently rests a paw on its lid and points along the four open boxes toward the orange-print card.",
+   "Beside three closed boxes, Bunny watches Bear lower the blue-print card into the fourth box and the yellow-print card into the last box.",
+   "Bunny lifts the leftmost lid while Bear sweeps a proud paw across the reopened row of red, orange, green, blue and yellow boot-print cards."
+  ]
+ }
+}

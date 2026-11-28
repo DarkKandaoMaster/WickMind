@@ -1,0 +1,27 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 选必 4 2.3 基于搜索的问题求解 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/path-pick.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: path-pick
+config:
+  title: 街区模型寻路
+  intro: 这次用一张练习地图，从起点沿连线依次点到终点。比较路线时，要把每一段的里程都算进去。
+  praise:
+  - 你找到了总里程最短的路线。
+  - 经过书店和广场虽然多走一段，全程却比经过桥头少了 3 千米。
+  hints:
+  - 先算经过桥头的全程有多长。
+  - 再把经过书店和广场的三段路程加起来，比较两条路线的总里程。
+  nodes:
+  - {id: start, label: 起点, x: 12, y: 50}
+  - {id: bridge, label: 桥头, x: 50, y: 22}
+  - {id: shop, label: 书店, x: 34, y: 76}
+  - {id: square, label: 广场, x: 66, y: 76}
+  - {id: goal, label: 终点, x: 88, y: 50}
+  edges:
+  - {from: start, to: bridge, weight: 8}
+  - {from: bridge, to: goal, weight: 2}
+  - {from: start, to: shop, weight: 2}
+  - {from: shop, to: square, weight: 3}
+  - {from: square, to: goal, weight: 2}
+  start: start
+  goal: goal
+  unit: 千米

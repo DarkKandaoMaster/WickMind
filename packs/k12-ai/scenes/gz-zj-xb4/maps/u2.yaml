@@ -1,0 +1,14 @@
+# scenegen 生成（tools/scenegen/images.py）：浙教版 选必 4 第二章 智能之源：算法与模型 闯关地图
+image: img/map-u2.webp
+style: teen
+intro: 欢迎来到灵感群岛！和小灯一起闯过八关，看算法和模型怎样帮我们做判断吧！
+levels:
+- {lesson: u2-1, x: 21.1, y: 84.8}
+- {lesson: u2-2, x: 45.2, y: 78.1}
+- {lesson: u2-3, x: 69.4, y: 70.6}
+- {lesson: u2-4, x: 78.4, y: 48.9}
+- {lesson: u2-5, x: 55.9, y: 48.8}
+- {lesson: u2-6, x: 36.1, y: 54.5}
+- {lesson: u2-7, x: 70.3, y: 32.0}
+- {lesson: u2-8, x: 89.5, y: 24.1}
+chest: {x: 96.0, y: 30.0}

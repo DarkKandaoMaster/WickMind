@@ -1,0 +1,163 @@
+"""落盘：策划草稿 + 插画校验结果 + 通过检查的小游戏 + 已生成的绘本 → scenes/<tb>/lessons/<lesson>.yaml；最后 load_pack 校验。
+
+- 手写样板（第一行没有 GEN_MARK）不覆盖。
+- 没通过自动通关的小游戏、还没生成的绘本、没画出来的卡片插图：对应活动 / visual 不写（yaml 永远和已有素材一致）。
+- 写完一批立刻 load_pack；不通过就把这批新写的 yaml 挪回草稿区（data/scenegen/<tb>/rejected/），保证课程包始终能加载。
+"""
+
+from __future__ import annotations
+
+import shutil
+import time
+
+from common import (
+    GEN_MARK, PACK_DIR, PACK_ID, RUN, WORK, Flow, FlowList, dump_yaml, is_generated, lesson_work, pack, read_json,
+    write_text,
+)
+from plan import ACT_ID, load_plan
+
+CORE = {"notes", "animation", "play", "quiz"}
+ICON = {"notes": "board", "animation": "play", "play": "puzzle", "story": "book", "quiz": "question", "code": "code"}
+
+
+def story_id(topic: str, profile: str, tb_id: str, lesson_id: str) -> str:
+    return f"{topic}.{profile}.{tb_id}-{lesson_id}"
+
+
+def game_id(tb_id: str, lesson_id: str) -> str:
+    return f"{tb_id}-{lesson_id}"
+
+
+def scene_yaml(tb, lesson, pd: dict, img: dict) -> tuple[dict, list[str]]:
+    plan = pd["plan"]
+    notes: list[str] = []
+    first = pd["topics"][0]
+    entries = img["entries"]
+    data: dict = {"image": img["image"], "style": pd["style"]}
+    for k in ("intro", "why_hint", "summary"):
+        data[k] = plan[k].strip()
+    data["sticker"] = Flow(id=plan["sticker"]["id"], title=plan["sticker"]["title"])
+    acts = []
+    for a in plan["activities"]:
+        kind = a["kind"]
+        aid = ACT_ID[kind]
+        topic = a.get("topic") or first
+        e = entries[a["slot"]]
+        if e["type"] == "object":
+            entry = Flow(type="object", x=e["x"], y=e["y"], w=e["w"], h=e["h"], skin=e["skin"], label=a["label"], sub=a["sub"])
+        else:
+            entry = Flow(type="bubble", x=e["x"], y=e["y"], icon=ICON[kind], label=a["label"], sub=a["sub"])
+        act: dict = {"id": aid, "kind": kind}
+        if topic != first:
+            act["topic"] = topic
+        if kind in CORE:
+            act["core"] = True
+        if kind == "notes":
+            cards = []
+            for j, c in enumerate(a.get("cards") or [], 1):
+                card: dict = {"title": c["title"], "text": c["text"]}
+                v = c.get("visual")
+                if isinstance(v, dict):
+                    if v.get("kind") == "image":
+                        ci = (img.get("cards") or {}).get(str(j))
+                        if ci and (PACK_DIR / "scenes" / tb.id / ci["image"]).is_file():
+                            card["visual"] = Flow(kind="image", src=ci["image"])
+                        else:
+                            notes.append(f"卡片 {j} 的插图没画出来，visual 去掉")
+                    else:
+                        card["visual"] = Flow(kind=v["kind"], values=FlowList(v["values"]))
+                if c.get("say"):
+                    card["say"] = c["say"]
+                cards.append(card)
+            act["entry"] = entry
+            act["cards"] = cards
+        elif kind == "play":
+            g = read_json(lesson_work(tb.id, lesson.id) / "game.json", {})
+            gid = game_id(tb.id, lesson.id)
+            f = PACK_DIR / "games" / f"{topic}.{pd['profile']}.{gid}.yaml"
+            if not (g.get("ok") and f.is_file()):
+                notes.append("小游戏没通过自动通关检查（或还没跑 games），玩一玩入口先不放")
+                continue
+            act["game"] = gid
+            act["entry"] = entry
+        elif kind == "story":
+            sid = story_id(topic, pd["profile"], tb.id, lesson.id)
+            if not (PACK_DIR / "stories" / sid / "story.json").is_file():
+                notes.append("绘本还没生成，听故事入口先不放")
+                continue
+            act["story"] = sid
+            act["entry"] = entry
+        elif kind == "quiz":
+            act["count"] = int(a.get("count") or 3)
+            act["entry"] = entry
+        else:
+            act["entry"] = entry
+        # entry 放在 id / kind / core 后面、内容前面，读起来顺
+        ordered = {k: act[k] for k in ("id", "kind", "topic", "core", "game", "story", "count", "entry") if k in act}
+        ordered.update({k: v for k, v in act.items() if k not in ordered})
+        acts.append(ordered)
+    data["activities"] = acts
+    return data, notes
+
+
+def _header(tb, lesson, pd: dict, img: dict) -> str:
+    return (
+        f"{GEN_MARK}（tools/scenegen，{time.strftime('%Y-%m-%d %H:%M')}）：{tb.label()} {lesson.number} {lesson.title}\n"
+        f"# 场景：{pd['plan'].get('scene', '')}\n"
+        f"# 构图 {pd['plan']['layout']}；热区校验 {'通过' if img.get('ok') else '未通过：' + '；'.join(img.get('notes') or [])}\n"
+        "# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。"
+    )
+
+
+async def run(tb, sel) -> dict:
+    written, skipped = [], []
+    backups: dict = {}
+    for _, ls in sel:
+        out = PACK_DIR / "scenes" / tb.id / "lessons" / f"{ls.id}.yaml"
+        if not is_generated(out):
+            skipped.append(ls.id)
+            continue
+        pd = load_plan(tb.id, ls.id)
+        img = read_json(lesson_work(tb.id, ls.id) / "images.json", {})
+        if not pd or not img.get("entries") or not (PACK_DIR / "scenes" / tb.id / img.get("image", "-")).is_file():
+            continue
+        data, notes = scene_yaml(tb, ls, pd, img)
+        for n in notes:
+            RUN.note("write", f"{ls.id}：{n}")
+        backups[out] = out.read_text(encoding="utf-8") if out.exists() else None
+        write_text(out, dump_yaml(data, _header(tb, ls, pd, img)))
+        written.append(ls.id)
+    if written:
+        try:
+            pack(fresh=True)
+            RUN.note("write", f"写了 {len(written)} 课场景 yaml，load_pack 通过", lessons=",".join(written))
+        except Exception as e:  # noqa: BLE001
+            RUN.problem("write", f"load_pack 不通过，这批 yaml 挪回草稿区：{e}"[:2000])
+            rej = WORK / tb.id / "rejected"
+            rej.mkdir(parents=True, exist_ok=True)
+            for out, old in backups.items():
+                shutil.copy2(out, rej / out.name)
+                if old is None:
+                    shutil.move(str(out), str(rej / (out.name + ".moved")))
+                else:
+                    write_text(out, old)
+            written = []
+    return {"written": written, "skipped_handwritten": skipped}
+
+
+async def check(tb, sel) -> dict:
+    """load_pack + 每课 Pack.scene() 解析一遍，列出活动。"""
+    try:
+        pk = pack(fresh=True)
+    except Exception as e:  # noqa: BLE001
+        RUN.problem("check", f"load_pack 失败：{e}"[:2000])
+        return {"ok": False}
+    summary = {}
+    for _, ls in sel:
+        sc = pk.scene(tb.id, ls.id)
+        if sc is None:
+            RUN.problem("check", f"{ls.id} 没有场景")
+            continue
+        summary[ls.id] = {"default": sc.default, "activities": [f"{a.id}:{a.kind}" for a in sc.activities]}
+        RUN.note("check", f"{ls.id} {'通用场景' if sc.default else '专属场景'}", acts=" ".join(summary[ls.id]["activities"]))
+    return {"ok": True, "pack": PACK_ID, "lessons": summary}

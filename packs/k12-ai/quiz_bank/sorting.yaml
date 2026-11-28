@@ -121,3 +121,121 @@ items:
     statement: 要排的数很多时，不同的排序方法快慢可能差很多。
     answer: true
     explanation: 数很少时看不出区别；一万个数时，冒泡排序要比较几千万次，更聪明的方法只要十几万次。
+
+  # --- scenegen p2 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-sorting-p2-01
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 用A卡记录见过的最大数。看到新数时，什么时候改写A卡？
+    options: [新数比记录数小, 新数比记录数大, 每打开一个信封]
+    answer: 1
+    explanation: 只有发现更大的数才需要改写，这样A卡上始终是目前见过的最大数。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sorting-p2-02
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: A卡已记下第一个数6，再依次查看3、8、5、9，需改写几次？
+    answers: ['2', 二, 两, 2次, 两次, 二次]
+    normalize: number
+    explanation: 3比6小，不改；8比6大，改成8。5比8小，不改；9比8大，改成9，共改写2次。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sorting-p2-03
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 用选择排序把4、3、1、2从小到大排，第一轮交换后是哪一排？
+    options: [3、1、2、4, 1、2、3、4, 1、3、4、2]
+    answer: 2
+    explanation: 先记住4，看到3改记3，看到1改记1，最后的2不比1小。把最小的1和首位的4交换，得到1、3、4、2。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sorting-p2-04
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用选择排序把五张卡片从大到小排，请排好操作步骤。
+    steps: [从五张中找最大数, 把最大数放到首位, 在剩下四张中找最大数, 把选中的数放到第二位]
+    explanation: 每轮都从还没排好的卡片中挑出最大的，放到这几张卡片的最前面。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sorting-p2-05
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 3、1、4、2从左向右冒泡，从小到大排，第一轮后是哪一排？
+    options: [1、3、2、4, 1、2、3、4, 3、1、2、4]
+    answer: 0
+    explanation: 3和1交换，变成1、3、4、2；接着3和4不换；最后4和2交换，得到1、3、2、4。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sorting-p2-06
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 从小到大冒泡排序时，只要左边比右边大，就能隔着一张卡片交换。
+    answer: false
+    explanation: 冒泡排序每次比较的是相邻两张卡片，不能跳过中间的卡片交换。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sorting-p2-07
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 5张卡片冒泡排序，每轮跳过已归位的卡片，做满4轮共比较几次？
+    answers: ['10', 十, 10次, 十次]
+    normalize: number
+    explanation: 第一轮有5张卡片，相邻比较4次。以后每轮少比一次，共比较4＋3＋2＋1＝10次。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sorting-p2-08
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 给一万个数排序，冒泡比归并多比较几千万次。这说明什么？
+    options: [比较多才排得准, 算法不同，工作量可不同, 数越多，比较越少]
+    answer: 1
+    explanation: 同样是把这些数排好，两种算法用的步骤不同，需要比较的次数也可能相差很大。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sorting-p2-09
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 按满几岁分桶，把每张报名卡连到对应的桶。
+    pairs: [[7岁11个月, 满7岁未满8岁], [刚满8岁, 满8岁未满9岁], [9岁2个月, 满9岁未满10岁]]
+    explanation: 看已经过了第几个生日：7岁11个月还没满8岁，刚过8岁生日就进满8岁的桶。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sorting-p2-10
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用桶排序把报名卡按年龄从小到大排，先后该怎么做？
+    steps: [划分年龄段并设桶, 把每张卡放进对应的桶, 把各桶内的卡从小到大排, 按年龄段从小到大接起来]
+    explanation: 分桶先把大任务拆小。桶里排好后，还要先取年龄小的桶，再取年龄大的桶，整排才有序。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sorting-p2-11
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 甲链接乙和丙，乙只链接丙，丙只链接甲。按被链接次数谁排第一？
+    options: [甲, 乙, 丙]
+    answer: 2
+    explanation: 甲给乙、丙各投一票，乙给丙投一票，丙给甲投一票。丙有两票，甲和乙各有一票，所以丙排第一。
+    profiles: [p2]
+    source: 自编
+  - id: sg-sorting-p2-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 搜索结果中，与关键词更相关的网页排在前面，有助于更快找到所需信息。
+    answer: true
+    explanation: 排序后，可以先看与问题更相关的网页，不必逐个翻看许多不相关的结果。
+    profiles: [p2]
+    source: 自编
+  # --- scenegen p2 结束 ---

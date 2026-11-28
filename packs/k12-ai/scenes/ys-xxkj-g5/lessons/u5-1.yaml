@@ -1,0 +1,42 @@
+# scenegen 生成（tools/scenegen，2026-11-28 22:02）：教学指南 五年级 第16课 比较交换找最值
+# 场景：在暖黄色的小邮局里，小兔依次查看桌上的信封，用一张记录卡留下看过的数中最大的那个。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u5-1.webp
+style: kid
+intro: 小兔桌上有5个信封，每次只能打开一个，怎么找出最大的数呢？先去看看海报上的办法吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：有5个信封，为什么只要比较4次就够了？
+summary: 把第一个数记下来，再逐个比较，遇到更大的才更新，全部看完就找到了最大数。
+sticker: {id: max-finder, title: 最值小侦探}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 1.6, y: 24.4, w: 20.6, h: 31.3, skin: paper, label: 讲一讲, sub: 一张卡找最大数}
+  cards:
+  - title: 不能一起打开
+    text: 5个信封各藏着一个数。每次只能打开一个，看完要把卡片放回原信封。怎么记住**最大的数**？
+    visual: {kind: image, src: img/u5-1-c1.webp}
+  - title: 先给记录卡一个数
+    text: 把第一个信封里的24抄到**A卡**上，再把原卡放回去。现在只看过一个数，24就是目前最大的数。
+    visual: {kind: chips, values: [24]}
+  - title: 什么时候改记录
+    text: 第二个数是91，比24大，把A卡改成91。第三个数是42，没有超过91，**保留原记录**。
+    visual: {kind: chips, values: [24, 91, 42]}
+  - title: 动手试试
+    text: A卡上是91，接下来依次看到108和35。每次都比一比，再决定改不改。**重复**这组动作，就是循环。最后A卡上是几？
+    visual: {kind: chips, values: [108, 35]}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u5-1
+  entry: {type: object, x: 74.7, y: 24.6, w: 23.0, h: 21.9, skin: screen, label: 排步骤, sub: 帮小兔查信封}
+- id: story
+  kind: story
+  story: sorting.p2.ys-xxkj-g5-u5-1
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 小兔的冠军卡}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.0, icon: question, label: 考考你, sub: 该不该改记录}

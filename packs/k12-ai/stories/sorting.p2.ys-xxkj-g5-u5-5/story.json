@@ -1,0 +1,43 @@
+{
+ "title": "小兔的五个桶",
+ "pages": [
+  {
+   "heading": "鼻尖不见了",
+   "text": "五十张朗诵报名表摞起来，挡住了小兔的鼻尖。老师说：“按年龄从小到大排，让最小的先上台。”小兔探出一只耳朵：“从哪儿下手呀？”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "摆开五个桶",
+   "text": "小松鼠说：“最小的满了七岁，最大的还没满十二岁。”它和小兔从左到右摆好五个桶：七岁、八岁、九岁、十岁、十一岁。满了七岁还没满八岁，就进七岁桶。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "先看整岁数",
+   "text": "小松鼠递表，小兔分表，只看整岁数。七岁一个月，进七岁桶。九岁十一个月，进九岁桶。分完最后一张，小兔甩甩爪子：“收工！”",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "慢着，谁在前",
+   "text": "小兔捧起九岁桶，愣住了。九岁十一个月，怎么排在九岁四个月前面啦？小兔和小松鼠赶紧把每个桶里的表都按月数从小到大排好。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "接成一列",
+   "text": "小兔从七岁桶起挨个取表，照排好的顺序一叠接一叠。老师照第一张表请出最小的朗诵家。小松鼠推来五个纸杯：“在十张纸片上写下不同的年龄，带上岁数和月数，也排排看！”",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "桶排序把大任务分成小任务：先按范围设桶，把数据放进对应的桶，再排好每个桶里的数据，最后按桶的顺序接起来。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u5-5",
+  "characters": "Tu is a white rabbit with a pink nose and teal overalls. Song is a russet squirrel with a bushy tail and a yellow neckerchief.",
+  "scenes": [
+   "Beside a low classroom stage, Tu peeks around a stack of cream papers that hides his pink nose while Song steadies the wobbling pile.",
+   "Tu rests a paw on the leftmost of five empty buckets in a neat row across the floor while Song nudges the last bucket into place.",
+   "Song passes the last cream sheet to Tu, who drops it into the middle bucket with a triumphant grin beside the now empty table.",
+   "Tu kneels beside the middle bucket and carefully adds a sheet to an orderly row while Song spreads the remaining sheets within reach.",
+   "Tu holds the first sheet beside a young hedgehog stepping up to the microphone while Song offers five paper cups and a handful of blank slips toward the viewer."
+  ]
+ }
+}

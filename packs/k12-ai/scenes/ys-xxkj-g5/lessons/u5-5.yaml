@@ -1,0 +1,41 @@
+# scenegen 生成（tools/scenegen，2026-11-28 22:02）：教学指南 五年级 第20课 化大为小桶排序
+# 场景：朗诵活动报名处的小兔正把一大摞报名表分进五个彩色小桶，准备按年龄从小到大排好。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u5-5.webp
+style: kid
+intro: 瞧，小兔面前堆着50张朗诵报名表！先去看看海报，找个用小桶按年龄排队的好办法吧。
+why_hint: 有不懂的就按住黄色按钮问我，比如：报名表都进了对应的桶，为什么还不算排好了呢？
+summary: 你学会了桶排序：先划好范围，把报名表分进桶里，各桶内排好序，再按桶的顺序接起来。
+sticker: {id: bucket-sorter, title: 分桶小能手}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 2.8, y: 24.4, w: 20.0, h: 29.1, skin: paper, label: 讲一讲, sub: 小桶怎样帮忙}
+  cards:
+  - title: 一大摞怎么排
+    text: 50张朗诵报名表混在一起了。要按年龄从小到大排，能不能先把**一大摞分成几小摞**？
+    visual: {kind: image, src: img/u5-5-c1.webp}
+  - title: 给桶划范围
+    text: 这批同学都满了7岁，还不到12岁。按整岁设**5个桶**，依次收7岁、8岁、9岁、10岁和11岁的报名表。
+  - title: 每张表进哪个桶
+    text: 一张一张看**整岁数**。9岁11个月还没满10岁，进9岁桶；10岁7个月已经满10岁，进10岁桶。
+  - title: 桶里排好再接起来
+    text: 同桶的同学整岁数相同，就按**月数从小到大**排。再从7岁桶到11岁桶依次取出，整队就排好了！
+  - title: 小桶何时更帮忙
+    text: 表多又分得**比较均匀**时，每桶只要排一小摞。要是几乎全进了同一个桶，还是得排一大摞。
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u5-5
+  entry: {type: object, x: 74.7, y: 24.2, w: 22.7, h: 20.7, skin: screen, label: 分一分, sub: 报名表进小桶}
+- id: story
+  kind: story
+  story: sorting.p2.ys-xxkj-g5-u5-5
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 小兔的报名桌}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.0, icon: question, label: 考考你, sub: 分桶之后怎么排}

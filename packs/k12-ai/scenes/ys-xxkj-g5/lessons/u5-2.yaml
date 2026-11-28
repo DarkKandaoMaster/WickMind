@@ -1,0 +1,42 @@
+# scenegen 生成（tools/scenegen，2026-11-28 22:02）：教学指南 五年级 第17课 选择排序轻松做
+# 场景：教室中央，小兔和小熊在五个盒子前整理步数卡，每轮都从剩下的卡片里选出步数最多的一张。
+# 构图 k-poster-screen；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u5-2.webp
+style: kid
+intro: 小兔想把5张步数卡从多到少排进盒子，第一张该选谁？先去看看海报，再来帮它换卡片吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：为什么第二轮不用再看1号盒子？
+summary: 用选择排序从大到小排，每轮都从没排好的卡片里选出最大的，放在这部分的第一个位置。
+sticker: {id: selection-sorter, title: 选最大能手}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 2.0, y: 24.0, w: 21.0, h: 29.0, skin: paper, label: 讲一讲, sub: 每轮选出最大的}
+  cards:
+  - title: 谁住1号盒？
+    text: 5个盒子从左到右排开，每盒一张步数卡。要按**从多到少**排，哪张卡该住进1号盒？
+    visual: {kind: chips, values: [24, 108, 12, 91, 35]}
+  - title: 先找，再换
+    text: 从左到右比，记住**目前最大数在哪个盒子**。比完发现108最大，把它和1号盒里的24交换。
+    visual: {kind: chips, values: [108, 24, 12, 91, 35]}
+  - title: 下一轮从哪儿找？
+    text: 108已经到位，不动它。只看**2号到5号盒**，这回91最大，把它和2号盒里的24交换。
+    visual: {kind: chips, values: [108, 91, 12, 24, 35]}
+  - title: 动手试试
+    text: 接着给3号、4号盒选卡，数数换了几次。最大卡已经在该放的位置就**不用换**。只剩一张时，它也到位啦！
+    visual: {kind: chips, values: [108, 91, 12, 24, 35]}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u5-2
+  entry: {type: object, x: 75.0, y: 25.0, w: 23.0, h: 22.0, skin: screen, label: 玩一玩, sub: 给选卡步骤排队}
+- id: story
+  kind: story
+  story: sorting.p2.ys-xxkj-g5-u5-2
+  entry: {type: bubble, x: 34.0, y: 23.0, icon: book, label: 听故事, sub: 小兔的步数盒}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 50.0, y: 21.0, icon: question, label: 考考你, sub: 下一轮怎么选}

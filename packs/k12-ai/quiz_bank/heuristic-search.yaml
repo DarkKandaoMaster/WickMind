@@ -1,0 +1,120 @@
+# scenegen 生成（tools/scenegen/quiz.py）：搜索与启发式搜索 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: heuristic-search
+items:
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-heuristic-search-p4-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 小华要从 A 站到 G 站，想让总乘车时间最短。请把搜索概念与例子连线。
+    pairs: [[初始状态, 小华位于 A 站], [动作, 从当前站乘车到一个相邻站], [目标测试, 判断当前站是否为 G 站], [路径代价, 沿所选路线各段乘车时间之和]]
+    explanation: 初始状态和目标测试分别说明从哪里出发、怎样判断到达；动作决定怎样移动，路径代价用来比较路线。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-02
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 搜索树的根标为 A，沿 A→B→A 走到的节点也标为 A。这两个节点有什么不同？
+    options: [对应的车站不同, 从根到这两个节点的路径不同, 对这两个节点做目标测试的结果不同]
+    answer: 1
+    explanation: 两个节点表示同一个车站，但根节点表示尚未出发，另一个节点记录了经过 B 再回到 A 的路径。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-03
+    type: order
+    difficulty: 2
+    tags: [simulate]
+    prompt: 树中 A 的子节点依次是 B、C，B 的子节点依次是 D、E，其余为叶节点。按给定次序入队，从 A 广度优先搜索，排列出队顺序。
+    steps: [A, B, C, D, E]
+    explanation: A 出队后队列为 B、C；B 出队时，D、E 排在 C 后面。因此接下来依次取出 C、D、E。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-04
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 在每条边代价均为 1 的有限搜索树中，深度优先搜索第一次找到的目标一定离根最近。
+    answer: false
+    explanation: 深度优先搜索先沿一个分支深入，可能先遇到较深的目标，而另一个尚未搜索的分支上有更浅的目标。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-05
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 边界中只有甲、乙、丙，其（已走代价 g，估计剩余代价 h）分别为（2，6）、（5，2）、（8，1）。A* 下一步取谁？
+    options: [甲, 乙, 丙]
+    answer: 1
+    explanation: 分别计算 g+h：甲为 2+6=8，乙为 5+2=7，丙为 8+1=9。乙的估价最小，优先出队。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-06
+    type: fill
+    difficulty: 1
+    tags: [simulate]
+    question: 网格中只能上下左右移动，每步代价为 1。从（2，5）到（6，2），用曼哈顿距离估计的剩余代价是多少？
+    answers: ['7', 七]
+    normalize: number
+    explanation: 两个方向的坐标差绝对值分别为 4 和 3，因此曼哈顿距离为 4+3=7。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-07
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 校园地图上所有道路长度均为正。若把 A* 对每个地点的剩余距离估计都设为 0，它将优先取出哪个节点？
+    options: [从起点走过的路段数最少的节点, 到终点的直线距离最短的节点, 从起点累计走过的距离最短的节点]
+    answer: 2
+    explanation: 当 h=0 时，f=g，A* 只按累计路径代价排序。道路长短可能不同，走过的路段少不代表累计距离短。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-08
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 若某站到终点的真实最短距离是 8 千米，而启发函数对该站的估计是 10 千米，那么这个启发函数不可采纳。
+    answer: true
+    explanation: 可采纳要求对每个状态都不高估真实剩余代价。仅这一站出现 10 大于 8 的情况，就已违反要求。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-09
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 棋类程序来不及搜索到终局，便用棋子位置等特征给当前局面打分。这个分数最适合用来做什么？
+    options: [估计当前局面对己方是否有利, 确定双方从此刻到终局的唯一走法, 直接判定未结束的对局由谁获胜]
+    answer: 0
+    explanation: 局面评分为比较候选走法提供依据，是对优劣的估计，并不能代替终局的胜负判断。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-10
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 己方可走甲或乙，随后对手应对。走甲的两种结局给己方 8 或 −2 分，走乙则给 3 或 4 分。按最小最大原则应怎样选？
+    options: [选甲，因为最高可得 8 分, 选乙，因为对手最不利于己方的应对仍让己方得 3 分, 选乙，因为己方可以指定获得 4 分]
+    answer: 1
+    explanation: 对手会使己方得分尽量低，甲、乙两支分别取较小值 −2 和 3。己方再取两者中较大的 3，所以选乙。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-11
+    type: truefalse
+    difficulty: 3
+    tags: [concept, simulate]
+    statement: 己方走甲能保证得 5 分。走乙时，对手已有一种应对使己方只得 2 分。按最小最大原则，无须查完乙的其他应对就能舍弃乙。
+    answer: true
+    explanation: 对手取较小值，所以乙分支的最终评分至多是 2；即使其他应对能给己方更高分，乙也不会优于能保证 5 分的甲。
+    profiles: [p4]
+    source: 自编
+  - id: sg-heuristic-search-p4-12
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 围棋程序无法在限时内遍历所有后续棋局。蒙特卡洛树搜索采用的是哪种思路？
+    options: [先列出全部终局，再从中选一个胜局, 只查看棋谱中出现次数最多的走法, 对部分可能的后续走法进行采样，为选招提供依据]
+    answer: 2
+    explanation: 蒙特卡洛树搜索是采样式搜索，不要求遍历整棵游戏树，也不等同于查询已有棋谱。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

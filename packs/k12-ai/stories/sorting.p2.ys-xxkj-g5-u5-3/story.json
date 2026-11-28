@@ -1,0 +1,43 @@
+{
+ "title": "小鸭的冒泡手记",
+ "pages": [
+  {
+   "heading": "操场点名",
+   "text": "操场上，小鸭豆豆画下卡片队：5、2、4、1。\n今天要从小排到大，谁该先动呢？\n豆豆把铅笔尖移到最左边的两张卡片下。",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "只跟邻居比",
+   "text": "从左往右，每次只比两个邻居，左边大就换，不大就不换。\n5比2大，两个换了位。\n豆豆赶紧画：2、5、4、1。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "一路冒到头",
+   "text": "5跟4换，豆豆画下：2、4、5、1。\n5再跟1换，豆豆又画：2、4、1、5。\n第一轮结束，最大的5站到了最右边。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "你已经到家啦",
+   "text": "第二轮，5又抬起脚。\n豆豆翻开上一页：“你已经到家啦！”\n这一轮从左边重新比，不用比5：2和4不换，4和1换。\n豆豆画下：2、1、4、5。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "翻翻五页画",
+   "text": "第三轮只剩2和1要比，它们换了位。\n豆豆画下：1、2、4、5，排好啦！\n把五页记录连起来，跟豆豆讲讲：5到家后，其余卡片是怎么排好的？",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "冒泡排序每轮都从左往右比较相邻的数，左边大就交换，让还没排好的数中最大的那个到位，下一轮就不用再比它。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u5-3",
+  "characters": "Doudou is a yellow duckling with a blue visor, a red pencil and a green sketchbook. The walking cards are cream dominoes with orange shoes and one, two, four or five black pips.",
+  "scenes": [
+   "On a sunny playground Doudou crouches beside the cards lined up with five, two, four and one pips respectively, pointing a pencil at the leftmost pair.",
+   "Doudou sketches as the two-pip card lands on the left of its five-pip neighbor while the four-pip and one-pip cards wait on the right.",
+   "Doudou flips a sketchbook leaf as the five-pip card lands at the right edge beside the one-pip card, with the two-pip and four-pip cards farther left.",
+   "Doudou shows an earlier sketch to the five-pip card holding one shoe in the air while the one-pip card slips between the two-pip and four-pip cards.",
+   "Doudou unfolds five illustrated sketchbook leaves across the playground bench as the cards stand proudly in ascending pip order."
+  ]
+ }
+}

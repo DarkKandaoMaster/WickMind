@@ -1,0 +1,111 @@
+# scenegen 生成（tools/scenegen/quiz.py）：决策树 题库（schema 见 backend/app/agent/quizbank.py）。
+topic: decision-tree
+items:
+  # --- scenegen p4 开始（tools/scenegen/quiz.py 自动写入，重跑会整段替换）---
+  - id: sg-decision-tree-p4-01
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 在游乐场预测树中，把树的组成部分与对应的例子连起来。
+    pairs: [[内部节点, 判断“湿度是否大于75%”], [分支, 判断结果为“是”时所走的路线], [叶节点, 给出“不前往游乐场”的预测]]
+    explanation: 内部节点提出问题，分支对应问题的答案，叶节点给出最终的分类结果。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-02
+    type: choice
+    difficulty: 1
+    tags: [simulate]
+    question: 树先看天气：晴天只看湿度，大于75%预测不去，否则预测去。今天晴、有风，湿度恰为75%，应怎样判断？
+    options: [预测不去，因为湿度达到75%, 预测去，因为湿度不大于75%, 预测不去，因为今天有风]
+    answer: 1
+    explanation: 先沿“晴”分支到达湿度节点。75%不满足“大于75%”，因此走“否则”分支，预测去。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-03
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 建树时记录了温度，但最终的树没有用到温度。用这棵树预测时，不必知道当天的温度。
+    answer: true
+    explanation: 预测只需回答从根到叶的路径上实际出现的问题，未被用于划分的特征不影响结果。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-04
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 三个节点都含有8个样本。只看“去”和“不去”的比例，哪个节点的类别最不确定？
+    options: [8个去，0个不去, 7个去，1个不去, 4个去，4个不去]
+    answer: 2
+    explanation: 两类各占一半时，只知道样本位于该节点，并不能判断哪一类更可能出现，此时二分类熵最大。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-05
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 某节点有3个正样本、1个负样本。按G＝1－各类别比例的平方和计算，基尼指数是多少？
+    answers: ['0.375', '.375', 3/8, 八分之三]
+    normalize: number
+    explanation: 两类比例分别是3/4和1/4，故G＝1－(3/4)²－(1/4)²＝6/16＝0.375。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-06
+    type: choice
+    difficulty: 2
+    tags: [simulate]
+    question: 父节点有6个样本，熵约为0.918。划分后，2个样本进入熵为0的左节点，4个进入熵为1的右节点。信息增益约为多少？
+    options: ['0.251', '0.418', '0.667']
+    answer: 0
+    explanation: 划分后的加权熵为(2/6)×0＋(4/6)×1≈0.667。信息增益约为0.918－0.667＝0.251，不能把两个子节点的熵简单平均。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-07
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 当前节点需要划分。按贪心建树算法，把下列操作排成正确顺序。
+    steps: [列出当前节点可用的候选划分, 计算每个候选划分带来的不纯度下降量, 选出下降量最大的划分，按它把样本分到子节点, 检查各子节点，对仍需划分的子节点重复上述过程]
+    explanation: 先在当前节点比较候选划分，再实施最佳划分。之后，每个子节点都根据分到的样本独立决定是否继续划分。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-08
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 在全部样本中，天气的信息增益最大。选天气作根节点后，怎样决定“晴”分支的下一次划分？
+    options: [沿用全部样本的排名，直接选原来排第二的划分, 只用晴天样本，重新比较候选划分的信息增益, 改用雨天样本，选择最能区分雨天样本的划分]
+    answer: 1
+    explanation: 到达“晴”分支后，划分的对象就变成了晴天样本。对全部样本有效的划分，不一定最适合这个子集。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-09
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 一棵树把每个训练样本都分对了，所以它对新样本的预测一定比有训练错误的树更准确。
+    answer: false
+    explanation: 过深的树可能记住训练样本的个别特点，导致过拟合。训练误差为零并不能保证对新样本的预测更准确。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-10
+    type: choice
+    difficulty: 3
+    tags: [simulate]
+    question: 后剪枝评分＝误差＋0.02×叶子数，越低越好。剪前误差0.10、有6个叶子；剪后误差0.14、有3个叶子。应如何选？
+    options: [保留原树，因为剪前误差较低, 两者均可，因为两棵树的评分相同, 选择剪后的树，因为它的评分较低]
+    answer: 2
+    explanation: 剪前评分为0.10＋0.02×6＝0.22，剪后为0.14＋0.02×3＝0.20。叶子减少带来的评分下降超过了误差的增加。
+    profiles: [p4]
+    source: 自编
+  - id: sg-decision-tree-p4-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 校园活动预测中，训练数据稍有变化，单棵树的预测就可能改变。哪种方案利用了随机森林降低方差的思路？
+    options: [有放回地抽取多批样本，每次分裂时从随机选取的特征中择优，多棵树投票, 只训练一棵树，不断增加深度，直到训练误差为零, 依次训练多棵树，让每棵新树拟合此前模型的残差]
+    answer: 0
+    explanation: 随机森林通过样本和候选特征的随机选择，使各棵树有所不同，再用投票减弱单棵树预测波动的影响。依次拟合残差则是梯度提升树的思路。
+    profiles: [p4]
+    source: 自编
+  # --- scenegen p4 结束 ---

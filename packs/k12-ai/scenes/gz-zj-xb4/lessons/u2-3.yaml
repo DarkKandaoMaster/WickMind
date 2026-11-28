@@ -1,0 +1,40 @@
+# scenegen 生成（tools/scenegen，2026-11-28 22:08）：浙教版 选必 4 2.3 基于搜索的问题求解
+# 场景：公交规划工作室中央，两名学生在立体街区模型上比较通往同一车站的两条路线，引出怎样搜索最短路径的问题。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u2-3.webp
+style: teen
+intro: 模型里的两条路都通向那座车站，先找到的路就一定更短吗？先去玻璃原理板看看，怎样让计算机也能比较路线。
+why_hint: 点我可以直接语音提问，比如：为什么每次都选离终点最近的站，最后反而可能多走路？
+summary: 你学会了用状态、动作和代价描述路线问题，也能比较不同的搜索策略，解释为什么站数少或离终点近都不一定意味着全程更短。
+sticker: {id: route-planner, title: 路线规划师}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 4.2, y: 36.1, w: 22.5, h: 23.4, skin: glass, label: 原理板, sub: 下一站怎么选}
+  cards:
+  - title: 把公交图变成问题
+    text: 小华从 A 站去 G 站，想找总路程最短的路线。**状态**是当前所在站，**动作**是沿线路去相邻站。每到一站，就判断是不是 G 站，这就是目标测试。一路经过的各段里程之和，就是这条路径的**代价**。
+  - title: 没选的路先留着
+    text: 从 A 可以到 B 或 C。先扩展 B，不等于放弃 C：把 C 和从 B 新发现的候选节点都留在**边界**里，供下一轮选择。若沿某条路径又回到这条路上经过的站，就出现了回路，不必继续这一分支。
+  - title: 先走深，还是先走广
+    text: '**深度优先**先沿一条分支深入，走不下去再回头试别的分支。**广度优先**按层扩展：从 A 出发，先看走一段能到的站，再看最少要走两段才能到的站。这样能找到段数最少的路线，但每段长短不同时，段数少不一定路程短。'
+  - title: 离终点近就够了吗
+    text: '**贪婪最佳优先搜索**从边界中选离 G 直线距离最近的站。教材线路图上，C 比 B 更靠近 G，它先选 C，却忽略了从 A 到 C 已经走了多远。经 C、D 到 G，实际比经 B、D 到 G 更远。'
+  - title: 试着替 A* 选站
+    text: 把**已走路程**加上**预计剩余路程**，优先扩展总和最小的候选站。到 B 已走 8 千米，从 B 到终点的直线距离是 20 千米。经 C 的估计总路程是 39 千米。你会先扩展哪个站？
+- id: anim
+  kind: animation
+  core: true
+  entry: {type: object, x: 75.3, y: 53.7, w: 15.4, h: 12.8, skin: screen, label: 看演示, sub: 一层一层往外找}
+- id: play
+  kind: play
+  core: true
+  game: gz-zj-xb4-u2-3
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: puzzle, label: 选路线, sub: 比较全程里程}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: question, label: 测一测, sub: 辨别搜索策略}

@@ -1,0 +1,48 @@
+# scenegen 生成（tools/scenegen，2026-11-28 22:04）：教学指南 五年级 第18课 冒泡排序齐体验（1）
+# 场景：操场中央的小动物各举着一张高矮不同的彩色卡片，挨在一起的两位正在比卡片的高矮，准备换位排队。
+# 构图 k-sign-board；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u5-3.webp
+style: kid
+intro: 小兔和小鸭正比卡片的高矮呢！要是每次只能跟隔壁换位，怎么把整队排好？先去告示牌看看吧！
+why_hint: 有不懂的就按住黄色按钮问我，比如：为什么第2轮不用再比最右边的数？
+summary: 你会用冒泡排序从小到大排队了：从左往右比邻居，左大就换，每轮都让还没排好的数里最大的那个就位。
+sticker: {id: bubble-lineup, title: 冒泡领队员}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 0.3, y: 32.2, w: 20.1, h: 19.8, skin: wood, label: 讲一讲, sub: 邻居怎样换位}
+  cards:
+  - title: 只能跟邻居换
+    text: 这4张卡片要从小到大排好。每次只能比较**挨着的两张**，怎么让5走到最右边？
+    visual: {kind: chips, values: [5, 2, 4, 1]}
+  - title: 跟着5走一轮
+    text: 从左往右比，**左边大就换**，否则不动。5先跟2换，再跟4换，最后跟1换。这一轮最大的数就位啦！
+    visual: {kind: bubble-demo, values: [5, 2, 4, 1]}
+  - title: 下一轮少比一次
+    text: 5不用再比了。从最左边重新开始：2和4不换，4和1换。这次就位的是**剩下的数里最大的4**。
+    visual: {kind: chips, values: [2, 4, 1, 5]}
+  - title: 什么时候停
+    text: 只剩2和1要比，换过来就排好了。如果**整整一轮都没换**，也说明已经排好，可以停啦。
+    visual: {kind: chips, values: [1, 2, 4, 5]}
+  - title: 你来当领队
+    text: 摆出5张不同的数字卡，请朋友照你的话排队。告诉朋友**从哪儿开始比、什么时候换、下一轮比到哪儿**。
+- id: anim
+  kind: animation
+  core: true
+  entry: {type: object, x: 83.3, y: 42.1, w: 15.0, h: 19.5, skin: chalk, label: 看动画, sub: 看大数往右冒}
+- id: play
+  kind: play
+  core: true
+  game: ys-xxkj-g5-u5-3
+  entry: {type: bubble, x: 47.0, y: 23.0, icon: puzzle, label: 玩一玩, sub: 指挥卡片换位}
+- id: story
+  kind: story
+  story: sorting.p2.ys-xxkj-g5-u5-3
+  entry: {type: bubble, x: 31.0, y: 24.0, icon: book, label: 听故事, sub: 小鸭的记录本}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 3
+  entry: {type: bubble, x: 64.0, y: 21.0, icon: question, label: 考考你, sub: 这轮谁就位}

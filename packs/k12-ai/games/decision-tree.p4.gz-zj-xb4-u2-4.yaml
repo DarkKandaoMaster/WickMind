@@ -1,0 +1,21 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 选必 4 2.4 决策树 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/split-pick.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: split-pick
+config:
+  title: 晴天的下一问
+  intro: 这5条记录都来自晴天。选一个条件把它们分成两组，让每组里的游园结果尽可能一致。
+  praise:
+  - 你找到了晴天分支的下一问。
+  - 按湿度划分后，两边都只剩一种结果，可以各自成为叶节点了。
+  hints:
+  - 先比较第2天和第11天，它们都有风，游园结果却不同。
+  - 再看看湿度大于75的那组，游客的选择一致吗？
+  samples:
+  - {name: 第1天, label: 不去, features: {湿度: 大于75, 风: 无风}}
+  - {name: 第2天, label: 不去, features: {湿度: 大于75, 风: 有风}}
+  - {name: 第8天, label: 不去, features: {湿度: 大于75, 风: 无风}}
+  - {name: 第9天, label: 去, features: {湿度: 不大于75, 风: 无风}}
+  - {name: 第11天, label: 去, features: {湿度: 不大于75, 风: 有风}}
+  candidates:
+  - {label: 有没有风？, feature: 风, op: eq, value: 有风}
+  - {label: 湿度是否大于75？, feature: 湿度, op: eq, value: 大于75}

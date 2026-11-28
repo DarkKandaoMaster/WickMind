@@ -1,0 +1,43 @@
+{
+ "title": "小兔的冠军卡",
+ "pages": [
+  {
+   "heading": "谁跳得最多",
+   "text": "跳绳赛结束啦，五个信封里各装着一张成绩卡。我是小灯，今天请小兔找出最高纪录，每次只能打开一个信封。小兔打开一号信封：24下！她在自己的冠军卡上写下24，再把成绩卡放回原信封。",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "冠军换啦",
+   "text": "小兔打开二号信封，抽出成绩卡：91下。她瞧瞧冠军卡：“91比24大，换！”她擦掉24，写上91，把成绩卡放回二号信封。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "橡皮歇一歇",
+   "text": "三号信封里是42下，小兔又拿起了橡皮。等一等，42没有91大呀！她放下橡皮，把成绩卡放回三号信封，冠军卡上还是91。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "再比一次",
+   "text": "小兔打开四号信封，耳朵一下竖了起来：“108下！”还是先比一比：108比91大，这回该用橡皮啦。她把冠军卡上的91改成108，再把成绩卡放回四号信封。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "这回擦不擦",
+   "text": "最后一个信封里是35下。小兔看了看冠军卡，把成绩卡放回五号信封，没有擦掉108。她把冠军卡举过头顶：“最高纪录找到了！”轮到你当小裁判啦：为什么看到35，小兔却留下了108？",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "从第二张成绩卡起，每次都跟冠军卡比一比，只有遇到更大的数才更新，这样比到最后，留下的就是最大数。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u5-1",
+  "characters": "Mimi is a white rabbit with one floppy ear, a leaf-green vest, and a carrot-shaped pencil. Little Lamp is a small golden desk lamp with a friendly face and a blue bow tie.",
+  "scenes": [
+   "At a classroom table beside a coiled skipping rope, Mimi slips a card face down into the leftmost of five pastel envelopes while Little Lamp lights up a separate gold star-shaped card.",
+   "At the classroom table, Mimi eagerly rubs her star-shaped card with an eraser beside the open second envelope and a face-down scorecard while the other envelopes stay closed.",
+   "At the classroom table, Mimi sets down her eraser with a grin as she slides a card face down into the third envelope, leaving the gold star card untouched.",
+   "At the classroom table, Mimi perks up and grips her carrot pencil over the gold star card, its surface hidden by her paw, beside the open fourth envelope and a face-down scorecard.",
+   "At the classroom table, Mimi triumphantly holds the gold star card overhead with its plain back facing us as Little Lamp beams beside the five closed envelopes and the resting eraser."
+  ]
+ }
+}

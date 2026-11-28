@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：教学指南 五年级 第16课 比较交换找最值 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 信封查找计划
+  intro: 小兔要照着你的计划查信封。把步骤排好，让它一个信封也不漏掉吧！
+  praise:
+  - 这份计划能让小兔记住看过的数中最大的那个！
+  - 5个信封都看完，A卡上的数就是答案。
+  hints:
+  - 先把第一个数记下来，后面的数才有比较的对象。
+  - 还有信封没看，就不能报出答案。
+  steps:
+  - {id: first, text: 把第一个数抄到A卡上，原卡放回原信封。}
+  - {id: open, text: 打开下一个信封，把里面的数和A卡上的数比一比。}
+  - {id: update, text: 新数更大就改写A卡，否则不改，再把原卡放回原信封。}
+  - {id: repeat, text: 只要还有信封没看，就重复刚才的查看、比较和记录。}
+  - {id: report, text: 读出A卡上最后留下的数。}

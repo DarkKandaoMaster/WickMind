@@ -1,9 +1,43 @@
 {
-  "title": "排队拍照",
-  "pages": [
-    {"heading": "乱糟糟的队伍", "text": "小动物们要拍集体照啦！熊老师说：“大家从矮到高站好！”可是大家站得乱糟糟的。", "image": "p1.webp"},
-    {"heading": "两个两个比", "text": "企鹅和兔子先比一比：兔子比企鹅高，换一换！就这样两个两个比，高的往后站。", "image": "p2.webp"},
-    {"heading": "咔嚓！", "text": "一遍又一遍，长颈鹿走到了最后，刺猬站到了最前面。咔嚓！一张整整齐齐的合影。", "image": "p3.webp"}
-  ],
-  "takeaway": "两个两个比，高的往后站，一遍一遍走下来，队伍就排好了——这就是冒泡排序。"
+ "title": "排队拍照",
+ "pages": [
+  {
+   "heading": "刺猬在哪儿",
+   "text": "熊老师架好相机，小企鹅、兔子、长颈鹿都笑了。咦，刺猬呢？长颈鹿身后探出一顶小黄帽：“我在这儿！”熊老师说：“来，从左到右，按身高排队！”",
+   "image": "p1.webp"
+  },
+  {
+   "heading": "只跟邻居比",
+   "text": "兔子、企鹅、长颈鹿、刺猬站成一排。小灯喊：“从左往右比邻居，左边高才换！”兔子和企鹅换，兔子和长颈鹿不换，长颈鹿和刺猬换。走一遍，最高的长颈鹿就到了最右边。",
+   "image": "p2.webp"
+  },
+  {
+   "heading": "再从左边走",
+   "text": "长颈鹿站定，从左边再比：企鹅和兔子不换，兔子和刺猬换。兔子也站定，只剩企鹅和刺猬，换！每一轮，没站定的伙伴里最高的都会往右“冒”，这就叫冒泡排序。",
+   "image": "p3.webp"
+  },
+  {
+   "heading": "卡片也排队",
+   "text": "企鹅打乱四张照片，请刺猬来排。每次从剩下的照片里挑最矮的接到队尾，叫选择排序。再打乱，先摆一张，再一张张插对位置，矮左高右，叫插入排序。排法不同，用时可能不同。",
+   "image": "p4.webp"
+  },
+  {
+   "heading": "咔嚓",
+   "text": "熊老师一眼就找到了最左边的刺猬：“帽檐抬高一点！”刺猬扶好帽子，企鹅挺起胸，咔嚓，四张笑脸一张不少！你也打乱五张不同的数字卡，从左往右比邻居，用冒泡排序排好。数数一共换了几次？",
+   "image": "p5.webp"
+  }
+ ],
+ "takeaway": "冒泡排序从左往右比较相邻的一对，左边大才交换，每轮都让剩下的最大值站到它该站的位置。",
+ "_meta": {
+  "by": "tools/scenegen/stories.py",
+  "lesson": "ys-xxkj-g5/u5-4",
+  "characters": "Pip, black-and-white penguin with red scarf; Clover, taller gray rabbit with blue vest; Twig, tallest golden giraffe with green bow; Pipkin, shortest brown hedgehog with yellow cap; Teacher Bear, cinnamon bear with round glasses.",
+  "scenes": [
+   "At a flower-covered garden arch, Pip peeks around Twig beside Clover as Pipkin pokes his yellow cap out from behind Twig and Teacher Bear looks up from a tripod camera.",
+   "On the garden path Pip and Clover watch Twig step around tiny Pipkin into the far right spot while Teacher Bear holds the camera.",
+   "Pip steps aside to let Pipkin reach the leftmost spot while Clover and Twig stay planted to their right and Teacher Bear beams.",
+   "Beside the tripod Pip slides Clover’s portrait into a gap between portraits of Pipkin and Twig on a picnic bench as Pipkin watches closely.",
+   "Teacher Bear squeezes the camera shutter as Pipkin tips his cap beside proud Pip, smiling Clover and towering Twig in a neat ascending row beneath the garden arch."
+  ]
+ }
 }
