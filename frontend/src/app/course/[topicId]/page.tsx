@@ -1,5 +1,6 @@
 "use client";
 
+// 游戏版：K12 学段（profile.scene_style 有值）这个路由换成场景课（components/game/scene-view.tsx），下面是大学的节页。
 // 节页（StudentTopic.dc.html）：顶栏下 44 高的面包屑条（教材短名 · 册 › 单元 › 课号 课名 › 知识点；地址带 ?tb=&lesson=，
 // 没带课时按当前教材里第一节映射到本知识点的课；教材里找不到就退回"模块 › 知识点"）+ 上一个 / 下一个知识点 →
 // 主栏：标题区约 120 高 = 一行（节号 + 28 px 标题 + 深度 / 选学 / 先修芯片 | 右侧"本节进度 第 k / n 步"+ 步骤方块）
@@ -27,6 +28,8 @@ import { findLesson, flatTopics, useCourse } from "@/store/course";
 import { shortVolume } from "@/store/catalog";
 import { useLearning } from "@/store/learning";
 import { cn } from "@/lib/utils";
+import { useGameStyle } from "@/components/game/stage";
+import { SceneLessonView } from "@/components/game/scene-view";
 
 /** 分段 id：notes = 讲义要点，files = 资料，其余 = 模态 kind（animation / storybook / game / codelab …） */
 type Tab = string;
@@ -76,9 +79,18 @@ export default function TopicPage({ params }: { params: Promise<{ topicId: strin
   const { topicId: raw } = use(params);
   return (
     <Suspense fallback={<PageSkeleton />}>
-      <TopicView topicId={decodeURIComponent(raw)} />
+      <TopicSwitch topicId={decodeURIComponent(raw)} />
     </Suspense>
   );
+}
+
+/** K12（profile.scene_style 有值）= 场景课；大学 = 原来的节页 */
+function TopicSwitch({ topicId }: { topicId: string }) {
+  const gameStyle = useGameStyle();
+  const search = useSearchParams();
+  // 换课（去下一关）整个场景重挂：面板、完成状态、开场白都从头来
+  const sceneKey = `${topicId}|${search.get("tb") ?? ""}|${search.get("lesson") ?? ""}`;
+  return gameStyle ? <SceneLessonView key={sceneKey} topicId={topicId} gameStyle={gameStyle} /> : <TopicView topicId={topicId} />;
 }
 
 function PageSkeleton() {

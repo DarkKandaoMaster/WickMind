@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { AppShell } from "@/components/shell/app-shell";
 import "./globals.css";
+import "./game.css";
 
 export const metadata: Metadata = {
   title: "WickMind · 小灯",

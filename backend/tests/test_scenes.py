@@ -328,12 +328,12 @@ def test_progress_requires_login(anon_client):
 
 
 def test_real_k12_pack_scenes_load():
-    """真实课程包的样板单元（ys-xxkj-g5 第五单元）能加载、样板课用专属场景、其余课走通用场景。"""
+    """真实课程包的样板单元（ys-xxkj-g5 第五单元）能加载、样板课用专属场景；其余课不论有没有专属场景都能取到场景。"""
     from app.config import PACKS_DIR
 
     pack = load_pack("k12-ai", base_dir=PACKS_DIR)
     assert pack.unit_map("ys-xxkj-g5", "u5") is not None
     sc = pack.scene("ys-xxkj-g5", "u5-4")
     assert not sc.default and [a.id for a in sc.activities] == ["learn", "anim", "play", "story", "quiz"]
-    assert all(pack.scene("ys-xxkj-g5", f"u5-{k}").default for k in (1, 2, 3, 5))
+    assert all(pack.scene("ys-xxkj-g5", f"u5-{k}") is not None for k in (1, 2, 3, 5))
     assert pack.profile("p1").scene_style == "kid" and pack.profile("p4").scene_style == "teen"

@@ -46,8 +46,14 @@ export async function openFreeLesson(router: Router, opts: { textbookId?: string
  * 节页：取本节的上课会话（POST /api/sessions {topic_id, pack_id, profile_id, textbook_id, lesson_id}，
  * 后端按 (user, pack, profile, topic) 幂等）并让 chat store 加载它。空会话由 chat store 自动让小灯开场。
  * 换学段（pack / profile 变了）会重新取。返回会话 id 与错误。
+ * quiet = 场景课（游戏版）：空会话不让小灯自动开场、演示 / 练习后不自动点评与小结（见 store/chat.ts）。
  */
-export function useLessonSession(topicId: string | null, enabled = true, from?: { textbookId?: string | null; lessonId?: string | null }) {
+export function useLessonSession(
+  topicId: string | null,
+  enabled = true,
+  from?: { textbookId?: string | null; lessonId?: string | null; quiet?: boolean },
+) {
+  const quiet = !!from?.quiet;
   const ready = useLearning((s) => s.ready);
   const packId = useLearning((s) => s.packId);
   const profileId = useLearning((s) => s.profileId);
@@ -66,7 +72,7 @@ export function useLessonSession(topicId: string | null, enabled = true, from?: 
       .then((s) => {
         if (!alive) return;
         setSessionId(s.id);
-        return useChat.getState().load(s.id);
+        return useChat.getState().load(s.id, { quiet });
       })
       .catch((e: Error) => alive && setError(e.message));
     return () => {
@@ -74,7 +80,7 @@ export function useLessonSession(topicId: string | null, enabled = true, from?: 
     };
     // 教材 / 课只做面包屑：换了不重建会话（后端也不按它分）
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [topicId, ready, packId, profileId, enabled]);
+  }, [topicId, ready, packId, profileId, enabled, quiet]);
 
   return { sessionId, error };
 }

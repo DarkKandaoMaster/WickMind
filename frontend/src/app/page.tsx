@@ -1,5 +1,6 @@
 "use client";
 
+// 游戏版：K12 学段（profile.scene_style 有值）首页换成"小灯的家"（components/game/home-view.tsx），下面是大学的首页。
 // 首页（比赛版，11-18 精简）：三段，从上到下。
 // 1 问小灯：小灯 + 问候 + 一行成就小芯片（连续天数 / 星星 / 最近徽章，点去"我的进度"）+ 大输入框 + 示例句（提交 = 新建自由会话并把这句话带过去发出）。
 // 2 接着学：左"继续学习"（品牌蓝实心卡：最近上过的那一课 + 掌握度条；没有记录就"从第一课开始"），
@@ -23,6 +24,8 @@ import { shortVolume } from "@/store/catalog";
 import { MASTERED, findLesson, lessonProgress, mapTopic, useCourse } from "@/store/course";
 import { learningKey, useLearning } from "@/store/learning";
 import { useSessions } from "@/store/sessions";
+import { useGameStyle } from "@/components/game/stage";
+import { GameHome } from "@/components/game/home-view";
 
 function greet(d = new Date()) {
   const h = d.getHours();
@@ -70,7 +73,13 @@ function exampleLook(text: string): { hue: Hue; Icon: typeof Sparkles } {
   return { hue: "amber", Icon: Sparkles };
 }
 
-export default function Home() {
+/** K12（profile.scene_style 有值）= 小灯的家（游戏版首页）；大学 = 原来的首页 */
+export default function HomeSwitch() {
+  const gameStyle = useGameStyle();
+  return gameStyle ? <GameHome gameStyle={gameStyle} /> : <Home />;
+}
+
+function Home() {
   const user = useAuth((s) => s.user);
   const map = useCourse((s) => s.map);
   const textbook = useCourse((s) => s.textbook);

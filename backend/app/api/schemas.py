@@ -32,6 +32,7 @@ class ProfileOut(BaseModel):
     voice_first: bool = False             # 输入框默认"按住说话"
     examples: list[str] = []              # 首页示例问句
     lesson_steps: list[LessonStepOut] = []
+    scene_style: str | None = None        # 游戏版画风：kid / teen；None = 不用场景形态（大学）
 
 
 class ResourceOut(BaseModel):

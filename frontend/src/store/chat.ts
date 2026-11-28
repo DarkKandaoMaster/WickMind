@@ -34,6 +34,8 @@ const EVENT_KIND: Record<string, string> = {
   demo_done: "demo_done",
   // 绘本第一次翻到最后一页（generators/storybook.html），和 demo_done 同类：只记录、算"绘本"步骤完成
   story_done: "story_done",
+  // 游戏版小游戏（"玩一玩"，后端 templates/generators/games/*.html）通关：{stars, mistakes, time_ms}，后端按星级小幅加掌握度
+  play_done: "play_done",
   // 编程题提示用完后学生请小灯讲参考答案：记一条 solution_viewed，并替学生在对话里发一句请求
   ask_solution: "solution_viewed",
 };
@@ -89,7 +91,9 @@ interface ChatState {
   /** 工作区产物的实时状态（iframe 发 WIDGET_STATE {summary, detail}），按产物 id 存；发消息时随请求带给小灯 */
   workspaceState: Record<string, WorkspaceState>;
 
-  load: (sessionId: string) => Promise<void>;
+  /** 场景课（游戏版）的会话：不自动开场、演示播完不点评、练习完不自动小结（小灯的话由场景配置的预合成台词说） */
+  quiet: boolean;
+  load: (sessionId: string, opts?: { quiet?: boolean }) => Promise<void>;
   send: (text: string | null, opts?: SendOptions) => Promise<void>;
   stop: () => void;
   /** 重新拉当前会话的消息（实时通话挂断后：通话转写已经由后端写进会话）；正在流式回答时不动 */
@@ -206,10 +210,15 @@ export const useChat = create<ChatState>((set, get) => ({
   activeArtifactId: null,
   progress: {},
   workspaceState: {},
+  quiet: false,
 
-  async load(sessionId) {
+  async load(sessionId, opts) {
+    const quiet = !!opts?.quiet;
     // 已经加载过 / 正在加载同一个会话就别重来（重来会把乐观插入的消息冲掉）
-    if (loadingId === sessionId || get().session?.id === sessionId) return;
+    if (loadingId === sessionId || get().session?.id === sessionId) {
+      if (get().quiet !== quiet) set({ quiet });
+      return;
+    }
     // 换会话：先把上一个会话还在跑的流掐掉并清掉它的流式状态，
     // 否则旧流的 artifact / delta 会写到新会话头上，新会话也会因 streamingId 非空而不开场
     if (get().session || get().streamingId) {
@@ -236,12 +245,13 @@ export const useChat = create<ChatState>((set, get) => ({
         progress: {},
         workspaceState: {},
         error: null,
+        quiet,
       });
       // 上课会话在开场阶段还没有用户消息，后端列表里可能查不到——先放进侧边栏
       if (session.topic_id) useSessions.getState().touch(toSummary(session));
       // 空会话：首页带过来的首条消息优先（消费掉 pending），否则让智能体主动开场。
       // pending 必须是给这个会话的，不然是上一次没用掉的残留，丢弃
-      if (session.messages.length === 0) {
+      if (session.messages.length === 0 && !quiet) {
         const p = useSessions.getState().pending;
         const mine = p?.sessionId === sessionId ? p : null;
         if (p) useSessions.getState().setPending(null);
@@ -469,7 +479,7 @@ export const useChat = create<ChatState>((set, get) => ({
         if (res.lesson) set({ lesson: res.lesson });
         if (kind === "demo_done" || kind === "animation_finished") {
           // 上课会话里演示第一次播完：让小灯接一句点评、引到下一步（等小灯说完当前这句再发，不打断）
-          if (session.topic_id && modalityOf(artifact) === "animation" && !reviewedDemos.has(artifact.id)) {
+          if (session.topic_id && !get().quiet && modalityOf(artifact) === "animation" && !reviewedDemos.has(artifact.id)) {
             reviewedDemos.add(artifact.id);
             void sendWhenIdle(session.id, () =>
               get().send(null, { intent: "demo_review", workspaceExtra: { artifactId: artifact.id, detail: {} } }),
@@ -489,7 +499,7 @@ export const useChat = create<ChatState>((set, get) => ({
           const note: Message = { id: `note-${++tmpCounter}`, role: "note", content: noteText(correct, total), created_at: new Date().toISOString() };
           set((s) => ({ messages: [...s.messages, note] }));
         }
-        if (needsSummary(res.lesson)) void sendWhenIdle(session.id, () => get().send(null, { intent: "summary" }));
+        if (!get().quiet && needsSummary(res.lesson)) void sendWhenIdle(session.id, () => get().send(null, { intent: "summary" }));
       })
       .catch(() => {
         /* 学习记录写失败不影响使用 */
@@ -511,7 +521,7 @@ export const useChat = create<ChatState>((set, get) => ({
         created_at: new Date().toISOString(),
       };
       set((s) => ({ messages: [...s.messages, note] }));
-      if (needsSummary(res.lesson)) void sendWhenIdle(session.id, () => get().send(null, { intent: "summary" }));
+      if (!get().quiet && needsSummary(res.lesson)) void sendWhenIdle(session.id, () => get().send(null, { intent: "summary" }));
     }
   },
 }));

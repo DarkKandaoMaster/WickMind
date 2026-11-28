@@ -5,6 +5,7 @@
 // 新 / 学习中 / 已掌握；topics 为空的课灰显"暂未收录"，点了开一个自由提问会话，把课名作为第一句话）。
 // 数据：store/course.ts 的 textbook（/api/learner/textbook，退回教材目录或知识点树拼的默认目录）+ map（掌握度兜底）。
 // 大学数据结构走自动生成的默认教材，同一套界面。
+// 游戏版：K12 学段（profile.scene_style 有值）这个路由换成单元闯关地图（components/game/unit-map-view.tsx），下面是大学的目录。
 // ?unit=<单元 id>（首页单元卡链过来）：教材加载好后自动展开该单元并滚动过去。
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -19,15 +20,23 @@ import { lessonProgress, useCourse } from "@/store/course";
 import { useCatalog } from "@/store/catalog";
 import { useLearning } from "@/store/learning";
 import { cn } from "@/lib/utils";
+import { useGameStyle } from "@/components/game/stage";
+import { UnitMapView } from "@/components/game/unit-map-view";
 
 const STATUS_LABEL: Record<LessonStatus, string> = { new: "新", learning: "学习中", mastered: "已掌握", unmapped: "暂未收录" };
 
 export default function CoursePage() {
   return (
     <Suspense fallback={null}>
-      <CourseView />
+      <CourseSwitch />
     </Suspense>
   );
+}
+
+/** K12（profile.scene_style 有值）= 单元闯关地图；大学 = 原来的目录 */
+function CourseSwitch() {
+  const gameStyle = useGameStyle();
+  return gameStyle ? <UnitMapView gameStyle={gameStyle} /> : <CourseView />;
 }
 
 function CourseView() {

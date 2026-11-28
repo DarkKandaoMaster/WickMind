@@ -19,6 +19,8 @@ export interface Profile {
   voice_first?: boolean;
   /** 首页示例问句（课程包 pack.yaml 的 examples；后端不一定返回） */
   examples?: string[];
+  /** 游戏版画风（k12-ai p1/p2 = kid，p3/p4 = teen；缺省 = 不用场景形态，例如大学） */
+  scene_style?: "kid" | "teen" | null;
 }
 
 export type LessonStepKind = "explain" | "animation" | "storybook" | "codelab" | "game" | "summary";
@@ -395,6 +397,11 @@ export interface TextbookLesson {
   /** 只有 /api/learner/textbook 带：所含知识点平均掌握度与状态 */
   mastery?: number;
   status?: LessonStatus;
+  /** 游戏版（/api/learner/textbook）：本课星星 0～3、是否过关（core 活动全完成）、core 完成数 */
+  stars?: number;
+  passed?: boolean;
+  core_done?: number;
+  core_total?: number;
 }
 
 export type LessonStatus = "new" | "learning" | "mastered" | "unmapped";
@@ -407,6 +414,9 @@ export interface TextbookUnit {
   lessons: TextbookLesson[];
   /** 只有 /api/learner/textbook 可能带（没有就由前端按课平均） */
   mastery?: number;
+  /** 游戏版：单元星星合计 / 上限（= 3 × 有活动的课数） */
+  stars?: number;
+  stars_max?: number;
 }
 
 export interface Textbook {
