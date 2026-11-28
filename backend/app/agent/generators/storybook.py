@@ -2,7 +2,7 @@
 
 流程与等待态（ctx.report 的 stage / index）：写故事 0 → 画插图 1（detail "k / n"）→ 配音 2（学段开了 voice 才有）→ 装订 3。
 
-- 插图：`models.image`（默认 gpt-image-2.6-flare，quality = `models.image_quality`），每页一张，并行；
+- 插图：`models.image`（默认 gpt-image-2.6-sunburst，quality = `models.image_quality`），每页一张，并行；
   成功的落到 data/media/<artifact-id>/page-<k>.jpg，HTML 里放相对 URL `/api/media/...`
   （srcdoc iframe 按父页面解析，经 Next rewrites 到后端静态目录，免登录）。
   **某页失败 / 没有 OPENAI_API_KEY → 这一页换成占位图**（PIL 画墨色底 + 白字页标题的 PNG，base64 内嵌），整本照常出。

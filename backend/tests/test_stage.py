@@ -365,7 +365,7 @@ def test_model_path_writes_script(monkeypatch):
     args = {"request": "演示顺序栈的入栈出栈", "context": "老师：栈是后进先出的"}
     assert gen.estimate_seconds(args) is None   # → settings [expected_seconds] animation
     art = asyncio.run(gen.run(args, _ctx()))
-    assert len(calls) == 1 and calls[0]["model"] == "gpt-6.1-sol" and calls[0]["reasoning_effort"] == "low"
+    assert len(calls) == 1 and calls[0]["model"] == "gpt-6.2-astra" and calls[0]["reasoning_effort"] == "low"
     assert "舞台动画剧本" in calls[0]["instructions"] and "演示顺序栈" in calls[0]["input"] and "后进先出" in calls[0]["input"]
     assert art.meta["source"] == "model" and art.meta["stage_kind"] is None and art.title == "顺序栈的入栈与出栈"
     assert "出栈序列 = c" in art.meta["brief"]

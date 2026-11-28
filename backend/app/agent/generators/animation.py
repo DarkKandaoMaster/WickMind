@@ -1,4 +1,4 @@
-"""动画讲解生成器：编排器给出设计简报 → gpt-6.1-sol 写自包含 HTML 动画。
+"""动画讲解生成器：编排器给出设计简报 → `models.generator`（gpt-6.2-astra）写自包含 HTML 动画。
 
 HTML 是流式收的（llm.stream_generate）：每收到约 1.6k 字符或每 1.5 s 经 ctx.report(stage="writing", …, partial=…)
 汇报一次真实进度（已写字符数 / 估计总量 / 正在写哪一段 / 最近写到的标题），前端据此画"纸面上的动画草稿"。

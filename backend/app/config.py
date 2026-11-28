@@ -24,10 +24,10 @@ TEMPLATES_DIR = Path(__file__).resolve().parent / "agent" / "templates"
 
 class ModelsConfig(BaseModel):
     chat: str = "gpt-6-luna"
-    generator: str = "gpt-6.1-sol"
+    generator: str = "gpt-6.2-astra"
     embedding: str = "text-embedding-3-small"
     tts: str = "gpt-4o-mini-tts"
-    image: str = "gpt-image-2.6-flare"  # 绘本插图
+    image: str = "gpt-image-2.6-sunburst"  # 绘本插图
     image_quality: str = "low"
     reasoning_effort: str = "low"
     generator_reasoning_effort: str = "medium"

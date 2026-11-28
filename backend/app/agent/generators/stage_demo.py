@@ -9,7 +9,7 @@ widget-config = {title, intro, script, kind, source, topicId}，与 algo_demo �
 两条路：
 - 规则命中（`stage_scripts.match_request`：先序 / 中序 / 后序 / 层次 / 建树 / 术语 / 五种形态 / 顺序存储 / 性质……）→
   确定性剧本（答案由 ds/tree.py 算），不调模型，1 s 内出；
-- 否则让 `gpt-6.1-sol`（reasoning low）按 `templates/generators/stage.md` 写剧本 JSON，`stage_scripts.validate` 校验；
+- 否则让 `models.generator`（gpt-6.2-astra，reasoning low）按 `templates/generators/stage.md` 写剧本 JSON，`stage_scripts.validate` 校验；
   不过就把错误贴回去重试一次，再不过抛错（编排器会告诉模型生成失败、改用文字或别的演示工具）。
 """
 
@@ -93,7 +93,7 @@ def make_artifact(cfg: dict, profile=None, generator_name: str = "create_stage_d
 
 
 def clean_args(args: dict) -> tuple[dict, list[str]]:
-    """模型给的 tree / order 先检查一遍：不合法的丢掉（不抛），原因记成 warning，后面写进给 gpt-6.1-sol 的提示。"""
+    """模型给的 tree / order 先检查一遍：不合法的丢掉（不抛），原因记成 warning，后面写进给生成器模型的提示。"""
     out, warns = dict(args or {}), []
     tree = out.get("tree")
     if tree is not None and not (isinstance(tree, str) and tree.strip()):

@@ -4,10 +4,10 @@ default_pack = "k12-ai"
 
 [models]
 chat = "gpt-6-luna"          # 编排器 / 日常问答
-generator = "gpt-6.1-sol"       # 写大段 HTML / JSON 的生成器（兜底动画 / 补题 / 编程题 / 绘本故事）；reasoning 只认 low ~ max，没有 minimal
+generator = "gpt-6.2-astra"     # 写大段 HTML / JSON 的生成器（兜底动画 / 补题 / 编程题 / 绘本故事）；reasoning 用 low（11-28 从 gpt-6.1-sol 换来，绘本故事实测 6.1-sol 22 s / 6.2-astra 24 s）
 embedding = "text-embedding-3-small"   # OpenAI 目前仍只有 3-small / 3-large；换模型要重建两份索引
 tts = "gpt-4o-mini-tts"        # 仍是 /v1/audio/speech 唯一的新一代 TTS（别名指向 2025-12-15 快照；gpt-live-1 / gpt-audio 不走这个接口）。K12 四个学段开语音（profile modalities 含 voice）；大学数据结构不开
-image = "gpt-image-2.6-flare"  # 绘本插图（每页一张，并行）。2.6 系列：flare 快（low 1536×1024 实测约 14 s），sunburst 更精细更慢；quality 同样 low / medium / high / auto
+image = "gpt-image-2.6-sunburst"  # 绘本插图（每页一张，并行）。2.6 系列：sunburst 更精细（11-28 从 flare 换来），flare 快一些；11-28 Windows 实测 low 1536×1024：flare 105 s、sunburst 127 s（11-08 flare 测过约 14 s，波动大）；quality 同样 low / medium / high / auto
 image_quality = "low"          # low 约 15 s 一张；失败的页用占位图
 reasoning_effort = "low"
 generator_reasoning_effort = "low"   # 生成器写 HTML 时的推理强度
