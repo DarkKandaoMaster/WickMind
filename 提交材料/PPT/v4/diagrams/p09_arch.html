@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>第 9 页 · 总体架构</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* 12.1 × 4.25 in：1452 × 510 px。模型名来自 config/settings.toml */
+  .canvas { width: 1452px; height: 512px; }
+  .box { position: absolute; padding: 12px 14px; }
+  .box .t { font-size: 29px; }
+  .box .s { font-size: 23px; margin-top: 4px; line-height: 1.3; }
+  .lst { font-size: 26px; font-weight: 600; line-height: 1.55; color: var(--ink); }
+  .m { font-family: var(--mono); font-size: 21px; color: var(--ink-2); font-weight: 600; }
+</style>
+<body>
+<div class="canvas" data-shot>
+  <!-- 浏览器 -->
+  <div class="card sky" style="left:0;top:0;width:262px;height:372px;padding:16px 18px">
+    <div class="t">浏览器</div>
+    <div class="s" style="font-size:24px">Next.js · 只做界面</div>
+    <div class="lst" style="margin-top:12px">闯关地图<br>场景课<br>动画 · 游戏 · 练习<br>（iframe 产物）<br>实时通话</div>
+  </div>
+
+  <!-- 后端 -->
+  <div class="card" style="left:322px;top:0;width:790px;height:372px;background:#fffbf2"></div>
+  <div style="position:absolute;left:346px;top:12px" class="t">FastAPI 后端</div>
+  <div class="card night box" style="left:346px;top:62px;width:742px;height:78px;display:flex;align-items:center;gap:16px">
+    <span class="t" style="color:var(--amber-l);white-space:nowrap">编排器</span>
+    <span class="b" style="color:var(--night-fg);font-size:27px">看这节课走到哪一步，只给模型对应的工具</span>
+  </div>
+  <div class="card sun box" style="left:346px;top:162px;width:178px;height:122px"><div class="t">生成器</div><div class="s">固定模板<br>+ 配置JSON</div></div>
+  <div class="card grass box" style="left:536px;top:162px;width:178px;height:122px"><div class="t">教材检索</div><div class="s">25 本教材<br>+ 讲义入库</div></div>
+  <div class="card coral box" style="left:726px;top:162px;width:178px;height:122px"><div class="t">代码运行</div><div class="s">C · C++ · Py<br>限时限内存</div></div>
+  <div class="card berry box" style="left:916px;top:162px;width:178px;height:122px"><div class="t">语音</div><div class="s">本地识别<br>朗读 · 通话</div></div>
+  <div class="card box" style="left:346px;top:300px;width:742px;height:54px;display:flex;align-items:center;padding:0 16px">
+    <span class="s" style="margin:0;color:var(--ink);font-weight:700">学习记录：掌握度 · 星星 · 徽章 · 报告（MySQL）</span>
+  </div>
+
+  <!-- 模型 -->
+  <div class="card grey" style="left:1160px;top:0;width:292px;height:372px;padding:14px 16px;color:var(--ink)">
+    <div class="t">大模型（OpenAI）</div>
+    <div class="s" style="font-size:24px;margin-top:6px;line-height:1.38;color:var(--ink)">
+      问答 <span class="m">gpt-6-luna</span><br>
+      生成 <span class="m">gpt-6.2-astra</span><br>
+      插图 <span class="m">gpt-image-2.6</span><br>
+      配音 <span class="m">gpt-audio-1.5</span><br>
+      通话 <span class="m">realtime-2.1</span><br>
+      向量 <span class="m">embedding-3</span>
+    </div>
+  </div>
+
+  <svg class="wires" viewBox="0 0 1452 512">
+    <path class="wire" d="M266 160H318"/><path class="wire" d="M306 150L318 160L306 170"/>
+    <path class="wire" d="M318 220H270"/><path class="wire" d="M282 210L270 220L282 230"/>
+    <path class="wire" d="M1116 160H1154"/><path class="wire" d="M1142 150L1154 160L1142 170"/>
+    <path class="wire soft" d="M717 376V398"/>
+  </svg>
+
+  <!-- 课程包 -->
+  <div class="card sun" style="left:0;top:402px;width:1452px;height:104px;display:flex;align-items:center;gap:22px;padding:0 26px">
+    <span class="pill ink" style="font-size:28px;white-space:nowrap">课程包</span>
+    <span class="b" style="font-size:28px;font-weight:600">学段目录 · 大纲 · 讲义 · 教材目录 · 场景 · 题库 · 小游戏 · 绘本 · 配音<br>
+      <span style="color:var(--coral-d);font-weight:800">内容全在包里：加学段、加教材只改包，不改代码</span></span>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">
+  <!-- 小灯 · listening：照 frontend/src/components/mascot.tsx -->
+  <path d="M32 6C43 19 50 27 50 38a18 18 0 0 1-36 0C14 27 21 19 32 6Z" fill="#F5AE39"/>
+  <path d="M32 18c6 8 10 13 10 20a10 10 0 0 1-20 0c0-7 4-12 10-20Z" fill="#FFE196"/>
+  <circle cx="25.5" cy="36.5" r="2.9" fill="#392A1E"/><circle cx="38.5" cy="36.5" r="2.9" fill="#392A1E"/>
+  <circle cx="24.5" cy="35.5" r="0.9" fill="#FFFFFF"/><circle cx="37.5" cy="35.5" r="0.9" fill="#FFFFFF"/>
+  <ellipse cx="32" cy="44.5" rx="2.4" ry="2.1" fill="#392A1E"/>
+  <rect x="25" y="53" width="14" height="5" rx="2.5" fill="#16213B"/>
+  <rect x="20" y="57" width="24" height="4" rx="2" fill="#3B4760"/>
+</svg>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>第 4 页 · 四个学段的配置</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* 7.6 × 2.65 in：912 × 318 px。数字来自 packs/k12-ai/pack.yaml 与 syllabus.yaml（profiles 裁剪） */
+  .canvas { width: 912px; height: 320px; }
+  table { position: absolute; left: 0; top: 0; width: 912px; border-collapse: separate; border-spacing: 0;
+          background: #fff; border: 3px solid var(--cream-line); border-radius: 22px; box-shadow: 0 7px 0 var(--cream-shadow);
+          overflow: hidden; table-layout: fixed; }
+  th, td { height: 60px; font-size: 28px; text-align: center; white-space: nowrap; padding: 0 6px; }
+  th { font-weight: 800; color: #fff; }
+  td { font-weight: 700; border-top: 2px solid var(--cream-line); }
+  td.k { text-align: left; padding-left: 18px; color: var(--ink-2); font-weight: 700; background: #fffbf2; }
+  .kid { color: var(--coral-d); } .teen { color: var(--sky-d); }
+  .mute { color: #b9b2a3; font-weight: 600; }
+</style>
+<body>
+<div class="canvas" data-shot>
+  <table>
+    <colgroup><col style="width:200px"><col><col><col><col></colgroup>
+    <tr>
+      <th style="background:#fffbf2"></th>
+      <th style="background:var(--coral)">小学低年级</th>
+      <th style="background:var(--sun);color:var(--ink)">小学高年级</th>
+      <th style="background:var(--sky)">初中</th>
+      <th style="background:var(--berry)">高中</th>
+    </tr>
+    <tr><td class="k">知识点</td><td>9</td><td>28</td><td>47</td><td>54</td></tr>
+    <tr><td class="k">回答上限</td><td>200 字</td><td>400 字</td><td>700 字</td><td>1200 字</td></tr>
+    <tr><td class="k">场景里的绘本</td><td>有</td><td>有</td><td class="mute">—</td><td class="mute">—</td></tr>
+    <tr><td class="k">画风</td><td class="kid">童趣</td><td class="kid">童趣</td><td class="teen">沉稳</td><td class="teen">沉稳</td></tr>
+  </table>
+</div>
+</body>
+</html>

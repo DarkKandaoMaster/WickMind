@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>第 10 页 · 调用策略与内容流水线</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* 12.1 × 4.75 in：1452 × 570 px。流水线步骤与审核规则来自 tools/scenegen/README.md、docs/决赛/游戏版施工说明.md §6 */
+  .canvas { width: 1452px; height: 580px; }
+  .stage { position: absolute; top: 0; width: 262px; height: 338px; padding: 14px 16px; }
+  .stage .out { margin-top: 10px; font-size: 23px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+  .stage .out b { color: var(--coral-d); font-size: 27px; }
+  .stage .head { display: flex; align-items: center; gap: 10px; }
+  .stage .head .t { font-size: 31px; font-weight: 800; }
+  .stage .do { font-size: 26px; font-weight: 600; line-height: 1.32; margin-top: 10px; color: var(--ink); height: 70px; }
+  .stage .chk { margin-top: 12px; padding: 10px 12px; border-radius: 16px; background: var(--grass-soft);
+                border: 2px solid #bfe7c4; font-size: 24px; font-weight: 700; line-height: 1.32; color: #22632d; height: 104px; }
+  .stage .chk b { color: var(--grass-d); }
+  .num { width: 46px; height: 46px; font-size: 26px; }
+  .low { position: absolute; top: 436px; height: 140px; padding: 10px 22px; }
+  .low .t { font-size: 30px; }
+  .low .b { font-size: 27px; font-weight: 600; margin-top: 4px; line-height: 1.4; }
+</style>
+<body>
+<div class="canvas" data-shot>
+  <div class="card stage" style="left:0"><div class="head"><span class="num sky">1</span><span class="t">策划</span></div>
+    <div class="do">写场景、活动<br>和讲义卡片</div>
+    <div class="chk">✓ 规则检查<br>不合格重写</div><div class="out">产出 <b>114</b> 节场景课</div></div>
+  <div class="card stage" style="left:297px"><div class="head"><span class="num grass">2</span><span class="t">插画</span></div>
+    <div class="do">按构图模板<br>画整屏场景</div>
+    <div class="chk">✓ 看图模型核对<br>入口物件位置</div><div class="out"><b>31</b> 张地图·<b>42</b> 本绘本</div></div>
+  <div class="card stage" style="left:594px"><div class="head"><span class="num coral">3</span><span class="t">题库</span></div>
+    <div class="do">每个知识点<br>× 学段出题</div>
+    <div class="chk">✓ 另一模型作答<br>答案对不上就丢</div><div class="out">题库 <b>1996</b> 题</div></div>
+  <div class="card stage" style="left:891px"><div class="head"><span class="num sun">4</span><span class="t">小游戏</span></div>
+    <div class="do">按 7 种模板<br>写配置</div>
+    <div class="chk">✓ 无头浏览器<br>自动通关 3 星</div><div class="out"><b>114</b> 个小游戏</div></div>
+  <div class="card stage" style="left:1188px;width:264px"><div class="head"><span class="num berry">5</span><span class="t">配音</span></div>
+    <div class="do">小灯音色<br>合成全部台词</div>
+    <div class="chk">✓ 转写回文字<br>与原文比对</div><div class="out"><b>1744</b> 句配音</div></div>
+
+  <svg class="wires" viewBox="0 0 1452 580">
+    <path class="wire soft" d="M266 146H292"/><path class="wire soft" d="M282 136L294 146L282 156"/>
+    <path class="wire soft" d="M563 146H589"/><path class="wire soft" d="M579 136L591 146L579 156"/>
+    <path class="wire soft" d="M860 146H886"/><path class="wire soft" d="M876 136L888 146L876 156"/>
+    <path class="wire soft" d="M1157 146H1183"/><path class="wire soft" d="M1173 136L1185 146L1173 156"/>
+  </svg>
+
+  <div class="card sun" style="left:0;top:358px;width:1452px;height:60px;display:flex;align-items:center;gap:18px;padding:0 22px">
+    <span class="t" style="font-size:29px">⬇ 写进课程包：加载校验通过才入库，现场点开即得</span>
+  </div>
+
+  <div class="card grass low" style="left:0;width:712px">
+    <div class="t">完全不调模型</div>
+    <div class="b">场景与地图 · 讲义卡片 · 预制动画<br>35 个算法演示 · 题库抽题 · 判题 · 掌握度</div>
+  </div>
+  <div class="card coral low" style="left:740px;width:712px">
+    <div class="t">现场才调模型</div>
+    <div class="b">自由提问 · 实时通话<br>题库不够时补题 · 生成讲义 / 课件</div>
+  </div>
+</div>
+</body>
+</html>

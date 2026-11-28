@@ -1,0 +1,96 @@
+/* WickMind 决赛答辩 PPT v4 · 示意图统一样式（游戏版：奶油底、圆角、粗字重、贴纸感）
+   颜色与 frontend/src/app/game.css 的 --g-* 同步。
+   尺寸约定：1 in = 120 CSS px（12.1 in 宽的满幅图 = 1452 px）；渲染 dpr 2（≈ 240 dpi）。
+   字号换算：30 px ≈ 18 pt（正文下限），26 px ≈ 15.6 pt（只给次要小标签），标题 34～40 px。
+   字体：系统黑体（Mac 苹方 / Windows 微软雅黑），不拉网络字体；PNG 是位图，不受评委机器字体影响。
+   渲染：python ../build/svg2png.py pNN_xxx.html --dpr 2 --transparent（build_v4.py 会自动重渲染全部示意图） */
+
+:root {
+  --ink: #2b2340;
+  --ink-2: #6b6480;
+  --cream: #fff8ea;
+  --cream-line: #f1e6cc;
+  --cream-shadow: #e3d7bb;
+  --sun: #ffc93c;   --sun-d: #e9a100;   --sun-soft: #fff0c2;
+  --sky: #4fb3ff;   --sky-d: #1f7fca;   --sky-soft: #dff1ff;
+  --grass: #5cc46b; --grass-d: #3a9a49; --grass-soft: #e2f6e4;
+  --coral: #ff7a6b; --coral-d: #d65a4c; --coral-soft: #ffe6e2;
+  --berry: #b36bff; --berry-d: #8446cc; --berry-soft: #f1e5ff;
+  --night: #0e1a24; --night-fg: #eaf2f7; --night-2: #9db3c2;
+  --amber: #d9962b; --amber-l: #ffc870;
+  --font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --mono: "SF Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; }
+body { font-family: var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; }
+
+.canvas { position: relative; overflow: visible; }
+.canvas > svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
+/* 贴纸卡：白底 + 浅描边 + 向下实色厚度 */
+.card {
+  position: absolute;
+  background: #fff;
+  border: 3px solid var(--cream-line);
+  border-radius: 22px;
+  box-shadow: 0 7px 0 var(--cream-shadow);
+  padding: 16px 20px;
+}
+.card.flat { box-shadow: none; }
+.card.sun   { background: var(--sun-soft);   border-color: #ffe08a; box-shadow: 0 7px 0 #f3d277; }
+.card.sky   { background: var(--sky-soft);   border-color: #b8ddff; box-shadow: 0 7px 0 #a9cdee; }
+.card.grass { background: var(--grass-soft); border-color: #bfe7c4; box-shadow: 0 7px 0 #a8d6ae; }
+.card.coral { background: var(--coral-soft); border-color: #ffc9c1; box-shadow: 0 7px 0 #f1b2a9; }
+.card.berry { background: var(--berry-soft); border-color: #dcc2ff; box-shadow: 0 7px 0 #cdb0f2; }
+.card.night { background: #1b2a36; border-color: #2c3f4e; box-shadow: 0 7px 0 #0b141b; color: var(--night-fg); }
+.card.grey  { background: #f3f1ec; border-color: #e2ded4; box-shadow: 0 7px 0 #d6d1c4; color: #8c8798; }
+
+.h  { font-size: 34px; font-weight: 800; line-height: 1.2; }
+.t  { font-size: 30px; font-weight: 700; line-height: 1.3; }
+.b  { font-size: 28px; font-weight: 500; line-height: 1.4; color: var(--ink); }
+.s  { font-size: 26px; font-weight: 600; line-height: 1.35; color: var(--ink-2); }
+.c  { text-align: center; }
+.mono { font-family: var(--mono); }
+
+/* 胶囊（.g-pill） */
+.pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 4px 18px; border-radius: 999px;
+  font-size: 26px; font-weight: 800; line-height: 1.3;
+  background: #fff; color: var(--ink);
+  border: 3px solid #fff; box-shadow: 0 4px 0 var(--cream-shadow);
+}
+.pill.sun   { background: var(--sun);   box-shadow: 0 4px 0 var(--sun-d); }
+.pill.sky   { background: var(--sky);   color: #fff; box-shadow: 0 4px 0 var(--sky-d); }
+.pill.grass { background: var(--grass); color: #fff; box-shadow: 0 4px 0 var(--grass-d); }
+.pill.coral { background: var(--coral); color: #fff; box-shadow: 0 4px 0 var(--coral-d); }
+.pill.berry { background: var(--berry); color: #fff; box-shadow: 0 4px 0 var(--berry-d); }
+.pill.ink   { background: var(--ink);   color: #fff; box-shadow: 0 4px 0 #120e1d; }
+.pill.ghost { background: #fff; border: 3px solid var(--cream-line); }
+
+/* 圆形步骤号 */
+.num {
+  display: inline-grid; place-items: center;
+  width: 50px; height: 50px; border-radius: 50%;
+  font-size: 28px; font-weight: 900; color: #fff;
+  border: 4px solid #fff; box-shadow: 0 4px 0 rgba(0,0,0,.16);
+}
+.num.sun { background: var(--sun); color: var(--ink); } .num.sky { background: var(--sky); }
+.num.grass { background: var(--grass); } .num.coral { background: var(--coral); } .num.berry { background: var(--berry); }
+.num.ink { background: var(--ink); }
+
+/* 截图缩略图：白边照片贴纸 */
+.shot {
+  position: absolute; display: block; object-fit: cover;
+  border: 7px solid #fff; border-radius: 18px;
+  box-shadow: 0 7px 0 var(--cream-shadow), 0 10px 18px rgba(80, 60, 30, .12);
+  background: #fff;
+}
+
+/* 连线 */
+.wire { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.wire.dash { stroke-dasharray: 2 12; }
+.wire.sun { stroke: var(--sun-d); } .wire.sky { stroke: var(--sky-d); } .wire.grass { stroke: var(--grass-d); }
+.wire.coral { stroke: var(--coral-d); } .wire.berry { stroke: var(--berry-d); } .wire.soft { stroke: #cfc3a6; }

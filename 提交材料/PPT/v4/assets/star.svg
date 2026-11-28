@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">
+  <!-- 星星贴纸：阳光黄 + 深黄描边 + 白边（游戏版 --g-sun / --g-sun-d） -->
+  <path d="M32 5l8.2 16.6 18.3 2.7-13.2 12.9 3.1 18.2L32 46.8 15.6 55.4l3.1-18.2L5.5 24.3l18.3-2.7z"
+        fill="#ffc93c" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M32 5l8.2 16.6 18.3 2.7-13.2 12.9 3.1 18.2L32 46.8 15.6 55.4l3.1-18.2L5.5 24.3l18.3-2.7z"
+        fill="#ffc93c" stroke="#e9a100" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M24 22q3-4 7-5" stroke="#fff6cf" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>

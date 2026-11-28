@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>第 2 页 · 同一个知识点四种讲法</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* 7.7 × 5.25 in：924 × 630 px */
+  .canvas { width: 924px; height: 640px; }
+  .row { position: absolute; left: 0; width: 924px; height: 82px; display: flex; align-items: center; gap: 18px;
+         background: #fff; border: 3px solid var(--cream-line); border-radius: 22px; box-shadow: 0 6px 0 var(--cream-shadow);
+         padding: 0 22px; }
+  .row .pill { flex: none; width: 272px; justify-content: center; white-space: nowrap; }
+  .row .b { font-size: 29px; font-weight: 600; white-space: nowrap; }
+  .bottom { position: absolute; top: 478px; height: 156px; }
+</style>
+<body>
+<div class="canvas" data-shot>
+  <div style="position:absolute;left:0;top:0;width:924px;display:flex;justify-content:center">
+    <span class="pill ink" style="font-size:30px;padding:6px 26px">同一个知识点：图片是由数字组成的</span>
+  </div>
+
+  <div class="row" style="top:72px"><span class="pill coral">小学低年级 · 体验</span>
+    <span class="b">一格一格拼出来，涂格子画个笑脸</span></div>
+  <div class="row" style="top:170px"><span class="pill sun">小学高年级 · 认识</span>
+    <span class="b">黑白图一个像素一个数，彩色三个数</span></div>
+  <div class="row" style="top:268px"><span class="pill sky">初中 · 原理</span>
+    <span class="b">图像的数字表示：为什么是 0～255</span></div>
+  <div class="row" style="top:366px"><span class="pill berry">高中 · 原理</span>
+    <span class="b">数学表示、颜色空间、存储与压缩</span></div>
+
+  <!-- 底部对照：常见做法 → 我们 -->
+  <div class="card grey bottom" style="left:0;width:400px;padding:14px 20px">
+    <div class="s" style="color:#8c8798">常见做法</div>
+    <div style="display:flex;gap:12px;margin-top:8px;align-items:center">
+      <div style="width:170px;height:44px;border-radius:12px;background:#fff;border:3px solid #d9d4c8;display:flex;align-items:center;padding-left:12px;font-size:24px;color:#a7a2b0">问点什么…</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="width:150px;height:12px;border-radius:6px;background:#d9d4c8"></div>
+        <div style="width:120px;height:12px;border-radius:6px;background:#d9d4c8"></div>
+        <div style="width:136px;height:12px;border-radius:6px;background:#d9d4c8"></div>
+      </div>
+    </div>
+    <div class="t" style="font-size:28px;color:#8c8798;margin-top:6px">聊天框 + 资源菜单</div>
+  </div>
+  <svg class="wires" viewBox="0 0 924 640">
+    <path class="wire coral" d="M418 556H486" />
+    <path class="wire coral" d="M470 542L488 556L470 570" />
+  </svg>
+  <div class="card sun bottom" style="left:504px;width:420px;padding:14px 20px">
+    <div class="s" style="color:var(--ink)">我们</div>
+    <svg width="380" height="58" viewBox="0 -4 380 58" style="display:block;margin-top:0">
+      <path d="M22 40 C 90 0, 130 52, 190 24 S 300 4, 356 26" fill="none" stroke="#e9a100" stroke-width="5" stroke-dasharray="3 11" stroke-linecap="round"/>
+      <circle cx="22" cy="40" r="15" fill="#5cc46b" stroke="#fff" stroke-width="4"/>
+      <circle cx="190" cy="24" r="15" fill="#ff7a6b" stroke="#fff" stroke-width="4"/>
+      <circle cx="356" cy="26" r="15" fill="#d8d2c4" stroke="#fff" stroke-width="4"/>
+      <path d="M100 8l4 8 9 1.3-6.5 6.3 1.5 8.9-8-4.2-8 4.2 1.5-8.9L87 17.3l9-1.3z" fill="#ffc93c" stroke="#e9a100" stroke-width="1.6"/>
+      <path d="M272 6l4 8 9 1.3-6.5 6.3 1.5 8.9-8-4.2-8 4.2 1.5-8.9L259 15.3l9-1.3z" fill="#ffc93c" stroke="#e9a100" stroke-width="1.6"/>
+    </svg>
+    <div class="t" style="font-size:28px;margin-top:2px">把“上一节课”做成“闯一关”</div>
+  </div>
+</div>
+</body>
+</html>

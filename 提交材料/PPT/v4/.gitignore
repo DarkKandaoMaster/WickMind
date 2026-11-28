@@ -1,0 +1,12 @@
+# 本机缓存：字体有版权（从 Windows 拷来，只用于量字与渲染）、裁切缓存、LibreOffice 配置目录、浏览器配置
+build/_fonts/
+build/_cache/
+build/_lo_profile/
+build/_render/*.pdf
+build/_render/_old/
+# 备用截图（没上页面，约 30 MB）
+shots/extra/
+shots/
+build/_render/
+build/_cache/
+*.pptx

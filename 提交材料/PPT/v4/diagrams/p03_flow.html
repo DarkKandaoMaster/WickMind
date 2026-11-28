@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>第 3 页 · 作品一览主线</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* 12.1 × 4.6 in：1452 × 552 px。缩略图取 ../build/_cache/shots/（build_v4.py 先解析截图再渲染本图）。六步：220 宽、间距 26 */
+  .canvas { width: 1452px; height: 556px; }
+  .col { position: absolute; top: 0; width: 220px; }
+  .col .head { display: flex; align-items: center; gap: 8px; height: 56px; }
+  .col .head .t { font-size: 29px; font-weight: 800; white-space: nowrap; }
+  .col img.shot { position: relative; width: 220px; height: 124px; margin-top: 8px; object-fit: cover; }
+  .col .s { margin-top: 12px; font-size: 25px; color: var(--ink-2); font-weight: 600; line-height: 1.32; white-space: nowrap; }
+  .col .s b { color: var(--ink); font-weight: 800; }
+  .band { position: absolute; left: 0; width: 1452px; top: 336px; height: 92px; display: flex; align-items: center; gap: 16px;
+          padding: 0 24px; }
+  .band .pill { font-size: 28px; padding: 6px 22px; }
+  .ask { position: absolute; left: 0; width: 1452px; top: 452px; height: 96px; display: flex; align-items: center; gap: 18px; padding: 0 26px; }
+</style>
+<body>
+<div class="canvas" data-shot>
+  <div class="col" style="left:0">
+    <div class="head"><span class="num sky">1</span><span class="t">选学段</span></div>
+    <img class="shot" src="../build/_cache/shots/01-选学段.png">
+    <div class="s"><b>4</b> 个学段<br><b>25</b> 本教材目录</div>
+  </div>
+  <div class="col" style="left:246px">
+    <div class="head"><span class="num ink">2</span><span class="t">小灯的家</span></div>
+    <img class="shot" src="../build/_cache/shots/15-小灯的家.png">
+    <div class="s">推荐下一课<br>该复习了</div>
+  </div>
+  <div class="col" style="left:492px">
+    <div class="head"><span class="num grass">3</span><span class="t">闯关地图</span></div>
+    <img class="shot" src="../build/_cache/shots/02-闯关地图-小学.png">
+    <div class="s"><b>31</b> 张单元地图<br>一课一关</div>
+  </div>
+  <div class="col" style="left:738px">
+    <div class="head"><span class="num coral">4</span><span class="t">场景课</span></div>
+    <img class="shot" src="../build/_cache/shots/03-场景课-小学.png">
+    <div class="s"><b>114</b> 节专属场景<br>入口长在画里</div>
+  </div>
+  <div class="col" style="left:984px">
+    <div class="head"><span class="num sun">5</span><span class="t">过关</span></div>
+    <img class="shot" src="../build/_cache/shots/05-过关-小学.png">
+    <div class="s">星星 + 贴纸<br>地图点亮一关</div>
+  </div>
+  <div class="col" style="left:1230px">
+    <div class="head"><span class="num berry">6</span><span class="t">知识星图</span></div>
+    <img class="shot" src="../build/_cache/shots/06-知识星图.png">
+    <div class="s">按掌握度<br>推荐下一关</div>
+  </div>
+
+  <svg class="wires" viewBox="0 0 1452 556">
+    <g class="arrows">
+      <path class="wire soft" d="M222 126H244"/><path class="wire soft" d="M234 117L245 126L234 135"/>
+      <path class="wire soft" d="M468 126H490"/><path class="wire soft" d="M480 117L491 126L480 135"/>
+      <path class="wire soft" d="M714 126H736"/><path class="wire soft" d="M726 117L737 126L726 135"/>
+      <path class="wire soft" d="M960 126H982"/><path class="wire soft" d="M972 117L983 126L972 135"/>
+      <path class="wire soft" d="M1206 126H1228"/><path class="wire soft" d="M1218 117L1229 126L1218 135"/>
+    </g>
+    <!-- 场景课 → 五类活动 -->
+    <path class="wire coral" d="M848 300V334" />
+  </svg>
+
+  <div class="card coral band" style="padding:0 24px">
+    <span class="t" style="font-size:28px;white-space:nowrap;margin-right:6px">场景课里的五类活动</span>
+    <span class="pill sky">讲一讲</span><span class="pill grass">看动画</span><span class="pill coral">听故事</span>
+    <span class="pill sun">玩一玩</span><span class="pill berry">考考你</span>
+  </div>
+
+  <div class="card sun ask">
+    <img src="../assets/mascot_speaking.png" style="width:70px;height:70px">
+    <span class="t" style="font-size:31px">＋ 随时按住问小灯：实时语音对话，回答带教材出处</span>
+  </div>
+</div>
+</body>
+</html>
