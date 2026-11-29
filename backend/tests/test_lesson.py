@@ -262,29 +262,17 @@ def test_free_chat_has_no_lesson_event(client, fake_llm):
 
 
 # ---------------------------------------------------------------- lesson_hint
-def test_lesson_hint_only_in_free_chat(client, fake_llm, rag_calls):
+def test_notes_alone_do_not_add_a_lesson_hint(client, fake_llm, rag_calls):
     rag_calls["hits"] = [_hit(LESSON_TOPIC, "折半查找与判定树")]
     f = client.post("/api/sessions", json={"profile_id": PID}).json()
     evs = _events(client.post("/api/chat", json={"session_id": f["id"], "text": "折半查找怎么做？"}))
-    types = [e["type"] for e in evs]
-    assert types[:2] == ["citation", "lesson_hint"] and types[2] == "delta"
-    hint = evs[1]
-    assert hint["topic"]["number"] == "7.3" and hint["steps_count"] == 5
-    assert hint["session_id"] is None and hint["mastery"] == 0.0
-
-    # 已有这一节的上课会话 → 带上它的 id
-    lesson = client.post("/api/sessions", json={"profile_id": PID, "topic_id": LESSON_TOPIC}).json()
-    evs = _events(client.post("/api/chat", json={"session_id": f["id"], "text": "折半查找的判定树是什么？"}))
-    assert next(e for e in evs if e["type"] == "lesson_hint")["session_id"] == lesson["id"]
+    assert evs[0]["type"] == "citation" and evs[1]["type"] == "delta"
+    assert not any(e["type"] == "lesson_hint" for e in evs)
 
     # 上课会话里不发
+    lesson = client.post("/api/sessions", json={"profile_id": PID, "topic_id": LESSON_TOPIC}).json()
     evs = _events(client.post("/api/chat", json={"session_id": lesson["id"], "text": "折半查找怎么做？"}))
     assert "lesson_hint" not in [e["type"] for e in evs] and "citation" in [e["type"] for e in evs]
-
-    # 命中的知识点不在课程包里 → 不发
-    rag_calls["hits"] = [_hit("nope-topic", "别的课")]
-    evs = _events(client.post("/api/chat", json={"session_id": f["id"], "text": "这是别的课的内容吗？"}))
-    assert "lesson_hint" not in [e["type"] for e in evs]
 
 
 # ---------------------------------------------------------------- 地图与首页

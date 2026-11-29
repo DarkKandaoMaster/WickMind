@@ -5,7 +5,7 @@
 
 两种会话：
 - 自由提问（session.topic_id 为空）：系统提示 templates/system.md，按 profile 开放的模态给全部工具；
-  检索命中知识点时额外发 lesson_hint 事件（前端"去上这一节"卡片）。
+  自由提问命中本课教材原文时可发 lesson_hint 事件（前端"去上这一节"卡片）。
 - 按路线上课（session.topic_id 非空）：系统提示 templates/lesson.md + 课程包 prompts/lesson.md，
   检索限定本节知识点，按 learner.lesson.lesson_state() 的当前步骤只给对应模态的工具；
   开场用 prompts/lesson_kickoff.md，小结（intent="summary"）用 prompts/lesson_summary.md；
@@ -14,7 +14,7 @@
 
 比赛版（多课程包 / 多教材，施工说明 §3、§4.5）：
 - 演示直出支持 syllabus 的 demos[].prebuilt（packs/<pack>/prebuilt/ 下手写的动画，读文件当 html 产物，不调模型）。
-- 上课会话带 textbook_id（/ lesson_id）或自由提问有高分且能映射到教材的命中时，系统提示追加"本课在教材的位置"，citation 里加一条教材出处
+- 上课会话带 textbook_id（/ lesson_id）或自由提问命中高分的本课教材原文时，系统提示追加"本课在教材的位置"，citation 里加一条教材出处
   {kind: "textbook", textbook: "浙教版 选必 4", lesson: "2.4 决策树", page: 56, …}（页码优先 RAG 命中的本教材块，
   否则取教材 yaml 里课的 page）。检索带 textbook_id：别的教材的教材块不进结果，本教材的块优先。
 - 兴趣偏好：自由提问时检索命中的 top-1 知识点记 interest {topic_id, source: "ask"}；学生点名某种学习方式时
@@ -43,6 +43,8 @@ from ..learner import lesson as lessons
 from ..learner import service as learner
 from ..packs.loader import GENERATOR_KINDS, Lesson, Pack, Profile, Textbook, Unit
 from ..rag import retriever
+from ..rag.index import Hit
+from ..rag.textbooks import lesson_of_page
 from . import generators, llm, prompts
 from .generators.base import Artifact, animation_brief, truncate
 
@@ -384,6 +386,23 @@ def _textbook_page(tb: Textbook, lesson: Lesson, hits: list) -> int | None:
     return lo
 
 
+def _textbook_hit_lesson(tb: Textbook, hit: Hit) -> tuple[Unit, Lesson] | None:
+    """用当前目录核对索引块的归课。入库时顺延归课的引言、附录不算课内页。"""
+    chunk = hit.chunk
+    if chunk.page is None:
+        return None
+    loc = lesson_of_page(tb, chunk.page)
+    if loc is None:
+        return None
+    _, lesson = loc
+    indexed_lesson_id = chunk.extra.get("lesson_id")
+    if indexed_lesson_id and indexed_lesson_id != lesson.id:
+        return None
+    if lesson.pages:
+        return loc if lesson.pages[0] <= chunk.page <= lesson.pages[1] else None
+    return loc if lesson.first_page is not None and chunk.page >= lesson.first_page else None
+
+
 def textbook_citation(tb: Textbook, unit: Unit | None, lesson: Lesson, page: int | None, topic_id: str | None) -> dict:
     """教材出处（citation 事件的一条）：前端显示"出处：浙教版 选必 4 · 2.4 决策树 · 第 56 页"。
     同时带上普通引用的字段（source / title / heading / snippet / score），老的渲染逻辑也能显示。"""
@@ -720,7 +739,7 @@ async def respond(
 
     事件：
       {"type": "citation", "citation"}   检索命中的资料（在文字之前发出）
-      {"type": "lesson_hint", topic, mastery, steps_count, session_id}
+      {"type": "lesson_hint", topic, mastery, steps_count, session_id, textbook_id, lesson_id}
                                          自由提问里本轮最相关的知识点（在 citation 之后、文字之前）
       {"type": "delta", "text"}
       {"type": "status", "text", modality, expected_seconds, stages, title?, stage?, index?, detail?, partial?}
@@ -828,10 +847,35 @@ async def respond(
     references = ""
     # 演示点评不检索：要说的是刚播完的演示（产物 brief 在工作区一节里），省一次 embedding、回得更快
     hits = [] if review_mode else await _retrieve(pack, profile, session, user_text, is_lesson)
-    cite_min_score = settings.rag.cite_min_score
-    reference_hits = hits if is_lesson else [
-        h for h in hits if h.chunk.kind != "textbook" or h.score >= cite_min_score
-    ]
+    loc = None
+    page = None
+    cite_topic = session.topic_id
+    reference_hits = hits
+    if is_lesson:
+        loc = session_lesson(pack, session)
+        if loc is not None and loc[2] is not None:
+            page = _textbook_page(loc[0], loc[2], hits)
+    else:
+        reference_hits = [h for h in hits if h.chunk.kind != "textbook"]
+        tb = pack.textbook(session.textbook_id)
+        if user_text and tb is not None:
+            book_hits = [
+                h for h in hits if h.chunk.kind == "textbook" and h.chunk.textbook_id == tb.id
+                and h.score >= settings.rag.cite_min_score
+            ]
+            best = book_hits[0] if book_hits else None  # 检索结果已按分数降序排列
+            match = _textbook_hit_lesson(tb, best) if best is not None else None
+            # 最高分教材块若来自课外页，不用更弱的命中替它归课。
+            if best is not None and match is not None:
+                unit, lesson_ = match
+                loc = tb, unit, lesson_
+                page = best.chunk.page
+                cite_topic = next(
+                    (tid for tid in (best.chunk.topic_id, *lesson_.topics)
+                     if tid in lesson_.topics and pack.has_topic(profile.id, tid)), None,
+                )
+                valid_book_hits = {id(h) for h in book_hits if _textbook_hit_lesson(tb, h) == match}
+                reference_hits = [h for h in hits if h.chunk.kind != "textbook" or id(h) in valid_book_hits]
     if reference_hits:
         references = retriever.format_references(reference_hits)
         if not summary_mode:
@@ -840,21 +884,22 @@ async def respond(
                 yield {"type": "citation", "citation": c}
     top_hit = next((h for h in hits if pack.has_topic(profile.id, h.chunk.topic_id)), None)
     top_topic = top_hit.chunk.topic_id if top_hit is not None else None
-    cite_topic = top_topic if top_hit is not None and top_hit.score >= cite_min_score else None
     tb_text = ""
-    loc = session_lesson(pack, session, cite_topic) if is_lesson or (user_text and cite_topic) else None
     if loc is not None:
         tb, unit, lesson_ = loc
-        page = _textbook_page(tb, lesson_, reference_hits) if lesson_ is not None else None
         tb_text = textbook_position_text(tb, unit, lesson_, page)
         if lesson_ is not None and not quiet:
-            c = textbook_citation(tb, unit, lesson_, page, session.topic_id or cite_topic)
+            c = textbook_citation(tb, unit, lesson_, page, cite_topic)
             citations.append(c)
             yield {"type": "citation", "citation": c}
-    if not is_lesson and user_text and cite_topic:
-        hint = lessons.lesson_hint(db, pack, profile.id, cite_topic, session.user_id)
-        if hint:
-            yield hint
+        if not is_lesson and lesson_ is not None and cite_topic:
+            hint = lessons.lesson_hint(db, pack, profile.id, cite_topic, session.user_id)
+            if hint:
+                hint.update(textbook_id=tb.id, lesson_id=lesson_.id)
+                existing = db.get(ChatSession, hint["session_id"]) if hint["session_id"] else None
+                if existing and (existing.textbook_id, existing.lesson_id) != (tb.id, lesson_.id):
+                    hint["session_id"] = None
+                yield hint
 
     # 3. 组装输入
     try:

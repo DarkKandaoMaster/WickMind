@@ -122,33 +122,79 @@ def test_textbook_page_prefers_rag_hit(anon_client, fake_llm, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("notes_score", "book_score", "expected_page"),
-    [(0.5999, 0.521, None), (0.60, 0.521, 21), (0.70, 0.60, 24)],
+    ("book_score", "textbook_id", "lesson_id", "page", "expected"),
+    [
+        (0.5999, "tb-junior", "u2-1", 24, False),
+        (0.60, "tb-junior", "u2-1", 24, True),
+        (0.60, "tb-junior", None, 24, True),
+        (0.70, "tb-junior", "u2-1", 30, False),
+        (0.70, "tb-junior", "u2-1", None, False),
+        (0.70, "tb-other", "u2-1", 24, False),
+    ],
 )
 def test_free_chat_textbook_citation_and_hint_threshold(
-    anon_client, fake_llm, monkeypatch, notes_score, book_score, expected_page,
+    anon_client, fake_llm, monkeypatch, book_score, textbook_id, lesson_id, page, expected,
 ):
     _junior(anon_client)
     s = anon_client.post("/api/sessions", json={}).json()
     assert s["textbook_id"] == "tb-junior" and s["topic_id"] is None
     notes = Chunk(id="n", source="sorting.md", topic_id="sorting", title="排序", heading="要点", text="排序讲义")
     book = Chunk(id="b", source="b.pdf", topic_id="sorting", title="算法与排序", heading="2.1",
-                 text="教材片段正文", page=24, kind="textbook", textbook_id="tb-junior")
+                 text="教材片段正文", page=page, kind="textbook", textbook_id=textbook_id,
+                 extra={"lesson_id": lesson_id} if lesson_id else {})
 
     async def fake_retrieve(*args, **kwargs):
-        return [Hit(notes, notes_score), Hit(book, book_score)]
+        return [Hit(notes, 0.80), Hit(book, book_score)]
 
     monkeypatch.setattr("app.agent.orchestrator.retriever.retrieve", fake_retrieve)
     evs = _events(anon_client.post("/api/chat", json={"session_id": s["id"], "text": "这个问题怎么理解？"}))
     citations = [e["citation"] for e in evs if e["type"] == "citation"]
-    hints = [e["topic"]["id"] for e in evs if e["type"] == "lesson_hint"]
+    hints = [(e["topic"]["id"], e["textbook_id"], e["lesson_id"]) for e in evs if e["type"] == "lesson_hint"]
     instructions = fake_llm[-1]["instructions"]
     assert citations[0]["kind"] == "notes" and "排序讲义" in instructions
-    assert ("教材片段正文" in instructions) == (book_score >= 0.60)
-    assert [c["page"] for c in citations if c["source"] == "b.pdf"] == ([24] if book_score >= 0.60 else [])
-    assert [c["page"] for c in citations if c.get("textbook")] == ([expected_page] if expected_page else [])
-    assert hints == (["sorting"] if expected_page else [])
-    assert ("本课在教材的位置" in instructions) == bool(expected_page)
+    assert ("教材片段正文" in instructions) == expected
+    assert [c["page"] for c in citations if c["source"] == "b.pdf"] == ([page] if expected else [])
+    assert [c["page"] for c in citations if c.get("textbook")] == ([page] if expected else [])
+    assert hints == ([("sorting", "tb-junior", "u2-1")] if expected else [])
+    assert ("本课在教材的位置" in instructions) == expected
+
+
+@pytest.mark.parametrize(("page", "expected_lesson"), [(38, "u2-3"), (44, None)])
+def test_free_chat_uses_the_matched_lesson_and_rejects_appendix(
+    anon_client, fake_llm, monkeypatch, page, expected_lesson,
+):
+    _junior(anon_client)
+    textbook = get_pack("mini-k12").textbook("tb-junior")
+    _, later_lesson = textbook.lesson("u2-3")
+    monkeypatch.setattr(later_lesson, "pages", [36, 40])
+    monkeypatch.setattr(later_lesson, "topics", ["sorting"])
+    old = anon_client.post("/api/sessions", json={"topic_id": "sorting", "lesson_id": "u2-1"}).json()
+    assert old["lesson_id"] == "u2-1"
+    s = anon_client.post("/api/sessions", json={}).json()
+    notes = Chunk(id="n", source="ai.md", topic_id="what-is-ai", title="AI", heading="要点", text="人工智能讲义")
+    weaker = Chunk(id="b1", source="b.pdf", topic_id="sorting", title="算法与排序", heading="2.1",
+                   text="另一课的教材片段", page=24, kind="textbook", textbook_id=textbook.id,
+                   extra={"lesson_id": "u2-1"})
+    best = Chunk(id="b2", source="b.pdf", topic_id="sorting", title=later_lesson.title, heading=later_lesson.title,
+                 text="最高分教材片段", page=page, kind="textbook", textbook_id=textbook.id,
+                 extra={"lesson_id": later_lesson.id})
+
+    async def fake_retrieve(*args, **kwargs):
+        return [Hit(notes, 0.80), Hit(best, 0.76), Hit(weaker, 0.603)]
+
+    monkeypatch.setattr("app.agent.orchestrator.retriever.retrieve", fake_retrieve)
+    evs = _events(anon_client.post("/api/chat", json={"session_id": s["id"], "text": "这是什么意思？"}))
+    citations = [e["citation"] for e in evs if e["type"] == "citation"]
+    hints = [e for e in evs if e["type"] == "lesson_hint"]
+    assert "另一课的教材片段" not in fake_llm[-1]["instructions"]
+    if expected_lesson:
+        assert [(c["lesson_id"], c["page"]) for c in citations if c.get("textbook")] == [(expected_lesson, page)]
+        assert [(e["lesson_id"], e["topic"]["id"], e["session_id"]) for e in hints] == [
+            (expected_lesson, "sorting", None),
+        ]
+    else:
+        assert [c["kind"] for c in citations] == ["notes"]
+        assert not hints and "最高分教材片段" not in fake_llm[-1]["instructions"]
 
 
 def test_no_textbook_citation_without_textbook(client, fake_llm):
