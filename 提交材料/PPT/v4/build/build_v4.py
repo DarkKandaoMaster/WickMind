@@ -170,36 +170,29 @@ def build() -> Path:
                                ((0.86, 0.05), "3", cols[2])]:
         badge(s, *at(fx, fy), lab, fill=col, d=0.5, size=20)
 
-    # 6 模态（上）-----------------------------------------------------
-    s, box = page(6, "berry")
-    y = top_main(s, box, P[6]) + 0.25
-    labels = [("讲一讲", "sky"), ("看动画", "grass"), ("听故事", "coral")]
-    names = ["07-讲一讲.png", "08-看动画.png", "09-听故事.png"]
-    for c, (lab, col), nm, cap in zip(box.cols(3, gap=0.32), labels, names, P[6]["bullets"]):
-        pill(s, c.x, y, lab, color="white", fill=col, size=18, line="white", depth=f"{col}_d")
-        bx = shot(s, nm, c.x, y + 0.5, w=c.w, h=c.w / 1.34, fit="cover")
-        head, rest = cap.split("：", 1)
-        text(s, c.x, bx.b + 0.2, c.w, 0.9, f"**{head}：**{rest}", size=BUL_SIZE, line_spacing=1.05)
-
-    # 7 模态（下）-----------------------------------------------------
-    s, box = page(7, "coral")
-    y = top_main(s, box, P[7]) + 0.16
-    pill(s, box.x, y, "玩一玩 · 共 7 种模板 · 114 个小游戏", color="ink", fill="sun", size=18, depth="sun_d")
-    y += 0.56
-    games = [("20-游戏-排序交换.png", "小学 · 排序交换", "coral_d"), ("21-游戏-像素涂格.png", "小学低年级 · 像素涂格", "sun_d"),
-             ("22-游戏-找划分.png", "高中 · 找划分条件", "berry_d")]
-    gh = 1.92
-    for c, (nm, lab, col) in zip(Box(box.x, y, box.w, gh).cols(3, gap=0.32), games):
-        t = shot(s, nm, c.x, c.y, w=c.w, h=gh, fit="cover", focus=(0.5, 0.2))
-        text(s, c.x, t.b + 0.1, c.w, 0.32, lab, size=16, bold=True, color=f"{col}" if col != "sun_d" else "sun_d",
-             align="center")
-    y = t.b + 0.56
-    caps = P[7]["bullets"]
-    ch = box.b - y - 0.58
-    for c, nm, cap in zip(box.cols(3, gap=0.32), ["10-考考你.png", "11-编程判题.png", "12-讲义课件.png"], caps):
-        bx = shot(s, nm, c.x, y, w=c.w, h=ch, fit="cover", focus=(0.5, 0.0))
-        head, rest = cap.split("：", 1)
-        text(s, c.x, bx.b + 0.08, c.w, 0.62, f"**{head}：**{rest}", size=16, line_spacing=1.0)
+    # 6、7 模态 ------------------------------------------------------
+    modalities = {
+        6: ("berry", [
+            ("看动画", "grass", "08-看动画-小学新版.png"),
+            ("听故事", "coral", "09-听故事.png"),
+            ("学习资料", "sky", "12-学习资料.png"),
+        ]),
+        7: ("coral", [
+            ("玩一玩", "sun", "20-游戏-排序交换.png"),
+            ("考考你", "grass", "10-考考你-完整题面.png"),
+            ("写代码", "berry", "11-编程判题.png"),
+        ]),
+    }
+    for n, (accent, entries) in modalities.items():
+        s, box = page(n, accent)
+        y = top_main(s, box, P[n]) + 0.27
+        frames = Box(box.x, y + 0.55, box.w, 2.87).cols(3, gap=0.27)
+        for frame, (lab, col, nm), caption in zip(frames, entries, P[n]["bullets"]):
+            pill(s, frame.x, y, lab, color="ink" if col == "sun" else "white", fill=col,
+                 size=18, line="white", depth=f"{col}_d")
+            shot(s, nm, frame.x, frame.y, w=frame.w, h=frame.h, fit="cover")
+            text(s, frame.x, frame.b + 0.24, frame.w, 0.78, caption.replace("<br>", "\n"),
+                 size=BUL_SIZE, line_spacing=1.05)
 
     # 8 问小灯 --------------------------------------------------------
     s, box = page(8, "sky")
@@ -242,7 +235,7 @@ def build() -> Path:
     probs = [("配音模型偶尔改词", "转写比对，不合格就重做"),
              ("插画里物件位置不可控", "构图模板 + 看图校验热区"),
              ("题目答案可能出错", "双模型核对 + 服务端重算"),
-             ("现场等模型太慢", "预生成入库 + 演示直出")]
+             ("现场等模型太慢", "资料预生成，演示直出")]
     rh, rg = 0.86, 0.15
     for i, (p_, a_) in enumerate(probs):
         ry = y + i * (rh + rg)
@@ -252,7 +245,7 @@ def build() -> Path:
         text(s, box.x + 3.55, ry, lw - 3.7, rh, f"**{a_}**", size=19, anchor="middle")
     inno = [("sun", "教育模式", "一节课 = 一关游戏", "场景 + 闯关地图 + 星星贴纸"),
             ("sky", "交互设计", "会说话、带出处的小灯", "实时语音，回答标明教材页码"),
-            ("grass", "技术路线", "生成 + 机器审核", "内容流水线，现场零等待")]
+            ("grass", "技术路线", "生成 + 机器审核", "备好资料，按需生成")]
     ih = (4 * rh + 3 * rg - 2 * 0.18) / 3
     for i, (col, k, t1, t2) in enumerate(inno):
         iy = y + i * (ih + 0.18)

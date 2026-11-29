@@ -11,16 +11,16 @@ v4/
   spec.md                     13 页逐页规格（标题 / 主句 / 要点 / 视觉 / 截图 / 图中文字 / 数据来源 / 讲者备注）
                               + 评分项 ↔ 页码 + 追问与回答要点 17 条 + 匿名说明。页面文字与讲稿的唯一来源
   讲稿.md                      构建时从 spec 自动生成（每页字数、时长、累计时间 + 追问要点），别手改
-  截图清单.md                  每张截图：文件名、用在哪页、画面、裁切，以及怎么截的（11-29 全部重截）
+  截图清单.md                  每张截图：文件名、用在哪页、画面、裁切和复用来源
   待填数字.md                  已清零；定稿数字与来源
   WickMind-决赛答辩PPT-v4.pptx  构建产物
-  shots/                      11-29 重截的 18 张（3200×1800）；extra/ 是没上页面的备用图（不入 git）
+  shots/                      原答辩截图（3200×1800）；新增截图直接在 shots.py 登记来源
   assets/                     赛事模板抠出的封面底图与 logo、小灯（idle / cheer / speaking / listening）、星星（make_assets.py 生成）
   diagrams/                   示意图 pNN_xxx.html（+ style.css，游戏风）→ 同名 .png；缩略图引用 ../build/_cache/shots/
   build/
     build_v4.py               一条命令：解析截图 → 重渲染示意图 → 生成 pptx → 渲染 PNG → 检查（残留占位、匿名、讲稿字数）
     deck.py                   版式库（游戏风：奶油底、彩色页签、贴纸卡、照片白边、编号徽章、胶囊）
-    shots.py                  截图登记表（文件名 → 占位来源、裁切比例）；单独跑可看哪些还是占位
+    shots.py                  截图登记表（文件名 → 正式来源、占位来源、裁切比例）；单独跑可看哪些还是占位
     render.py                 LibreOffice → PDF → pdftoppm 逐页 PNG + 拼图（Mac / Windows 通用）
     svg2png.py                无头 Chrome（Mac）/ Edge（Windows）把 HTML / SVG 截成 PNG
     make_assets.py            生成 assets/
