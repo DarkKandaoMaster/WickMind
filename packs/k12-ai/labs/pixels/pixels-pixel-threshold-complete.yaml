@@ -1,0 +1,88 @@
+id: pixels-pixel-threshold-complete
+topic: pixels
+title: 彩照变黑白
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮摄影社把一张彩照变成能在黑白屏上显示的像素图。
+  每个像素用红、绿、蓝三个数 R、G、B 表示。先计算灰度值 0.299R + 0.587G + 0.114B，舍去小数部分；若结果大于或等于阈值 T，就用 1 表示白色，否则用 0 表示黑色。例如，T 为 100 时，一行中的纯红、纯绿、纯蓝像素（对应分量为 255，其余为 0）会变成 0 1 0。
+
+  输入：第一行是用空格分隔的三个整数 H、W、T，分别表示行数、列数和阈值（1≤H,W≤5，0≤T≤255）。接下来 H 行，每行有 3W 个用空格分隔的整数，每三个数依次是一个像素的 R、G、B（均为 0～255），像素从左到右排列。
+
+  输出：按原图顺序输出 H 行，每行 W 个整数，每两个整数之间用一个空格分隔。
+starter: |
+  def pixel_value(red, green, blue, threshold):
+      # TODO：按三种颜色的权重算出灰度值，舍去小数部分
+      gray = 0
+      # TODO：比较灰度值和阈值，返回代表黑色或白色的数
+      return 0
+
+  height, width, threshold = map(int, input().split())
+  for row in range(height):
+      colors = list(map(int, input().split()))
+      result = []
+      for column in range(width):
+          start = 3 * column
+          red, green, blue = colors[start:start + 3]
+          result.append(pixel_value(red, green, blue, threshold))
+      print(*result)
+solution: |
+  def pixel_value(red, green, blue, threshold):
+      gray = (299 * red + 587 * green + 114 * blue) // 1000
+      if gray >= threshold:
+          return 1
+      return 0
+
+  height, width, threshold = map(int, input().split())
+  for row in range(height):
+      colors = list(map(int, input().split()))
+      result = []
+      for column in range(width):
+          start = 3 * column
+          red, green, blue = colors[start:start + 3]
+          result.append(pixel_value(red, green, blue, threshold))
+      print(*result)
+tests:
+- name: 同一行的红绿蓝
+  stdin: |
+    1 3 100
+    255 0 0 0 255 0 0 0 255
+  expected: |
+    0 1 0
+- name: 保留两行像素的位置
+  stdin: |
+    2 2 120
+    255 255 255 0 0 0
+    20 30 40 200 210 220
+  expected: |
+    1 0
+    0 1
+- name: 略低于阈值与恰好等于阈值
+  stdin: |
+    1 2 80
+    79 80 80 80 80 80
+  expected: |
+    0 1
+- name: 零阈值下的黑色像素
+  stdin: |
+    1 1 0
+    0 0 0
+  hidden: true
+  expected: |
+    1
+- name: 最高阈值下的单列图
+  stdin: |
+    2 1 255
+    255 255 254
+    255 255 255
+  hidden: true
+  expected: |
+    0
+    1
+compare: trim
+hints:
+- 可以把三个权重都放大 1000 倍，用整数相乘再相加，最后用 // 1000 舍去小数部分。
+- 灰度值刚好等于阈值时，也要让这个像素显示为白色。
+time_limit_ms: 1000

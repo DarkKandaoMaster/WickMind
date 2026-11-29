@@ -1,0 +1,114 @@
+id: classification-regression-rain-classifier-check-complete
+topic: classification-regression
+title: 下雨预报准不准
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮校园气象站比较实际天气和预报结果，评价它判断“是否下雨”的表现。用 1 表示下雨（正类），0 表示没下雨。
+  准确率看所有天中有多少比例报对了；精确率看预报下雨的天中有多少比例真的下雨；召回率看实际下雨的天中有多少比例报出了下雨。例如，实际为 1 0 1 1 0，预报为 1 1 0 0 0，三项结果依次为 0.40、0.50、0.33。
+
+  输入：共两行，第一行是实际标签，第二行是预报标签。每行有相同数量的标签（1～30 个），用单个空格分隔，同一位置对应同一天。
+
+  输出：共三行，依次输出准确率、精确率、召回率。每行一个小数，保留两位，不写百分号。若某项分母为 0，该项输出 0.00。
+starter: |
+  actual = [int(value) for value in input().split()]
+  forecast = [int(value) for value in input().split()]
+  correct = 0
+  rain_hits = 0
+  actual_rain = 0
+  forecast_rain = 0
+  for day in range(len(actual)):
+      # TODO：比较当天的两个标签，统计报对的天数和下雨报对的天数
+      pass
+      if actual[day] == 1:
+          actual_rain += 1
+      if forecast[day] == 1:
+          forecast_rain += 1
+  accuracy = correct / len(actual)
+  precision = 0
+  if forecast_rain > 0:
+      # TODO：算出预报下雨的天中，真的下雨的比例
+      pass
+  recall = 0
+  if actual_rain > 0:
+      # TODO：算出实际下雨的天中，报出了下雨的比例
+      pass
+  print(f"{accuracy:.2f}")
+  print(f"{precision:.2f}")
+  print(f"{recall:.2f}")
+solution: |
+  actual = [int(value) for value in input().split()]
+  forecast = [int(value) for value in input().split()]
+  correct = 0
+  rain_hits = 0
+  actual_rain = 0
+  forecast_rain = 0
+  for day in range(len(actual)):
+      if actual[day] == forecast[day]:
+          correct += 1
+          if actual[day] == 1:
+              rain_hits += 1
+      if actual[day] == 1:
+          actual_rain += 1
+      if forecast[day] == 1:
+          forecast_rain += 1
+  accuracy = correct / len(actual)
+  precision = 0
+  if forecast_rain > 0:
+      precision = rain_hits / forecast_rain
+  recall = 0
+  if actual_rain > 0:
+      recall = rain_hits / actual_rain
+  print(f"{accuracy:.2f}")
+  print(f"{precision:.2f}")
+  print(f"{recall:.2f}")
+tests:
+- name: 既有误报又有漏报
+  stdin: |
+    1 0 1 1 0
+    1 1 0 0 0
+  expected: |
+    0.40
+    0.50
+    0.33
+- name: 晴雨全部报对
+  stdin: |
+    0 1 0 1
+    0 1 0 1
+  expected: |
+    1.00
+    1.00
+    1.00
+- name: 雨天都报出但有误报
+  stdin: |
+    0 0 1 0
+    1 1 1 0
+  expected: |
+    0.50
+    0.33
+    1.00
+- name: 从未预报下雨
+  stdin: |
+    1 0 0
+    0 0 0
+  hidden: true
+  expected: |
+    0.67
+    0.00
+    0.00
+- name: 实际没有雨天
+  stdin: |
+    0 0 0 0
+    1 0 0 0
+  hidden: true
+  expected: |
+    0.75
+    0.00
+    0.00
+compare: trim
+hints:
+- 两个标签都是 0 也算报对，但只有两个标签都是 1 才算报对了下雨。
+- 精确率和召回率用的是同一个分子。选分母时，先问自己：现在只看预报下雨的天，还是只看实际下雨的天？
+time_limit_ms: 1000

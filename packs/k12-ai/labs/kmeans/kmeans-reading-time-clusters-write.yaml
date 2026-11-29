@@ -1,0 +1,98 @@
+id: kmeans-reading-time-clusters-write
+topic: kmeans
+title: 阅读时长分组
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  帮图书馆老师按阅读时长给记录分组，让时长相近的记录尽量分在一起。
+  每轮先把每条记录分给最近的中心（距离是两数之差的绝对值），再把各组中心改为本组时长的平均数。所有记录分完前不要移动中心。第一次出现与上一轮完全相同的分组时停止，这最后一轮也要计数。数据保证每次分配都有唯一最近的中心，且没有空组。
+  例如，时长为1、2、3、10、11、12，初始中心为1、2时，第2轮分成了前三条和后三条，第3轮分组不变，所以输出的轮数是3。
+
+  输入：第一行是记录数N和组数K（1≤K≤N≤20）；第二行是N个整数时长（分钟）；第三行是K个整数初始中心，依次对应第1至K组。每行的数用空格分隔。
+
+  输出：第一行是轮数。接下来K行按组号从小到大，每行输出该组的整数时长，保持输入顺序，重复值不省略，用一个空格分隔。
+starter: |
+  record_count, group_count = map(int, input().split())
+  times = list(map(int, input().split()))
+  centers = list(map(int, input().split()))
+  # TODO：一轮轮分组并更新中心，直到分组和上一轮一样，再输出轮数和各组时长。
+solution: |
+  record_count, group_count = map(int, input().split())
+  times = list(map(int, input().split()))
+  centers = list(map(int, input().split()))
+  previous_groups = []
+  round_count = 0
+  while True:
+      round_count += 1
+      groups = [[] for index in range(group_count)]
+      for minutes in times:
+          nearest = 0
+          for index in range(1, group_count):
+              if abs(minutes - centers[index]) < abs(minutes - centers[nearest]):
+                  nearest = index
+          groups[nearest].append(minutes)
+      if groups == previous_groups:
+          break
+      for index in range(group_count):
+          centers[index] = sum(groups[index]) / len(groups[index])
+      previous_groups = groups
+  print(round_count)
+  for group in groups:
+      print(*group)
+tests:
+- name: 中心移动后重新分组
+  stdin: |
+    6 2
+    1 2 3 10 11 12
+    1 2
+  expected: |
+    3
+    1 2 3
+    10 11 12
+- name: 三组记录交错输入
+  stdin: |
+    6 3
+    20 4 35 18 2 33
+    3 19 34
+  expected: |
+    2
+    4 2
+    20 18
+    35 33
+- name: 重复时长保留且中心倒序
+  stdin: |
+    6 2
+    8 2 8 3 9 2
+    9 2
+  expected: |
+    2
+    8 8 9
+    2 3 2
+- name: 只有一条记录
+  stdin: |
+    1 1
+    7
+    5
+  hidden: true
+  expected: |
+    2
+    7
+- name: 每条记录单独成组
+  stdin: |
+    4 4
+    3 12 6 20
+    20 6 3 12
+  hidden: true
+  expected: |
+    2
+    20
+    6
+    3
+    12
+compare: trim
+hints:
+- 每轮都为每组准备一个新列表。按输入顺序看每条记录，找到最近的中心后，把时长加到对应列表的末尾。
+- 要比较的是两轮的成员列表，不是中心值。第一轮没有上一轮可以比较，即使中心没动，也要再分一次。
+time_limit_ms: 1000

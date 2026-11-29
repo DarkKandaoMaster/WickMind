@@ -1,0 +1,80 @@
+id: decision-tree-park-decision-tree-complete
+topic: decision-tree
+title: 今天去游园吗
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮公园工作人员根据当天的天气，预测游客会不会去游园。
+  下面是从以往的游园记录中学出的一棵决策树，请用 if/elif 补全程序：
+  天气是晴天吗？
+  ├ 是 → 湿度达到 70% 吗？是：不去；否：去。
+  └ 否 → 天气是阴天吗？
+  　　　　├ 是 → 去。
+  　　　　└ 否（雨天）→ 风强吗？是：不去；否：去。
+  例如，晴天湿度为 80% 时，即使风弱，也预测游客不去。
+
+  输入：一行，依次为天气（晴天、阴天或雨天）、湿度（0 到 100 的整数，不带百分号）、风力（强或弱），用一个空格分隔。
+
+  输出：一行，按决策树的预测输出“去”或“不去”，不含引号。
+starter: |
+  weather, humidity_text, wind = input().split()
+  humidity = int(humidity_text)
+  if weather == "晴天":
+      # TODO：根据湿度判断晴天去不去
+      pass
+  elif weather == "阴天":
+      # TODO：输出阴天的预测结果
+      pass
+  else:
+      # TODO：根据风力判断雨天去不去
+      pass
+solution: |
+  weather, humidity_text, wind = input().split()
+  humidity = int(humidity_text)
+  if weather == "晴天":
+      if humidity >= 70:
+          print("不去")
+      else:
+          print("去")
+  elif weather == "阴天":
+      print("去")
+  else:
+      if wind == "强":
+          print("不去")
+      else:
+          print("去")
+tests:
+- name: 晴天湿度高但风弱
+  stdin: |
+    晴天 80 弱
+  expected: |
+    不去
+- name: 雨天风强但湿度低
+  stdin: |
+    雨天 45 强
+  expected: |
+    不去
+- name: 雨天风弱但湿度高
+  stdin: |
+    雨天 90 弱
+  expected: |
+    去
+- name: 晴天湿度比门槛低一
+  stdin: |
+    晴天 69 强
+  hidden: true
+  expected: |
+    去
+- name: 阴天不看湿度和风力
+  stdin: |
+    阴天 100 强
+  hidden: true
+  expected: |
+    去
+compare: trim
+hints:
+- 先按天气选一条路，只回答这条路上的问题。例如到了雨天分支，就不用再看湿度。
+- “达到 70%”包括刚好等于 70% 的情况。
+time_limit_ms: 1000

@@ -1,0 +1,70 @@
+id: control-flow-vending-machine-change-fix
+topic: control-flow
+title: 售货机找零
+mode: fix
+lang: py
+profiles:
+- p4
+goal: |
+  请帮自动售货机算出该退给顾客多少枚5元硬币和多少枚1元硬币。两种硬币都足够，每次只退一枚：剩余金额够5元就退5元，否则退1元，直到剩余金额为0。例如，找零12元时，应退2枚5元和2枚1元硬币。下面的程序有1处错误，找出来改正。
+
+  输入：一行一个整数，表示需要找零的金额（0至100元）。
+
+  输出：一行两个整数，依次表示5元和1元硬币的枚数，中间用一个空格分隔。无需找零时输出 0 0。
+starter: |
+  remaining = int(input())
+  five_count = 0
+  one_count = 0
+  while remaining > 0:
+      if remaining >= 5:
+          five_count += 1
+          remaining -= 4
+      else:
+          one_count += 1
+          remaining -= 1
+  print(five_count, one_count)
+solution: |
+  remaining = int(input())
+  five_count = 0
+  one_count = 0
+  while remaining > 0:
+      if remaining >= 5:
+          five_count += 1
+          remaining -= 5
+      else:
+          one_count += 1
+          remaining -= 1
+  print(five_count, one_count)
+tests:
+- name: 两种硬币各退两枚
+  stdin: |
+    12
+  expected: |
+    2 2
+- name: 只够退1元硬币
+  stdin: |
+    3
+  expected: |
+    0 3
+- name: 刚好退一枚5元硬币
+  stdin: |
+    5
+  expected: |
+    1 0
+- name: 无需找零
+  stdin: |
+    0
+  hidden: true
+  expected: |
+    0 0
+- name: 最大金额全用5元硬币
+  stdin: |
+    100
+  hidden: true
+  expected: |
+    20 0
+compare: trim
+hints:
+- 用箭头画出退一枚硬币后的下一步：应该回到哪个判断？
+- 从12元开始，退第一枚硬币后应该还剩多少钱？和程序算出的余额比一比。
+time_limit_ms: 1000

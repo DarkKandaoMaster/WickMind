@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:57）：人教版 选必 4 2.1 知识表示与专家系统
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：人教版 选必 4 2.1 知识表示与专家系统
 # 场景：两名学生在研究站窗前观察云层，考虑要不要把伞放进露营背包，由此探究专家系统给出建议的依据。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -34,3 +34,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 辨析搜索与推理}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 76.0, y: 24.0, icon: code, label: 写代码, sub: Python · 自动判题}

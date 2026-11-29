@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:46）：浙教版 选必 4 2.6 贝叶斯分析
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：浙教版 选必 4 2.6 贝叶斯分析
 # 场景：邮件研判工作室中央，一名学生从信封里抽出红包，在广告传单和拜年贺卡之间犹豫，准备借助样本更新判断。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -36,3 +36,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 从证据到分类}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 64.0, y: 34.0, icon: code, label: 写代码, sub: Python · 自动判题}

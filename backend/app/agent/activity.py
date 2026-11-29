@@ -11,7 +11,7 @@ learner/scene.py 据此算本课进度与星星。
   story      stories/<story>/story.json（+ p<k>.webp / p<k>.mp3）装订成 storybook 产物
   play       小游戏模板 + games/ 配置（agent/games.py 渲染；模块不在时出占位产物 meta.placeholder = true）；
              data.voice_lines = {台词原文: 预合成配音 URL}（intro / praise / hints 里查得到 mp3 的，前端朗读时直接播）
-  code       labs 题库（CodelabGenerator；本知识点没有编程题 → fallback，不让模型现出）
+  code       labs 题库（CodelabGenerator；本知识点没有本学段能用的编程题（题目 profiles 过滤）→ fallback，不让模型现出）
   notes      不出产物，记一条 notes_done 事件
   material   一律 fallback（讲义 / 课件文件要模型现做，前端把 ask 发到对话里）
 没有预制内容时返回 fallback = {reason: "no_prebuilt", ask}，artifact 为 None。
@@ -56,24 +56,43 @@ def find_existing(session: ChatSession, textbook_id: str, lesson_id: str, activi
 
 
 # ---------------------------------------------------------------- 各 kind
-async def _animation(pack: Pack, profile: Profile, act: SceneActivity, ctx: GenContext) -> Artifact | None:
+async def _animation(
+    pack: Pack, profile: Profile, act: SceneActivity, ctx: GenContext, style: str | None = None,
+) -> Artifact | None:
     from .orchestrator import prebuilt_artifact
 
+    style = style or getattr(profile, "scene_style", None)   # 预制动画按观看学段的画风（kid / teen）出
     if act.prebuilt:
-        return prebuilt_artifact(pack, {"prebuilt": act.prebuilt, "title": act.title or None}, act.topic)
+        return prebuilt_artifact(pack, {"prebuilt": act.prebuilt, "title": act.title or None}, act.topic, style)
     demos = pack.demos_for(act.topic, profile.id)
     k = act.demo or 0
     if not 0 <= k < len(demos):
         return None
     d = demos[k]
     if d.prebuilt:
-        return prebuilt_artifact(pack, {"prebuilt": d.prebuilt, "title": d.title}, act.topic)
+        return prebuilt_artifact(pack, {"prebuilt": d.prebuilt, "title": d.title}, act.topic, style)
     gen = generators.get("create_algo_demo")
     if gen is None or not d.algo:
         return None
     art = await gen.run({"topic_id": act.topic, "algo": d.algo, "params": dict(d.params or {}), "title": d.title}, ctx)
     art.meta.setdefault("modality", gen.modality)
     return art
+
+
+def _restyled_prebuilt(pack: Pack, old: dict, style: str | None) -> dict:
+    """复用旧的预制动画产物时按当前文件和画风重出 html（旧产物可能是改游戏风之前的方格纸版，或演示种子按文件缺省画风写的）。
+    只改返回的副本，不改库；文件读不了就原样返回。"""
+    from .orchestrator import prebuilt_artifact
+
+    meta = old.get("meta") or {}
+    if meta.get("generator") != "prebuilt" or not meta.get("prebuilt"):
+        return old
+    try:
+        art = prebuilt_artifact(pack, {"prebuilt": meta["prebuilt"], "title": old.get("title")}, meta.get("topic_id"), style)
+    except Exception as e:  # noqa: BLE001
+        log.info("预制动画 %s 重出失败，沿用旧产物：%s", meta.get("prebuilt"), e)
+        return old
+    return {**old, "html": art.html}
 
 
 def story_artifact(pack: Pack, profile: Profile, story_id: str, topic_id: str | None) -> Artifact | None:
@@ -245,12 +264,14 @@ async def open_activity(
                 if vd:
                     data = old.get("data") if isinstance(old.get("data"), dict) else {}
                     old = {**old, "data": {**data, **vd}}
+            elif act.kind == "animation":
+                old = _restyled_prebuilt(pack, old, style)
             return {**base, "artifact": old, "reused": True}
 
     ctx = GenContext(pack=pack, profile=profile, topic=pack.topic(act.topic), references="", session_id=session.id)
     art: Artifact | None
     if act.kind == "animation":
-        art = await _animation(pack, profile, act, ctx)
+        art = await _animation(pack, profile, act, ctx, style)
     elif act.kind == "story":
         art = story_artifact(pack, profile, act.story or f"{act.topic}.{profile.id}", act.topic)
     elif act.kind == "play":
@@ -268,7 +289,7 @@ async def open_activity(
     elif act.kind == "code":
         from . import labbank
 
-        if not labbank.load_labs(pack.dir, act.topic):
+        if not labbank.load_labs(pack.dir, act.topic, profile.id):
             art = None
         else:
             gen = generators.get("create_codelab")

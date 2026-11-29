@@ -3,6 +3,7 @@ POST /api/lesson/activity 出各类产物并写进会话、星星计算、越界
 
 from __future__ import annotations
 
+import re
 import shutil
 from pathlib import Path
 
@@ -268,6 +269,7 @@ def test_activity_produces_artifacts_into_session(anon_client, fake_llm):
         assert a["meta"]["topic_id"] == "sorting" and a["html"]
         arts[aid] = a
     assert arts["anim"]["meta"]["generator"] == "prebuilt"
+    assert re.search(r'<html[^>]*data-style="(kid|teen)"', arts["anim"]["html"])   # 预制动画按场景画风出
     assert arts["story"]["meta"]["generator"] == "prebuilt-story" and arts["story"]["meta"]["images"] == 1
     assert "/api/pack/mini-k12/asset/stories/sorting.k1/p1.webp" in arts["story"]["html"]
     qcfg = widget_config(arts["quiz"]["html"])
@@ -389,3 +391,79 @@ def test_real_k12_pack_scenes_load():
         un = pack.scene(tb, ls)
         assert un.default and un.activities == [] and un.unmapped_title.type == "object" and un.unmapped_ask is not None
         assert "{" not in un.unmapped_title.label and un.unmapped_title.label.endswith(tb == "ys-xxkj-g3" and "使用数字设备" or "互联网发展靠创新")
+
+
+# ---------------------------------------------------------------- 写代码（code 活动与编程题库）
+_LAB = """id: algo-steps-complete
+topic: what-is-algorithm
+title: 两数相加
+mode: complete
+lang: py
+profiles: {profiles}
+goal: 读两个整数，输出它们的和。
+starter: |
+  a, b = map(int, input().split())
+  print(0)  # TODO
+solution: |
+  a, b = map(int, input().split())
+  print(a + b)
+tests:
+- {{name: 例子, stdin: "1 2\\n", expected: "3\\n"}}
+"""
+
+
+def test_code_activity_needs_labs_for_profile(tmp_path):
+    """通用场景 / 专属场景的"写代码"入口：只有本课知识点有本学段能用的编程题（labs 的 profiles 过滤）才出现。"""
+    from app.agent import labbank
+
+    base = _pack_copy(tmp_path)
+    pk_dir = base / "mini-k12"
+    labs = pk_dir / "labs" / "what-is-algorithm"
+    labs.mkdir(parents=True)
+    f = labs / "algo-steps-complete.yaml"
+    f.write_text(_LAB.format(profiles="[k2]"), encoding="utf-8")
+    assert [x.id for x in labbank.load_labs(pk_dir, "what-is-algorithm", "k2")] == ["algo-steps-complete"]
+    assert labbank.load_labs(pk_dir, "what-is-algorithm", "k1") == []
+    assert len(labbank.load_labs(pk_dir, "what-is-algorithm")) == 1   # 不给学段 = 不过滤
+    pack = load_pack("mini-k12", base_dir=base)
+    assert pack.has_labs("what-is-algorithm", "k2") and not pack.has_labs("what-is-algorithm", "k1")
+    assert not pack.has_labs("sorting", "k2") and not pack.has_labs("../x", "k2")
+    jr = pack.scene("tb-junior", "u2-1")   # teen 通用场景，第一个知识点 what-is-algorithm 有 k2 的题 → 写代码出现
+    assert [a.id for a in jr.activities] == ["learn", "code", "quiz"] and jr.activity("code").topic == "what-is-algorithm"
+    # 专属 teen 场景写了 code：知识点没有本学段的题就去掉
+    d = pk_dir / "scenes" / "tb-junior"
+    (d / "img").mkdir(parents=True)
+    shutil.copy(pk_dir / "scenes/_defaults/img/teen.webp", d / "img/u2-1.webp")
+    (d / "lessons").mkdir()
+    (d / "lessons/u2-1.yaml").write_text(
+        "image: img/u2-1.webp\nstyle: teen\nactivities:\n"
+        "- {id: learn, kind: notes, core: true, entry: {type: object, x: 5, y: 30, w: 20, h: 20, skin: glass, label: 原理板}}\n"
+        "- {id: code, kind: code, topic: sorting, entry: {type: bubble, x: 70, y: 40, icon: code, label: 写代码}}\n"
+        "- {id: code2, kind: code, entry: {type: bubble, x: 50, y: 40, icon: code, label: 写代码}}\n",
+        encoding="utf-8",
+    )
+    pack = load_pack("mini-k12", base_dir=base)
+    sc = pack.scene("tb-junior", "u2-1")
+    assert not sc.default and [a.id for a in sc.activities] == ["learn", "code2"]   # sorting 没有编程题 → code 去掉
+    f.write_text(_LAB.format(profiles="[k1]"), encoding="utf-8")   # 题只给 k1：k2 的入口也没了
+    assert [a.id for a in load_pack("mini-k12", base_dir=base).scene("tb-junior", "u2-1").activities] == ["learn"]
+    with pytest.raises(labbank.LabError, match="profiles"):
+        labbank.validate_lab({**labbank.load_yaml(_LAB.format(profiles="[k2]")), "profiles": ["k2", "k2"]})
+
+
+def test_code_progress_needs_all_tests_passed():
+    """场景进度里"写代码"算完成 = 有全部用例通过的 code_result（部分通过不算）。"""
+    from app.learner import scene as scene_mod
+    from app.packs.loader import Scene
+
+    sc = Scene.model_validate({"image": "x.webp", "activities": [
+        {"id": "learn", "kind": "notes", "core": True, "entry": {"type": "object", "x": 5, "y": 30, "w": 20, "h": 20, "label": "讲"}},
+        {"id": "code", "kind": "code", "entry": {"type": "bubble", "x": 70, "y": 40, "label": "写代码"}},
+    ]})
+    data = scene_mod._LessonData()
+    data.results["code"].append(("code_result", {"passed": 3, "total": 5}))
+    assert scene_mod.progress_of(sc, data, "tb", "l")["done"] == []
+    data.results["code"].append(("code_result", {"passed": 5, "total": 5}))
+    data.results["learn"].append(("notes_done", {}))
+    p = scene_mod.progress_of(sc, data, "tb", "l")
+    assert p["done"] == ["learn", "code"] and p["passed"] is True and p["best"] == {}

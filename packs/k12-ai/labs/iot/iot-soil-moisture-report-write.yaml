@@ -1,0 +1,104 @@
+id: iot-soil-moisture-report-write
+topic: iot
+title: 哪些地块该浇水
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  帮农场管理员根据土壤湿度记录，列出需要浇水的地块。每块地的传感器采集湿度，通过网络把记录传到云端。你的程序在云端按地块计算平均湿度，只有未取整的平均值低于阈值才需要浇水。例如，阈值为40时，1号地上报35和44，平均为39.5，需要浇水；2号地上报30和50，平均为40，不需要浇水。
+
+  输入：第一行是记录数和湿度阈值，用一个空格分隔。接下来每条记录占一行，依次是地块编号和湿度，用一个空格分隔。记录数为1～30，编号为1～99，湿度和阈值为0～100，均为整数。
+
+  输出：按编号从小到大，每个上报过的地块输出一行，依次是编号和平均湿度，用一个空格分隔，平均湿度保留1位小数。最后一行按从小到大输出需要浇水的地块编号，用一个空格分隔；若没有，输出“无需浇水”（不含引号）。
+starter: |
+  record_count, threshold = map(int, input().split())
+  records = []
+  for index in range(record_count):
+      plot_id, moisture = map(int, input().split())
+      records.append([plot_id, moisture])
+  # TODO：把同一块地的湿度放在一起统计。
+  # TODO：按编号输出平均湿度，最后输出需要浇水的地块编号。
+solution: |
+  record_count, threshold = map(int, input().split())
+  totals = {}
+  counts = {}
+  for index in range(record_count):
+      plot_id, moisture = map(int, input().split())
+      if plot_id not in totals:
+          totals[plot_id] = 0
+          counts[plot_id] = 0
+      totals[plot_id] += moisture
+      counts[plot_id] += 1
+  watering = []
+  for plot_id in sorted(totals):
+      average = totals[plot_id] / counts[plot_id]
+      print(plot_id, f"{average:.1f}")
+      if average < threshold:
+          watering.append(str(plot_id))
+  if watering:
+      print(' '.join(watering))
+  else:
+      print('无需浇水')
+tests:
+- name: 交错上报与阈值比较
+  stdin: |
+    4 40
+    2 30
+    1 35
+    2 50
+    1 44
+  expected: |
+    1 39.5
+    2 40.0
+    1
+- name: 多个缺水地块按编号排列
+  stdin: |
+    4 50
+    12 20
+    3 32
+    7 60
+    3 35
+  expected: |
+    3 33.5
+    7 60.0
+    12 20.0
+    3 12
+- name: 各地块都不缺水
+  stdin: |
+    3 25
+    5 30
+    2 26
+    5 20
+  expected: |
+    2 26.0
+    5 25.0
+    无需浇水
+- name: 单条记录与零阈值
+  stdin: |
+    1 0
+    99 0
+  hidden: true
+  expected: |
+    99 0.0
+    无需浇水
+- name: 各地块上报次数不同
+  stdin: |
+    6 60
+    9 100
+    4 59
+    1 58
+    9 0
+    4 61
+    9 79
+  hidden: true
+  expected: |
+    1 58.0
+    4 60.0
+    9 59.7
+    1 9
+compare: trim
+hints:
+- 同一块地可能隔几行才再次出现。可以用编号当字典的键，分别记下湿度总和与上报次数。
+- 按编号从小到大计算平均值，先用原值判断是否缺水；保留1位小数只是打印时的要求。
+time_limit_ms: 1000

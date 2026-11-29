@@ -173,3 +173,24 @@ teen ≈ 0.5 美元；一张地图 ≈ 0.11 美元；一个（知识点，学段
 7. 通用场景（`_defaults`）台词带课名，voice 步骤会给所选课里没有专属场景的课（含暂未收录的课）也配上开场 / 提示 / 小结。
 8. 策划是粘性缓存：改了策划提示词（如 p1 规则）不会自动重做已有的课；要按新规则重做某几课用 `--lessons … --force`
    （会连带重画插画、重写绘本、重配台词）。
+
+## 编程题库（`labgen.py`，11-29 补）
+
+K12 的 Python 编程题 `packs/k12-ai/labs/<topic>/<lab>.yaml`（schema 见 `backend/app/agent/labbank.py`；题目可写 `profiles: [p4]`
+限定学段，不写 = 该知识点所有学段都能用）。题目想法（知识点 × 学段 × 模式 × 一句话想法）写在 `labgen.py` 的 `IDEAS` 里，是人定的；
+题面、代码、用例由 gpt-6.2-astra 起草，本地规则检查 + 后端运行器真跑参考答案出 expected（starter 不能原样通过、fix 题 starter 要能跑完），
+再让 gpt-6-luna 只看题面 + 可见样例写一份答案跑全部用例交叉核对，对不上贴回去改题（最多 3 次修改），还不过不入库。
+
+```bash
+python tools/scenegen/labgen.py [--only knn,neuron] [--profiles p4] [--limit 3] [--force] [--dry]
+cd backend && PYTHONIOENCODING=utf-8 python -m scripts.verify_labs --pack k12-ai      # 入库后必跑
+```
+
+缓存 `data/scenegen/_labs/<知识点>.<学段>.<模式>.<序号>.json`（起草稿、核对记录）；yaml 已写过的跳过。
+syllabus 里各知识点的 `labs: [...]` 定推荐顺序（complete → fix → write），场景课"写代码"出第一道没通过的题。
+
+**场景课的"写代码"入口**：teen 场景（p3 / p4）落盘（write 步骤）时，策划里没放 code、本课某个知识点有本学段能用的编程题，
+就自动补一个"写代码"气泡（非核心，`assemble.code_activity`）：已有入口不动，在构图的气泡候选点里找一个和所有入口 / 宝箱 / 小灯 / 顶栏
+都不冲突的点；找不到就不放并记一条说明。插画不重画、不调接口，所以加了题以后只要重跑 write：
+`python tools/scenegen/run.py --textbook gz-zj-xb4,gz-pep-xb4,ys-xxkj-ai --steps ""`（空步骤 = 只做 write + check）。
+后端另有兜底：专属场景里写了 code、但知识点没有本学段的题 → 运行时去掉该入口；通用场景同理（`Pack.has_labs`）。

@@ -1,0 +1,123 @@
+id: decision-tree-picnic-tree-split-fix
+topic: decision-tree
+title: 野餐树的第一问
+mode: fix
+lang: py
+profiles:
+- p4
+goal: |
+  帮班长根据以往的野餐记录，为预测能否成行的决策树选出第一问：“晴天吗”还是“风大吗”？
+  分别试着按每个问题的答案把记录分成两组。若一组中成行的比例为 p，这组的基尼指数就是 1-p²-(1-p)²。把每组的指数乘以该组记录数占总数的比例，再相加，得分越小越好。例如，若晴天都成行、非晴天都没成行，按晴天分组的得分就是 0。下面的程序有 2 处错误，找出来改正。
+
+  输入：第一行是记录数 n（3≤n≤20）。接下来 n 行，每行是用空格分开的三个整数，依次表示是否晴天、是否风大、是否成行（1 表示是，0 表示否）。两个问题都出现过两种答案，且两个得分不同。
+
+  输出：一行，若应先问“晴天吗”则输出 sunny，否则输出 windy。
+starter: |
+  def split_score(records, column):
+      score = 0
+      for answer in [0, 1]:
+          size = 0
+          outings = 0
+          for row in records:
+              if row[column] == answer:
+                  size += 1
+                  outings += row[2]
+          share = outings / size
+          gini = 1 - share ** 2 - (1 - share) ** 2
+          score += gini / 2
+      return score
+
+  count = int(input())
+  records = []
+  for day in range(count):
+      sunny, windy, outing = input().split()
+      records.append([int(sunny), int(windy), int(outing)])
+  if split_score(records, 0) > split_score(records, 1):
+      print('sunny')
+  else:
+      print('windy')
+solution: |
+  def split_score(records, column):
+      score = 0
+      for answer in [0, 1]:
+          size = 0
+          outings = 0
+          for row in records:
+              if row[column] == answer:
+                  size += 1
+                  outings += row[2]
+          share = outings / size
+          gini = 1 - share ** 2 - (1 - share) ** 2
+          score += gini * size / len(records)
+      return score
+
+  count = int(input())
+  records = []
+  for day in range(count):
+      sunny, windy, outing = input().split()
+      records.append([int(sunny), int(windy), int(outing)])
+  if split_score(records, 0) < split_score(records, 1):
+      print('sunny')
+  else:
+      print('windy')
+tests:
+- name: 晴天恰好区分成行结果
+  stdin: |
+    4
+    1 0 1
+    1 1 1
+    0 0 0
+    0 1 0
+  expected: |
+    sunny
+- name: 无风的日子都成行
+  stdin: |
+    5
+    0 0 1
+    1 0 1
+    1 1 0
+    0 1 0
+    1 1 0
+  expected: |
+    windy
+- name: 人数不同不能平分权重
+  stdin: |
+    8
+    0 0 1
+    1 0 1
+    1 0 1
+    1 0 0
+    1 1 1
+    1 1 0
+    1 1 0
+    1 1 0
+  expected: |
+    windy
+- name: 只有三条记录
+  stdin: |
+    3
+    1 1 0
+    0 1 1
+    0 0 1
+  hidden: true
+  expected: |
+    sunny
+- name: 两种分法都不能完全区分
+  stdin: |
+    8
+    0 0 1
+    0 1 1
+    0 1 1
+    0 1 0
+    1 1 1
+    1 1 0
+    1 1 0
+    1 1 0
+  hidden: true
+  expected: |
+    sunny
+compare: trim
+hints:
+- 若两组分别有 1 条和 7 条记录，它们对总得分的影响应该一样大吗？
+- 一组记录的成行结果完全相同时，基尼指数是 0。想想应该选得分较大的问题还是较小的问题。
+time_limit_ms: 1000

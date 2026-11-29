@@ -1,0 +1,74 @@
+id: neural-network-light-neuron-chain-fix
+topic: neural-network
+title: 台灯的两个神经元
+mode: fix
+lang: py
+profiles:
+- p3
+goal: |
+  请帮小明的智能台灯用两个串起来的神经元计算补光分数。第一个神经元用 10 减去房间亮度，得到缺光分。第二个神经元接收这个缺光分，把它乘 2 再加 1，得到补光分数。例如，亮度为 3 时，缺光分是 7，补光分数是 15。
+  下面的程序有 1 处错误，找出来改正。
+
+  输入：一行一个整数，表示房间亮度，范围是 0～10。
+
+  输出：一行一个整数，表示补光分数。
+starter: |
+  def first_neuron(brightness):
+      missing_light = 10 - brightness
+      return missing_light
+
+  def second_neuron(signal):
+      lamp_score = signal * 2 + 1
+      return lamp_score
+
+  brightness = int(input())
+  first_output = first_neuron(brightness)
+  second_input = brightness
+  score = second_neuron(second_input)
+  print(score)
+solution: |
+  def first_neuron(brightness):
+      missing_light = 10 - brightness
+      return missing_light
+
+  def second_neuron(signal):
+      lamp_score = signal * 2 + 1
+      return lamp_score
+
+  brightness = int(input())
+  first_output = first_neuron(brightness)
+  second_input = first_output
+  score = second_neuron(second_input)
+  print(score)
+tests:
+- name: 亮度为三的典型情况
+  stdin: |
+    3
+  expected: |
+    15
+- name: 房间较亮
+  stdin: |
+    8
+  expected: |
+    5
+- name: 房间较暗
+  stdin: |
+    1
+  expected: |
+    19
+- name: 亮度最低
+  stdin: |
+    0
+  hidden: true
+  expected: |
+    21
+- name: 亮度最高时缺光分为零
+  stdin: |
+    10
+  hidden: true
+  expected: |
+    1
+compare: trim
+hints:
+- 用亮度 3 跟着程序算一遍：第二个神经元实际收到的是 3 还是 7？
+time_limit_ms: 1000

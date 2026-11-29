@@ -1,0 +1,91 @@
+id: face-recognition-face-distance-match-complete
+topic: face-recognition
+title: 刷脸门禁认出谁
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮科技社的模拟门禁比较人脸特征，判断来访者与哪位已登记成员匹配。
+  程序只模拟特征比对，不采集照片。每张脸用两个虚构的整数表示。把来访者与每位成员对应的两个数分别相减，将差的平方相加，再开平方，就得到欧氏距离。只有最近距离严格小于阈值才算匹配，数据保证最近者唯一。例如，小林、小周的特征分别是（1，1）、（4，5），来访者是（4，4），阈值为2，应认出小周。
+
+  输入：第一行是成员人数（1～8）和阈值（1～10的整数）。第二行是来访者的两个特征值。接下来每行是一位成员的姓名和两个特征值，共人数行。姓名不含空格，特征值均为0～20的整数，每行各项用空格分隔。
+
+  输出：只输出一行，匹配成功时输出最近成员的姓名，否则输出“陌生人”。
+starter: |
+  count, threshold = map(int, input().split())
+  visitor = list(map(int, input().split()))
+  best_distance = threshold
+  answer = '陌生人'
+  for index in range(count):
+      name, first, second = input().split()
+      first_gap = visitor[0] - int(first)
+      second_gap = visitor[1] - int(second)
+      # TODO：用两个差值算出这位成员与来访者的欧氏距离
+      distance = 0
+      if distance < best_distance:
+          # TODO：记下更近的距离和对应的姓名
+          pass
+  print(answer)
+solution: |
+  count, threshold = map(int, input().split())
+  visitor = list(map(int, input().split()))
+  best_distance = threshold
+  answer = '陌生人'
+  for index in range(count):
+      name, first, second = input().split()
+      first_gap = visitor[0] - int(first)
+      second_gap = visitor[1] - int(second)
+      distance = (first_gap ** 2 + second_gap ** 2) ** 0.5
+      if distance < best_distance:
+          best_distance = distance
+          answer = name
+  print(answer)
+tests:
+- name: 小周离来访者最近
+  stdin: |
+    2 2
+    4 4
+    小林 1 1
+    小周 4 5
+  expected: |
+    小周
+- name: 多人达标时选最近者
+  stdin: |
+    3 6
+    5 5
+    小江 8 9
+    小陈 6 6
+    小叶 5 8
+  expected: |
+    小陈
+- name: 所有成员都太远
+  stdin: |
+    2 3
+    0 0
+    小许 3 3
+    小方 2 6
+  expected: |
+    陌生人
+- name: 最近距离恰好等于阈值
+  stdin: |
+    1 5
+    2 2
+    小田 5 6
+  hidden: true
+  expected: |
+    陌生人
+- name: 首位成员完全匹配
+  stdin: |
+    2 4
+    7 2
+    小唐 7 2
+    小吴 8 3
+  hidden: true
+  expected: |
+    小唐
+compare: trim
+hints:
+- 先把两个差值各自平方，再把平方和开平方；Python 中可以用 ** 0.5 开平方。
+- 把阈值当作最初要比过的距离。每找到更近的人，就同时更新距离和姓名。
+time_limit_ms: 1000

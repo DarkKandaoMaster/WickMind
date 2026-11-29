@@ -1,0 +1,91 @@
+id: data-analysis-jump-rope-stats-complete
+topic: data-analysis
+title: 跳绳成绩统计
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  请帮体育委员统计同学们一分钟跳绳的成绩。只改两处 TODO 下面等号右边的内容，不用改缩进。
+
+  输入：一行，用空格分隔的非负整数，每个数是一名同学的跳绳次数，至少有一个数。
+
+  输出：共三行，每行只写一个数。第一行写平均成绩，保留 1 位小数；第二行写最高成绩（整数）；第三行写严格高于平均成绩的人数（整数），没有就写 0。比较时用未取近似值的平均成绩，相等的不算。
+
+  例如，输入：
+  80 90 100 110 120
+  输出：
+  100.0
+  120
+  2
+starter: |
+  scores = []
+  for text in input().split():
+      scores.append(int(text))
+  # TODO：用总次数除以人数，算出平均成绩
+  average = 0
+  # TODO：找出列表中最大的跳绳次数
+  highest = 0
+  above_count = 0
+  for score in scores:
+      if score > average:
+          above_count += 1
+  print(f"{average:.1f}")
+  print(highest)
+  print(above_count)
+solution: |
+  scores = []
+  for text in input().split():
+      scores.append(int(text))
+  average = sum(scores) / len(scores)
+  highest = max(scores)
+  above_count = 0
+  for score in scores:
+      if score > average:
+          above_count += 1
+  print(f"{average:.1f}")
+  print(highest)
+  print(above_count)
+tests:
+- name: 有同学恰好达到平均成绩
+  stdin: |
+    80 90 100 110 120
+  expected: |
+    100.0
+    120
+    2
+- name: 平均成绩带小数
+  stdin: |
+    95 100 100
+  expected: |
+    98.3
+    100
+    2
+- name: 包含零次成绩
+  stdin: |
+    60 0 30 50
+  expected: |
+    35.0
+    60
+    2
+- name: 只有一名同学
+  stdin: |
+    88
+  hidden: true
+  expected: |
+    88.0
+    88
+    0
+- name: 取近似值会影响人数判断
+  stdin: |
+    99 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100
+  hidden: true
+  expected: |
+    100.0
+    100
+    20
+compare: trim
+hints:
+- sum() 能算出列表中所有成绩的总和，len() 能数出列表里有几个成绩。平均成绩不用提前保留小数，输出时程序会处理。
+- max() 能找出列表里最大的数，即使多人并列最高，也只得到一个最高成绩。
+time_limit_ms: 1000

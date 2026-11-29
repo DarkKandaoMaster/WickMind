@@ -1,0 +1,83 @@
+id: neuron-watering-neuron-complete
+topic: neuron
+title: 测试浇水神经元
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  帮园艺社测试自动浇水器，看看给定的神经元参数会让它在哪些情况下浇水。
+  用 0 表示否，1 表示是。把“土壤干”和“水箱有水”两个状态分别乘以对应权重，相加后再加上偏置，得到分数。分数大于 0 时浇水（输出 1），等于或小于 0 时不浇水（输出 0）。参数 1 1 -1 实现“与”运算：只有两个状态都是 1 才浇水。其他参数不一定实现“与”，请按实际分数生成真值表。
+
+  输入：一行三个整数，用一个空格分隔，依次为土壤状态权重、水箱状态权重和偏置，均在 -5 到 5 之间。
+
+  输出：共四行，不写表头。按 0 0、0 1、1 0、1 1 的状态顺序，每行输出土壤状态、水箱状态、分数和浇水判断四个整数，用一个空格分隔。
+starter: |
+  soil_weight, water_weight, bias = map(int, input().split())
+
+  for dry in [0, 1]:
+      for water in [0, 1]:
+          # TODO：把两个状态分别乘以各自的权重，再把两项和偏置加起来
+          score = 0
+          # TODO：根据分数决定是否浇水，把判断结果记为 0 或 1
+          watering = 0
+          print(dry, water, score, watering)
+solution: |
+  soil_weight, water_weight, bias = map(int, input().split())
+
+  for dry in [0, 1]:
+      for water in [0, 1]:
+          score = dry * soil_weight + water * water_weight + bias
+          if score > 0:
+              watering = 1
+          else:
+              watering = 0
+          print(dry, water, score, watering)
+tests:
+- name: 典型参数实现与运算
+  stdin: |
+    1 1 -1
+  expected: |
+    0 0 -1 0
+    0 1 0 0
+    1 0 0 0
+    1 1 1 1
+- name: 任一条件满足就浇水
+  stdin: |
+    2 3 0
+  expected: |
+    0 0 0 0
+    0 1 3 1
+    1 0 2 1
+    1 1 5 1
+- name: 水箱权重较大可单独触发浇水
+  stdin: |
+    1 3 -2
+  expected: |
+    0 0 -2 0
+    0 1 1 1
+    1 0 -1 0
+    1 1 2 1
+- name: 负权重使分数降到零
+  stdin: |
+    2 -3 1
+  hidden: true
+  expected: |
+    0 0 1 1
+    0 1 -2 0
+    1 0 3 1
+    1 1 0 0
+- name: 两个权重为零而偏置为正
+  stdin: |
+    0 0 2
+  hidden: true
+  expected: |
+    0 0 2 1
+    0 1 2 1
+    1 0 2 1
+    1 1 2 1
+compare: trim
+hints:
+- 状态为 0 时，这一项贡献 0 分，但偏置仍要加一次。
+- 不要直接判断两个状态是不是都为 1。先看算出的分数，注意恰好 0 分时不浇水。
+time_limit_ms: 1000

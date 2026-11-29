@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第29课 手写数字识别
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：教学指南 人工智能专册 第29课 手写数字识别
 # 场景：社区服务中心的数字识别工作室里，两名学生正在镜头下摆正手写卡片，为识别卡片上的数字做准备。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -34,3 +34,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 手写识别五问}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 76.0, y: 24.0, icon: code, label: 写代码, sub: Python · 自动判题}

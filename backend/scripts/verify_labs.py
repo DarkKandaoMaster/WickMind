@@ -10,7 +10,8 @@
   - YAML 语法（同一个表里键重复也算错）；必填字段 id / topic / title / mode(complete|fix|write) / lang(c|cpp|py) /
     goal / starter / solution / tests；
   - id 全局唯一；topic 与所在目录名一致；tests 每项有 name、stdin（字符串）；compare ∈ exact|trim|tokens；
-  - hints 最多 2 条；time_limit_ms 是正整数（可省）；至少一个非隐藏用例；
+  - hints 最多 2 条；time_limit_ms 是正整数（可省）；至少一个非隐藏用例；profiles（可省）里的学段课程包 pack.yaml 里要有；
+    再过一遍 labbank.validate_lab（多写了不认识的字段也算错）；
   - variants（可省）：键 ∈ c / cpp / py 且不与主语言重复、每种语言一次；每个版本有 starter / solution，hints ≤ 2 条；
   - 主语言 solution 通过预检、能编译（Python = 语法检查）、每个用例运行 status = ok（打印跑出的 expected）；
   - yaml 里写了 expected 的，必须与跑出来的一致（按 compare 规则）；没写的提示用 --write-expected 补；
@@ -234,6 +235,11 @@ def main() -> int:
     print(f"Python：{runner.python_version() or '（不可用：Python 版本会报错）'}")
     print(f"课程包：{pack_dir}\n")
     only = {x.strip() for x in args.only.split(",")} if args.only else None
+    try:
+        pack_meta = yaml.safe_load((pack_dir / "pack.yaml").read_text(encoding="utf-8")) or {}
+        pack_profiles = {str(x.get("id")) for x in pack_meta.get("profiles") or [] if isinstance(x, dict)}
+    except (OSError, yaml.YAMLError):
+        pack_profiles = set()
 
     failed, warned, seen = 0, 0, {}
     for path in files:
@@ -251,6 +257,14 @@ def main() -> int:
         if only and lab.get("id") not in only:
             continue
         errs = check_schema(lab, path)
+        if not errs:
+            try:
+                labbank.validate_lab(lab, where=str(rel))
+            except labbank.LabError as e:
+                errs.append(str(e))
+        bad_prof = [x for x in (lab.get("profiles") or []) if pack_profiles and x not in pack_profiles]
+        if bad_prof:
+            errs.append(f"profiles 里有课程包没有的学段：{bad_prof}（课程包有 {sorted(pack_profiles)}）")
         lid = lab.get("id")
         if lid in seen:
             errs.append(f"id {lid!r} 与 {seen[lid]} 重复")

@@ -1,0 +1,93 @@
+id: encryption-caesar-cipher-complete
+topic: encryption
+title: 凯撒密码纸条
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮校园解谜社把一行活动线索加密成一张凯撒密码纸条。
+  按密钥指定的格数，把英文字母沿字母表向后移。大写仍是大写，小写仍是小写；越过 Z 或 z 就绕回 A 或 a。其他字符原样保留。例如，密钥为 3 时，明文“Meet @ Zoo!”变成密文“Phhw @ Crr!”。
+
+  输入：共两行。第一行是一个 0～25 的整数，表示密钥。第二行是整行明文，可以包含空格。没有线索时，第二行是空行。
+
+  输出：一行结果。若明文非空，输出密文，保留所有空格；若明文是空行，输出“空白纸条”四个字（不含引号）。
+starter: |
+  shift = int(input())
+  message = input()
+  uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+  lowercase = 'abcdefghijklmnopqrstuvwxyz'
+  ciphertext = ''
+  for letter in message:
+      if letter in uppercase:
+          alphabet = uppercase
+      elif letter in lowercase:
+          alphabet = lowercase
+      else:
+          ciphertext += letter
+          continue
+      # TODO：找到字母原来的位置，加上密钥，算出移位后的位置
+      position = 0
+      ciphertext += alphabet[position]
+  if message == '':
+      print('空白纸条')
+  else:
+      print(ciphertext)
+solution: |
+  shift = int(input())
+  message = input()
+  uppercase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+  lowercase = 'abcdefghijklmnopqrstuvwxyz'
+  ciphertext = ''
+  for letter in message:
+      if letter in uppercase:
+          alphabet = uppercase
+      elif letter in lowercase:
+          alphabet = lowercase
+      else:
+          ciphertext += letter
+          continue
+      position = (alphabet.index(letter) + shift) % 26
+      ciphertext += alphabet[position]
+  if message == '':
+      print('空白纸条')
+  else:
+      print(ciphertext)
+tests:
+- name: 社团线索与标点
+  stdin: |
+    3
+    Meet @ Zoo!
+  expected: |
+    Phhw @ Crr!
+- name: 大小写分别绕回
+  stdin: |
+    1
+    YyZzAa
+  expected: |
+    ZzAaBb
+- name: 保留汉字数字和连续空格
+  stdin: |
+    25
+    线索2:  Box  7号
+  expected: |
+    线索2:  Anw  7号
+- name: 零密钥保持原文
+  stdin: |
+    0
+    Gate-B9
+  hidden: true
+  expected: |
+    Gate-B9
+- name: 空白纸条
+  stdin: |+
+    8
+
+  hidden: true
+  expected: |
+    空白纸条
+compare: trim
+hints:
+- alphabet 已经选好了大写或小写字母表。用 alphabet.index(letter) 可以找到当前字母的位置，第一个位置是 0。
+- 移位后，位置 26 要回到位置 0，位置 27 要回到位置 1。试试用除以 26 的余数表示绕回后的位置。
+time_limit_ms: 1000

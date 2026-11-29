@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:57）：人教版 选必 4 3.2 自然语言处理
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：人教版 选必 4 3.2 自然语言处理
 # 场景：语音工作室里，一名学生对着陪伴机器人的麦克风点歌，另一名学生侧耳等候回复，引出从语音输入到语音反馈的过程。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -34,3 +34,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 从词元到语音}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

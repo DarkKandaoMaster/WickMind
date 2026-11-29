@@ -1,0 +1,95 @@
+id: llm-guess-next-word-complete
+topic: llm
+title: 下一个词猜猜看
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  帮班级写作小助手看看大家写过的词对，猜一个词后面最常接什么词。只统计第一个词是目标词的词对。例如，“今天 晴天”出现两次，“今天 下雨”出现一次，“明天 下雨”出现一次，那么给“今天”接词时就猜“晴天”。这是按出现次数猜词，不是在预报天气。
+
+  输入：第一行是目标词。第二行是整数 n（0～20），表示词对数。接下来 n 行，每行写前后相邻的两个词，中间用一个空格分开。
+
+  输出：一行，写出目标词后面出现次数最多的词，没有并列第一。如果没有以目标词开头的词对，输出“无”（不含引号）。
+starter: |
+  target = input()
+  pair_count = int(input())
+  counts = {}
+  for index in range(pair_count):
+      first, following = input().split()
+      if first == target:
+          # TODO：如果这个后续词还没记过，先把它的次数设为零，再把本次出现算进去
+          pass
+  answer = '无'
+  highest = 0
+  for word in counts:
+      if counts[word] > highest:
+          highest = counts[word]
+          answer = word
+  print(answer)
+solution: |
+  target = input()
+  pair_count = int(input())
+  counts = {}
+  for index in range(pair_count):
+      first, following = input().split()
+      if first == target:
+          if following not in counts:
+              counts[following] = 0
+          counts[following] += 1
+  answer = '无'
+  highest = 0
+  for word in counts:
+      if counts[word] > highest:
+          highest = counts[word]
+          answer = word
+  print(answer)
+tests:
+- name: 今天后面最常接晴天
+  stdin: |
+    今天
+    4
+    今天 晴天
+    今天 下雨
+    明天 下雨
+    今天 晴天
+  expected: |
+    晴天
+- name: 后来出现的词次数更多
+  stdin: |
+    喜欢
+    4
+    喜欢 唱歌
+    喜欢 跑步
+    喜欢 跑步
+    擅长 唱歌
+  expected: |
+    跑步
+- name: 目标词只出现在第二个位置
+  stdin: |
+    公园
+    2
+    走进 公园
+    附近 公园
+  expected: |
+    无
+- name: 没有词对
+  stdin: |
+    放学
+    0
+  hidden: true
+  expected: |
+    无
+- name: 唯一词对的前后词相同
+  stdin: |
+    加油
+    1
+    加油 加油
+  hidden: true
+  expected: |
+    加油
+compare: trim
+hints:
+- 字典里用后面的词当名字，用它出现的次数当值。
+- 只有第一次见到某个后续词时才从零开始；每见到它一次，都要加一。
+time_limit_ms: 1000

@@ -1,0 +1,110 @@
+id: knn-movie-fix
+topic: knn
+title: 给新电影分个类
+mode: fix
+lang: py
+profiles:
+- p4
+goal: |
+  校电影社想请你根据打斗镜头数和接吻镜头数，判断一部新片是动作片还是爱情片。
+  把新片与每部已知影片的两项镜头数分别相减，将两个差的平方相加。这个和越小，两部影片就越近。选最近的 k 部影片，每部投给自己的类型一票。例如，最近的 3 部中有 2 部爱情片、1 部动作片，就判为爱情片。下面的程序有 2 处错误，找出来改正。
+
+  输入：第一行是已知影片数 n 和奇数 k（1≤k≤n≤9）。接下来 n 行，每行依次是打斗镜头数、接吻镜头数和类型（动作片或爱情片）。最后一行是新片的打斗镜头数和接吻镜头数。同行各项用空格分隔，镜头数均为非负整数，保证各部已知影片到新片的距离互不相同。
+
+  输出：一行，写出票数较多的类型。
+starter: |
+  count, k = map(int, input().split())
+  movies = []
+  for index in range(count):
+      fights, kisses, genre = input().split()
+      movies.append([int(fights), int(kisses), genre])
+  new_fights, new_kisses = map(int, input().split())
+  neighbors = []
+  for fights, kisses, genre in movies:
+      distance = (fights - new_fights) ** 2 + (kisses - new_fights) ** 2
+      neighbors.append([distance, genre])
+  neighbors.sort(reverse=True)
+  action_votes = 0
+  for index in range(k):
+      if neighbors[index][1] == '动作片':
+          action_votes += 1
+  if action_votes > k - action_votes:
+      print('动作片')
+  else:
+      print('爱情片')
+solution: |
+  count, k = map(int, input().split())
+  movies = []
+  for index in range(count):
+      fights, kisses, genre = input().split()
+      movies.append([int(fights), int(kisses), genre])
+  new_fights, new_kisses = map(int, input().split())
+  neighbors = []
+  for fights, kisses, genre in movies:
+      distance = (fights - new_fights) ** 2 + (kisses - new_kisses) ** 2
+      neighbors.append([distance, genre])
+  neighbors.sort()
+  action_votes = 0
+  for index in range(k):
+      if neighbors[index][1] == '动作片':
+          action_votes += 1
+  if action_votes > k - action_votes:
+      print('动作片')
+  else:
+      print('爱情片')
+tests:
+- name: 最近三部中爱情片占多数
+  stdin: |
+    5 3
+    3 4 动作片
+    1 4 爱情片
+    2 2 爱情片
+    8 1 动作片
+    9 0 动作片
+    3 4
+  expected: |
+    爱情片
+- name: 只看最近的一部
+  stdin: |
+    3 1
+    6 1 动作片
+    6 6 爱情片
+    0 2 爱情片
+    6 2
+  expected: |
+    动作片
+- name: 最近一部不代表多数
+  stdin: |
+    4 3
+    4 4 爱情片
+    5 4 动作片
+    6 4 动作片
+    0 0 爱情片
+    4 4
+  expected: |
+    动作片
+- name: 只有一部已知影片
+  stdin: |
+    1 1
+    0 0 爱情片
+    0 0
+  hidden: true
+  expected: |
+    爱情片
+- name: 所有影片都投票
+  stdin: |
+    5 5
+    1 0 动作片
+    0 2 爱情片
+    3 0 动作片
+    0 4 爱情片
+    5 0 动作片
+    0 0
+  hidden: true
+  expected: |
+    动作片
+compare: trim
+hints:
+- 算每一项差时，检查相减的两个数是不是同一种镜头的数量。
+- 投票时程序会读列表的前 k 项。想一想，排在最前面的应该是距离最小的影片，还是距离最大的影片？
+time_limit_ms: 1000

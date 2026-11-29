@@ -1,0 +1,83 @@
+id: reinforcement-learning-car-grid-rewards-complete
+topic: reinforcement-learning
+title: 小车奖励记分员
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  请帮训练小车的同学算出一次试走的总奖励，并判断小车是否到达终点。总奖励从 0 开始：走到星星格加 1 分，走到泥坑格减 1 分，走到终点格加 10 分并立即停车，后面的格子不再计分。
+
+  输入：一行，按行走顺序给出 1～20 个格子，用空格分开。S 表示星星，M 表示泥坑，F 表示终点。
+
+  输出：第一行输出总奖励（整数）；第二行输出 YES（到达终点）或 NO（未到达终点）。例如输入 S M S F M，第一行应输出 11，第二行应输出 YES。
+starter: |
+  route = input().split()
+  total = 0
+  arrived = 'NO'
+  for cell in route:
+      if cell == 'S':
+          # TODO：把星星格的奖励加到总分里
+          pass
+      elif cell == 'M':
+          # TODO：从总分里扣掉泥坑格的分数
+          pass
+      else:
+          # TODO：加上终点的奖励，并记下小车已经到达
+          pass
+          break
+  print(total)
+  print(arrived)
+solution: |
+  route = input().split()
+  total = 0
+  arrived = 'NO'
+  for cell in route:
+      if cell == 'S':
+          total += 1
+      elif cell == 'M':
+          total -= 1
+      else:
+          total += 10
+          arrived = 'YES'
+          break
+  print(total)
+  print(arrived)
+tests:
+- name: 停车后不再扣分
+  stdin: |
+    S M S F M
+  expected: |
+    11
+    YES
+- name: 未到终点且总分为负
+  stdin: |
+    M S M M
+  expected: |
+    -2
+    NO
+- name: 最后一步到达终点
+  stdin: |
+    S S F
+  expected: |
+    12
+    YES
+- name: 第一步就是终点
+  stdin: |
+    F S S
+  hidden: true
+  expected: |
+    10
+    YES
+- name: 只走一个星星格
+  stdin: |
+    S
+  hidden: true
+  expected: |
+    1
+    NO
+compare: trim
+hints:
+- 每走一步，都在已有总分上加分或扣分，不要把总分换成这一步的分数。
+- 遇到终点时，要先加分、把到达标记改成 YES，再停车。
+time_limit_ms: 1000

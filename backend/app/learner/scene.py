@@ -9,7 +9,7 @@ POST /api/lesson/activity 出的产物 meta 带 activity_id / lesson_id / textbo
   animation / story / material   出过产物（打开即算，与 lesson_state 里"演示 / 绘本步骤"的口径一致）
   play                     有 play_done 事件
   quiz                     有非重练（retry）的 quiz_result 事件
-  code                     有 code_result 事件（编译通过的提交）
+  code                     有全部用例都通过的 code_result 事件（passed == total > 0；部分通过不算，和前端打勾口径一致）
 过关（passed）= core 活动全部完成。星星 0～3：没过关 0；过关后取 core 里有成绩的活动（quiz / play）各自最好星级里的最低一个，
 没有成绩的活动按 3 星，最少 1 星。quiz 的星级取 payload.stars，没有就按正确率（≥90% 3、≥60% 2、否则 1，与 quiz.html 一致）。
 """
@@ -44,6 +44,14 @@ def _stars_of(kind: str, payload: dict) -> int | None:
             r = correct / total
             return 3 if r >= 0.9 else 2 if r >= 0.6 else 1
     return None
+
+
+def _all_passed(payload: dict) -> bool:
+    try:
+        passed, total = int(payload.get("passed") or 0), int(payload.get("total") or 0)
+    except (TypeError, ValueError):
+        return False
+    return total > 0 and passed == total
 
 
 class _LessonData:
@@ -108,7 +116,7 @@ def progress_of(scene: Scene | None, data: _LessonData | None, textbook_id: str,
             ok = a.id in data.opened
         else:
             want = RESULT_EVENT.get(a.kind)
-            evs = [p for k, p in data.results.get(a.id, []) if k == want]
+            evs = [p for k, p in data.results.get(a.id, []) if k == want and (a.kind != "code" or _all_passed(p))]
             ok = bool(evs)
             if a.kind in SCORED:
                 stars = [s for s in (_stars_of(want, p) for p in evs) if s is not None]

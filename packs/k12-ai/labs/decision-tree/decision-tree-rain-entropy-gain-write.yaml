@@ -1,0 +1,109 @@
+id: decision-tree-rain-entropy-gain-write
+topic: decision-tree
+title: 雨天分组有用吗
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  帮体育委员算一算：预测课间是否有人打球时，问“今天下雨了吗”能减少多少不确定性？
+  用“有人打球”和“无人打球”作为两类。每组的信息熵为 H＝−Σ p×log₂(p)，其中 p 是某类在组内的占比，只对出现过的类别求和。只有一类时，熵为 0。信息增益＝整体的熵−各天气组的熵的加权和，权重为该组天数除以总天数，空组不计。例如，雨天有 1 天打球、1 天不打球，晴天有 2 天打球，则整体的熵为 0.811，信息增益为 0.311（均为近似值）。
+
+  输入：第一行是总天数 n（1～20）。接下来 n 行，每行两个整数，用一个空格分隔：第一个表示天气（1 为雨天，0 为晴天），第二个表示是否有人打球（1 为有，0 为无）。
+
+  输出：第一行输出整体的信息熵，第二行输出按天气分组的信息增益。只在输出时四舍五入，固定保留 3 位小数。结果为零或舍入后为零时，一律输出 0.000，不带负号。
+starter: |
+  days = int(input())
+  records = []
+  for day in range(days):
+      rain, played = input().split()
+      records.append([int(rain), int(played)])
+
+  # TODO：先算整体的信息熵，再按天气分组算信息增益，按要求分两行输出。
+solution: |
+  import math
+
+  def entropy(labels):
+      total = 0.0
+      for label in [0, 1]:
+          count = labels.count(label)
+          if count > 0:
+              share = count / len(labels)
+              total -= share * math.log2(share)
+      return total
+
+  days = int(input())
+  records = []
+  for day in range(days):
+      rain, played = input().split()
+      records.append([int(rain), int(played)])
+
+  labels = []
+  groups = [[], []]
+  for rain, played in records:
+      labels.append(played)
+      groups[rain].append(played)
+
+  before = entropy(labels)
+  after = 0.0
+  for group in groups:
+      if group:
+          after += len(group) / days * entropy(group)
+  gain = max(0.0, before - after)
+  print(f"{before:.3f}")
+  print(f"{gain:.3f}")
+tests:
+- name: 雨天打球情况各半
+  stdin: |
+    4
+    1 1
+    1 0
+    0 1
+    0 1
+  expected: |
+    0.811
+    0.311
+- name: 两种天气下的结果完全不同
+  stdin: |
+    4
+    0 1
+    1 0
+    0 1
+    1 0
+  expected: |
+    1.000
+    1.000
+- name: 两组记录数不同
+  stdin: |
+    5
+    1 0
+    0 1
+    0 0
+    1 1
+    0 1
+  expected: |
+    0.971
+    0.020
+- name: 只有一条记录
+  stdin: |
+    1
+    1 0
+  hidden: true
+  expected: |
+    0.000
+    0.000
+- name: 天气相同但打球情况不同
+  stdin: |
+    3
+    0 1
+    0 0
+    0 0
+  hidden: true
+  expected: |
+    0.918
+    0.000
+compare: trim
+hints:
+- 可以写一个算熵的函数：从 0.0 开始，分别数一数 0 和 1 有几个。只对出现过的类别算占比 p，再减去 p 与 math.log2(p) 的乘积。
+- 先把每组的熵乘以该组天数占总天数的比例，再相加。信息增益不会小于零；如果计算误差让它略小于零，就按零输出。
+time_limit_ms: 1000

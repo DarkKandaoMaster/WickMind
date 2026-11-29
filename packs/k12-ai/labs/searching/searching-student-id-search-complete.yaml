@@ -1,0 +1,91 @@
+id: searching-student-id-search-complete
+topic: searching
+title: 学号查了几次
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮班长在有序学号表中找到指定学号，并记录查找时看了几个学号。
+  用二分查找：每轮看当前范围的中间学号，若有两个中间学号就看左边的。每看一个学号算一次比较。相等就停止；否则根据学号的大小，只在可能找到目标的那一半继续查找。
+
+  输入：第一行是从小到大排列且不重复的整数学号，用空格分隔，至少有一个。第二行是要找的整数学号。
+
+  输出：一行两个整数，用一个空格分隔，依次为目标的位置（从 1 开始，找不到输出 -1）和比较次数。例如，在 11 14 18 23 29 35 中查找 29，先看 18，再看 29，输出 5 2。
+starter: |
+  student_ids = [int(value) for value in input().split()]
+  target = int(input())
+  left = 0
+  right = len(student_ids) - 1
+  position = -1
+  comparisons = 0
+  while left <= right:
+      middle = (left + right) // 2
+      # TODO：已经看了中间的学号，把这一次记下来
+      pass
+      if student_ids[middle] == target:
+          position = middle + 1
+          break
+      if student_ids[middle] < target:
+          # TODO：中间学号太小，把查找范围改为它右边的部分
+          break
+      else:
+          # TODO：中间学号太大，把查找范围改为它左边的部分
+          break
+  print(position, comparisons)
+solution: |
+  student_ids = [int(value) for value in input().split()]
+  target = int(input())
+  left = 0
+  right = len(student_ids) - 1
+  position = -1
+  comparisons = 0
+  while left <= right:
+      middle = (left + right) // 2
+      comparisons += 1
+      if student_ids[middle] == target:
+          position = middle + 1
+          break
+      if student_ids[middle] < target:
+          left = middle + 1
+      else:
+          right = middle - 1
+  print(position, comparisons)
+tests:
+- name: 在右半边找到
+  stdin: |
+    11 14 18 23 29 35
+    29
+  expected: |
+    5 2
+- name: 在表头找到
+  stdin: |
+    12 15 19 22 27
+    12
+  expected: |
+    1 2
+- name: 目标在两个学号之间
+  stdin: |
+    10 20 30 40
+    25
+  expected: |
+    -1 2
+- name: 唯一的学号就是目标
+  stdin: |
+    17
+    17
+  hidden: true
+  expected: |
+    1 1
+- name: 目标大于表尾学号
+  stdin: |
+    13 16
+    18
+  hidden: true
+  expected: |
+    -1 2
+compare: trim
+hints:
+- 找到目标的那一轮也算一次，所以应该先计数，再判断是否找到了。
+- 中间的学号已经看过了。留下右半边时，从它后一个位置开始；留下左半边时，到它前一个位置为止。
+time_limit_ms: 1000

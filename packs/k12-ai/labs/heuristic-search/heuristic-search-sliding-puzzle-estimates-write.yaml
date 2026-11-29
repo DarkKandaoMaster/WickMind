@@ -1,0 +1,109 @@
+id: heuristic-search-sliding-puzzle-estimates-write
+topic: heuristic-search
+title: 给滑块拼图估步数
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  请帮滑块拼图游戏的小助手估计当前棋盘离目标棋盘还有多远。棋盘有3行3列，0表示空格，每次只能把空格旁的一块数码沿上下左右方向滑入空格。不必真的移动，只计算两个估计值：①不在目标位置的数码个数；②各数码到各自目标位置的曼哈顿距离之和（每块的距离＝行号差的绝对值＋列号差的绝对值）。两项都不计空格。
+
+  输入：共6行，前3行是当前棋盘，后3行是目标棋盘。每行有3个整数，用单个空格分开。每个棋盘中0至8各出现一次。
+
+  输出：共2行，第一行输出不在位的数码个数，第二行输出曼哈顿距离之和。
+
+  例：若当前棋盘三行是「1 2 3」「5 0 6」「4 7 8」，目标是「1 2 3」「4 5 6」「7 8 0」，则4、5、7、8各差一格，两行均输出4。
+starter: |
+  current = []
+  for row in range(3):
+      current.append([int(value) for value in input().split()])
+  target = []
+  for row in range(3):
+      target.append([int(value) for value in input().split()])
+  # TODO：跳过空格，找出每块数码应该在哪儿，算出并分行输出两个估计值。
+solution: |
+  current = []
+  for row in range(3):
+      current.append([int(value) for value in input().split()])
+  target = []
+  for row in range(3):
+      target.append([int(value) for value in input().split()])
+  positions = {}
+  for row in range(3):
+      for col in range(3):
+          positions[target[row][col]] = [row, col]
+  misplaced = 0
+  total_distance = 0
+  for row in range(3):
+      for col in range(3):
+          tile = current[row][col]
+          if tile != 0:
+              target_row, target_col = positions[tile]
+              if tile != target[row][col]:
+                  misplaced += 1
+              total_distance += abs(row - target_row) + abs(col - target_col)
+  print(misplaced)
+  print(total_distance)
+tests:
+- name: 四块数码各差一格
+  stdin: |
+    1 2 3
+    5 0 6
+    4 7 8
+    1 2 3
+    4 5 6
+    7 8 0
+  expected: |
+    4
+    4
+- name: 有数码行列都不同
+  stdin: |
+    1 5 2
+    4 3 0
+    7 8 6
+    1 2 3
+    4 5 6
+    7 8 0
+  expected: |
+    4
+    5
+- name: 目标空格在左上角
+  stdin: |
+    3 1 2
+    4 0 5
+    6 7 8
+    0 1 2
+    3 4 5
+    6 7 8
+  expected: |
+    2
+    2
+- name: 已经到达目标
+  stdin: |
+    8 1 2
+    3 0 4
+    5 6 7
+    8 1 2
+    3 0 4
+    5 6 7
+  hidden: true
+  expected: |
+    0
+    0
+- name: 空格在位但数码错位
+  stdin: |
+    2 3 1
+    4 5 6
+    7 8 0
+    1 2 3
+    4 5 6
+    7 8 0
+  hidden: true
+  expected: |
+    3
+    4
+compare: trim
+hints:
+- 先看目标棋盘，把每个数字应该在第几行、第几列记下来。
+- 遇到非零数码时想一想：它不在位只算一块，但可能要横着走几格、再竖着走几格才能到目标位置。
+time_limit_ms: 1000

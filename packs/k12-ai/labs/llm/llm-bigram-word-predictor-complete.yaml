@@ -1,0 +1,100 @@
+id: llm-bigram-word-predictor-complete
+topic: llm
+title: 校园留言接词器
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮校园留言板做一个接词器：根据以往的留言，猜猜给定单词后面最可能接哪个词。
+  只统计同一行里前后紧挨着的两个词，不跨行接词。例如，三条留言分别是 we play chess、we play ball、play chess，查询 play 时应猜 chess，因为它紧跟在 play 后面两次。这种猜法反映的是留言里的规律，不保证猜出的内容符合事实。
+
+  输入：第一行是留言条数 n（1～10）。接下来 n 行每行一条留言，含 1～20 个小写英文单词，用一个空格分开。最后一行是一个要查询的小写英文单词。
+
+  输出：一行，写出紧跟在查询词后面次数最多的词；次数并列时选字典序最小的词。如果没有词紧跟在查询词后面，输出 NONE。
+starter: |
+  message_count = int(input())
+  messages = []
+  for row in range(message_count):
+      messages.append(input().split())
+  query = input()
+  counts = {}
+  for words in messages:
+      for index in range(len(words) - 1):
+          if words[index] == query:
+              next_word = words[index + 1]
+              # TODO：把这个后续词的出现次数加一，第一次见到它就记为一次
+              pass
+  best_word = 'NONE'
+  best_count = 0
+  for word in counts:
+      # TODO：如果这个词次数更多，或次数并列但字典序更小，就更新结果
+      pass
+  print(best_word)
+solution: |
+  message_count = int(input())
+  messages = []
+  for row in range(message_count):
+      messages.append(input().split())
+  query = input()
+  counts = {}
+  for words in messages:
+      for index in range(len(words) - 1):
+          if words[index] == query:
+              next_word = words[index + 1]
+              counts[next_word] = counts.get(next_word, 0) + 1
+  best_word = 'NONE'
+  best_count = 0
+  for word in counts:
+      if counts[word] > best_count or (counts[word] == best_count and word < best_word):
+          best_word = word
+          best_count = counts[word]
+  print(best_word)
+tests:
+- name: 从多条留言中选出常见接词
+  stdin: |
+    3
+    we play chess
+    we play ball
+    play chess
+    play
+  expected: |
+    chess
+- name: 并列时不选先出现的词
+  stdin: |
+    2
+    read stories
+    read books
+    read
+  expected: |
+    books
+- name: 同一行多次出现查询词
+  stdin: |
+    1
+    go home go west go west
+    go
+  expected: |
+    west
+- name: 行尾和单词留言都没有后续词
+  stdin: |
+    3
+    please wait
+    here we wait
+    wait
+    wait
+  hidden: true
+  expected: |
+    NONE
+- name: 查询词没有出现
+  stdin: |
+    1
+    we sing songs
+    dance
+  hidden: true
+  expected: |
+    NONE
+compare: trim
+hints:
+- 逐行查看每个有右邻居的词。只有它等于查询词时，才给它右边的词记一次。
+- 选答案时先比次数。只有次数相同才比单词，Python 可以直接用 < 比较两个小写英文单词的字典序。
+time_limit_ms: 1000

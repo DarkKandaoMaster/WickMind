@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第8课 注意力与文本生成
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：教学指南 人工智能专册 第8课 注意力与文本生成
 # 场景：教室中央，同学们用图画卡接力造句，一位同学举着树木卡，回头看见开头的小猫卡，发现自己可能接偏了。
 # 构图 t-board-monitor；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -33,3 +33,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 40.0, y: 22.0, icon: question, label: 测一测, sub: 读懂注意力分配}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 57.0, y: 21.0, icon: code, label: 写代码, sub: Python · 自动判题}

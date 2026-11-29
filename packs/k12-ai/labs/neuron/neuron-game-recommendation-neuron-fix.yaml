@@ -1,0 +1,74 @@
+id: neuron-game-recommendation-neuron-fix
+topic: neuron
+title: 小游戏推荐分
+mode: fix
+lang: py
+profiles:
+- p4
+goal: |
+  帮游戏社用一个神经元给小游戏打推荐分，判断它是否适合周末活动。先将趣味评分、难度评分分别乘以对应的权重，再把两个乘积与偏置相加，得到总分 z。用 sigmoid 函数把 z 转成推荐分：推荐分 = 1 / (1 + e^(-z))，越接近 1 就越推荐。下面的程序有 2 处错误，找出来改正。
+
+  输入：第一行是趣味评分和难度评分，均为 0 到 5 的整数，用一个空格分隔。第二行是趣味权重和难度权重，用一个空格分隔。第三行是偏置。权重和偏置均为 -5 到 5 之间的数（含两端）。
+
+  输出：一行，一个推荐分，保留 4 位小数。例如，两项评分是 4 和 2，对应权重是 0.5 和 -1，偏置是 1，则总分为 1，输出 0.7311。
+starter: |
+  import math
+
+  fun, difficulty = map(int, input().split())
+  fun_weight, difficulty_weight = map(float, input().split())
+  bias = float(input())
+  score = fun * fun_weight + difficulty * fun_weight + bias
+  recommendation = 1 / (1 + math.exp(score))
+  print(f"{recommendation:.4f}")
+solution: |
+  import math
+
+  fun, difficulty = map(int, input().split())
+  fun_weight, difficulty_weight = map(float, input().split())
+  bias = float(input())
+  score = fun * fun_weight + difficulty * difficulty_weight + bias
+  recommendation = 1 / (1 + math.exp(-score))
+  print(f"{recommendation:.4f}")
+tests:
+- name: 趣味加分难度减分
+  stdin: |
+    4 2
+    0.5 -1
+    1
+  expected: |
+    0.7311
+- name: 同权重且总分为负
+  stdin: |
+    1 2
+    0.5 0.5
+    -3
+  expected: |
+    0.1824
+- name: 两项贡献刚好抵消
+  stdin: |
+    2 4
+    1 -0.5
+    0
+  expected: |
+    0.5000
+- name: 评分全零只看偏置
+  stdin: |
+    0 0
+    1 -2
+    0.25
+  hidden: true
+  expected: |
+    0.5622
+- name: 趣味权重为零
+  stdin: |
+    5 3
+    0 -0.75
+    1
+  hidden: true
+  expected: |
+    0.2227
+compare: trim
+hints:
+- 分别检查两项评分：每项乘的是它自己的权重吗？
+- 总分为 0 时推荐分是 0.5。总分变大时，推荐分应该变大，可以用这一点检查指数的正负号。
+time_limit_ms: 1000

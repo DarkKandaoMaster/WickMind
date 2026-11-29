@@ -1,0 +1,113 @@
+id: image-recognition-cat-edge-filter-complete
+topic: image-recognition
+title: 猫照里的明暗边缘
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  帮校园摄影社把猫的灰度照片变成一张特征图，为识别猫的轮廓提供线索。
+  把给定的 3×3 卷积核盖在照片左上角，不翻转，将对应位置的像素和权重分别相乘，9 个乘积之和就是一个特征值。从左到右每次移一格，扫完一行后下移一格，从最左边重新开始。边缘不补像素，只算能完整盖住的位置。
+  例如，照片的三行都是“1 1 4 4”，核的三行都是“-1 0 1”，则两个窗口的左右亮度差累加后都为 9，输出一行“9 9”。
+
+  输入：第一行是高 H 和宽 W（3～8）；接下来 H 行，每行 W 个灰度整数（0～255）；最后 3 行，每行 3 个整数权重（-5～5）。每行各数用空格分隔。
+
+  输出：按扫描顺序输出 H-2 行，每行 W-2 个整数，用一个空格分隔。保留特征值的正负号，不取绝对值。
+starter: |
+  height, width = map(int, input().split())
+  image = [list(map(int, input().split())) for row in range(height)]
+  kernel = [list(map(int, input().split())) for row in range(3)]
+  for top in range(height - 2):
+      features = []
+      for left in range(width - 2):
+          total = 0
+          for down in range(3):
+              for across in range(3):
+                  # TODO：找到核上这个位置盖住的像素，把像素和对应权重的乘积加进总分
+                  pass
+          features.append(total)
+      print(*features)
+solution: |
+  height, width = map(int, input().split())
+  image = [list(map(int, input().split())) for row in range(height)]
+  kernel = [list(map(int, input().split())) for row in range(3)]
+  for top in range(height - 2):
+      features = []
+      for left in range(width - 2):
+          total = 0
+          for down in range(3):
+              for across in range(3):
+                  total += image[top + down][left + across] * kernel[down][across]
+          features.append(total)
+      print(*features)
+tests:
+- name: 从暗到亮的竖边
+  stdin: |
+    3 4
+    1 1 4 4
+    1 1 4 4
+    1 1 4 4
+    -1 0 1
+    -1 0 1
+    -1 0 1
+  expected: |
+    9 9
+- name: 向下扫描亮暗条纹
+  stdin: |
+    5 3
+    4 4 4
+    4 4 4
+    1 1 1
+    1 1 1
+    4 4 4
+    -1 -1 -1
+    0 0 0
+    1 1 1
+  expected: |
+    -9
+    -9
+    9
+- name: 横竖移动读取中心像素
+  stdin: |
+    4 5
+    1 2 3 4 5
+    6 7 8 9 0
+    4 3 2 1 0
+    0 0 0 0 0
+    0 0 0
+    0 1 0
+    0 0 0
+  expected: |
+    7 8 9
+    3 2 1
+- name: 最小照片与不对称核
+  stdin: |
+    3 3
+    1 2 3
+    4 5 6
+    7 8 9
+    2 1 0
+    0 -1 0
+    1 0 -2
+  hidden: true
+  expected: |
+    -12
+- name: 均匀区域和边缘相邻
+  stdin: |
+    4 4
+    8 8 8 1
+    8 8 8 1
+    8 8 8 1
+    8 8 8 1
+    -1 0 1
+    -1 0 1
+    -1 0 1
+  hidden: true
+  expected: |
+    0 -21
+    0 -21
+compare: trim
+hints:
+- top 和 left 指向窗口左上角。从那里向下走 down 格、向右走 across 格，就到了当前像素。
+- 窗口移动时，照片上的起点会变，但核的第一行、第一列仍然从下标 0 开始。
+time_limit_ms: 1000

@@ -1,0 +1,63 @@
+id: complexity-library-comparison-counts-write
+topic: complexity
+title: 图书编号比几次
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  请帮图书管理员估算：有 n 本书时，查找和整理图书编号各要比较多少次？
+  顺序查找从第一本开始，最坏情况要查看每一本。二分查找使用已按编号排好的书单，每查看一个中间编号算一次比较；若未找到，就在剩余的左半或右半继续查找，最坏情况取较长的一半。冒泡排序每轮比较相邻编号，不提前结束，各轮分别比较 n−1、n−2、……、1 次；不足两本时不用比较。
+  例如，8 本书顺序查找最多比较 8 次；二分查找的范围最多从 8 本减到 4、2、1 本，共比较 4 次；冒泡排序共比较 28 次。
+
+  输入：一行一个整数 n（0 ≤ n ≤ 100），表示图书数量。
+
+  输出：一行三个整数，用一个空格分隔，依次为顺序查找最坏比较次数、二分查找最坏比较次数、冒泡排序比较次数。书单为空时输出 0 0 0。
+starter: |
+  book_count = int(input())
+  # TODO：算出两种查找最多比较多少次，以及排序一共比较多少次，再按顺序输出。
+solution: |
+  book_count = int(input())
+  linear_checks = book_count
+  binary_checks = 0
+  remaining = book_count
+  while remaining > 0:
+      binary_checks += 1
+      remaining //= 2
+  sort_checks = 0
+  for round_checks in range(1, book_count):
+      sort_checks += round_checks
+  print(linear_checks, binary_checks, sort_checks)
+tests:
+- name: 八本书的典型情况
+  stdin: |
+    8
+  expected: |
+    8 4 28
+- name: 七本书与八本书对照
+  stdin: |
+    7
+  expected: |
+    7 3 21
+- name: 书单增至十六本
+  stdin: |
+    16
+  expected: |
+    16 5 120
+- name: 空书单
+  stdin: |
+    0
+  hidden: true
+  expected: |
+    0 0 0
+- name: 只有一本书
+  stdin: |
+    1
+  hidden: true
+  expected: |
+    1 1 0
+compare: tokens
+hints:
+- 二分查找每查看一本，就把剩余本数除以 2 并向下取整。注意：只剩一本时，还要查看一次。
+- 冒泡排序的各轮次数可以倒过来加：从 1 加到书的本数减 1。
+time_limit_ms: 1000

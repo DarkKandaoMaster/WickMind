@@ -1,0 +1,80 @@
+id: data-analysis-trip-vote-ranking-write
+topic: data-analysis
+title: 研学目的地票数榜
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  班级要选研学目的地，请帮班长把选票整理成票数榜，供大家讨论去哪儿。
+
+  输入：一行，按收票顺序给出 1～50 张选票，每张票是一个不含空格的目的地名称，相邻两张票用一个空格分开。
+
+  输出：每个得过票的目的地占一行，先写名称，再写整数票数，中间用一个空格分开。按票数从高到低输出；票数相同时，先收到第一张票的目的地排在前面。
+
+  例如，输入：
+  湿地 科技馆 古城 科技馆 湿地 科技馆 古城
+  输出：
+  科技馆 3
+  湿地 2
+  古城 2
+starter: |
+  votes = input().split()
+  # TODO：数一数每个目的地得了几票，记住它们第一次出现的顺序
+  # TODO：按题目要求的顺序输出目的地和票数
+solution: |
+  votes = input().split()
+  counts = {}
+  places = []
+  for place in votes:
+      if place not in counts:
+          counts[place] = 0
+          places.append(place)
+      counts[place] += 1
+
+  # 从高票数往低票数找，同一票数按首次出现顺序输出
+  for score in range(len(votes), 0, -1):
+      for place in places:
+          if counts[place] == score:
+              print(place, score)
+tests:
+- name: 第一名唯一，第二名同票
+  stdin: |
+    湿地 科技馆 古城 科技馆 湿地 科技馆 古城
+  expected: |
+    科技馆 3
+    湿地 2
+    古城 2
+- name: 票数各不相同，后来者居首
+  stdin: |
+    农场 湿地 古城 湿地 古城 古城
+  expected: |
+    古城 3
+    湿地 2
+    农场 1
+- name: 先出现的目的地后达到平票
+  stdin: |
+    天文馆 博物馆 博物馆 天文馆
+  expected: |
+    天文馆 2
+    博物馆 2
+- name: 只有一张选票
+  stdin: |
+    植物园
+  hidden: true
+  expected: |
+    植物园 1
+- name: 每张选票的目的地都不同
+  stdin: |
+    海岛 古城 农场 湿地
+  hidden: true
+  expected: |
+    海岛 1
+    古城 1
+    农场 1
+    湿地 1
+compare: trim
+hints:
+- 可以用字典记票数。第一次见到某个名称时，再把它加到一个列表的末尾，这样列表就是首次出现的顺序。
+- 一个目的地的票数不会超过选票总数。可以从总票数开始往下数，每次按列表顺序输出恰好得到这个票数的目的地。
+time_limit_ms: 1000

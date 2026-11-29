@@ -1,0 +1,92 @@
+id: knowledge-graph-club-graph-query-complete
+topic: knowledge-graph
+title: 社团图谱问答
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  帮校园问答机器人从社团知识图谱中查出同学想知道的信息。每条事实用“头实体 关系 尾实体”记录。例如，“天文社 成员 小林”表示小林是天文社的成员。查询“天文社 成员”时，若依次查到小林和小周，就输出“小林 小周”。
+
+  输入：第一行是事实条数 n（0 到 20）。接下来 n 行每行依次写头实体、关系、尾实体。最后一行写要查询的头实体和关系。每行各项用一个空格分隔，每项内部没有空格，事实不重复。
+
+  输出：输出一行，列出头实体和关系都与查询相同的事实的尾实体，按事实的输入顺序排列，用一个空格分隔。没有匹配的事实时输出“未找到”（不含引号）。
+starter: |
+  count = int(input())
+  facts = []
+  for index in range(count):
+      facts.append(input().split())
+  query_head, query_relation = input().split()
+  answers = []
+  for head, relation, tail in facts:
+      # TODO：查看这条事实，如果头实体和关系都对得上，就把尾实体记入答案
+      pass
+  if answers:
+      print(' '.join(answers))
+  else:
+      print('未找到')
+solution: |
+  count = int(input())
+  facts = []
+  for index in range(count):
+      facts.append(input().split())
+  query_head, query_relation = input().split()
+  answers = []
+  for head, relation, tail in facts:
+      if head == query_head and relation == query_relation:
+          answers.append(tail)
+  if answers:
+      print(' '.join(answers))
+  else:
+      print('未找到')
+tests:
+- name: 按记录顺序查多名成员
+  stdin: |
+    5
+    天文社 成员 小林
+    合唱团 成员 小李
+    天文社 地点 天台
+    天文社 成员 小周
+    合唱团 地点 礼堂
+    天文社 成员
+  expected: |
+    小林 小周
+- name: 只查活动地点
+  stdin: |
+    3
+    棋社 成员 小方
+    棋社 地点 活动室
+    画社 地点 美术室
+    棋社 地点
+  expected: |
+    活动室
+- name: 实体和关系分别出现但不匹配
+  stdin: |
+    2
+    书友会 成员 小韩
+    摄影社 地点 操场
+    书友会 地点
+  expected: |
+    未找到
+- name: 空图谱
+  stdin: |
+    0
+    音乐社 成员
+  hidden: true
+  expected: |
+    未找到
+- name: 查询实体也出现在尾部
+  stdin: |
+    3
+    小齐 加入 航模社
+    航模社 成员 小齐
+    小陈 加入 航模社
+    航模社 成员
+  hidden: true
+  expected: |
+    小齐
+compare: trim
+hints:
+- 把查询拆成两项：第一项只和事实的头实体比较，第二项只和事实的关系比较。
+- 从第一条事实开始往后看，每次匹配就把尾实体放在答案列表的末尾，不用排序。
+time_limit_ms: 1000

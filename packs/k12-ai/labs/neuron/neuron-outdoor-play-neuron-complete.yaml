@@ -1,0 +1,70 @@
+id: neuron-outdoor-play-neuron-complete
+topic: neuron
+title: 出门玩判断器
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  请帮小明补全一个人工神经元，判断是否建议他出门玩。天气好、作业写完、朋友有空这三条线索的权重依次是 2、3、1。把每个输入乘以对应的权重，再把结果相加。总分超过 3 才建议出门，等于 3 也不建议。例如，输入 1 1 0 时，总分是 5，建议出门。
+
+  输入：一行三个整数，用空格分开，依次表示天气是否好、作业是否写完、朋友是否有空。1 表示是，0 表示否。
+
+  输出：一行一个整数，建议出门输出 1，否则输出 0。
+starter: |
+  signals = input().split()
+  good_weather = int(signals[0])
+  homework_done = int(signals[1])
+  friend_free = int(signals[2])
+  threshold = 3
+  # TODO：把三条线索分别乘以对应的权重，再加起来
+  score = 0
+  # TODO：把下面的条件改成“总分超过门槛”
+  if False:
+      print(1)
+  else:
+      print(0)
+solution: |
+  signals = input().split()
+  good_weather = int(signals[0])
+  homework_done = int(signals[1])
+  friend_free = int(signals[2])
+  threshold = 3
+  score = good_weather * 2 + homework_done * 3 + friend_free * 1
+  if score > threshold:
+      print(1)
+  else:
+      print(0)
+tests:
+- name: 天气好且作业写完
+  stdin: |
+    1 1 0
+  expected: |
+    1
+- name: 只有天气好
+  stdin: |
+    1 0 0
+  expected: |
+    0
+- name: 作业写完且朋友有空
+  stdin: |
+    0 1 1
+  expected: |
+    1
+- name: 两条线索相加刚好三分
+  stdin: |
+    1 0 1
+  hidden: true
+  expected: |
+    0
+- name: 三条线索都不满足
+  stdin: |
+    0 0 0
+  hidden: true
+  expected: |
+    0
+compare: trim
+hints:
+- 每条线索取值为 1 时，加上它自己的权重；取值为 0 时，它不加分。
+- 检查总分刚好是 3 的情况：“超过”和“达到”不一样。
+time_limit_ms: 1000

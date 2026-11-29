@@ -1,0 +1,97 @@
+id: neural-network-xor-button-light-write
+topic: neural-network
+title: 双按钮挑战灯
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  帮游戏社设计一盏挑战灯：恰好按下一个按钮时灯才亮。
+  设左右按钮状态为 x、y（1 表示按下，0 表示松开）。把四种状态画在方格的四角，两种亮灯状态在对角，一条直线无法把它们与另外两点分开，所以单个阶跃神经元做不到。
+  请用两层网络计算灯的状态。阶跃函数 S 在分数大于或等于 0 时返回 1，否则返回 0。第一层分别计算 a=S(x+y−1)、b=S(x+y−2)；第二层计算灯的状态 S(a−b−1)。
+
+  输入：共四行，每行两个整数 x y，用一个空格分隔。四种状态各出现一次，顺序不限。
+
+  输出：共四行，按输入顺序每行输出一个整数，1 表示亮，0 表示灭。例如依次输入 0 0、0 1、1 0、1 1 时，应依次输出 0、1、1、0。
+starter: |
+  for turn in range(4):
+      left, right = input().split()
+      left = int(left)
+      right = int(right)
+      # TODO：先算第一层的两个结果，再用它们算出灯的状态并输出
+solution: |
+  def step(score):
+      if score >= 0:
+          return 1
+      return 0
+
+  for turn in range(4):
+      left, right = input().split()
+      left = int(left)
+      right = int(right)
+      any_pressed = step(left + right - 1)
+      both_pressed = step(left + right - 2)
+      print(step(any_pressed - both_pressed - 1))
+tests:
+- name: 按常见顺序测试四种状态
+  stdin: |
+    0 0
+    0 1
+    1 0
+    1 1
+  expected: |
+    0
+    1
+    1
+    0
+- name: 先测两种亮灯状态
+  stdin: |
+    1 0
+    0 1
+    1 1
+    0 0
+  expected: |
+    1
+    1
+    0
+    0
+- name: 先从双按钮按下开始
+  stdin: |
+    1 1
+    0 0
+    0 1
+    1 0
+  expected: |
+    0
+    0
+    1
+    1
+- name: 从全松开开始交替亮灭
+  stdin: |
+    0 0
+    1 0
+    1 1
+    0 1
+  hidden: true
+  expected: |
+    0
+    1
+    0
+    1
+- name: 从只按右键开始交替亮灭
+  stdin: |
+    0 1
+    1 1
+    1 0
+    0 0
+  hidden: true
+  expected: |
+    1
+    0
+    1
+    0
+compare: trim
+hints:
+- 可以写一个小函数专门处理分数，注意分数刚好是 0 时也要返回 1。
+- 第一层的两个结果分别回答“至少有一个按钮按下了吗”和“两个按钮都按下了吗”。第二层用的是这两个答案，不是原来的按钮状态。
+time_limit_ms: 1000

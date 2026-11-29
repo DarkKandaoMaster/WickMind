@@ -1,0 +1,102 @@
+id: image-recognition-pixel-brightness-mask-complete
+topic: image-recognition
+title: 标出亮像素
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  请帮摄影社把灰度照片中的亮像素标出来，并数出一共有多少个。亮度大于或等于阈值就标为 1，否则标为 0。例如，阈值是 100 时，一行亮度 40 100 180 会变成 0 1 1。
+
+  输入：第一行是照片的行数和列数，第二行是阈值。接下来每行给出一行像素的亮度。行数和列数均为正整数，亮度和阈值均为 0～255 的整数，同一行的数用一个空格分开。
+
+  输出：先按照片原来的行和列输出标记，每行相邻标记用一个空格分开。最后一行输出 1 的总数，没有 1 就输出 0。
+starter: |
+  rows, columns = map(int, input().split())
+  threshold = int(input())
+  bright_count = 0
+  for row in range(rows):
+      pixels = input().split()
+      marks = []
+      for column in range(columns):
+          brightness = int(pixels[column])
+          mark = 0
+          # TODO：亮度达到或超过阈值时，把标记改成 1，并把亮像素总数加 1
+          pass
+          marks.append(mark)
+      print(*marks)
+  print(bright_count)
+solution: |
+  rows, columns = map(int, input().split())
+  threshold = int(input())
+  bright_count = 0
+  for row in range(rows):
+      pixels = input().split()
+      marks = []
+      for column in range(columns):
+          brightness = int(pixels[column])
+          mark = 0
+          if brightness >= threshold:
+              mark = 1
+              bright_count += 1
+          marks.append(mark)
+      print(*marks)
+  print(bright_count)
+tests:
+- name: 一行中有暗有亮
+  stdin: |
+    1 3
+    100
+    40 100 180
+  expected: |
+    0 1 1
+    2
+- name: 统计两行的亮像素
+  stdin: |
+    2 3
+    80
+    90 20 30
+    80 81 10
+  expected: |
+    1 0 0
+    1 1 0
+    3
+- name: 单列照片
+  stdin: |
+    3 1
+    50
+    49
+    50
+    51
+  expected: |
+    0
+    1
+    1
+    2
+- name: 阈值为零
+  stdin: |
+    2 2
+    0
+    0 1
+    8 0
+  hidden: true
+  expected: |
+    1 1
+    1 1
+    4
+- name: 最高阈值下只有一个亮点
+  stdin: |
+    2 2
+    255
+    254 200
+    0 255
+  hidden: true
+  expected: |
+    0 0
+    0 1
+    1
+compare: trim
+hints:
+- 每个像素的标记一开始都是 0，只有够亮时才需要改。亮度刚好等于阈值也算够亮。
+- 每次把标记改成 1，就给整张照片的计数加 1。
+time_limit_ms: 1000

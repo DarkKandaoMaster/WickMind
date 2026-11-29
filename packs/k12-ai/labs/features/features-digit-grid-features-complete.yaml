@@ -1,0 +1,98 @@
+id: features-digit-grid-features-complete
+topic: features
+title: 手写数字的黑点线索
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮学校电脑社从手写数字点阵图中提取线索，供识别数字时使用。两幅图的黑点总数可能相同，但黑点在上下两半的分布可能不同。
+
+  输入：第一行是行数和列数，用一个空格分开。行数是 2 到 8 的偶数，列数是 1 到 8 的整数。接下来每行输入一行点阵：数字之间用一个空格分开，1 表示黑点，0 表示白点。前一半行属于上半部分，其余行属于下半部分。
+
+  输出：一行依次输出黑点总数、黑点占比（黑点总数除以格子总数，保留 2 位小数）、上半部分黑点数、下半部分黑点数，用一个空格分开。例如，下面这幅图应输出 6 0.50 4 2：
+  4 3
+  1 1 1
+  0 0 1
+  0 1 0
+  1 0 0
+starter: |
+  height, width = map(int, input().split())
+  upper = 0
+  lower = 0
+  for row in range(height):
+      pixels = input().split()
+      for pixel in pixels:
+          if pixel == '1':
+              # TODO：看当前行在哪一半，把那一半的黑点数加一
+              pass
+  total = upper + lower
+  # TODO：算出黑点占全部格子的比例
+  share = 0
+  print(total, f"{share:.2f}", upper, lower)
+solution: |
+  height, width = map(int, input().split())
+  upper = 0
+  lower = 0
+  for row in range(height):
+      pixels = input().split()
+      for pixel in pixels:
+          if pixel == '1':
+              if row < height // 2:
+                  upper += 1
+              else:
+                  lower += 1
+  total = upper + lower
+  share = total / (height * width)
+  print(total, f"{share:.2f}", upper, lower)
+tests:
+- name: 上半部分黑点较多
+  stdin: |
+    4 3
+    1 1 1
+    0 0 1
+    0 1 0
+    1 0 0
+  expected: |
+    6 0.50 4 2
+- name: 总数相同但分布不同
+  stdin: |
+    4 3
+    0 1 0
+    0 0 1
+    1 0 1
+    1 1 0
+  expected: |
+    6 0.50 2 4
+- name: 占比需要取近似值
+  stdin: |
+    2 3
+    0 1 0
+    0 0 0
+  expected: |
+    1 0.17 1 0
+- name: 最窄点阵且全是黑点
+  stdin: |
+    2 1
+    1
+    1
+  hidden: true
+  expected: |
+    2 1.00 1 1
+- name: 黑点集中在分界线下方
+  stdin: |
+    6 2
+    0 0
+    0 0
+    0 0
+    1 1
+    0 0
+    0 0
+  hidden: true
+  expected: |
+    2 0.17 0 2
+compare: tokens
+hints:
+- 行号从 0 开始。比如一幅图有 4 行，行号 0、1 属于上半部分，2、3 属于下半部分。
+- 每行都有相同数量的格子。先算一共有多少个格子，再算黑点占比，不用乘 100。
+time_limit_ms: 1000

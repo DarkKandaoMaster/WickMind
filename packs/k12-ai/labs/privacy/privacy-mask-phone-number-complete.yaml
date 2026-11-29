@@ -1,0 +1,70 @@
+id: privacy-mask-phone-number-complete
+topic: privacy
+title: 隐藏手机号中间四位
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  小宁要给 AI 工具看一条示例通知，请帮她把通知中的模拟手机号遮住一部分。保留前 3 位和后 4 位，把中间 4 位换成 ****。例如，13812345678 应变成 138****5678。练习时不要输入真实手机号。
+
+  输入：一行，一个由 11 位数字组成的模拟手机号，数字之间没有空格。
+
+  输出：一行，遮住中间 4 位后的号码，各部分之间不加空格。
+starter: |
+  # 读入模拟手机号，按文字处理
+  phone = input()
+
+  # TODO：把号码的前 3 位存入 prefix
+  prefix = ""
+  # TODO：把号码的后 4 位存入 suffix
+  suffix = ""
+
+  # 按原来的顺序拼起来，中间只放星号
+  masked_phone = prefix + "****" + suffix
+  print(masked_phone)
+solution: |
+  # 读入模拟手机号，按文字处理
+  phone = input()
+
+  # 取出要保留的前 3 位
+  prefix = phone[:3]
+  # 取出要保留的后 4 位
+  suffix = phone[-4:]
+
+  # 按原来的顺序拼起来，中间只放星号
+  masked_phone = prefix + "****" + suffix
+  print(masked_phone)
+tests:
+- name: 题面中的示例号码
+  stdin: |
+    13812345678
+  expected: |
+    138****5678
+- name: 中间四位全是零
+  stdin: |
+    15900002468
+  expected: |
+    159****2468
+- name: 后四位以零开头
+  stdin: |
+    17654320123
+  expected: |
+    176****0123
+- name: 后四位全是零
+  stdin: |
+    18765430000
+  hidden: true
+  expected: |
+    187****0000
+- name: 相邻位置数字相同
+  stdin: |
+    13333333333
+  hidden: true
+  expected: |
+    133****3333
+compare: trim
+hints:
+- 字符串的位置从 0 开始数。用冒号取一段文字时，冒号右边写的位置不包含在内。
+- 从末尾倒着数，最后一位的位置是 -1，倒数第 4 位的位置是 -4。
+time_limit_ms: 1000

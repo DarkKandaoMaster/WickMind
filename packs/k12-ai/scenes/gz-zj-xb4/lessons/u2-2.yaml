@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:46）：浙教版 选必 4 2.2 逻辑推理
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：浙教版 选必 4 2.2 逻辑推理
 # 场景：校园演出控制室里，两名学生隔窗观察雨中的露天舞台，借“下雨就取消演出”的规则判断哪些结论有依据。
 # 构图 t-board-monitor；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -35,3 +35,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 40.0, y: 22.0, icon: question, label: 测一测, sub: 核验推理与图谱}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 57.0, y: 21.0, icon: code, label: 写代码, sub: Python · 自动判题}

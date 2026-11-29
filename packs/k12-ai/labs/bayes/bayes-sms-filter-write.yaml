@@ -1,0 +1,105 @@
+id: bayes-sms-filter-write
+topic: bayes
+title: 短信过滤小助手
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  帮手机用户根据已标注的短信，判断一条新短信是垃圾短信还是正常短信。
+
+  把训练短信中所有不同的正文词组成词表，记词数为K。每类的起始得分是该类短信数除以训练短信数。依次查看新短信中的词：词表外的词跳过；词表内的词让每类得分乘以（该词在该类出现的次数+1）/（该类正文总词数+K）。重复词每次都算。例如，训练短信为“垃圾 免费 领取”和“正常 明天 开会”时，“免费 领取”应判为“垃圾”。
+
+  输入：第一行是训练短信数n（2～20）。接下来n行，每行依次写类别和正文词，用空格分隔。类别为“垃圾”或“正常”，两类都有。最后一行是新短信的正文词，用空格分隔。每条正文有1～10个词。
+
+  输出：一行，输出得分较高的类别；同分输出“正常”。
+starter: |
+  count = int(input())
+  messages = []
+  for index in range(count):
+      messages.append(input().split())
+  new_words = input().split()
+  # TODO：把标签和正文分开，数一数各类的短信数和词频。
+  # TODO：用新短信里的词更新两类得分，输出判断结果。
+solution: |
+  count = int(input())
+  labels = ['正常', '垃圾']
+  message_counts = {'正常': 0, '垃圾': 0}
+  word_counts = {'正常': {}, '垃圾': {}}
+  totals = {'正常': 0, '垃圾': 0}
+  vocabulary = []
+  for index in range(count):
+      parts = input().split()
+      label = parts[0]
+      message_counts[label] += 1
+      for word in parts[1:]:
+          if word not in vocabulary:
+              vocabulary.append(word)
+          word_counts[label][word] = word_counts[label].get(word, 0) + 1
+          totals[label] += 1
+  new_words = input().split()
+  # 用整数分子和分母记录得分，避免小数误差影响同分判断。
+  numerators = {}
+  denominators = {}
+  for label in labels:
+      numerator = message_counts[label]
+      denominator = count
+      for word in new_words:
+          if word in vocabulary:
+              numerator *= word_counts[label].get(word, 0) + 1
+              denominator *= totals[label] + len(vocabulary)
+      numerators[label] = numerator
+      denominators[label] = denominator
+  if numerators['垃圾'] * denominators['正常'] > numerators['正常'] * denominators['垃圾']:
+      print('垃圾')
+  else:
+      print('正常')
+tests:
+- name: 免费领取提示
+  stdin: |
+    2
+    垃圾 免费 领取
+    正常 明天 开会
+    免费 领取
+  expected: |
+    垃圾
+- name: 混合词中的开会通知
+  stdin: |
+    2
+    垃圾 领取 奖品
+    正常 明天 开会
+    领取 明天 开会
+  expected: |
+    正常
+- name: 重复的词改变判断
+  stdin: |
+    2
+    正常 通知 通知
+    垃圾 领取 领取
+    领取 通知 领取
+  expected: |
+    垃圾
+- name: 全是新词时比较短信数
+  stdin: |
+    3
+    垃圾 优惠
+    正常 作业
+    垃圾 折扣
+    周末 聚餐
+  hidden: true
+  expected: |
+    垃圾
+- name: 两类得分相同
+  stdin: |
+    2
+    垃圾 通知 促销
+    正常 通知 放假
+    通知
+  hidden: true
+  expected: |
+    正常
+compare: trim
+hints:
+- 每行第一个词是标签，不算正文。正文里同一个词出现两次，词频要加两次，但词表里只留一份。
+- 可以把得分的分子、分母分开累乘。比较两个分数时交叉相乘，就不用担心小数误差。
+time_limit_ms: 1000

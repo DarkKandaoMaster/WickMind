@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:57）：人教版 选必 4 3.5 智能机器人
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：人教版 选必 4 3.5 智能机器人
 # 场景：工作室中央，一名学生俯身邀请轮式陪伴机器人下棋，机器人正朝向她，两者之间的棋盘引出视觉、语音和对弈模块如何配合的问题。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -35,3 +35,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 感知与模块协作}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

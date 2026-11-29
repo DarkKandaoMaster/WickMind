@@ -67,7 +67,7 @@ teen:
       entry: {type: bubble, x: 55, y: 22, icon: tree, label: 动手做, sub: 自己调一调}
     - id: code
       kind: code
-      entry: {type: bubble, x: 64, y: 34, icon: code, label: 写代码, sub: Python · 服务端判题}
+      entry: {type: bubble, x: 64, y: 34, icon: code, label: 写代码, sub: Python · 自动判题}
     - id: quiz
       kind: quiz
       count: 5

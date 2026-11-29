@@ -1,0 +1,64 @@
+id: what-is-algorithm-height-champion-complete
+topic: what-is-algorithm
+title: 身高打擂台
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮体育委员用“打擂台”的办法，在一排同学中找出最高身高，以及第一个达到这个身高的同学排在第几位。
+  先让第 1 位同学当擂主，再从左到右逐个比较：挑战者更高就换擂主，一样高或更矮就不换。例如，身高依次为 162、175、168、175 时，第 4 位与擂主一样高，所以最后的擂主仍是第 2 位。
+
+  输入：一行，按队伍顺序给出 1 至 30 个正整数，表示身高（厘米），相邻两个数用一个空格分开。
+
+  输出：一行，先输出最高身高，再输出它第一次出现的位置（从 1 数起），两个整数用一个空格分开。
+starter: |
+  heights = [int(value) for value in input().split()]
+  champion_height = heights[0]
+  champion_position = 1
+  for index in range(1, len(heights)):
+      # TODO：比较挑战者和擂主的身高，需要换擂主时记下新的身高和位置
+      pass
+  print(champion_height, champion_position)
+solution: |
+  heights = [int(value) for value in input().split()]
+  champion_height = heights[0]
+  champion_position = 1
+  for index in range(1, len(heights)):
+      if heights[index] > champion_height:
+          champion_height = heights[index]
+          champion_position = index + 1
+  print(champion_height, champion_position)
+tests:
+- name: 后来者追平擂主
+  stdin: |
+    162 175 168 175
+  expected: |
+    175 2
+- name: 最后一位最高
+  stdin: |
+    156 163 170 178
+  expected: |
+    178 4
+- name: 首位一直守擂
+  stdin: |
+    181 172 165 160
+  expected: |
+    181 1
+- name: 只有一位同学
+  stdin: |
+    169
+  hidden: true
+  expected: |
+    169 1
+- name: 所有人一样高
+  stdin: |
+    166 166 166
+  hidden: true
+  expected: |
+    166 1
+compare: trim
+hints:
+- 挑战者和擂主一样高时，谁排得更靠前？想一想这时该不该改记录。
+- 列表下标从 0 开始，队伍位置从 1 开始，两者差 1。
+time_limit_ms: 1000

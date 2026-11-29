@@ -1,0 +1,126 @@
+id: heuristic-search-maze-robot-bfs-complete
+topic: heuristic-search
+title: 机器人走迷宫
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮机器人算出从迷宫起点 S 走到终点 E 最少需要几步。每步只能向上、下、左、右移动一格，不能穿墙或走出迷宫。请补全广度优先搜索程序，按步数从少到多探索格子。
+
+  输入：第一行是行数和列数，均为 1～10 的整数，用一个空格分隔。接下来每行是迷宫的一行，字符数等于列数，不含空格。S 和 E 各出现一次，. 表示空地，# 表示墙。
+
+  输出：一行一个整数，表示最少步数；走不到则输出 -1。
+
+  例如，输入：
+  3 4
+  S.#E
+  #...
+  ....
+  输出：
+  5
+starter: |
+  rows, cols = map(int, input().split())
+  grid = []
+  for row in range(rows):
+      line = input()
+      grid.append(line)
+      for col in range(cols):
+          if line[col] == 'S':
+              start_row, start_col = row, col
+
+  distance = [[-1] * cols for row in range(rows)]
+  distance[start_row][start_col] = 0
+  queue = [(start_row, start_col)]
+  head = 0
+  answer = -1
+  while head < len(queue):
+      row, col = queue[head]
+      head += 1
+      if grid[row][col] == 'E':
+          answer = distance[row][col]
+          break
+      for row_change, col_change in [(0, 1), (1, 0), (0, -1), (-1, 0)]:
+          next_row = row + row_change
+          next_col = col + col_change
+          if 0 <= next_row < rows and 0 <= next_col < cols:
+              if grid[next_row][next_col] != '#' and distance[next_row][next_col] == -1:
+                  # TODO：记下走到这个邻格的步数，再把它排到队尾等待探索
+                  pass
+  print(answer)
+solution: |
+  rows, cols = map(int, input().split())
+  grid = []
+  for row in range(rows):
+      line = input()
+      grid.append(line)
+      for col in range(cols):
+          if line[col] == 'S':
+              start_row, start_col = row, col
+
+  distance = [[-1] * cols for row in range(rows)]
+  distance[start_row][start_col] = 0
+  queue = [(start_row, start_col)]
+  head = 0
+  answer = -1
+  while head < len(queue):
+      row, col = queue[head]
+      head += 1
+      if grid[row][col] == 'E':
+          answer = distance[row][col]
+          break
+      for row_change, col_change in [(0, 1), (1, 0), (0, -1), (-1, 0)]:
+          next_row = row + row_change
+          next_col = col + col_change
+          if 0 <= next_row < rows and 0 <= next_col < cols:
+              if grid[next_row][next_col] != '#' and distance[next_row][next_col] == -1:
+                  distance[next_row][next_col] = distance[row][col] + 1
+                  queue.append((next_row, next_col))
+  print(answer)
+tests:
+- name: 绕过墙到终点
+  stdin: |
+    3 4
+    S.#E
+    #...
+    ....
+  expected: |
+    5
+- name: 多条路线选最短
+  stdin: |
+    3 5
+    .....
+    .S..E
+    .....
+  expected: |
+    3
+- name: 斜对角不能通行
+  stdin: |
+    2 2
+    S#
+    #E
+  expected: |
+    -1
+- name: 单列起终点紧邻
+  stdin: |
+    2 1
+    E
+    S
+  hidden: true
+  expected: |
+    1
+- name: 先背离终点再绕回
+  stdin: |
+    4 5
+    E#..S
+    .#.#.
+    .#.#.
+    .....
+  hidden: true
+  expected: |
+    10
+compare: trim
+hints:
+- 从当前格走到邻格只走一步，所以邻格的步数比当前格多 1。
+- 把邻格的行号和列号一起放到队尾。先排队的格子先探索，这样第一次到达某个格子时，走的就是最短路线。
+time_limit_ms: 1000

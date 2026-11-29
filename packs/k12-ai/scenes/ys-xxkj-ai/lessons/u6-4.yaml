@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第28课 人脸识别
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：教学指南 人工智能专册 第28课 人脸识别
 # 场景：校园门禁设计工作室中央，一名学生面对模拟闸机的摄像头，另一名学生观察闸翼是否打开，引出从检测人脸到判断能否通行的过程。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -35,3 +35,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 辨析误识与拒识}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

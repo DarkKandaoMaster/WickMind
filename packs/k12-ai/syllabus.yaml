@@ -51,35 +51,41 @@
       title: 信息与数据
       summary: 数据是记录下来的事实，信息是数据的含义；计算机处理的是数据。
       depth: {p1: 体验, p2: 认识, p3: 认识, p4: 原理}
+      labs: [info-and-data-file-size-display-complete]
     - id: pixels
       title: 图片是由数字组成的
       summary: 像素、颜色的数字表示（RGB），计算机"看"到的是一张数字表格。
       depth: {p1: 体验, p2: 认识, p3: 原理, p4: 原理}
       prerequisites: [info-and-data]
+      labs: [pixels-pixel-threshold-complete]
     - id: binary
       title: 二进制与编码
       summary: 0 和 1 如何表示数字、文字（ASCII/Unicode）和图像；编码的唯一性、容错与校验。
       profiles: [p2, p3, p4]
       depth: {p2: 体验, p3: 原理, p4: 原理}
       prerequisites: [info-and-data]
+      labs: [binary-display-complete, binary-even-parity-check-write]
     - id: encryption
       title: 加密与解密
       summary: 明文、密文与密钥；凯撒密码等移位加密；简单密码为什么容易被破解，现代加密怎样保护信息安全。
       profiles: [p2, p3, p4]
       depth: {p2: 体验, p3: 原理, p4: 原理}
       prerequisites: [binary]
+      labs: [encryption-caesar-cipher-complete, encryption-caesar-word-clue-write]
     - id: data-collection
       title: 数据从哪里来
       summary: 采集、标注、清洗；数据质量决定 AI 的上限；数据偏差的来源。
       profiles: [p2, p3, p4]
       depth: {p2: 体验, p3: 认识, p4: 原理}
       prerequisites: [info-and-data]
+      labs: [data-collection-clean-temperature-records-fix]
     - id: data-analysis
       title: 数据分析与可视化
       summary: 整理、统计、比较数据，用柱形图、折线图、词云等把规律"画"出来；大数据怎样支撑判断与决策。
       profiles: [p2, p3, p4]
       depth: {p2: 体验, p3: 应用, p4: 应用}
       prerequisites: [data-collection]
+      labs: [data-analysis-jump-rope-stats-complete, data-analysis-weekly-temperature-report-complete, data-analysis-score-band-counts-fix, data-analysis-trip-vote-ranking-write]
 
 - id: algo
   title: 算法与编程
@@ -88,17 +94,20 @@
       title: 什么是算法
       summary: 解决问题的明确步骤；生活中的算法（食谱、路线）；算法要有穷、确定、可行。
       depth: {p1: 体验, p2: 认识, p3: 认识, p4: 原理}
+      labs: [what-is-algorithm-height-champion-complete, what-is-algorithm-ribbon-gcd-steps-write]
     - id: computational-thinking
       title: 计算思维与问题分解
       summary: 把大问题拆成小问题、找出关键要素与规律、按步骤解决；分组分工与模块化也是分解。
       depth: {p1: 体验, p2: 体验, p3: 应用, p4: 应用}
       prerequisites: [what-is-algorithm]
+      labs: [computational-thinking-count-stair-routes-write]
     - id: control-flow
       title: 顺序、分支与循环
       summary: 三种基本结构；用流程图描述；条件判断与重复执行。
       profiles: [p2, p3, p4]
       depth: {p2: 体验, p3: 原理, p4: 原理}
       prerequisites: [what-is-algorithm]
+      labs: [control-flow-calendar-month-days-complete, control-flow-vending-machine-change-fix]
     - id: sorting
       title: 排序算法
       summary: 冒泡、选择、插入排序的过程；为什么排序有用；不同算法快慢不同。
@@ -109,6 +118,7 @@
         # 预制动画排第一（演示直出用它）；追踪器带数据结构教材的算法代码，只给初中 / 高中
         - {prebuilt: animations/sorting.p2.html, title: 冒泡排序（动画讲解）}
         - {algo: bubble_sort, params: {arr: [5, 2, 4, 1, 3]}, title: 冒泡排序, profiles: [p3, p4]}
+      labs: [sorting-bubble-score-swaps-complete, sorting-price-selection-sort-fix]
     - id: searching
       title: 查找算法
       summary: 顺序查找与二分查找；有序数据让查找更快；搜索引擎还要给查到的结果排序。
@@ -116,18 +126,21 @@
       depth: {p2: 体验, p3: 原理, p4: 建模}
       prerequisites: [sorting]
       demos: [{prebuilt: animations/searching.p4.html, title: 顺序查找与二分查找}]
+      labs: [searching-bookshelf-search-complete, searching-student-id-search-complete, searching-compare-book-search-write]
     - id: python-basics
       title: Python 入门
       summary: 变量、输入输出、if、for/while、列表、函数。
       profiles: [p3, p4]
       depth: {p3: 应用, p4: 应用}
       prerequisites: [control-flow]
+      labs: [python-basics-club-signup-count-complete, python-basics-bmi-rule-check-fix, python-basics-number-guess-judge-write]
     - id: complexity
       title: 算法效率
       summary: 用操作次数衡量快慢；O(n)、O(n²)、O(log n) 的直观含义。
       profiles: [p2, p3, p4]
       depth: {p2: 体验, p3: 原理, p4: 建模}
       prerequisites: [sorting, searching]
+      labs: [complexity-library-comparison-counts-write]
 
 - id: search
   title: 搜索与问题求解
@@ -146,6 +159,7 @@
             edges: [[家, 学校, 4], [家, 公园, 2], [公园, 学校, 1], [公园, 书店, 5], [学校, 书店, 3], [学校, 超市, 6], [书店, 超市, 2]]
             directed: false
             start: 家
+      labs: [shortest-path-metro-travel-time-complete]
     - id: heuristic-search
       title: 搜索与启发式搜索
       summary: 把问题表示成状态和动作；深度优先、广度优先"盲目"地试；启发式搜索（A*）用估价函数优先走更有希望的路。
@@ -159,6 +173,7 @@
             vertices: [A, B, C, D, E, F]
             edges: [[A, B], [A, C], [B, D], [C, E], [D, F], [E, F]]
             start: A
+      labs: [heuristic-search-maze-robot-bfs-complete, heuristic-search-sliding-puzzle-estimates-write]
 
 - id: knowledge
   title: 知识表示与推理
@@ -169,18 +184,21 @@
       profiles: [p4]
       depth: {p4: 原理}
       prerequisites: [control-flow, ai-history]
+      labs: [expert-system-garden-rule-inference-complete, expert-system-animal-rule-inference-fix]
     - id: knowledge-graph
       title: 知识图谱
       summary: 用"实体—关系—实体"三元组把知识连成一张网；从文本中抽取实体和关系；沿着关系做推理和问答。
       profiles: [p2, p3, p4]
       depth: {p2: 体验, p3: 原理, p4: 原理}
       prerequisites: [info-and-data, expert-system]
+      labs: [knowledge-graph-city-province-query-complete, knowledge-graph-club-graph-query-complete, knowledge-graph-find-grandfather-write]
     - id: bayes
       title: 贝叶斯推理与分类
       summary: 条件概率与贝叶斯公式；用新证据更新判断；朴素贝叶斯分类器（垃圾邮件过滤）。
       profiles: [p4]
       depth: {p4: 建模}
       prerequisites: [classification-regression]
+      labs: [bayes-positive-test-probability-complete, bayes-sms-filter-write]
 
 - id: ml
   title: 机器学习
@@ -198,42 +216,49 @@
       profiles: [p2, p3, p4]
       depth: {p2: 体验, p3: 原理, p4: 应用}
       prerequisites: [how-machines-learn]
+      labs: [ml-workflow-train-light-threshold-write]
     - id: features
       title: 特征
       summary: 用哪些"线索"来描述一个对象；好的特征让学习更容易。
       profiles: [p3, p4]
       depth: {p3: 原理, p4: 原理}
       prerequisites: [how-machines-learn]
+      labs: [features-digit-grid-features-complete, features-fruit-feature-sort-complete]
     - id: classification-regression
       title: 分类与回归
       summary: 判断"是哪一类"与预测"是多少"；监督学习的两大任务。
       profiles: [p3, p4]
       depth: {p3: 原理, p4: 原理}
       prerequisites: [how-machines-learn]
+      labs: [classification-regression-pet-classification-accuracy-complete, classification-regression-rain-classifier-check-complete]
     - id: decision-tree
       title: 决策树
       summary: 一连串"是/否"问题构成的分类器；可以从数据中自动学出来。
       profiles: [p2, p3, p4]
       depth: {p2: 体验, p3: 原理, p4: 建模}
       prerequisites: [classification-regression, features]
+      labs: [decision-tree-park-decision-tree-complete, decision-tree-travel-decision-tree-complete, decision-tree-picnic-tree-split-fix, decision-tree-rain-entropy-gain-write]
     - id: knn
       title: k 近邻分类
       summary: 近朱者赤：找出离新样本最近的 k 个已知样本，按多数投票决定类别；距离怎么算、k 怎么选。
       profiles: [p3, p4]
       depth: {p3: 原理, p4: 建模}
       prerequisites: [classification-regression, features]
+      labs: [knn-fruit-complete, knn-nearest-sports-team-complete, knn-movie-fix]
     - id: linear-regression
       title: 回归分析
       summary: 用一条直线（或曲线）拟合数据来做预测；最小二乘法求参数；用误差评价拟合好坏。
       profiles: [p4]
       depth: {p4: 建模}
       prerequisites: [classification-regression]
+      labs: [linear-regression-score-prediction-errors-complete, linear-regression-study-score-regression-write]
     - id: kmeans
       title: K-均值聚类
       summary: 没有标签也能分组：先随便选 K 个中心，把点分给最近的中心，再把中心挪到组的平均位置，反复直到不变。
       profiles: [p3, p4]
       depth: {p3: 原理, p4: 建模}
       prerequisites: [features]
+      labs: [kmeans-water-stations-complete, kmeans-nearest-center-fix, kmeans-reading-time-clusters-write]
     - id: train-test-overfit
       title: 训练集、测试集与过拟合
       summary: 为什么要留一部分数据检验；死记硬背的模型在新数据上表现差。
@@ -250,30 +275,35 @@
       profiles: [p3, p4]
       depth: {p3: 原理, p4: 原理}
       prerequisites: [how-machines-learn]
+      labs: [neuron-outdoor-play-neuron-complete, neuron-watering-neuron-complete, neuron-game-recommendation-neuron-fix]
     - id: perceptron
       title: 感知机
       summary: 罗森布拉特的单层感知机：按"错了就改权重"的规则学习线性分类；为什么解决不了异或，多层感知机怎样突破。
       profiles: [p4]
       depth: {p4: 建模}
       prerequisites: [neuron]
+      labs: [perceptron-doorbell-complete, perceptron-game-check-write]
     - id: neural-network
       title: 神经网络是怎么工作的
       summary: 神经元分层连接；前向传播得到输出；通过误差反向调整权重。
       profiles: [p3, p4]
       depth: {p3: 原理, p4: 原理}
       prerequisites: [neuron]
+      labs: [neural-network-game-recommendation-network-complete, neural-network-light-neuron-chain-fix, neural-network-xor-button-light-write]
     - id: image-recognition
       title: 图像识别
       summary: 卷积如何提取边缘和纹理；从像素到"这是一只猫"。
       profiles: [p3, p4]
       depth: {p3: 原理, p4: 原理}
       prerequisites: [neural-network, pixels]
+      labs: [image-recognition-cat-edge-filter-complete, image-recognition-pixel-brightness-mask-complete, image-recognition-vertical-edge-filter-fix]
     - id: cnn
       title: 卷积神经网络
       summary: 卷积层、激活函数、池化层、全连接层怎样组成 CNN；参数共享为什么让它适合处理图像；LeNet 到 ResNet。
       profiles: [p4]
       depth: {p4: 建模}
       prerequisites: [image-recognition]
+      labs: [cnn-max-pooling-write]
 
 - id: perception
   title: 感知与交互
@@ -283,29 +313,34 @@
       summary: 声音变成文字、文字变成声音；语音助手背后的流程。
       depth: {p1: 体验, p2: 体验, p3: 原理, p4: 原理}
       prerequisites: [ai-around-us]
+      labs: [speech-endpoint-detection-complete, speech-sound-sample-check-complete]
     - id: vision
       title: 计算机视觉
       summary: 让机器"看懂"图片和视频：识别物体、人脸、手势。
       depth: {p1: 体验, p2: 体验, p3: 认识, p4: 原理}
       prerequisites: [pixels]
+      labs: [vision-pixel-bounding-box-write]
     - id: face-recognition
       title: 人脸识别
       summary: 检测人脸 → 找关键点、提取特征 → 与库里的特征比对；刷脸开锁的流程、准确率与隐私风险。
       profiles: [p3, p4]
       depth: {p3: 原理, p4: 应用}
       prerequisites: [vision, features]
+      labs: [face-recognition-face-distance-match-complete, face-recognition-face-feature-match-complete]
     - id: sensors-control
       title: 传感器、过程与控制
       summary: 感知—决策—执行的闭环；开关量与连续量、阈值、反馈；扫地机器人、自动门、定速巡航是怎么工作的。
       profiles: [p2, p3, p4]
       depth: {p2: 体验, p3: 原理, p4: 原理}
       prerequisites: [control-flow]
+      labs: [sensors-control-classroom-environment-report-complete, sensors-control-thermostat-control-complete, sensors-control-streetlight-threshold-control-fix]
     - id: iot
       title: 物联网
       summary: 感知层、网络层、应用层；传感器采集数据、协议传上云、按数据反馈控制；智能家居、智慧农业里的物联网。
       profiles: [p3, p4]
       depth: {p3: 应用, p4: 原理}
       prerequisites: [sensors-control]
+      labs: [iot-greenhouse-temperature-alarm-complete, iot-soil-moisture-report-write]
 
 - id: genai
   title: 生成式人工智能
@@ -316,18 +351,21 @@
       profiles: [p2, p3, p4]
       depth: {p2: 体验, p3: 原理, p4: 原理}
       prerequisites: [info-and-data]
+      labs: [tokenization-class-word-count-complete, tokenization-longest-word-match-complete, tokenization-english-word-count-write]
     - id: llm
       title: 大语言模型是怎么"说话"的
       summary: 预测下一个词；从海量文本中学到语言规律；为什么会"一本正经地胡说"。
       profiles: [p2, p3, p4]
       depth: {p2: 体验, p3: 原理, p4: 原理}
       prerequisites: [how-machines-learn, tokenization]
+      labs: [llm-bigram-word-predictor-complete, llm-guess-next-word-complete, llm-bigram-greedy-writer-write]
     - id: attention
       title: 注意力与文本生成
       summary: 把词变成表示意思的一串数（语义编码），用相似度衡量意思远近；注意力让模型生成每个词时重点看最相关的前文。
       profiles: [p3, p4]
       depth: {p3: 原理, p4: 建模}
       prerequisites: [llm, neural-network]
+      labs: [attention-word-attention-weights-complete, attention-word-vector-match-complete]
     - id: text-to-image
       title: 图像生成与文生图
       summary: 风格迁移、扩散模型"从噪声里画出图"；图文语义对齐让文字描述能指挥画面；视频生成的基本思路。
@@ -350,12 +388,14 @@
       profiles: [p3, p4]
       depth: {p3: 原理, p4: 建模}
       prerequisites: [how-machines-learn, heuristic-search]
+      labs: [reinforcement-learning-car-grid-rewards-complete, reinforcement-learning-tic-tac-toe-referee-complete, reinforcement-learning-robot-action-scores-write]
     - id: ai-platform
       title: AI 开放平台与应用开发
       summary: 调用开放平台或大模型接口，把识别、对话等能力接进自己的程序；需求分析—设计—实现—测试的开发流程。
       profiles: [p3, p4]
       depth: {p3: 应用, p4: 应用}
       prerequisites: [python-basics]
+      labs: [ai-platform-photo-label-filter-complete, ai-platform-top-fruit-label-complete]
 
 - id: ethics
   title: 人工智能伦理与安全
@@ -365,6 +405,7 @@
       summary: 哪些是个人信息；使用 AI 产品时怎样保护自己。
       depth: {p1: 体验, p2: 体验, p3: 认识, p4: 认识}
       prerequisites: [info-and-data]
+      labs: [privacy-mask-personal-info-complete, privacy-mask-phone-number-complete, privacy-password-strength-check-write]
     - id: bias-fairness
       title: AI 的偏见与公平
       summary: 数据有偏差，AI 就会有偏见；如何发现和减少。

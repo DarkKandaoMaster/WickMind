@@ -1,0 +1,77 @@
+id: sorting-bubble-score-swaps-complete
+topic: sorting
+title: 成绩冒泡排序
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮老师把测验成绩从低到高排好，并统计整理时一共交换了多少次。
+  使用冒泡排序，不用 sorted() 或 sort()。每轮从左到右比较相邻的两个成绩：只有左边比右边大时才交换，交换一次就记一次。每轮结束后，未排好部分的最大成绩就到了这一部分的最右端，下一轮不用再比较它。
+
+  输入：一行，包含 1～20 个整数成绩，每个成绩在 0～100 之间，相邻成绩用一个空格分开。
+
+  输出：第一行输出从低到高排列的全部成绩，相邻成绩用一个空格分开；第二行输出交换总次数，没有交换则输出 0。
+
+  输入示例：
+  80 95 70 85
+  输出示例：
+  70 80 85 95
+  3
+starter: |
+  scores = [int(value) for value in input().split()]
+  swaps = 0
+  for end in range(len(scores) - 1, 0, -1):
+      for left in range(end):
+          # TODO：比较相邻的两个成绩，只有左边更大时才交换它们，并把交换次数加一
+          pass
+  print(*scores)
+  print(swaps)
+solution: |
+  scores = [int(value) for value in input().split()]
+  swaps = 0
+  for end in range(len(scores) - 1, 0, -1):
+      for left in range(end):
+          if scores[left] > scores[left + 1]:
+              scores[left], scores[left + 1] = scores[left + 1], scores[left]
+              swaps += 1
+  print(*scores)
+  print(swaps)
+tests:
+- name: 成绩高低交错
+  stdin: |
+    80 95 70 85
+  expected: |
+    70 80 85 95
+    3
+- name: 成绩已从低到高排列
+  stdin: |
+    60 75 90 100
+  expected: |
+    60 75 90 100
+    0
+- name: 成绩从高到低排列
+  stdin: |
+    100 90 80 70 60
+  expected: |
+    60 70 80 90 100
+    10
+- name: 只有一个成绩
+  stdin: |
+    88
+  hidden: true
+  expected: |
+    88
+    0
+- name: 重复成绩与零分
+  stdin: |
+    70 70 0 100 0
+  hidden: true
+  expected: |
+    0 0 70 70 100
+    5
+compare: trim
+hints:
+- left 是左边成绩的位置，它右边紧挨着的位置是 left + 1。
+- 比较一次不一定交换。两个成绩相等时不动它们，也不增加交换次数。
+time_limit_ms: 1000

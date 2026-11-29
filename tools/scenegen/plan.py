@@ -65,10 +65,9 @@ def lesson_context(tb, unit, lesson, profile, pack) -> dict:
         if t is None or not t.visible_to(profile.id):
             continue
         demos = [d.title or d.prebuilt or d.algo for d in pack.demos_for(t, profile.id)]
-        labs_dir = PACK_DIR / "labs" / t.id
         topics.append({
             "id": t.id, "title": t.title, "summary": t.summary, "depth": (t.depth or {}).get(profile.id, ""),
-            "demos": demos, "has_labs": labs_dir.is_dir() and any(labs_dir.glob("*.yaml")),
+            "demos": demos, "has_labs": pack.has_labs(t.id, profile.id),
             "notes": (pack.notes_markdown(t.id, profile.id) or "")[:6000],
         })
     start, end = lesson_pages(lesson, unit)

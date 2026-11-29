@@ -1,0 +1,78 @@
+id: encryption-caesar-word-clue-write
+topic: encryption
+title: 破解凯撒密码
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  请帮校园寻宝队根据一个线索单词，找出留言的密钥，还原集合指令。
+  加密时，每个字母都沿字母表向后移动相同的格数，越过 z 就从 a 继续，空格不变。移动的格数就是密钥。请依次尝试 1～25 的密钥，把字母往回移。例如，密文是 phhw dw qrrq，线索是 noon，往回移 3 格就得到 meet at noon。
+
+  输入：第一行是密文，由一个或多个小写英文单词组成，单词间用一个空格分隔，首尾无空格。第二行是一个非空的小写英文单词，作为线索。保证恰有一个密钥能让线索作为完整单词出现，位置不限。
+
+  输出：第一行输出密钥，第二行输出完整明文，单词间用一个空格分隔。
+starter: |
+  ciphertext = input()
+  clue = input()
+  # TODO：从 1 到 25 逐个试密钥，把字母移回去，空格保留。
+  # TODO：找到含有线索单词的明文后，分两行输出密钥和明文。
+solution: |
+  ciphertext = input()
+  clue = input()
+  alphabet = 'abcdefghijklmnopqrstuvwxyz'
+  for key in range(1, 26):
+      plaintext = ''
+      for letter in ciphertext:
+          if letter == ' ':
+              plaintext += ' '
+          else:
+              position = alphabet.index(letter)
+              plaintext += alphabet[(position - key) % 26]
+      if clue in plaintext.split():
+          print(key)
+          print(plaintext)
+          break
+tests:
+- name: 用集合时间作线索
+  stdin: |
+    phhw dw qrrq
+    noon
+  expected: |
+    3
+    meet at noon
+- name: 字母绕回表头
+  stdin: |
+    hp up app
+    zoo
+  expected: |
+    1
+    go to zoo
+- name: 线索是开头的单词
+  stdin: |
+    stwym lfyj
+    north
+  expected: |
+    5
+    north gate
+- name: 最大密钥与单字母留言
+  stdin: |
+    z
+    a
+  hidden: true
+  expected: |
+    25
+    a
+- name: 跳过只匹配部分字母的结果
+  stdin: |
+    dbuif ecv
+    cat
+  hidden: true
+  expected: |
+    2
+    bzsgd cat
+compare: trim
+hints:
+- 把 a 到 z 编成 0 到 25。解密时用编号减去密钥，再对 26 取余，这样从 a 往回移一格就能得到 z。
+- 把试出来的明文按空格拆成单词，再检查其中有没有线索。例如 cat 是 catch 的一部分，但两者不是同一个单词。
+time_limit_ms: 1000

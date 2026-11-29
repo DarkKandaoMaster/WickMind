@@ -1,0 +1,78 @@
+id: searching-bookshelf-search-complete
+topic: searching
+title: 从左到右找书
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  请帮图书管理员在书架上找一本书，并记录比较了几次编号。从左到右逐本比较，每看一本就算比较一次，找到就停。例如，书架编号依次是 18、7、25、9，找 25 时，它是第 3 本，共比较 3 次。
+
+  输入：第一行是从左到右的图书编号，至少一个，均为正整数，用空格分开。第二行是要找的图书编号。
+
+  输出：一行两个整数，用一个空格分开。第一个数表示找到的是第几本（从 1 开始），找不到就输出 0；第二个数表示比较次数。
+starter: |
+  books = []
+  for number in input().split():
+      books.append(int(number))
+  target = int(input())
+  position = 0
+  comparisons = 0
+  for index in range(len(books)):
+      # TODO：每看一本书，就把比较次数加一
+      pass
+      if books[index] == target:
+          # TODO：记下这是第几本书，然后停止查找
+          pass
+  print(position, comparisons)
+solution: |
+  books = []
+  for number in input().split():
+      books.append(int(number))
+  target = int(input())
+  position = 0
+  comparisons = 0
+  for index in range(len(books)):
+      comparisons += 1
+      if books[index] == target:
+          position = index + 1
+          break
+  print(position, comparisons)
+tests:
+- name: 在书架中间找到
+  stdin: |
+    18 7 25 9
+    25
+  expected: |
+    3 3
+- name: 比较到最后一本才找到
+  stdin: |
+    13 4 21 8
+    8
+  expected: |
+    4 4
+- name: 整排都没有目标编号
+  stdin: |
+    6 15 3
+    10
+  expected: |
+    0 3
+- name: 书架上只有目标书
+  stdin: |
+    42
+    42
+  hidden: true
+  expected: |
+    1 1
+- name: 遇到第一个相同编号就停
+  stdin: |
+    5 12 8 12
+    12
+  hidden: true
+  expected: |
+    2 2
+compare: trim
+hints:
+- 不管编号是否相同，只要看了这本书，就要把它算进比较次数。
+- 列表下标从 0 开始，书架上数第几本从 1 开始。找到后可以用 break 结束循环。
+time_limit_ms: 1000

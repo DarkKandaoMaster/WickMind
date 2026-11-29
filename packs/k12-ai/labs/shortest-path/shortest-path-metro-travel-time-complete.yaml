@@ -1,0 +1,112 @@
+id: shortest-path-metro-travel-time-complete
+topic: shortest-path
+title: 地铁最快要多久
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮乘客算出从起点站到终点站最少需要多少分钟。把站点看作点，把直连区间看作边，路线用时等于经过的各段用时之和。请用迪杰斯特拉算法补全程序。例如，1 到 3 直达要 9 分钟，而 1 到 2、2 到 3 分别要 3、4 分钟，最快只需 7 分钟。
+
+  输入：第一行是站点数 n 和区间数 m（1≤n≤8，0≤m≤28），站点编号为 1 到 n。接下来 m 行，每行三个整数 a b t，表示 a、b 两站间双向直达，单程用时 t 分钟（1≤t≤60）。最后一行是起点和终点编号。每行相邻整数用一个空格分隔。
+
+  输出：一行一个整数，表示最少用时。无法到达时输出 -1，起点和终点相同时输出 0。
+starter: |
+  station_count, link_count = map(int, input().split())
+  links = [[] for station in range(station_count + 1)]
+  for link in range(link_count):
+      first, second, minutes = map(int, input().split())
+      links[first].append([second, minutes])
+      links[second].append([first, minutes])
+  start, end = map(int, input().split())
+  best = [float('inf')] * (station_count + 1)
+  best[start] = 0
+  confirmed = [False] * (station_count + 1)
+  for step in range(station_count):
+      current = 0
+      for station in range(1, station_count + 1):
+          if not confirmed[station] and best[station] < best[current]:
+              # TODO：记下这个用时更短的候选站
+              pass
+      if current == 0:
+          break
+      confirmed[current] = True
+      for neighbor, minutes in links[current]:
+          travel_time = best[current] + minutes
+          if travel_time < best[neighbor]:
+              # TODO：经过当前站更快，更新到邻站的用时
+              pass
+  print(best[end] if best[end] != float('inf') else -1)
+solution: |
+  station_count, link_count = map(int, input().split())
+  links = [[] for station in range(station_count + 1)]
+  for link in range(link_count):
+      first, second, minutes = map(int, input().split())
+      links[first].append([second, minutes])
+      links[second].append([first, minutes])
+  start, end = map(int, input().split())
+  best = [float('inf')] * (station_count + 1)
+  best[start] = 0
+  confirmed = [False] * (station_count + 1)
+  for step in range(station_count):
+      current = 0
+      for station in range(1, station_count + 1):
+          if not confirmed[station] and best[station] < best[current]:
+              current = station
+      if current == 0:
+          break
+      confirmed[current] = True
+      for neighbor, minutes in links[current]:
+          travel_time = best[current] + minutes
+          if travel_time < best[neighbor]:
+              best[neighbor] = travel_time
+  print(best[end] if best[end] != float('inf') else -1)
+tests:
+- name: 分两段比直达快
+  stdin: |
+    3 3
+    1 3 9
+    1 2 3
+    2 3 4
+    1 3
+  expected: |
+    7
+- name: 反向乘车
+  stdin: |
+    3 2
+    1 2 5
+    2 3 2
+    3 1
+  expected: |
+    7
+- name: 看总用时而非第一段
+  stdin: |
+    4 4
+    1 2 1
+    2 4 10
+    1 3 4
+    3 4 2
+    1 4
+  expected: |
+    6
+- name: 终点与起点不连通
+  stdin: |
+    4 2
+    1 2 3
+    3 4 5
+    1 4
+  hidden: true
+  expected: |
+    -1
+- name: 唯一起点也是终点
+  stdin: |
+    1 0
+    1 1
+  hidden: true
+  expected: |
+    0
+compare: trim
+hints:
+- best 记录从起点出发的用时。每轮先在还没确认的站中找用时最短的站；编号 0 不是真实站点，表示暂时还没找到。
+- 试着从当前站再坐一段：如果总用时比邻站原先记录的小，就留下新记录。
+time_limit_ms: 1000

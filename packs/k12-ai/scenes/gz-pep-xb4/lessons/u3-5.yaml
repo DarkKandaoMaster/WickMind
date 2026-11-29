@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:57）：人教版 选必 4 3.4 博弈决策
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：人教版 选必 4 3.4 博弈决策
 # 场景：在围棋研究室里，两名学生盯着一枚即将落下的黑子，思考围棋程序如何从对弈中学习，又如何在眼前的局面选点。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -35,3 +35,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 辨析学习与搜索}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

@@ -1,0 +1,62 @@
+id: data-analysis-weekly-temperature-report-complete
+topic: data-analysis
+title: 一周气温简报
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  校园气象站每天中午记录一次气温，请帮气象小组整理一周简报，看看这周中午平均有多暖、最暖和最冷时相差多少度。
+
+  输入：一行 7 个整数，按周一到周日的顺序给出中午气温（单位：℃），相邻整数用一个空格分隔。
+
+  输出：一行 4 个数，依次为平均气温、最高气温、最低气温、温差（最高气温减最低气温），相邻数用一个空格分隔。平均气温保留 1 位小数，其余均输出整数，不写单位。例如，输入 18 20 19 22 21 17 20 时，输出 19.6 22 17 5。
+starter: |
+  temperatures = [int(value) for value in input().split()]
+  # TODO：用七天气温的总和算出平均气温
+  average = 0
+  # TODO：从记录中找出最高气温和最低气温
+  highest = lowest = temperatures[0]
+  # TODO：算出最高气温和最低气温相差多少度
+  difference = 0
+  print(f"{average:.1f}", highest, lowest, difference)
+solution: |
+  temperatures = [int(value) for value in input().split()]
+  average = sum(temperatures) / len(temperatures)
+  highest = max(temperatures)
+  lowest = min(temperatures)
+  difference = highest - lowest
+  print(f"{average:.1f}", highest, lowest, difference)
+tests:
+- name: 气温有升有降
+  stdin: |
+    18 20 19 22 21 17 20
+  expected: |
+    19.6 22 17 5
+- name: 一周从零下升到零上
+  stdin: |
+    -3 -2 -1 0 1 2 3
+  expected: |
+    0.0 3 -3 6
+- name: 最高气温出现多次
+  stdin: |
+    25 23 21 25 24 22 25
+  expected: |
+    23.6 25 21 4
+- name: 七天气温完全相同
+  stdin: |
+    12 12 12 12 12 12 12
+  hidden: true
+  expected: |
+    12.0 12 12 0
+- name: 七天气温都低于零度
+  stdin: |
+    -8 -6 -9 -4 -7 -5 -6
+  hidden: true
+  expected: |
+    -6.4 -4 -9 5
+compare: trim
+hints:
+- 用 sum() 把列表里的气温加起来，再除以记录的天数。
+- max() 和 min() 能找出列表里最大和最小的数。最低气温是负数时，求温差的方法也不变。
+time_limit_ms: 1000

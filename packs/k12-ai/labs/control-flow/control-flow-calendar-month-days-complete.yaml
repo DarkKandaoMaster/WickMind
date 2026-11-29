@@ -1,0 +1,71 @@
+id: control-flow-calendar-month-days-complete
+topic: control-flow
+title: 班级日历有几天
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  帮班长制作班级日历，算出指定月份要留多少个日期格。
+  补全程序：先判断是否为闰年，再确定当月天数。年份能被400整除，或者能被4整除但不能被100整除，就是闰年。闰年2月有29天，平年2月有28天；4、6、9、11月各有30天，其余月份各有31天。例如，输入2024 2，应输出29。
+
+  输入：一行两个整数，依次为年份（1～9999）和月份（1～12），用一个空格分隔。
+
+  输出：一行一个整数，表示该月的天数，不加单位。
+starter: |
+  year_text, month_text = input().split()
+  year = int(year_text)
+  month = int(month_text)
+  # TODO：根据年份判断是不是闰年，把判断结果存入 is_leap。
+  is_leap = False
+  # TODO：先看是不是2月，再按月份和闰年判断结果确定天数。
+  days = 0
+  print(days)
+solution: |
+  year_text, month_text = input().split()
+  year = int(year_text)
+  month = int(month_text)
+  is_leap = year % 400 == 0 or (year % 4 == 0 and year % 100 != 0)
+  if month == 2:
+      if is_leap:
+          days = 29
+      else:
+          days = 28
+  elif month in [4, 6, 9, 11]:
+      days = 30
+  else:
+      days = 31
+  print(days)
+tests:
+- name: 普通闰年的二月
+  stdin: |
+    2024 2
+  expected: |
+    29
+- name: 六月有三十天
+  stdin: |
+    2025 6
+  expected: |
+    30
+- name: 十二月有三十一天
+  stdin: |
+    2024 12
+  expected: |
+    31
+- name: 不能被四百整除的整百年份
+  stdin: |
+    1900 2
+  hidden: true
+  expected: |
+    28
+- name: 能被四百整除的整百年份
+  stdin: |
+    2000 2
+  hidden: true
+  expected: |
+    29
+compare: trim
+hints:
+- 用 % 求余数，余数是0就说明能整除。注意：1900和2000都能被4整除，但只有2000是闰年。
+- 只有2月的天数受闰年影响。处理完2月后，可以用 in 判断月份是否在四个30天的月份中。
+time_limit_ms: 1000

@@ -1,0 +1,95 @@
+id: expert-system-animal-rule-inference-fix
+topic: expert-system
+title: 动物识别小助手
+mode: fix
+lang: py
+profiles:
+- p4
+goal: |
+  帮自然社的同学根据观察记录，用规则推断动物的类别。
+  知识库有三条规则：有毛发→哺乳动物；哺乳动物且有翼膜→蝙蝠；有羽毛→鸟类。程序应按代码中的顺序反复检查规则，直到一整轮都没有新结论。例如，输入“有翼膜 有毛发”，应输出“哺乳动物 蝙蝠”。下面的程序有 1 处错误，找出来改正，不要调整规则顺序。
+
+  输入：一行观察记录，从“有毛发”“有翼膜”“有羽毛”中选取一个或多个不重复的特征，用一个空格分隔。没有观察记录时，单独输入“无记录”。
+
+  输出：一行，按首次推出的顺序输出所有结论，用一个空格分隔；没有结论时输出“无法判断”。
+starter: |
+  facts = input().split()
+  rules = [
+      (["哺乳动物", "有翼膜"], "蝙蝠"),
+      (["有毛发"], "哺乳动物"),
+      (["有羽毛"], "鸟类")
+  ]
+  results = []
+  changed = True
+  while changed:
+      changed = False
+      for conditions, conclusion in rules:
+          matched = True
+          for condition in conditions:
+              if condition not in facts:
+                  matched = False
+          if matched and conclusion not in facts:
+              facts.append(conclusion)
+              results.append(conclusion)
+              changed = False
+  if results:
+      print(" ".join(results))
+  else:
+      print("无法判断")
+solution: |
+  facts = input().split()
+  rules = [
+      (["哺乳动物", "有翼膜"], "蝙蝠"),
+      (["有毛发"], "哺乳动物"),
+      (["有羽毛"], "鸟类")
+  ]
+  results = []
+  changed = True
+  while changed:
+      changed = False
+      for conditions, conclusion in rules:
+          matched = True
+          for condition in conditions:
+              if condition not in facts:
+                  matched = False
+          if matched and conclusion not in facts:
+              facts.append(conclusion)
+              results.append(conclusion)
+              changed = True
+  if results:
+      print(" ".join(results))
+  else:
+      print("无法判断")
+tests:
+- name: 第二轮识别蝙蝠
+  stdin: |
+    有翼膜 有毛发
+  expected: |
+    哺乳动物 蝙蝠
+- name: 由羽毛识别鸟类
+  stdin: |
+    有羽毛
+  expected: |
+    鸟类
+- name: 有毛发但无翼膜记录
+  stdin: |
+    有毛发
+  expected: |
+    哺乳动物
+- name: 只有翼膜条件不足
+  stdin: |
+    有翼膜
+  hidden: true
+  expected: |
+    无法判断
+- name: 观察记录为空
+  stdin: |
+    无记录
+  hidden: true
+  expected: |
+    无法判断
+compare: trim
+hints:
+- 用第一个用例走一遍：第一次检查蝙蝠规则时，事实列表里有“哺乳动物”吗？
+- 这一轮只要加入过新结论，程序接下来应该停下，还是从第一条规则再查一轮？
+time_limit_ms: 1000

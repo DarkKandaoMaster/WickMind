@@ -1,0 +1,83 @@
+id: speech-sound-sample-check-complete
+topic: speech
+title: 声音从哪里开始
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  帮语音助手检查麦克风的录音，数一数有多少个采样点“有声音”，并找出第一个这样的位置。振幅的绝对值大于阈值才算“有声音”，等于阈值不算。位置从1开始数。例如，阈值是3，振幅依次是0、-3、-5、2、4时，有2个点“有声音”，第一个在位置3。
+
+  输入：第一行是一个非负整数，表示阈值。第二行是一个或多个整数，表示按录音顺序排列的振幅，用空格分开。
+
+  输出：第一行输出“有声音”的采样点个数，第二行输出第一次“有声音”的位置。如果没有这样的点，第一行输出0，第二行输出-1。
+starter: |
+  threshold = int(input())
+  samples = input().split()
+  sound_count = 0
+  first_position = -1
+  for index in range(len(samples)):
+      amplitude = int(samples[index])
+      # TODO：判断振幅的绝对值是否超过阈值，符合时计数加一
+      if False:
+          pass
+          # TODO：如果还没记过位置，就记下当前是第几个点
+          pass
+  print(sound_count)
+  print(first_position)
+solution: |
+  threshold = int(input())
+  samples = input().split()
+  sound_count = 0
+  first_position = -1
+  for index in range(len(samples)):
+      amplitude = int(samples[index])
+      if abs(amplitude) > threshold:
+          sound_count += 1
+          if first_position == -1:
+              first_position = index + 1
+  print(sound_count)
+  print(first_position)
+tests:
+- name: 负振幅先超过阈值
+  stdin: |
+    3
+    0 -3 -5 2 4
+  expected: |
+    2
+    3
+- name: 从第一个点就有声音
+  stdin: |
+    2
+    5 1 -4 3
+  expected: |
+    3
+    1
+- name: 只有最后一个点有声音
+  stdin: |
+    4
+    -1 4 0 6
+  expected: |
+    1
+    4
+- name: 正负振幅刚好达到阈值
+  stdin: |
+    5
+    -5 5 0
+  hidden: true
+  expected: |
+    0
+    -1
+- name: 阈值为零且只有一个点
+  stdin: |
+    0
+    -1
+  hidden: true
+  expected: |
+    1
+    1
+compare: trim
+hints:
+- 用 abs() 看振幅离0有多远，正振幅和负振幅就能按同一条规则判断。
+- 列表的下标从0开始，题目里的位置从1开始。第一次记下位置后，就不要再改它。
+time_limit_ms: 1000

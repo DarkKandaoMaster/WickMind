@@ -1,0 +1,87 @@
+id: reinforcement-learning-robot-action-scores-write
+topic: reinforcement-learning
+title: 机器人的动作评分表
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  帮走格子机器人根据试玩记录更新评分表，让它知道在每个位置选哪个动作更划算。
+
+  每个位置有两种动作，编号为0、1，初始评分都是0。按输入顺序处理记录：设q是本次位置和动作的当前评分，best是下一位置两个动作当前评分中的较大值，只把q所在格改为q+α×(奖励+γ×best−q)。例如，若α和γ均为0.5，先在位置1做动作0获4分，再从位置0做动作1到位置1获0分，则两次更新后的对应评分分别是2和0.5。
+
+  输入：第一行是位置数n和记录数m（1≤n≤8，0≤m≤10）；第二行是学习率α和折扣系数γ（0<α≤1，0≤γ<1）。接下来m行，每行依次为当前位置、动作、奖励、下一位置。位置编号从0到n−1，奖励为整数。行内各项用空格分隔。
+
+  输出：按位置编号顺序输出n行，每行依次输出动作0和1的最终评分，用一个空格分隔。只在输出时保留2位小数，零写作0.00。没有记录时输出初始表。
+starter: |
+  places, records = map(int, input().split())
+  alpha, gamma = map(float, input().split())
+  # TODO：给每个位置建一行评分，再逐条读入记录，更新对应的那一格。
+  # TODO：按位置顺序输出评分表。
+solution: |
+  places, records = map(int, input().split())
+  alpha, gamma = map(float, input().split())
+  scores = [[0.0, 0.0] for place in range(places)]
+  for step in range(records):
+      place, action, reward, next_place = map(int, input().split())
+      old = scores[place][action]
+      best = max(scores[next_place])
+      scores[place][action] = old + alpha * (reward + gamma * best - old)
+  for left, right in scores:
+      left = round(left, 2) + 0.0
+      right = round(right, 2) + 0.0
+      print(f"{left:.2f} {right:.2f}")
+tests:
+- name: 下一位置的评分影响当前动作
+  stdin: |
+    2 2
+    0.5 0.5
+    1 0 4 0
+    0 1 0 1
+  expected: |
+    0.00 0.50
+    2.00 0.00
+- name: 重复更新同一动作
+  stdin: |
+    2 3
+    0.5 0.8
+    0 1 4 1
+    0 1 4 1
+    0 1 -2 1
+  expected: |
+    0.00 0.50
+    0.00 0.00
+- name: 下一位置两个动作都是负分
+  stdin: |
+    3 3
+    1 0.5
+    2 0 -4 0
+    2 1 -2 1
+    0 0 0 2
+  expected: |
+    -1.00 0.00
+    0.00 0.00
+    -4.00 -2.00
+- name: 还没有试玩记录
+  stdin: |
+    2 0
+    0.25 0
+  hidden: true
+  expected: |
+    0.00 0.00
+    0.00 0.00
+- name: 回到原位且小负分显示为零
+  stdin: |
+    1 3
+    0.004 0.5
+    0 0 -1 0
+    0 1 5 0
+    0 1 5 0
+  hidden: true
+  expected: |
+    0.00 0.04
+compare: trim
+hints:
+- 可以把每个位置想成表中的一行，动作编号就是这一行里的列号。
+- 先从下一位置那一行找较大的分数，再改当前位置的一格。下一条记录要用刚改好的表。
+time_limit_ms: 1000

@@ -1,0 +1,64 @@
+id: sorting-price-selection-sort-fix
+topic: sorting
+title: 给商品价格排队
+mode: fix
+lang: py
+profiles:
+- p4
+goal: |
+  校园义卖开始前，请帮售货员把商品价格从高到低排好，方便同学先看价格较高的商品。
+  用选择排序：每轮从还没排好的价格中选出最高价，把它与这段的第一个价格交换。比如输入 12 5 20 8，应输出 20 12 8 5。下面的程序有 1 处错误，找出来改正，不要使用 sorted() 或列表的 sort()。
+
+  输入：一行，包含 1～20 个正整数，表示商品价格（单位：元），用空格分隔。
+
+  输出：一行，按从高到低的顺序输出所有价格，用空格分隔。相同价格出现几次就输出几次。
+starter: |
+  prices = [int(text) for text in input().split()]
+  for start in range(len(prices) - 1):
+      highest = start
+      for index in range(start + 1, len(prices)):
+          if prices[index] < prices[highest]:
+              highest = index
+      prices[start], prices[highest] = prices[highest], prices[start]
+  print(*prices)
+solution: |
+  prices = [int(text) for text in input().split()]
+  for start in range(len(prices) - 1):
+      highest = start
+      for index in range(start + 1, len(prices)):
+          if prices[index] > prices[highest]:
+              highest = index
+      prices[start], prices[highest] = prices[highest], prices[start]
+  print(*prices)
+tests:
+- name: 价格顺序打乱
+  stdin: |
+    12 5 20 8
+  expected: |
+    20 12 8 5
+- name: 价格逐个升高
+  stdin: |
+    3 7 10 15
+  expected: |
+    15 10 7 3
+- name: 多件商品同价
+  stdin: |
+    8 12 8 5 12
+  expected: |
+    12 12 8 8 5
+- name: 只有一件商品
+  stdin: |
+    6
+  hidden: true
+  expected: |
+    6
+- name: 已经从高到低
+  stdin: |
+    18 11 7 2
+  hidden: true
+  expected: |
+    18 11 7 2
+compare: tokens
+hints:
+- 用样例走一遍第一轮：暂时选中 12 元时，看到 5 元和看到 20 元，哪一次才应该换掉选中的价格？
+time_limit_ms: 1000

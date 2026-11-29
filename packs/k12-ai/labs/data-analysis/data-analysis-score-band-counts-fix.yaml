@@ -1,0 +1,76 @@
+id: data-analysis-score-band-counts-fix
+topic: data-analysis
+title: 成绩分段统计
+mode: fix
+lang: py
+profiles:
+- p4
+goal: |
+  请帮老师统计各分数段的人数，为绘制成绩分布柱形图准备数据。每名学生只计入一个分数段。下面的程序有 3 处错误，找出来改正。
+
+  输入：一行，包含 1～40 名学生的成绩，每个成绩都是 0～100 的整数，相邻成绩用一个空格分开。
+
+  输出：一行，按 90～100 分、80～89 分、60～79 分、0～59 分的顺序输出四个人数，用空格分开。没有学生的分数段输出 0。
+
+  例如，输入 92 80 75 60 58 83 时，应输出 1 2 2 1。
+starter: |
+  scores = input().split()
+  counts = [0, 0, 0, 0]
+  for text in scores:
+      score = int(text)
+      if score > 90:
+          counts[0] += 1
+      elif score > 80:
+          counts[1] += 1
+      elif score > 60:
+          counts[2] += 1
+      else:
+          counts[3] += 1
+  print(counts[0], counts[1], counts[2], counts[3])
+solution: |
+  scores = input().split()
+  counts = [0, 0, 0, 0]
+  for text in scores:
+      score = int(text)
+      if score >= 90:
+          counts[0] += 1
+      elif score >= 80:
+          counts[1] += 1
+      elif score >= 60:
+          counts[2] += 1
+      else:
+          counts[3] += 1
+  print(counts[0], counts[1], counts[2], counts[3])
+tests:
+- name: 四个分数段都有人
+  stdin: |
+    92 80 75 60 58 83
+  expected: |
+    1 2 2 1
+- name: 比较九十分与八十九分
+  stdin: |
+    90 89
+  expected: |
+    1 1 0 0
+- name: 同分学生分别计数
+  stdin: |
+    72 72 72 72
+  expected: |
+    0 0 4 0
+- name: 各段上下限都有学生
+  stdin: |
+    0 59 60 79 80 89 90 100
+  hidden: true
+  expected: |
+    2 2 2 2
+- name: 只有一名学生刚好及格
+  stdin: |
+    60
+  hidden: true
+  expected: |
+    0 0 1 0
+compare: tokens
+hints:
+- 分别拿 90、80、60 分走一遍程序，看它们实际被计入哪一段。
+- 从高分段往低分段判断时，注意每个分数段的最低分也属于这一段。
+time_limit_ms: 1000

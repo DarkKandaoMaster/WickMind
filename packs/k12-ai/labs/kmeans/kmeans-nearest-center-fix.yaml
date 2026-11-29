@@ -1,0 +1,88 @@
+id: kmeans-nearest-center-fix
+topic: kmeans
+title: 按距离分队
+mode: fix
+lang: py
+profiles:
+- p3
+goal: |
+  体育老师想请你帮操场上的同学分队，每位同学都去离自己较近的队长那一队。大家站在同一条直线上，两位队长的位置就是两个中心，本题只分一次队，不移动中心。保证没有同学到两个中心的距离相等。下面的程序有 1 处错误，找出来改正。
+
+  输入：第一行是两个整数，依次表示1队、2队的中心位置。第二行是一个或多个整数，按顺序表示各位同学的位置。每行的数用空格分开。
+
+  输出：按输入顺序输出每位同学的队号，每行一个。例如，中心是2和8，同学的位置依次是3、9、1时，三行分别输出1、2、1。
+starter: |
+  centers = input().split()
+  first_center = int(centers[0])
+  second_center = int(centers[1])
+  positions = input().split()
+  for text in positions:
+      position = int(text)
+      first_distance = abs(position - first_center)
+      second_distance = abs(position - second_center)
+      if first_distance < second_distance:
+          team = 2
+      else:
+          team = 1
+      print(team)
+solution: |
+  centers = input().split()
+  first_center = int(centers[0])
+  second_center = int(centers[1])
+  positions = input().split()
+  for text in positions:
+      position = int(text)
+      first_distance = abs(position - first_center)
+      second_distance = abs(position - second_center)
+      if first_distance < second_distance:
+          team = 1
+      else:
+          team = 2
+      print(team)
+tests:
+- name: 同学依次去不同的队
+  stdin: |
+    2 8
+    3 9 1
+  expected: |
+    1
+    2
+    1
+- name: 同学站在两个中心之间
+  stdin: |
+    0 10
+    6 4 7 3
+  expected: |
+    2
+    1
+    2
+    1
+- name: 一队中心在右边
+  stdin: |
+    9 1
+    2 7 10
+  expected: |
+    2
+    1
+    1
+- name: 唯一的同学站在中心上
+  stdin: |
+    3 7
+    7
+  hidden: true
+  expected: |
+    2
+- name: 位置有负数且全归一队
+  stdin: |
+    -5 3
+    -8 -5 -2
+  hidden: true
+  expected: |
+    1
+    1
+    1
+compare: trim
+hints:
+- abs 算出的是两个位置相隔多远，不论同学站在队长左边还是右边。
+- 拿位置3的同学试一试：他离哪个队长更近？程序给他的队号对吗？
+time_limit_ms: 1000

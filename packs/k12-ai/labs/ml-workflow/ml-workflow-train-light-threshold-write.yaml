@@ -1,0 +1,115 @@
+id: ml-workflow-train-light-threshold-write
+topic: ml-workflow
+title: 给教室灯找阈值
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  请帮值日生用教室的亮度记录选出自动关灯的阈值，再检查这条规则在新记录上判断得准不准。
+  每条记录有一个亮度分和一个人工标签（1 表示可以关灯，0 表示不能）。亮度分大于或等于阈值时预测为 1，否则预测为 0。从 0 到 11 的整数中，选出在训练集上预测正确次数最多的阈值；并列时选最小的。固定这个阈值，再计算测试集准确率。
+  例如，训练记录为 (2,0)、(5,0)、(6,1) 时，最佳阈值是 6。
+
+  输入：第一行是训练记录数和测试记录数，用空格分隔，均为 1～10 的整数。接下来先写全部训练记录，再写全部测试记录，每行是用空格分隔的亮度分（0～10 的整数）和标签。
+
+  输出：第一行输出最佳阈值。第二行输出测试集准确率（正确数除以测试记录数）的百分数，保留 1 位小数，末尾加 %。
+starter: |
+  train_size, test_size = map(int, input().split())
+  train_records = []
+  test_records = []
+  for index in range(train_size):
+      train_records.append(list(map(int, input().split())))
+  for index in range(test_size):
+      test_records.append(list(map(int, input().split())))
+  # TODO：在训练记录上逐个试阈值，记住判断最准的那个
+  # TODO：用选好的阈值检查测试记录，按要求输出两行结果
+solution: |
+  train_size, test_size = map(int, input().split())
+  train_records = []
+  test_records = []
+  for index in range(train_size):
+      train_records.append(list(map(int, input().split())))
+  for index in range(test_size):
+      test_records.append(list(map(int, input().split())))
+
+  def count_correct(records, threshold):
+      correct = 0
+      for brightness, label in records:
+          prediction = 0
+          if brightness >= threshold:
+              prediction = 1
+          if prediction == label:
+              correct += 1
+      return correct
+
+  best_count = -1
+  best_threshold = 0
+  for threshold in range(12):
+      correct = count_correct(train_records, threshold)
+      if correct > best_count:
+          best_count = correct
+          best_threshold = threshold
+
+  test_correct = count_correct(test_records, best_threshold)
+  print(best_threshold)
+  print(f"{100 * test_correct / test_size:.1f}%")
+tests:
+- name: 相邻亮度分出界线
+  stdin: |
+    3 3
+    2 0
+    5 0
+    6 1
+    4 0
+    6 1
+    8 0
+  expected: |
+    6
+    66.7%
+- name: 多个阈值同样准确
+  stdin: |
+    2 2
+    2 0
+    7 1
+    3 1
+    6 1
+  expected: |
+    3
+    100.0%
+- name: 同一亮度的标签不同
+  stdin: |
+    4 2
+    4 0
+    4 1
+    5 0
+    6 1
+    5 1
+    6 0
+  expected: |
+    6
+    0.0%
+- name: 最低亮度也可以关灯
+  stdin: |
+    1 1
+    0 1
+    0 1
+  hidden: true
+  expected: |
+    0
+    100.0%
+- name: 最高亮度也不能关灯
+  stdin: |
+    2 2
+    0 0
+    10 0
+    10 0
+    0 1
+  hidden: true
+  expected: |
+    11
+    50.0%
+compare: trim
+hints:
+- 每次试阈值时，都从零开始数：这一次有几条训练记录的预测和标签一样？
+- 从小到大试阈值，只有正确次数比之前更多时才换阈值。测试记录不参与选择。
+time_limit_ms: 1000

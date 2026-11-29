@@ -1,0 +1,78 @@
+id: binary-display-complete
+topic: binary
+title: 编号亮几盏灯
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮科技社把展品编号显示在一排二进制指示灯上，并算出要点亮几盏灯。
+
+  每盏灯表示一位，1 表示亮，0 表示灭。请反复把编号除以 2，记下余数，再用整数商继续，直到商为 0。把余数倒过来读，就是二进制编号。例如，编号 13 的余数依次是 1、0、1、1，所以显示 1101，要点亮 3 盏灯。
+
+  输入：一行，一个十进制正整数，范围为 1～255。
+
+  输出：共两行。第一行输出二进制编号，各位之间不加空格，开头不补 0；第二行输出其中 1 的个数，用十进制整数表示。
+starter: |
+  number = int(input())
+  binary = ''
+  light_count = 0
+  while number > 0:
+      # TODO：求出当前数除以 2 的余数
+      remainder = 0
+      # TODO：把这次的余数写在已有编号的左边
+      pass
+      # TODO：根据这次的余数更新亮灯数
+      pass
+      number = number // 2
+  print(binary)
+  print(light_count)
+solution: |
+  number = int(input())
+  binary = ''
+  light_count = 0
+  while number > 0:
+      remainder = number % 2
+      binary = str(remainder) + binary
+      light_count += remainder
+      number = number // 2
+  print(binary)
+  print(light_count)
+tests:
+- name: 示例编号十三
+  stdin: |
+    13
+  expected: |
+    1101
+    3
+- name: 只有一盏灯亮
+  stdin: |
+    16
+  expected: |
+    10000
+    1
+- name: 亮灭交替
+  stdin: |
+    42
+  expected: |
+    101010
+    3
+- name: 最小编号
+  stdin: |
+    1
+  hidden: true
+  expected: |
+    1
+    1
+- name: 最大编号全部亮灯
+  stdin: |
+    255
+  hidden: true
+  expected: |
+    11111111
+    8
+compare: trim
+hints:
+- 第一次得到的余数是最右边的一位。每得到一个新余数，就把它转成文字，放到已有各位的左边。
+- 余数只有 0 和 1：遇到 0 时亮灯数不变，遇到 1 时亮灯数加一。
+time_limit_ms: 1000

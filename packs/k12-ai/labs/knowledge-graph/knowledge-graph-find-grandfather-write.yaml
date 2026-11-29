@@ -1,0 +1,79 @@
+id: knowledge-graph-find-grandfather-write
+topic: knowledge-graph
+title: 沿家谱找祖父
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  请帮校史社的小记者根据家谱记录，查出指定人物的祖父是谁。
+  每条记录是一个三元组：“甲 父亲 乙”表示乙是甲的父亲。例如，有“小禾 父亲 林川”和“林川 父亲 林海”两条记录，就能推出小禾的祖父是林海。记录不一定按辈分排列。
+
+  输入：第一行是记录条数 n（0≤n≤20）。接下来 n 行每行依次写一个人的姓名、关系词“父亲”和此人父亲的姓名，用单个空格分隔。姓名不含空格，每人至多有一条父亲记录。最后一行是要查询的姓名。
+
+  输出：一行，写出所查人物的祖父姓名。如果两步中有任何一步缺少记录，输出“未知”（不含引号）。
+starter: |
+  record_count = int(input())
+  records = []
+  for index in range(record_count):
+      records.append(input().split())
+  query_name = input()
+  # TODO：整理每个人和父亲的对应关系，再从查询的人开始找两次，输出结果。
+solution: |
+  record_count = int(input())
+  fathers = {}
+  for index in range(record_count):
+      person, relation, father = input().split()
+      fathers[person] = father
+  query_name = input()
+  if query_name in fathers and fathers[query_name] in fathers:
+      father = fathers[query_name]
+      print(fathers[father])
+  else:
+      print('未知')
+tests:
+- name: 两条记录找到祖父
+  stdin: |
+    2
+    小禾 父亲 林川
+    林川 父亲 林海
+    小禾
+  expected: |
+    林海
+- name: 只知道父亲
+  stdin: |
+    1
+    小宁 父亲 周明
+    小宁
+  expected: |
+    未知
+- name: 乱序记录中找到祖父
+  stdin: |
+    3
+    陈远 父亲 陈松
+    方晴 父亲 方平
+    陈安 父亲 陈远
+    陈安
+  expected: |
+    陈松
+- name: 家谱没有记录
+  stdin: |
+    0
+    小竹
+  hidden: true
+  expected: |
+    未知
+- name: 查询的人只作为父亲出现
+  stdin: |
+    2
+    许青 父亲 许文
+    许文 父亲 许山
+    许山
+  hidden: true
+  expected: |
+    未知
+compare: trim
+hints:
+- 可以把每条记录的第一个姓名当作字典的键，第三个姓名当作对应的值。
+- 第一次查到的是父亲；用父亲的姓名再查一次才是祖父。每次查之前先看看有没有这条记录。
+time_limit_ms: 1000

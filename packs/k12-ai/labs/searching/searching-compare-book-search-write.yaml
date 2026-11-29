@@ -1,0 +1,92 @@
+id: searching-compare-book-search-write
+topic: searching
+title: 查书号要看几次
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  请帮图书管理员比较两种查书号的方法，看看每次查询各要查看几个书号。
+  每次查询都从完整书号表开始，每查看表中的一个书号算一次比较。顺序查找从左到右逐个查看，直到找到或看完整张表。二分查找每次查看剩余范围的中间项（有两项居中时取左边一项），相等就停止，否则只在可能含有目标的一侧继续，直到范围为空。
+
+  输入：第一行是从小到大排列且不重复的书号，第二行是要查询的书号。每行有1至20个正整数，用空格分隔。
+
+  输出：按查询顺序，每个查询输出一行，依次写顺序查找和二分查找的比较次数，用一个空格分隔。找不到也输出实际比较次数。
+
+  例如，书号表为10 20 30 40 50，依次查询30和45时，输出为：
+  3 1
+  5 3
+starter: |
+  book_ids = [int(value) for value in input().split()]
+  queries = [int(value) for value in input().split()]
+  # TODO：对每个要查的书号，分别数出两种方法查看书号的次数，再输出
+solution: |
+  book_ids = [int(value) for value in input().split()]
+  queries = [int(value) for value in input().split()]
+  for target in queries:
+      sequential_count = 0
+      for book_id in book_ids:
+          sequential_count += 1
+          if book_id == target:
+              break
+
+      binary_count = 0
+      left = 0
+      right = len(book_ids) - 1
+      while left <= right:
+          middle = (left + right) // 2
+          book_id = book_ids[middle]
+          binary_count += 1
+          if book_id == target:
+              break
+          if book_id < target:
+              left = middle + 1
+          else:
+              right = middle - 1
+      print(sequential_count, binary_count)
+tests:
+- name: 查到中间书号和未收录书号
+  stdin: |
+    10 20 30 40 50
+    30 45
+  expected: |
+    3 1
+    5 3
+- name: 偶数本书的两个中间位置
+  stdin: |
+    11 22 33 44
+    22 33
+  expected: |
+    2 1
+    3 2
+- name: 查询首尾书号
+  stdin: |
+    3 7 9 12 18 25 31
+    31 3
+  expected: |
+    7 3
+    1 3
+- name: 只有一本书
+  stdin: |
+    8
+    7 8 9
+  hidden: true
+  expected: |
+    1 1
+    1 1
+    1 1
+- name: 范围外查询与重复查询
+  stdin: |
+    4 8 12 16 20 24
+    1 30 12 1
+  hidden: true
+  expected: |
+    6 2
+    6 3
+    3 1
+    6 2
+compare: trim
+hints:
+- 把两个次数都放在每次查询开始时清零；即使查看的书号正好就是目标，这一次也要计入。
+- 二分查找时，用两个下标记住还要查的最左端和最右端。中间书号不等于目标时，下次不用再看它。
+time_limit_ms: 1000

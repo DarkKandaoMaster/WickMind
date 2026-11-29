@@ -1,0 +1,98 @@
+id: image-recognition-vertical-edge-filter-fix
+topic: image-recognition
+title: 寻找照片里的竖边
+mode: fix
+lang: py
+profiles:
+- p4
+goal: |
+  帮摄影社的小程序扫描灰度照片，找出左右亮度变化明显的竖直边缘。
+  让一个 3×3 窗口从左到右、从上到下每次移动一格，只看完整窗口。卷积核的三行都是 -1 0 1：把窗口里的像素与对应位置的权重相乘，再把九个乘积相加，得到边缘分数。比如窗口的三行都是 1 1 8，分数就是 21；分数为负表示左侧更亮。下面的程序有 2 处错误，找出来改正。
+
+  输入：第一行是照片的行数和列数，用空格分开，均为 3～8 的整数。接下来每行写一行像素，个数等于列数，用空格分开，每个像素是 0～255 的整数。
+
+  输出：按窗口位置输出分数，共（行数−2）行，每行（列数−2）个整数，用空格分开。保留分数的正负，不取绝对值。
+starter: |
+  height, width = map(int, input().split())
+  photo = []
+  for row in range(height):
+      photo.append(list(map(int, input().split())))
+  kernel = [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]]
+  for top in range(height - 2):
+      scores = []
+      for left in range(width - 2):
+          score = 0
+          for down in range(3):
+              for across in range(3):
+                  pixel = photo[top + down][left + down]
+                  score = pixel * kernel[down][across]
+          scores.append(score)
+      print(*scores)
+solution: |
+  height, width = map(int, input().split())
+  photo = []
+  for row in range(height):
+      photo.append(list(map(int, input().split())))
+  kernel = [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]]
+  for top in range(height - 2):
+      scores = []
+      for left in range(width - 2):
+          score = 0
+          for down in range(3):
+              for across in range(3):
+                  pixel = photo[top + down][left + across]
+                  score += pixel * kernel[down][across]
+          scores.append(score)
+      print(*scores)
+tests:
+- name: 从暗到亮的竖边
+  stdin: |
+    3 3
+    1 1 8
+    1 1 8
+    1 1 8
+  expected: |
+    21
+- name: 亮条两侧方向相反
+  stdin: |
+    3 5
+    2 2 9 2 2
+    2 2 9 2 2
+    2 2 9 2 2
+  expected: |
+    21 0 -21
+- name: 横移和下移都改变分数
+  stdin: |
+    4 4
+    1 2 5 8
+    0 1 4 7
+    2 3 4 5
+    5 4 3 2
+  expected: |
+    10 14
+    4 6
+- name: 只有水平边缘
+  stdin: |
+    4 3
+    1 1 1
+    1 1 1
+    9 9 9
+    9 9 9
+  hidden: true
+  expected: |
+    0
+    0
+- name: 最大亮度差的负分
+  stdin: |
+    3 3
+    255 0 0
+    255 128 0
+    255 255 0
+  hidden: true
+  expected: |
+    -765
+compare: trim
+hints:
+- 固定窗口中的一行，从左到右看三个像素：哪个下标应该不变，哪个应该变化？
+- 用右列三个像素的和减去左列三个像素的和，可以手算出一个窗口的分数，检查程序有没有漏掉前面算过的乘积。
+time_limit_ms: 1000

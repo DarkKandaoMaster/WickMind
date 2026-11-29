@@ -1,0 +1,79 @@
+id: tokenization-longest-word-match-complete
+topic: tokenization
+title: 给校园留言分词
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  帮校园广播站把留言切成词，为统计同学们常用的词做准备。从左往右读，每次只考虑从当前字开始的词典词，选出最长的一个，再从这个词后面接着切。如果没有词能匹配，就把当前字单独作为一个词。
+
+  例如，词典里有“校园”“广播”“广播站”，留言“校园广播站开播”应切成“校园 广播站 开 播”。
+
+  输入：第一行是词典，包含至少一个中文词，词与词之间用一个空格分隔。第二行是一条非空留言，只含汉字，没有空格或标点。
+
+  输出：一行，按原顺序输出切出的词，相邻两个词之间用一个空格分隔。
+starter: |
+  words = input().split()
+  message = input()
+  tokens = []
+  position = 0
+  while position < len(message):
+      longest = message[position]
+      for word in words:
+          # TODO：如果这个词从当前字开始就能对上，而且比已经选的词长，就改选它
+          pass
+      tokens.append(longest)
+      position += len(longest)
+  print(' '.join(tokens))
+solution: |
+  words = input().split()
+  message = input()
+  tokens = []
+  position = 0
+  while position < len(message):
+      longest = message[position]
+      for word in words:
+          if message.startswith(word, position) and len(word) > len(longest):
+              longest = word
+      tokens.append(longest)
+      position += len(longest)
+  print(' '.join(tokens))
+tests:
+- name: 广播与广播站选较长词
+  stdin: |
+    校园 广播 广播站
+    校园广播站开播
+  expected: |
+    校园 广播站 开 播
+- name: 跳过未收录的字再匹配
+  stdin: |
+    跑步 操场
+    去操场跑步
+  expected: |
+    去 操场 跑步
+- name: 同一个词连续出现
+  stdin: |
+    加油 运动员
+    运动员加油加油
+  expected: |
+    运动员 加油 加油
+- name: 最长词排在词典最前面
+  stdin: |
+    图书馆 图书 图
+    图书馆
+  hidden: true
+  expected: |
+    图书馆
+- name: 末尾只剩词的开头
+  stdin: |
+    校园 校门
+    校园校
+  hidden: true
+  expected: |
+    校园 校
+compare: trim
+hints:
+- 先把当前字当作选好的词。这样即使词典里一个词也对不上，也能向前走一个字。
+- message.startswith(word, position) 可以检查留言从 position 这个位置开始能不能对上整个 word。找到一个词后还要看完词典，因为后面可能有更长的词。
+time_limit_ms: 1000

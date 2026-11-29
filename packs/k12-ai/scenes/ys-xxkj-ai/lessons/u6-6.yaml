@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第30课 训练模型玩游戏
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：教学指南 人工智能专册 第30课 训练模型玩游戏
 # 场景：游戏训练工作室中央，一名学生俯身观察绿色方块穿过红色管道的瞬间，思考模型怎样学会把握起跳时机。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -35,3 +35,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 55.0, y: 22.0, icon: question, label: 测一测, sub: 探索与奖励}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 76.0, y: 24.0, icon: code, label: 写代码, sub: Python · 自动判题}

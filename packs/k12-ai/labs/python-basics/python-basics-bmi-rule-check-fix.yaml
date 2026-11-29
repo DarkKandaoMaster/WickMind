@@ -1,0 +1,77 @@
+id: python-basics-bmi-rule-check-fix
+topic: python-basics
+title: 修好BMI分类器
+mode: fix
+lang: py
+profiles:
+- p4
+goal: |
+  请帮健康社团修好一个小程序，让它为虚构的成年人计算 BMI 并标注等级。
+  BMI＝体重（千克）÷身高（米）的平方。按未舍入的 BMI 判断：小于 18.5 为偏瘦，达到 18.5 但小于 24 为正常，达到 24 但小于 28 为超重，达到 28 为肥胖。这套规则不用于评价青少年体质。下面的程序有 2 处错误，找出来改正。
+
+  输入：一行，依次为身高（米）和体重（千克），均为正数，用一个空格分开。
+
+  输出：一行，先输出保留 1 位小数的 BMI，再输出等级，中间用一个空格分开。例如，输入 1.60 56，输出 21.9 正常。
+starter: |
+  def bmi_level(bmi):
+      if bmi < 18.5:
+          return '偏瘦'
+      if bmi <= 24:
+          return '正常'
+      if bmi < 28:
+          return '超重'
+      return '肥胖'
+
+  height_text, weight_text = input().split()
+  height = float(height_text)
+  weight = float(weight_text)
+  bmi = weight / height
+  print(f'{bmi:.1f}', bmi_level(bmi))
+solution: |
+  def bmi_level(bmi):
+      if bmi < 18.5:
+          return '偏瘦'
+      if bmi < 24:
+          return '正常'
+      if bmi < 28:
+          return '超重'
+      return '肥胖'
+
+  height_text, weight_text = input().split()
+  height = float(height_text)
+  weight = float(weight_text)
+  bmi = weight / (height * height)
+  print(f'{bmi:.1f}', bmi_level(bmi))
+tests:
+- name: 正常等级与小数显示
+  stdin: |
+    1.60 56
+  expected: |
+    21.9 正常
+- name: 低于偏瘦上限
+  stdin: |
+    1.75 52
+  expected: |
+    17.0 偏瘦
+- name: 刚好达到超重起点
+  stdin: |
+    1.50 54
+  expected: |
+    24.0 超重
+- name: 刚好达到肥胖起点
+  stdin: |
+    1.50 63
+  hidden: true
+  expected: |
+    28.0 肥胖
+- name: 显示为临界值但实际未达到
+  stdin: |
+    1.50 53.98
+  hidden: true
+  expected: |
+    24.0 正常
+compare: trim
+hints:
+- 先用身高 1.60 米、体重 56 千克手算一次，检查程序用的除数和公式是否一致。
+- 身高 1.50 米、体重 54 千克时，BMI 恰好是 24。按题面的规则，它应该落在哪一档？
+time_limit_ms: 1000

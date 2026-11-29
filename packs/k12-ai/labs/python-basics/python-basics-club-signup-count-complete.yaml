@@ -1,0 +1,100 @@
+id: python-basics-club-signup-count-complete
+topic: python-basics
+title: 社团报名统计
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  编写程序，帮社团负责人统计10、11、12年级各有多少名同学报名。补全计数函数：每读到一名已报名的同学，就给该同学所在年级加1人；未报名的不计入。
+
+  输入：第一行是同学人数n（0≤n≤30）。接下来n行，每行写两个整数，用一个空格分开：第一个是年级（10、11或12），第二个是报名状态（1表示已报名，0表示未报名）。
+
+  输出：共三行，按10、11、12年级的顺序，每行输出年级和报名人数，用一个空格分开。某年级无人报名时，人数输出0。例如，10年级两人报名、11和12年级各一人报名时，输出为：
+  10 2
+  11 1
+  12 1
+starter: |
+  def record_signup(counts, grade, signed_up):
+      # TODO：如果这名同学已报名，就把对应年级的人数加1
+      pass
+
+  counts = [0, 0, 0]
+  student_count = int(input())
+  for student in range(student_count):
+      grade, signed_up = input().split()
+      record_signup(counts, int(grade), int(signed_up))
+
+  for grade in range(10, 13):
+      print(grade, counts[grade - 10])
+solution: |
+  def record_signup(counts, grade, signed_up):
+      if signed_up == 1:
+          counts[grade - 10] += 1
+
+  counts = [0, 0, 0]
+  student_count = int(input())
+  for student in range(student_count):
+      grade, signed_up = input().split()
+      record_signup(counts, int(grade), int(signed_up))
+
+  for grade in range(10, 13):
+      print(grade, counts[grade - 10])
+tests:
+- name: 三个年级都有同学报名
+  stdin: |
+    5
+    10 1
+    11 0
+    12 1
+    11 1
+    10 1
+  expected: |
+    10 2
+    11 1
+    12 1
+- name: 只有十二年级报名
+  stdin: |
+    3
+    12 1
+    10 0
+    12 1
+  expected: |
+    10 0
+    11 0
+    12 2
+- name: 同年级有人报有人不报
+  stdin: |
+    4
+    11 1
+    11 0
+    11 1
+    11 0
+  expected: |
+    10 0
+    11 2
+    12 0
+- name: 没有同学记录
+  stdin: |
+    0
+  hidden: true
+  expected: |
+    10 0
+    11 0
+    12 0
+- name: 所有同学都未报名
+  stdin: |
+    3
+    12 0
+    11 0
+    10 0
+  hidden: true
+  expected: |
+    10 0
+    11 0
+    12 0
+compare: trim
+hints:
+- 先看报名状态，只有状态为1时才需要改动人数。
+- 列表的三个位置编号是0、1、2。想一想，年级数减去多少，就能得到对应的位置编号？
+time_limit_ms: 1000

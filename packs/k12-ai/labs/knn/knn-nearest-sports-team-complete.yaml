@@ -1,0 +1,97 @@
+id: knn-nearest-sports-team-complete
+topic: knn
+title: 最近同学在哪队
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  请帮体育老师用最近邻规则，预测新同学所在的运动队。
+  本题取 k=1，只看最近的一人。把身高差和体重差分别平方，再相加，结果越小就越近。例如新同学身高160厘米、体重50千克，篮球队员是168厘米、52千克，排球队员是161厘米、53千克。两人的结果分别是68和10，所以预测为排球队。
+
+  输入：第一行是新同学的身高和体重（整数）。第二行是已知同学人数 n（1～10）。接下来 n 行，每行是身高、体重和队名。每行各项用一个空格分开，最近的人只有一个。
+
+  输出：一行，写出最近的同学的队名。
+starter: |
+  new_height, new_weight = input().split()
+  new_height = int(new_height)
+  new_weight = int(new_weight)
+  count = int(input())
+  best_distance = -1
+  best_team = ''
+  for student in range(count):
+      height, weight, team = input().split()
+      height_diff = int(height) - new_height
+      weight_diff = int(weight) - new_weight
+      # TODO：把两个差分别平方，再加起来
+      distance = 0
+      if best_distance == -1 or distance < best_distance:
+          # TODO：记下这次的距离和对应的队名
+          pass
+  print(best_team)
+solution: |
+  new_height, new_weight = input().split()
+  new_height = int(new_height)
+  new_weight = int(new_weight)
+  count = int(input())
+  best_distance = -1
+  best_team = ''
+  for student in range(count):
+      height, weight, team = input().split()
+      height_diff = int(height) - new_height
+      weight_diff = int(weight) - new_weight
+      distance = height_diff * height_diff + weight_diff * weight_diff
+      if best_distance == -1 or distance < best_distance:
+          best_distance = distance
+          best_team = team
+  print(best_team)
+tests:
+- name: 题面示例：第二人更近
+  stdin: |
+    160 50
+    2
+    168 52 篮球队
+    161 53 排球队
+  expected: |
+    排球队
+- name: 身高相同也要看体重
+  stdin: |
+    155 45
+    3
+    157 46 田径队
+    155 52 足球队
+    162 45 篮球队
+  expected: |
+    田径队
+- name: 比较平方和而不是差的绝对值之和
+  stdin: |
+    160 50
+    3
+    160 55 游泳队
+    157 47 排球队
+    169 52 篮球队
+  expected: |
+    排球队
+- name: 只有一名已知同学
+  stdin: |
+    150 42
+    1
+    156 48 足球队
+  hidden: true
+  expected: |
+    足球队
+- name: 最后一人与新同学完全相同
+  stdin: |
+    165 54
+    3
+    164 54 篮球队
+    165 57 游泳队
+    165 54 田径队
+  hidden: true
+  expected: |
+    田径队
+compare: trim
+hints:
+- 一个差的平方，就是把这个差乘以它自己。
+- 遇到更近的人时，距离和队名要一起换；这样最后留下的队名才和最小距离对应。
+time_limit_ms: 1000

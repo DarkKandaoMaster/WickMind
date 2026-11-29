@@ -1,0 +1,78 @@
+id: decision-tree-travel-decision-tree-complete
+topic: decision-tree
+title: 出行决策树
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  请帮小雨按下面的决策树，选一种去图书馆的出行方式。
+
+  距离不超过 1 千米吗？
+  ├─ 是 → 步行
+  └─ 否 → 下雨吗？
+  　　├─ 是 → 公交
+  　　└─ 否 → 骑车
+
+  补全程序中的两个判断条件。例如，距离是 3 千米，天气是晴，应推荐骑车。
+
+  输入：一行，依次是距离（1～20 的整数，单位为千米）和天气（晴或雨），用一个空格分开。
+
+  输出：一行，只输出步行、公交、骑车中的一种。
+starter: |
+  distance_text, weather = input().split()
+  distance = int(distance_text)
+
+  # TODO：把第一个条件改成判断距离是否不超过 1 千米
+  if False:
+      travel_mode = "步行"
+  # TODO：把第二个条件改成判断天气是否为雨
+  elif False:
+      travel_mode = "公交"
+  else:
+      travel_mode = "骑车"
+  print(travel_mode)
+solution: |
+  distance_text, weather = input().split()
+  distance = int(distance_text)
+
+  if distance <= 1:
+      travel_mode = "步行"
+  elif weather == "雨":
+      travel_mode = "公交"
+  else:
+      travel_mode = "骑车"
+  print(travel_mode)
+tests:
+- name: 三千米晴天骑车
+  stdin: |
+    3 晴
+  expected: |
+    骑车
+- name: 三千米雨天坐公交
+  stdin: |
+    3 雨
+  expected: |
+    公交
+- name: 一千米晴天步行
+  stdin: |
+    1 晴
+  expected: |
+    步行
+- name: 恰好一千米遇雨仍步行
+  stdin: |
+    1 雨
+  hidden: true
+  expected: |
+    步行
+- name: 刚超过步行距离遇雨
+  stdin: |
+    2 雨
+  hidden: true
+  expected: |
+    公交
+compare: trim
+hints:
+- “不超过”包含刚好相等的情况。
+- 只有第一个问题的答案是“否”，程序才会走到 elif，此时只需看天气。
+time_limit_ms: 1000

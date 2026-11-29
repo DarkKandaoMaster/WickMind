@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-28 23:37）：教学指南 人工智能专册 第16课 决策树与智能推理
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：教学指南 人工智能专册 第16课 决策树与智能推理
 # 场景：在宠物领养站的记录工作室里，学生志愿者把猫狗照片分入浅盘，比较先按年龄还是先按品种分组，更容易看出领养记录中的规律。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -34,3 +34,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 55.0, y: 22.0, icon: question, label: 测一测, sub: 从根节点到预测}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

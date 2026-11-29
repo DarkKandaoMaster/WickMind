@@ -1,0 +1,145 @@
+id: knn-fruit-complete
+topic: knn
+title: 水果近邻投票
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  帮果园记录员用一批果实的已知标签，为每条查询判断新水果是苹果还是梨。
+
+  每颗水果都有重量分和甜度分。两颗水果的欧氏距离这样算：分别求两项分数的差，把两个差的平方相加，再开平方。对每条查询，把已知水果按它们到新水果的距离从小到大排列；距离相同，先输入的排在前面。只让前 k 颗投票，每颗给自己的类别投一票。票多的类别获胜；两类票数相同时，排在第一位的水果属于哪类，就选哪类。
+
+  例如，已知水果依次为苹果（7，5）、梨（5，6）、苹果（5，8）。对于新水果（5，5），从近到远的距离是 1、2、3，对应梨、苹果、苹果。若第一条查询取 k=1，输出 pear；若第二条查询对同一颗新水果取 k=3，则苹果以两票获胜，输出 apple。每条查询独立投票，预测出的水果不加入已知水果。
+
+  输入：第一行是两个整数 n 和 q，分别表示已知水果数和查询数（1 ≤ n ≤ 20，1 ≤ q ≤ 5）。接下来 n 行，每行是重量分、甜度分和类别，类别只可能是 apple 或 pear。最后 q 行，每行是新水果的重量分、甜度分和本次查询的 k（1 ≤ k ≤ n）。所有分数都是 0～10 的整数，每行各项用一个空格分开。
+
+  输出：按查询的输入顺序输出 q 行，每行只写本次预测的类别 apple 或 pear，不输出距离、票数或其他文字。
+starter: |
+  count, query_count = map(int, input().split())
+  samples = []
+  for index in range(count):
+      weight, sweetness, label = input().split()
+      samples.append([int(weight), int(sweetness), label])
+  for query in range(query_count):
+      new_weight, new_sweetness, k = map(int, input().split())
+      neighbors = []
+      for index in range(count):
+          weight, sweetness, label = samples[index]
+          # TODO：用两项分数算出这颗已知水果到新水果的距离的平方
+          distance_squared = 0
+          neighbors.append([distance_squared, index, label])
+      neighbors.sort()
+      votes = {'apple': 0, 'pear': 0}
+      for index in range(k):
+          label = neighbors[index][2]
+          # TODO：给这颗水果所属的类别加一票
+          pass
+      if votes['apple'] > votes['pear']:
+          winner = 'apple'
+      elif votes['pear'] > votes['apple']:
+          winner = 'pear'
+      else:
+          # TODO：平票时，取排在第一位的水果的类别
+          winner = ''
+      print(winner)
+solution: |
+  count, query_count = map(int, input().split())
+  samples = []
+  for index in range(count):
+      weight, sweetness, label = input().split()
+      samples.append([int(weight), int(sweetness), label])
+  for query in range(query_count):
+      new_weight, new_sweetness, k = map(int, input().split())
+      neighbors = []
+      for index in range(count):
+          weight, sweetness, label = samples[index]
+          distance_squared = (weight - new_weight) ** 2 + (sweetness - new_sweetness) ** 2
+          neighbors.append([distance_squared, index, label])
+      neighbors.sort()
+      votes = {'apple': 0, 'pear': 0}
+      for index in range(k):
+          label = neighbors[index][2]
+          votes[label] += 1
+      if votes['apple'] > votes['pear']:
+          winner = 'apple'
+      elif votes['pear'] > votes['apple']:
+          winner = 'pear'
+      else:
+          winner = neighbors[0][2]
+      print(winner)
+tests:
+- name: 同一颗水果改变投票人数
+  stdin: |
+    3 2
+    7 5 apple
+    5 6 pear
+    5 8 apple
+    5 5 1
+    5 5 3
+  expected: |
+    pear
+    apple
+- name: 两项分数都影响最近邻
+  stdin: |
+    3 3
+    5 0 pear
+    0 5 pear
+    8 8 apple
+    5 5 1
+    4 0 1
+    8 7 1
+  expected: |
+    apple
+    pear
+    apple
+- name: 只数近邻而非整批果实
+  stdin: |
+    5 3
+    1 1 apple
+    9 9 pear
+    2 1 apple
+    9 8 pear
+    8 9 pear
+    1 1 3
+    9 9 3
+    1 1 5
+  expected: |
+    apple
+    pear
+    pear
+- name: 等距争最后一票按输入顺序
+  stdin: |
+    4 3
+    5 7 pear
+    7 5 apple
+    5 4 apple
+    4 5 pear
+    5 5 3
+    5 5 1
+    7 5 1
+  hidden: true
+  expected: |
+    pear
+    apple
+    apple
+- name: 全体平票时最近者随查询改变
+  stdin: |
+    4 3
+    0 0 pear
+    10 10 apple
+    9 10 apple
+    0 1 pear
+    10 10 4
+    0 1 4
+    0 0 4
+  hidden: true
+  expected: |
+    apple
+    pear
+    pear
+compare: trim
+hints:
+- 距离不会是负数。只想知道谁更近时，比较距离的平方就够了，不必开平方。
+- 每次查询都要重新排队、从零计票。排队时先比距离的平方，相同再比输入序号。
+time_limit_ms: 1000

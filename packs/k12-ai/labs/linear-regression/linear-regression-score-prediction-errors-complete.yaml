@@ -1,0 +1,93 @@
+id: linear-regression-score-prediction-errors-complete
+topic: linear-regression
+title: 成绩预测准不准
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮学习小组算一算，用学习时长预测成绩的直线与实际记录有多大偏差。预测成绩＝斜率×学习时长＋截距。用预测成绩减去实际成绩，得到每条记录的误差。均方误差（MSE）是各条误差平方的平均值，平均绝对误差（MAE）是各条误差绝对值的平均值。
+  例如，斜率为5、截距为60时，学习1、2、3小时的预测成绩分别是65、70、75分。若实际成绩分别是64、72、75分，则MSE为1.67，MAE为1.00。
+
+  输入：第一行是斜率和截距，用一个空格分开。第二行是记录数n（1≤n≤20）。接下来n行，每行是学习时长和实际成绩，用一个空格分开。除n外，各数均可为小数。
+
+  输出：第一行输出MSE，第二行输出MAE，均保留2位小数。
+starter: |
+  slope, intercept = map(float, input().split())
+  count = int(input())
+  squared_total = 0.0
+  absolute_total = 0.0
+  for record in range(count):
+      hours, score = map(float, input().split())
+      # TODO：根据学习时长算出预测成绩，再减去实际成绩
+      error = 0.0
+      # TODO：把这次误差的平方和绝对值分别加到对应的总数里
+      pass
+  print(f"{squared_total / count:.2f}")
+  print(f"{absolute_total / count:.2f}")
+solution: |
+  slope, intercept = map(float, input().split())
+  count = int(input())
+  squared_total = 0.0
+  absolute_total = 0.0
+  for record in range(count):
+      hours, score = map(float, input().split())
+      error = slope * hours + intercept - score
+      squared_total += error * error
+      absolute_total += abs(error)
+  print(f"{squared_total / count:.2f}")
+  print(f"{absolute_total / count:.2f}")
+tests:
+- name: 预测有高有低也有准确
+  stdin: |
+    5 60
+    3
+    1 64
+    2 72
+    3 75
+  expected: |
+    1.67
+    1.00
+- name: 小数时长和小数斜率
+  stdin: |
+    2.5 70
+    2
+    0.5 72
+    1.5 74
+  expected: |
+    0.31
+    0.50
+- name: 大小相等方向相反的误差
+  stdin: |
+    4 55
+    2
+    1 56
+    2 66
+  expected: |
+    9.00
+    3.00
+- name: 只有一条记录
+  stdin: |
+    3 65
+    1
+    0 67.5
+  hidden: true
+  expected: |
+    6.25
+    2.50
+- name: 水平直线与重复时长
+  stdin: |
+    0 80
+    3
+    2 80
+    2 81
+    3 76
+  hidden: true
+  expected: |
+    5.67
+    1.67
+compare: trim
+hints:
+- 先算每条记录的误差，别把所有误差加起来才平方，否则一高一低可能会抵消。
+- 可以用 abs(error) 得到误差的绝对值。累加时保留原数，最后输出平均值时再保留两位小数。
+time_limit_ms: 1000

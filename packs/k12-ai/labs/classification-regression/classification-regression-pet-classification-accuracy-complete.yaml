@@ -1,0 +1,84 @@
+id: classification-regression-pet-classification-accuracy-complete
+topic: classification-regression
+title: 宠物识别准不准
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  请帮社团同学检查模型认对了几张宠物照片。按照片顺序逐张比较：预测类别和真实类别相同，就算认对。例如，三张照片实际是猫、狗、兔，模型猜的是猫、猫、兔，认对了两张，准确率是66.7%。
+
+  输入：第一行是照片数（1～20）。第二行是每张照片的真实类别，第三行是对应的预测类别。类别都是猫、狗或兔，同一行用空格分开。
+
+  输出：第一行输出认对的张数。第二行输出准确率（认对张数除以照片数，以百分数表示），保留1位小数，紧跟百分号%。
+starter: |
+  photo_count = int(input())
+  actual_labels = input().split()
+  predicted_labels = input().split()
+  correct_count = 0
+  for index in range(photo_count):
+      # TODO：比较这张照片的两个类别，相同才把认对张数加一
+      pass
+  # TODO：算出准确率的百分数数值
+  percent = 0
+  print(correct_count)
+  print(f"{percent:.1f}%")
+solution: |
+  photo_count = int(input())
+  actual_labels = input().split()
+  predicted_labels = input().split()
+  correct_count = 0
+  for index in range(photo_count):
+      if actual_labels[index] == predicted_labels[index]:
+          correct_count += 1
+  percent = correct_count / photo_count * 100
+  print(correct_count)
+  print(f"{percent:.1f}%")
+tests:
+- name: 三张认对两张
+  stdin: |
+    3
+    猫 狗 兔
+    猫 猫 兔
+  expected: |
+    2
+    66.7%
+- name: 四张全部认对
+  stdin: |
+    4
+    狗 兔 狗 猫
+    狗 兔 狗 猫
+  expected: |
+    4
+    100.0%
+- name: 类别相同但顺序不同
+  stdin: |
+    4
+    猫 狗 兔 猫
+    狗 猫 兔 猫
+  expected: |
+    2
+    50.0%
+- name: 只有一张且认对
+  stdin: |
+    1
+    兔
+    兔
+  hidden: true
+  expected: |
+    1
+    100.0%
+- name: 总是猜猫只对一张
+  stdin: |
+    6
+    狗 狗 兔 兔 猫 狗
+    猫 猫 猫 猫 猫 猫
+  hidden: true
+  expected: |
+    1
+    16.7%
+compare: trim
+hints:
+- 两个列表里同一位置的类别才属于同一张照片。
+- 先算认对的张数占全部照片的几分之几，再乘以100。
+time_limit_ms: 1000

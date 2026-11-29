@@ -1,0 +1,56 @@
+id: computational-thinking-count-stair-routes-write
+topic: computational-thinking
+title: 机器人的爬楼走法
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  请帮学校机器人社的同学算一算，机器人从楼梯底部出发，恰好走到第 n 级台阶有多少种走法。机器人每次只能向上走 1 级或 2 级，每步走的级数按顺序记录。例如，走到第 3 级有三种走法：1+1+1、1+2、2+1。请按最后一步走了几级来分情况，从低到高逐级算出走法数。
+
+  输入：一行，一个整数 n（1 ≤ n ≤ 20），表示目标台阶的级数。
+
+  输出：一行，一个整数，表示恰好走到第 n 级台阶的走法总数。
+starter: |
+  target = int(input())
+  # TODO：先记下最初几级的走法数，再逐级计算，最后输出目标台阶的走法数。
+solution: |
+  target = int(input())
+  # 把楼梯底部看作第 0 级，不迈步就留在这里，算一种走法。
+  ways = [1, 1]
+  for step in range(2, target + 1):
+      ways.append(ways[step - 1] + ways[step - 2])
+  print(ways[target])
+tests:
+- name: 三级台阶的三种走法
+  stdin: |
+    3
+  expected: |
+    3
+- name: 两级台阶可一步跨到
+  stdin: |
+    2
+  expected: |
+    2
+- name: 六级台阶逐级计算
+  stdin: |
+    6
+  expected: |
+    13
+- name: 最短楼梯只有一级
+  stdin: |
+    1
+  hidden: true
+  expected: |
+    1
+- name: 目标级数达到上限
+  stdin: |
+    20
+  hidden: true
+  expected: |
+    10946
+compare: trim
+hints:
+- 把底部看作第 0 级：留在底部不用迈步，算一种走法；走到第 1 级也只有一种走法。
+- 如果最后一步走了 1 级，机器人刚才在哪一级？如果走了 2 级呢？这两类走法不会重复，可以把它们的数量相加。
+time_limit_ms: 1000

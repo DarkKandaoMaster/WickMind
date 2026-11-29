@@ -386,8 +386,8 @@ class CodelabGenerator(Generator):
         theme = theme_css(ctx.profile)
         code_langs = profile_langs(ctx.profile)
 
-        # 1. 题库（按学段允许的语言裁剪；一种允许的语言都没有的题不出）
-        labs = labbank.load_labs(ctx.pack.dir, topic_id) if topic_id else []
+        # 1. 题库（只取本学段能用的题（profiles），按学段允许的语言裁剪；一种允许的语言都没有的题不出）
+        labs = labbank.load_labs(ctx.pack.dir, topic_id, ctx.profile.id if ctx.profile else None) if topic_id else []
         kept: list[labbank.Lab] = []
         for x in labs:
             try:

@@ -1,0 +1,98 @@
+id: privacy-mask-personal-info-complete
+topic: privacy
+title: 给个人信息打码
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  校 AI 社团要演示报名表打码，请你帮同学把虚构记录中需要隐藏的字符换成半角星号（*）。打码不等于匿名，练习时不要输入真实个人信息。
+
+  输入：共三行，每行一项，无空格。第一行是姓名（2～4 个汉字，第一个字是姓）；第二行是模拟手机号（11 位数字）；第三行是模拟身份证号（18 个字符，前 17 位是数字，末位是数字或大写 X）。
+
+  输出：按输入顺序输出三行。姓名只保留姓，手机号只保留前 3 位和后 4 位，身份证号只保留前 6 位和后 4 位。每个被隐藏的字符换成一个 *，不加空格或标签。
+
+  示例输入：
+  林小禾
+  13800001234
+  00000020080101001X
+  示例输出：
+  林**
+  138****1234
+  000000********001X
+starter: |
+  name = input()
+  phone = input()
+  id_number = input()
+  # TODO：保留姓，把姓名的其余每个字换成一个星号
+  masked_name = ''
+  # TODO：保留手机号开头三位和末尾四位，用星号补上中间部分
+  masked_phone = ''
+  # TODO：保留身份证号开头六位和末尾四位，用星号补上中间部分
+  masked_id = ''
+  print(masked_name)
+  print(masked_phone)
+  print(masked_id)
+solution: |
+  name = input()
+  phone = input()
+  id_number = input()
+  masked_name = name[0] + '*' * (len(name) - 1)
+  masked_phone = phone[:3] + '****' + phone[-4:]
+  masked_id = id_number[:6] + '********' + id_number[-4:]
+  print(masked_name)
+  print(masked_phone)
+  print(masked_id)
+tests:
+- name: 三字姓名与末位字母
+  stdin: |
+    林小禾
+    13800001234
+    00000020080101001X
+  expected: |
+    林**
+    138****1234
+    000000********001X
+- name: 两字姓名与纯数字证件号
+  stdin: |
+    许云
+    15600009876
+    000001200901020123
+  expected: |
+    许*
+    156****9876
+    000001********0123
+- name: 两个号码的末段都有零
+  stdin: |
+    叶青山
+    18912340008
+    000002200703040005
+  expected: |
+    叶**
+    189****0008
+    000002********0005
+- name: 四字姓名只留首字
+  stdin: |
+    李春山月
+    17733334444
+    00000320060506007X
+  hidden: true
+  expected: |
+    李***
+    177****4444
+    000003********007X
+- name: 号码末段全为零
+  stdin: |
+    顾星
+    13056780000
+    000004200802020000
+  hidden: true
+  expected: |
+    顾*
+    130****0000
+    000004********0000
+compare: trim
+hints:
+- 用 input() 读到的号码已经是一串字符，不必转成整数，否则开头的零可能丢失。
+- 先取出要保留的部分，再拼上星号。姓名要补的星号数比姓名字数少一。
+time_limit_ms: 1000

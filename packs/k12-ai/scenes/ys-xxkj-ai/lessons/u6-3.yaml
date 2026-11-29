@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第27课 智能环境播报助手
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：教学指南 人工智能专册 第27课 智能环境播报助手
 # 场景：无障碍设计工作室里，一位视障体验者用手机拍摄前方的矮凳并听取播报，学生在旁核对描述是否符合实景。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -35,3 +35,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 55.0, y: 22.0, icon: question, label: 测一测, sub: 辨清播报各环节}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 76.0, y: 24.0, icon: code, label: 写代码, sub: Python · 自动判题}

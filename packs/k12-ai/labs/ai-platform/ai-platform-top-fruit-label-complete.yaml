@@ -1,0 +1,80 @@
+id: ai-platform-top-fruit-label-complete
+topic: ai-platform
+title: 挑出最可信的标签
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  帮同学做一个水果识别小助手，从图像识别平台返回的结果中选出置信度最高的标签。置信度越高，表示平台越有把握。例如，苹果是0.32、梨是0.91、桃是0.48时，应选梨。
+
+  输入：第一行是结果数n（1～10）。接下来n行，每行是一个不含空格的标签和一个置信度，中间用一个空格分开。置信度在0到1之间，最多有两位小数，最高分只有一个。
+
+  输出：一行，先输出最高分对应的标签，再输出它的置信度，中间用一个空格分开，置信度保留两位小数。
+starter: |
+  count = int(input())
+  best_label = ''
+  best_score = -1
+  for index in range(count):
+      label, score_text = input().split()
+      score = float(score_text)
+      # TODO：如果这次的分数更高，就记下新分数和它对应的标签
+      pass
+  print(best_label, f"{best_score:.2f}")
+solution: |
+  count = int(input())
+  best_label = ''
+  best_score = -1
+  for index in range(count):
+      label, score_text = input().split()
+      score = float(score_text)
+      if score > best_score:
+          best_score = score
+          best_label = label
+  print(best_label, f"{best_score:.2f}")
+tests:
+- name: 中间的梨分数最高
+  stdin: |
+    3
+    苹果 0.32
+    梨 0.91
+    桃 0.48
+  expected: |
+    梨 0.91
+- name: 第一个标签分数最高
+  stdin: |
+    3
+    香蕉 0.8
+    苹果 0.62
+    梨 0.15
+  expected: |
+    香蕉 0.80
+- name: 最后一个标签分数最高
+  stdin: |
+    3
+    桃 0.12
+    梨 0.34
+    橙子 0.95
+  expected: |
+    橙子 0.95
+- name: 唯一结果为零分
+  stdin: |
+    1
+    苹果 0
+  hidden: true
+  expected: |
+    苹果 0.00
+- name: 满分和接近满分
+  stdin: |
+    3
+    葡萄 0.98
+    蓝莓 1
+    李子 0.99
+  hidden: true
+  expected: |
+    蓝莓 1.00
+compare: trim
+hints:
+- 最高分从-1开始，这样第一行的分数即使是0，也比它高。
+- 发现更高的分数时，要把分数和同一行的标签一起换掉。
+time_limit_ms: 1000

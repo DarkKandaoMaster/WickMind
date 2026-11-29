@@ -1,0 +1,93 @@
+id: reinforcement-learning-tic-tac-toe-referee-complete
+topic: reinforcement-learning
+title: 井字棋小裁判
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请给练习井字棋的游戏 AI 写一个裁判，让它每走一步就能知道对局的结果。
+  同一方的三枚棋子占满一行、一列或一条对角线就算获胜。例如，棋盘三行依次为 XXX、OO.、... 时，虽然还有空格，但 X 已经获胜。
+
+  输入：共 3 行，每行是连续的 3 个字符，不加空格。X 和 O 表示双方的棋子，英文句点 . 表示空格。保证棋盘来自合法对局。
+
+  输出：只输出一行。有人获胜时输出获胜方的字母 X 或 O；无人获胜且棋盘已满时输出平局；无人获胜且还有空格时输出未结束。
+starter: |
+  def judge(board):
+      for piece in ['X', 'O']:
+          for index in range(3):
+              # TODO：检查这一行和这一列，如果有一条全是当前一方的棋子，就返回它的字母
+              pass
+          # TODO：检查两条对角线，如果有一条全是当前一方的棋子，就返回它的字母
+          pass
+      # TODO：没人获胜时，检查是否还有空格，返回对应的结果
+      return '待判断'
+
+  board = []
+  for row in range(3):
+      board.append(input())
+  print(judge(board))
+solution: |
+  def judge(board):
+      for piece in ['X', 'O']:
+          for index in range(3):
+              if board[index] == piece * 3:
+                  return piece
+              if board[0][index] == board[1][index] == board[2][index] == piece:
+                  return piece
+          if board[0][0] == board[1][1] == board[2][2] == piece:
+              return piece
+          if board[0][2] == board[1][1] == board[2][0] == piece:
+              return piece
+      for row in board:
+          if '.' in row:
+              return '未结束'
+      return '平局'
+
+  board = []
+  for row in range(3):
+      board.append(input())
+  print(judge(board))
+tests:
+- name: 尚有空格但横行已连成
+  stdin: |
+    XXX
+    OO.
+    ...
+  expected: |
+    X
+- name: 第二列的三个圈
+  stdin: |
+    XO.
+    XOX
+    .O.
+  expected: |
+    O
+- name: 双方还可继续落子
+  stdin: |
+    X.O
+    .O.
+    X..
+  expected: |
+    未结束
+- name: 棋盘已满却无人获胜
+  stdin: |
+    XOX
+    XOO
+    OXX
+  hidden: true
+  expected: |
+    平局
+- name: 最后一手连成斜线
+  stdin: |
+    OXX
+    OXO
+    XOX
+  hidden: true
+  expected: |
+    X
+compare: trim
+hints:
+- 检查一列时，行号从 0 变到 2，列号保持不变。两条对角线都经过中心格。
+- 先把所有可能的连线检查完，再看有没有句点。看到某一行没连成，不代表其他地方也没连成。
+time_limit_ms: 1000

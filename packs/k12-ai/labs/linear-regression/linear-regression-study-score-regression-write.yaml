@@ -1,0 +1,114 @@
+id: linear-regression-study-score-regression-write
+topic: linear-regression
+title: 用学习时长预测成绩
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  帮学习小组根据以往的学习时长和测验成绩，预测给定学习时长对应的成绩。
+  用最小二乘法拟合直线 y=a·x+b，让各条记录的实际成绩与直线预测值之差的平方和最小。用未舍入的 a、b 做预测。例如，三条记录（1小时，60分）、（2小时，68分）、（3小时，70分）拟合出的直线为 y=5x+56，学习2.5小时的预测成绩为68.5分。
+
+  输入：第一行是记录数 n（2≤n≤20）。接下来 n 行每行是学习时长 x（小时）和成绩 y（分），用一个空格分开，数值可含小数；至少有两个不同的时长。最后一行是待预测的学习时长。
+
+  输出：第一行依次输出 a 和 b，用一个空格分开；第二行输出预测成绩。三个数都保留两位小数，零写作 0.00。
+starter: |
+  count = int(input())
+  hours = []
+  scores = []
+  for entry in range(count):
+      hour, score = input().split()
+      hours.append(float(hour))
+      scores.append(float(score))
+  target_hour = float(input())
+  # TODO：先算出平均时长和平均成绩，再求直线的斜率和截距
+  # TODO：算出给定时长对应的预测成绩，按要求输出
+solution: |
+  count = int(input())
+  hours = []
+  scores = []
+  for entry in range(count):
+      hour, score = input().split()
+      hours.append(float(hour))
+      scores.append(float(score))
+  target_hour = float(input())
+
+  mean_hour = sum(hours) / count
+  mean_score = sum(scores) / count
+  product_sum = 0.0
+  square_sum = 0.0
+  for index in range(count):
+      hour_gap = hours[index] - mean_hour
+      score_gap = scores[index] - mean_score
+      product_sum += hour_gap * score_gap
+      square_sum += hour_gap ** 2
+  slope = product_sum / square_sum
+  intercept = mean_score - slope * mean_hour
+  prediction = slope * target_hour + intercept
+
+  def format_value(value):
+      text = f"{value:.2f}"
+      if text == '-0.00':
+          return '0.00'
+      return text
+
+  print(format_value(slope), format_value(intercept))
+  print(format_value(prediction))
+tests:
+- name: 三条记录预测半小时时刻
+  stdin: |
+    3
+    1 60
+    2 68
+    3 70
+    2.5
+  expected: |
+    5.00 56.00
+    68.50
+- name: 相同时长有不同成绩
+  stdin: |
+    4
+    1 61
+    2 66
+    2 70
+    4 78
+    3
+  expected: |
+    5.53 56.32
+    72.89
+- name: 小数时长与下降趋势
+  stdin: |
+    3
+    0.5 82
+    1.5 79
+    3.5 75
+    2
+  expected: |
+    -2.29 82.86
+    78.29
+- name: 只有两条记录
+  stdin: |
+    2
+    1 50
+    4 60
+    3
+  hidden: true
+  expected: |
+    3.33 46.67
+    56.67
+- name: 成绩不随时长改变
+  stdin: |
+    3
+    0 75
+    2 75
+    5 75
+    4
+  hidden: true
+  expected: |
+    0.00 75.00
+    75.00
+compare: trim
+hints:
+- 每条记录都算两个差：时长减去平均时长，成绩减去平均成绩。把两个差相乘后累加，再除以所有时长差的平方和，就得到了斜率。
+- 拟合直线经过（平均时长，平均成绩）这个点。把它代入直线算出截距，只在最后输出时保留两位小数。
+time_limit_ms: 1000

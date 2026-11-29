@@ -1,0 +1,70 @@
+id: info-and-data-file-size-display-complete
+topic: info-and-data
+title: 文件大小换算
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮班级资料管理员把电脑记录的文件字节数换成容易读懂的大小。
+  从 B 开始，只要当前数值达到 1024，就除以 1024 并换到下一级单位，顺序是 B、KB、MB、GB；到 GB 为止。先选单位，再保留小数。例如，输入 512 1536 1048576，应依次显示 512.00 B、1.50 KB、1.00 MB。
+
+  输入：一行，包含 1～10 个非负整数，用一个空格分隔。每个整数是一个文件的字节数，不超过 2 的 40 次方。
+
+  输出：按输入顺序，每个文件输出一行。数值固定保留 2 位小数，与单位之间用一个空格分隔。0 字节输出 0.00 B。
+starter: |
+  units = ['B', 'KB', 'MB', 'GB']
+  for text in input().split():
+      size = int(text)
+      unit_index = 0
+      # TODO：数值够大且还有更大的单位时，反复将数值除以 1024，并换到下一级单位
+      pass
+      print(f"{size:.2f} {units[unit_index]}")
+solution: |
+  units = ['B', 'KB', 'MB', 'GB']
+  for text in input().split():
+      size = int(text)
+      unit_index = 0
+      while size >= 1024 and unit_index < len(units) - 1:
+          size = size / 1024
+          unit_index += 1
+      print(f"{size:.2f} {units[unit_index]}")
+tests:
+- name: 三份资料分别显示
+  stdin: |
+    512 1536 1048576
+  expected: |
+    512.00 B
+    1.50 KB
+    1.00 MB
+- name: 恰好换到下一级
+  stdin: |
+    1023 1024 1073741824
+  expected: |
+    1023.00 B
+    1.00 KB
+    1.00 GB
+- name: 换算后保留小数
+  stdin: |
+    1234567 6789
+  expected: |
+    1.18 MB
+    6.63 KB
+- name: 空文件和接近分界的文件
+  stdin: |
+    0 1048575
+  hidden: true
+  expected: |
+    0.00 B
+    1024.00 KB
+- name: 最大单位不再升级
+  stdin: |
+    1099511627776
+  hidden: true
+  expected: |
+    1024.00 GB
+compare: trim
+hints:
+- 想一想：1023 B 不用换单位，1024 B 却正好是 1 KB。
+- 列表中的位置表示当前单位。每除以一次 1024，位置就向后移一格；到了 GB 就不能再移了。
+time_limit_ms: 1000

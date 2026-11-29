@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:46）：浙教版 选必 4 4.4 智能控制：无人驾驶车系统
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：浙教版 选必 4 4.4 智能控制：无人驾驶车系统
 # 场景：研究站窗外的测试路口，一辆无人驾驶车停在斑马线前等行人通过，引出从感知到制动的控制过程。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -34,3 +34,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 分级与智能控制}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

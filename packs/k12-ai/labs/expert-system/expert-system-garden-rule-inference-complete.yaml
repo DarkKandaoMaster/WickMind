@@ -1,0 +1,125 @@
+id: expert-system-garden-rule-inference-complete
+topic: expert-system
+title: 花园照料小专家
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  帮园艺社做一个小专家系统，根据观察到的事实和照料规则，推断花园需要哪些照料。
+  每轮从上到下检查规则。若一条规则的条件全部已知，且结论尚未知，就立即记下结论，供后面的规则使用。一轮结束后，若有新增事实，就从头再查一轮；否则停止。
+
+  输入：第一行是已知事实，用单个空格分开，至少有一个。第二行是规则数（1～8）。接下来每行一条规则，用单个空格分开各词：最后一个词是结论，前面一个或多个词都是条件。例如“土干 需水”表示土干时可推出需水。
+
+  输出：按首次推出的顺序，每行输出一个新事实，不输出起初已知的事实。若没有新事实，只输出“无”（不含引号）。
+starter: |
+  facts = input().split()
+  rule_count = int(input())
+  rules = []
+  for index in range(rule_count):
+      rules.append(input().split())
+
+  new_facts = []
+  changed = True
+  while changed:
+      changed = False
+      for rule in rules:
+          conclusion = rule[-1]
+          ready = True
+          for condition in rule[:-1]:
+              # TODO：如果这个条件还不知道，就记下这条规则不能用
+              pass
+          if ready and conclusion not in facts:
+              # TODO：把结论记入已知事实和新增事实，并标记本轮有新增事实
+              pass
+
+  if new_facts:
+      for fact in new_facts:
+          print(fact)
+  else:
+      print('无')
+solution: |
+  facts = input().split()
+  rule_count = int(input())
+  rules = []
+  for index in range(rule_count):
+      rules.append(input().split())
+
+  new_facts = []
+  changed = True
+  while changed:
+      changed = False
+      for rule in rules:
+          conclusion = rule[-1]
+          ready = True
+          for condition in rule[:-1]:
+              if condition not in facts:
+                  ready = False
+          if ready and conclusion not in facts:
+              facts.append(conclusion)
+              new_facts.append(conclusion)
+              changed = True
+
+  if new_facts:
+      for fact in new_facts:
+          print(fact)
+  else:
+      print('无')
+tests:
+- name: 从土干推到浇水
+  stdin: |
+    土干 有水
+    2
+    土干 需水
+    需水 有水 可浇水
+  expected: |
+    需水
+    可浇水
+- name: 回头使用前面的规则
+  stdin: |
+    光强 有棚
+    3
+    需遮阴 有棚 可搭棚
+    光强 需遮阴
+    有棚 可检查棚架
+  expected: |
+    需遮阴
+    可检查棚架
+    可搭棚
+- name: 同一轮立即使用新事实
+  stdin: |
+    有草 有铲
+    3
+    有草 需除草
+    需除草 有铲 可铲草
+    有铲 可清点工具
+  expected: |
+    需除草
+    可铲草
+    可清点工具
+- name: 条件不齐且已有结论
+  stdin: |
+    天晴 土干
+    2
+    天晴 土干
+    土干 有水 可浇水
+  hidden: true
+  expected: |
+    无
+- name: 重复结论与循环规则
+  stdin: |
+    有虫 叶损
+    4
+    有虫 需检查
+    叶损 需检查
+    需检查 有虫
+    需检查 叶损 需记录
+  hidden: true
+  expected: |
+    需检查
+    需记录
+compare: trim
+hints:
+- 一条规则里，只要有一个条件不在已知事实中，这次就不能用它。
+- 两个列表用途不同：一个用来检查条件，另一个只记录要输出的内容。
+time_limit_ms: 1000

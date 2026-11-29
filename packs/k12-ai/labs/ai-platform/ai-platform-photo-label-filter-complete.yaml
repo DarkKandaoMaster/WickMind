@@ -1,0 +1,90 @@
+id: ai-platform-photo-label-filter-complete
+topic: ai-platform
+title: 拍照识物挑标签
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  校园自然社要给照片配标签，请帮同学从识物平台的返回结果中找出最可信的标签，再列出所有达标标签。置信度越高，表示平台对这个标签越有把握。
+
+  输入：第一行是阈值（0～1）。第二行是一个 JSON 对象，其中 results 是非空列表；每项的 label 是不含空格的标签名，score 是 0～1 的置信度。最高分唯一。
+
+  输出：第一行输出置信度最高的标签名，即使它未达标也要输出。第二行按原顺序输出置信度不低于阈值的所有标签名，用一个空格分隔；若没有，输出“无”。例如阈值为 0.8，树木、银杏、落叶的置信度依次为 0.8、0.95、0.4，则第一行输出“银杏”，第二行输出“树木 银杏”。
+starter: |
+  import json
+
+  threshold = float(input())
+  results = json.loads(input())["results"]
+  best = results[0]
+  selected = []
+  for item in results:
+      # TODO：如果当前标签的分数更高，就把它记为目前最可信的标签
+      pass
+      # TODO：如果当前标签的分数达标，就把标签名加到列表末尾
+      pass
+  print(best["label"])
+  if selected:
+      print(" ".join(selected))
+  else:
+      print("无")
+solution: |
+  import json
+
+  threshold = float(input())
+  results = json.loads(input())["results"]
+  best = results[0]
+  selected = []
+  for item in results:
+      if item["score"] > best["score"]:
+          best = item
+      if item["score"] >= threshold:
+          selected.append(item["label"])
+  print(best["label"])
+  if selected:
+      print(" ".join(selected))
+  else:
+      print("无")
+tests:
+- name: 树木恰好达标，银杏最高
+  stdin: |
+    0.8
+    {"results":[{"label":"树木","score":0.8},{"label":"银杏","score":0.95},{"label":"落叶","score":0.4}]}
+  expected: |
+    银杏
+    树木 银杏
+- name: 没有标签达标
+  stdin: |
+    0.9
+    {"results":[{"label":"水面","score":0.5},{"label":"荷叶","score":0.7}]}
+  expected: |
+    荷叶
+    无
+- name: 跳过中间未达标的标签
+  stdin: |
+    0.6
+    {"results":[{"label":"竹子","score":0.92},{"label":"草地","score":0.3},{"label":"绿叶","score":0.75}]}
+  expected: |
+    竹子
+    竹子 绿叶
+- name: 零阈值包含零分标签
+  stdin: |
+    0
+    {"results":[{"label":"花朵","score":0},{"label":"蝴蝶","score":0.85}]}
+  hidden: true
+  expected: |
+    蝴蝶
+    花朵 蝴蝶
+- name: 单个满分标签恰好达标
+  stdin: |
+    1
+    {"results":[{"label":"松果","score":1}]}
+  hidden: true
+  expected: |
+    松果
+    松果
+compare: trim
+hints:
+- 先把第一项当作目前最可信的结果。逐项比较 score，遇到更高分再替换。
+- 找最高分和判断是否达标是两件事，每一项都要分别检查。分数等于阈值也算达标。
+time_limit_ms: 1000

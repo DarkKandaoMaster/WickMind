@@ -1,0 +1,78 @@
+id: sensors-control-classroom-environment-report-complete
+topic: sensors-control
+title: 教室环境播报
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  帮教室里的环境播报器根据传感器测得的温度和湿度，给同学们一句提醒。
+  先看温度：低于18℃播报“偏冷”，高于28℃播报“偏热”。温度在18℃到28℃之间（含两端）时才看湿度：湿度达到70%播报“潮湿”，否则播报“适宜”。例如，输入24.5 75，应播报“潮湿”。
+
+  输入：一行两个数，依次是温度（摄氏度）和湿度（百分数），用一个空格分开，可以有小数，不带单位。
+
+  输出：一行播报词，不加引号或标点。
+starter: |
+  temperature, humidity = input().split()
+  temperature = float(temperature)
+  humidity = float(humidity)
+  # TODO：把下面三个 False 分别换成偏冷、偏热、潮湿的判断条件
+  cold = False
+  hot = False
+  damp = False
+  if cold:
+      print("偏冷")
+  elif hot:
+      print("偏热")
+  elif damp:
+      print("潮湿")
+  else:
+      print("适宜")
+solution: |
+  temperature, humidity = input().split()
+  temperature = float(temperature)
+  humidity = float(humidity)
+  cold = temperature < 18
+  hot = temperature > 28
+  damp = humidity >= 70
+  if cold:
+      print("偏冷")
+  elif hot:
+      print("偏热")
+  elif damp:
+      print("潮湿")
+  else:
+      print("适宜")
+tests:
+- name: 温度适中但潮湿
+  stdin: |
+    24.5 75
+  expected: |
+    潮湿
+- name: 低温时优先报冷
+  stdin: |
+    17.9 82
+  expected: |
+    偏冷
+- name: 高温时优先报热
+  stdin: |
+    28.1 74
+  expected: |
+    偏热
+- name: 温度在下限且湿度刚达阈值
+  stdin: |
+    18 70
+  hidden: true
+  expected: |
+    潮湿
+- name: 温度在上限且湿度略低于阈值
+  stdin: |
+    28 69.9
+  hidden: true
+  expected: |
+    适宜
+compare: trim
+hints:
+- 温度正好是18℃或28℃时，都不算偏冷或偏热。
+- “达到70%”包括正好等于70%。
+time_limit_ms: 1000

@@ -1,0 +1,62 @@
+id: bayes-positive-test-probability-complete
+topic: bayes
+title: 阳性后的患病概率
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮校医制作一个概率计算器，估算一名随机受检者在检测结果为阳性时真正患病的概率。
+  阳性结果可能来自患病者，也可能是未患病者被误报。例如，患病率为 1%、灵敏度为 99%、误报率为 5% 时，阳性者中约有六分之一真正患病。
+
+  输入：一行三个数，用空格分开，依次为患病率、灵敏度（患病者测出阳性的概率）、误报率（未患病者测出阳性的概率）。三个数均在 0 到 1 之间（含两端），如 1% 输入为 0.01。保证阳性结果出现的概率大于 0。
+
+  输出：一行一个小数，表示检测阳性时真正患病的概率，保留 3 位小数，不转换成百分数。
+starter: |
+  prevalence, sensitivity, false_alarm_rate = map(float, input().split())
+  # TODO：算出随机受检者既患病又测出阳性的概率
+  true_positive = 0.0
+  # TODO：算出随机受检者未患病却测出阳性的概率
+  false_positive = 0.0
+  # TODO：算出所有阳性结果中真正患病的比例
+  posterior = 0.0
+  print(f"{posterior:.3f}")
+solution: |
+  prevalence, sensitivity, false_alarm_rate = map(float, input().split())
+  true_positive = prevalence * sensitivity
+  false_positive = (1 - prevalence) * false_alarm_rate
+  posterior = true_positive / (true_positive + false_positive)
+  print(f"{posterior:.3f}")
+tests:
+- name: 患病率为百分之一的典型筛查
+  stdin: |
+    0.01 0.99 0.05
+  expected: |
+    0.167
+- name: 检测性能相同但患病率更高
+  stdin: |
+    0.10 0.99 0.05
+  expected: |
+    0.688
+- name: 降低误报率后重新判断
+  stdin: |
+    0.01 0.99 0.01
+  expected: |
+    0.500
+- name: 未患病者不会被误报
+  stdin: |
+    0.04 0.85 0
+  hidden: true
+  expected: |
+    1.000
+- name: 两类人测出阳性的概率相同
+  stdin: |
+    0.25 0.40 0.40
+  hidden: true
+  expected: |
+    0.250
+compare: trim
+hints:
+- 可以想象有一万人参加检测：先按患病率分成两组，再分别估算每组有多少人测出阳性。
+- 已知这名受检者是阳性，比较范围就缩小到了所有测出阳性的人，而不是所有参加检测的人。
+time_limit_ms: 1000

@@ -1,0 +1,75 @@
+id: neural-network-game-recommendation-network-complete
+topic: neural-network
+title: 小游戏推荐分
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  帮游戏社的小程序根据同学对解谜和竞速的喜爱程度，算出一款小游戏的推荐分。
+  补全程序，使用给定的权重做一次前向传播。设解谜喜爱度为 x，竞速喜爱度为 y。隐藏层的两个神经元分别计算 2*x-y-1 和 x+2*y-3，再各自经过 ReLU：负数变成 0，其余不变。把两个结果依次记为 a、b。输出层计算 0.5*a+b+1，不再经过 ReLU。
+  例如，输入 3 2 时，两个隐藏层结果分别为 3 和 4，推荐分为 6.5。
+
+  输入：一行两个 0 到 5 之间的整数 x 和 y，用一个空格分开。
+
+  输出：一行一个推荐分，保留 1 位小数。
+starter: |
+  def relu(value):
+      # TODO：如果传入的是负数就返回 0，否则返回原数
+      return 0
+
+  puzzle, racing = input().split()
+  puzzle = int(puzzle)
+  racing = int(racing)
+  # TODO：按题面分别算出两个神经元的值，再用 relu 处理各自的值
+  first_hidden = 0
+  second_hidden = 0
+  # TODO：用两个隐藏层结果算出推荐分
+  score = 0
+  print(f"{score:.1f}")
+solution: |
+  def relu(value):
+      if value < 0:
+          return 0
+      return value
+
+  puzzle, racing = input().split()
+  puzzle = int(puzzle)
+  racing = int(racing)
+  first_hidden = relu(2 * puzzle - racing - 1)
+  second_hidden = relu(puzzle + 2 * racing - 3)
+  score = 0.5 * first_hidden + second_hidden + 1
+  print(f"{score:.1f}")
+tests:
+- name: 两个神经元都输出正数
+  stdin: |
+    3 2
+  expected: |
+    6.5
+- name: 第一个神经元截去负数
+  stdin: |
+    1 4
+  expected: |
+    7.0
+- name: 第二个神经元截去负数
+  stdin: |
+    2 0
+  expected: |
+    2.5
+- name: 喜爱度都为零
+  stdin: |
+    0 0
+  hidden: true
+  expected: |
+    1.0
+- name: 第一个加权结果恰好为零
+  stdin: |
+    3 5
+  hidden: true
+  expected: |
+    11.0
+compare: trim
+hints:
+- 两个隐藏层神经元都从同一对喜爱度出发，第二个不用等第一个的结果。
+- 先分别处理两个神经元算出的负数，再把处理后的结果交给输出层。
+time_limit_ms: 1000

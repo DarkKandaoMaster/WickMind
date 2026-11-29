@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第14课 声音的智能生成
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：教学指南 人工智能专册 第14课 声音的智能生成
 # 场景：清晨的校园广播工作室里，两位学生正在试听合成的诗词朗读，挑选适合播出的版本。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -34,3 +34,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 声音生成与播出}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

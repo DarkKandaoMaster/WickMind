@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:57）：人教版 选必 4 2.2 回归算法
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：人教版 选必 4 2.2 回归算法
 # 场景：烘焙工作室里，学生把一只空蛋糕圈放在不同尺寸的同款蛋糕之间，准备用已有售价估算这个尺寸的价格。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -35,3 +35,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 回归预测五问}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 76.0, y: 24.0, icon: code, label: 写代码, sub: Python · 自动判题}

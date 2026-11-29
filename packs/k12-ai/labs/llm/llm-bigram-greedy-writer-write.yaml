@@ -1,0 +1,79 @@
+id: llm-bigram-greedy-writer-write
+topic: llm
+title: 校园广播接词机
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  帮校园广播站做一台接词机，让它照着旧稿里的用词习惯续写。从给定的开头词出发，每次只看当前词，选旧稿中紧跟在它后面次数最多的词接上，再把新词当作当前词。保证有后继时，次数最多的后继只有一个。这条规则只看搭配，不核实内容真假。
+
+  输入：第一行是一段已分词的旧稿，含 1～50 个词，词之间用一个空格分开。第二行是开头词和整数 n，用一个空格分开，表示最多再接 n 个词（0～20）。
+
+  输出：一行，从开头词起输出完整结果，词之间用一个空格分开。当前词没有后继就停；没接上新词时只输出开头词。
+
+  例如，旧稿为“今天 有 雨 明天 有 风 周末 有 风”，第二行为“今天 3”，应输出“今天 有 风 周末”。
+starter: |
+  words = input().split()
+  start, limit = input().split()
+  limit = int(limit)
+  # TODO：从开头词出发，每次找出最常跟在当前词后面的词，最后输出接好的词串
+solution: |
+  words = input().split()
+  start, limit = input().split()
+  limit = int(limit)
+  result = [start]
+  current = start
+  for step in range(limit):
+      counts = {}
+      for index in range(len(words) - 1):
+          if words[index] == current:
+              following = words[index + 1]
+              counts[following] = counts.get(following, 0) + 1
+      if not counts:
+          break
+      best_count = 0
+      for following in counts:
+          if counts[following] > best_count:
+              best_count = counts[following]
+              current = following
+      result.append(current)
+  print(' '.join(result))
+tests:
+- name: 按搭配次数续写天气
+  stdin: |
+    今天 有 雨 明天 有 风 周末 有 风
+    今天 3
+  expected: |
+    今天 有 风 周末
+- name: 接到末词提前停止
+  stdin: |
+    请 欣赏 校园 歌曲
+    欣赏 5
+  expected: |
+    欣赏 校园 歌曲
+- name: 重复搭配仍按步数停止
+  stdin: |
+    加油 奔跑 加油 奔跑
+    加油 5
+  expected: |
+    加油 奔跑 加油 奔跑 加油 奔跑
+- name: 开头词不在旧稿中
+  stdin: |
+    午间 播报
+    晚间 4
+  hidden: true
+  expected: |
+    晚间
+- name: 续写零个词
+  stdin: |
+    今日 晴朗
+    今日 0
+  hidden: true
+  expected: |
+    今日
+compare: trim
+hints:
+- 每接一个词，都可以重新扫一遍旧稿。只扫到倒数第二个词，这样每个被检查的位置右边都有词。
+- 用字典给当前词的各种后继计数。字典为空就停，否则把次数最多的后继加入结果。
+time_limit_ms: 1000

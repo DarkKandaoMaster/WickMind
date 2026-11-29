@@ -1,0 +1,84 @@
+id: face-recognition-face-feature-match-complete
+topic: face-recognition
+title: 模拟刷脸开锁
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  请帮科技社的模拟门锁比对两组虚构的人脸特征，判断是否开锁。把同一位置上两个数的差取绝对值，再把这些绝对值加起来。总和小于阈值才开锁，等于阈值也不开锁。例如，登记特征是2 5 8，本次特征是3 3 8，总和是1＋2＋0＝3，阈值是4时开锁。
+
+  输入：第一行是登记特征，第二行是本次特征，每行各有3个整数，用空格分隔。第三行是一个正整数，表示阈值。
+
+  输出：只输出一行，开锁时输出“开锁”，否则输出“不开锁”（不含引号）。
+starter: |
+  registered = input().split()
+  current = input().split()
+  threshold = int(input())
+  total = 0
+  for position in range(3):
+      saved_value = int(registered[position])
+      new_value = int(current[position])
+      # TODO：算出这两个数的差的绝对值，再把它加到总和里
+      pass
+  if total < threshold:
+      print("开锁")
+  else:
+      print("不开锁")
+solution: |
+  registered = input().split()
+  current = input().split()
+  threshold = int(input())
+  total = 0
+  for position in range(3):
+      saved_value = int(registered[position])
+      new_value = int(current[position])
+      difference = abs(saved_value - new_value)
+      total = total + difference
+  if total < threshold:
+      print("开锁")
+  else:
+      print("不开锁")
+tests:
+- name: 题面示例：总和小于阈值
+  stdin: |
+    2 5 8
+    3 3 8
+    4
+  expected: |
+    开锁
+- name: 三个位置的差加起来超过阈值
+  stdin: |
+    1 4 7
+    3 6 5
+    5
+  expected: |
+    不开锁
+- name: 只有最后一个数不同
+  stdin: |
+    3 6 2
+    3 6 8
+    4
+  expected: |
+    不开锁
+- name: 总和恰好等于阈值
+  stdin: |
+    4 5 6
+    3 7 6
+    3
+  hidden: true
+  expected: |
+    不开锁
+- name: 两组特征完全相同
+  stdin: |
+    0 3 8
+    0 3 8
+    1
+  hidden: true
+  expected: |
+    开锁
+compare: trim
+hints:
+- 只看两个数相差多少，不看谁大谁小。可以用 abs() 取差的绝对值。
+- 每次循环都要保留前面算出的总和，再加上当前位置的差的绝对值。
+time_limit_ms: 1000

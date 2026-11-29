@@ -1,0 +1,89 @@
+id: vision-pixel-bounding-box-write
+topic: vision
+title: 给叶片画框
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  请帮温室机器人在图片上画一个刚好框住叶片的矩形。图中 1 表示叶片，0 表示背景。矩形的边沿着行和列，要用一个尽可能小的框包含所有的 1，即使它们不相连。行从上往下、列从左往右，都从 1 开始编号。例如，一张 4 行 5 列的图只有第 2 行第 3、4 列和第 3 行第 2、3 列是 1，应输出 2 3 2 4。
+
+  输入：第一行是行数和列数，用一个空格分隔，均为 1 到 20 的整数。接下来每行输入图片的一行，包含与列数相同的 0 或 1，相邻数字用一个空格分隔。
+
+  输出：在一行中依次输出上边界行号、下边界行号、左边界列号、右边界列号，用一个空格分隔。如果图中没有 1，输出小写的 none。
+starter: |
+  rows, columns = map(int, input().split())
+  image = []
+  for row in range(rows):
+      image.append(list(map(int, input().split())))
+  # TODO：逐格查看图片，找出所有 1 最上、最下、最左、最右的位置。
+  # TODO：按要求输出四个边界；如果没有找到 1，就输出 none。
+solution: |
+  rows, columns = map(int, input().split())
+  image = []
+  for row in range(rows):
+      image.append(list(map(int, input().split())))
+
+  top = rows + 1
+  bottom = 0
+  left = columns + 1
+  right = 0
+  for row in range(rows):
+      for column in range(columns):
+          if image[row][column] == 1:
+              top = min(top, row + 1)
+              bottom = max(bottom, row + 1)
+              left = min(left, column + 1)
+              right = max(right, column + 1)
+
+  if bottom == 0:
+      print('none')
+  else:
+      print(top, bottom, left, right)
+tests:
+- name: 叶片占据中间两行
+  stdin: |
+    4 5
+    0 0 0 0 0
+    0 0 1 1 0
+    0 1 1 0 0
+    0 0 0 0 0
+  expected: |
+    2 3 2 4
+- name: 图片里没有叶片
+  stdin: |
+    2 3
+    0 0 0
+    0 0 0
+  expected: |
+    none
+- name: 只有一个叶片像素
+  stdin: |
+    3 4
+    0 0 0 0
+    0 0 0 1
+    0 0 0 0
+  expected: |
+    2 2 4 4
+- name: 单行中的分散像素
+  stdin: |
+    1 5
+    0 1 0 0 1
+  hidden: true
+  expected: |
+    1 1 2 5
+- name: 对角像素撑满全图
+  stdin: |
+    4 3
+    0 0 1
+    0 0 0
+    0 0 0
+    1 0 0
+  hidden: true
+  expected: |
+    1 4 1 3
+compare: trim
+hints:
+- 从上到下逐行查看。遇到 1 时，用它的行号更新最小和最大行号，用它的列号更新最小和最大列号。
+- 列表的下标从 0 开始，比题目要输出的行号或列号小 1。
+time_limit_ms: 1000

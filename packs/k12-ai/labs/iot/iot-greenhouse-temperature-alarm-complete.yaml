@@ -1,0 +1,91 @@
+id: iot-greenhouse-temperature-alarm-complete
+topic: iot
+title: 大棚高温报警器
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  大棚温度传感器通过网络把读数传到云平台，请帮管理员统计超温次数，判断是否需要报警。只有读数大于阈值才算超温。只要出现过连续3次超温，就要报警；之后即使降温，也要统计完全部读数。
+
+  输入：第一行是整数阈值。第二行是按采集顺序排列的整数温度，用空格分隔；没有读数时该行为空行。
+
+  输出：第一行输出超温总次数。第二行输出“报警”或“正常”（不带引号）。没有读数时输出0和正常，分两行。例如阈值为30，读数为29 31 32 33 28 34时，两行依次输出4和报警。
+starter: |
+  threshold = int(input())
+  readings = input().split()
+  high_count = 0
+  streak = 0
+  status = "正常"
+  for reading in readings:
+      temperature = int(reading)
+      if temperature > threshold:
+          # TODO：把超温总次数和当前连续超温次数各加一
+          pass
+          if streak >= 3:
+              status = "报警"
+      else:
+          # TODO：这次没有超温，把连续超温次数清零
+          pass
+  print(high_count)
+  print(status)
+solution: |
+  threshold = int(input())
+  readings = input().split()
+  high_count = 0
+  streak = 0
+  status = "正常"
+  for reading in readings:
+      temperature = int(reading)
+      if temperature > threshold:
+          high_count += 1
+          streak += 1
+          if streak >= 3:
+              status = "报警"
+      else:
+          streak = 0
+  print(high_count)
+  print(status)
+tests:
+- name: 报警后继续统计
+  stdin: |
+    30
+    29 31 32 33 28 34
+  expected: |
+    4
+    报警
+- name: 等于阈值打断连续超温
+  stdin: |
+    25
+    26 27 25 28 29
+  expected: |
+    4
+    正常
+- name: 最后一次刚好触发报警
+  stdin: |
+    28
+    27 29 31 30
+  expected: |
+    3
+    报警
+- name: 没有读数
+  stdin: |+
+    30
+
+  hidden: true
+  expected: |
+    0
+    正常
+- name: 只有两次连续超温
+  stdin: |
+    20
+    21 22
+  hidden: true
+  expected: |
+    2
+    正常
+compare: trim
+hints:
+- 总次数记下所有超温读数，连续次数只记从上一次没有超温之后到现在的超温读数。
+- 遇到等于阈值的读数也要中断连续计数，但不要清空总次数或取消已经触发的报警。
+time_limit_ms: 1000

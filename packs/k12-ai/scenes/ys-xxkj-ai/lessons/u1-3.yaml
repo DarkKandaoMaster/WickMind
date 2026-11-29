@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第3课 人工智能的实现方式
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：教学指南 人工智能专册 第3课 人工智能的实现方式
 # 场景：步态实验室里，学生正在观察机器人迈上软坡，以它怎样学会走稳为切入点，比较人工智能的三种实现方式。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -35,3 +35,7 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 辨方法分清训练推理}
+- id: code
+  kind: code
+  topic: neuron
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

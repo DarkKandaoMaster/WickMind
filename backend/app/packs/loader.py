@@ -79,6 +79,7 @@ IMAGE_EXTS = (".webp", ".png", ".jpg", ".jpeg", ".svg")
 ASSET_EXTS = IMAGE_EXTS + (".mp3",)
 ASSET_ROOTS = ("scenes", "stories", "games")   # GET /api/pack/{pack}/asset/{path} 只开放这几个目录
 _SCENE_ID = re.compile(r"^[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*$")
+_HAS_LABS_CACHE: dict[tuple[str, str], tuple[tuple, bool]] = {}   # Pack.has_labs：(labs 目录, 学段) → (文件签名, 结果)
 _SHA1 = re.compile(r"^[0-9a-f]{40}$")
 _NUMBER = re.compile(r"^\d+(?:\.\d+)*$")
 _H2 = re.compile(r"^##\s+(.+?)\s*$", re.M)
@@ -977,7 +978,7 @@ class Pack(BaseModel):
 
         解析后：style 有值；title 有值（缺省 = 课号 + 课名）；每个活动的 topic 填好（缺省 = 本课第一个知识点）；
         学段没开放的模态的活动去掉；通用场景里没有预制内容可出的活动（没有演示 / 没有小游戏配置 / 没有预生成绘本 /
-        没有编程题）也去掉；暂未收录的课没有活动，只留 unmapped_title / unmapped_ask（占位已代入；已收录的课这两个是 None）。教材 / 课不存在、学段没有 scene_style 且没有专属场景 → None。"""
+        没有编程题）也去掉；专属场景的 code 活动在知识点没有本学段能用的编程题时也去掉；暂未收录的课没有活动，只留 unmapped_title / unmapped_ask（占位已代入；已收录的课这两个是 None）。教材 / 课不存在、学段没有 scene_style 且没有专属场景 → None。"""
         tb = self.textbook(textbook_id)
         hit = tb.lesson(lesson_id) if tb else None
         if tb is None or hit is None:
@@ -1036,6 +1037,8 @@ class Pack(BaseModel):
             a.topic = a.topic or topic_ids[0]
             if sc.default and not self._default_activity_ok(a, pid):
                 continue
+            if a.kind == "code" and not sc.default and not self.has_labs(a.topic, pid):
+                continue  # 专属场景写了"写代码"，但这个知识点没有本学段能用的编程题：不放入口
             kept.append(a)
         sc.activities = kept
         if sc.free_ask is not None and any(a.entry.overlaps(sc.free_ask) for a in kept):
@@ -1060,9 +1063,25 @@ class Pack(BaseModel):
             a.game, a.config = files[0], None
             return True
         if a.kind == "code":
-            d = self.dir / "labs" / t.id
-            return d.is_dir() and any(d.glob("*.yaml"))
+            return self.has_labs(t.id, profile_id)
         return True
+
+    def has_labs(self, topic_id: str | None, profile_id: str | None = None) -> bool:
+        """这个知识点有没有这个学段能用的编程题（labs/<topic>/*.yaml，题目 profiles 没写或包含该学段；读不了的题不算）。"""
+        d = self.dir / "labs" / (topic_id or "")
+        if not topic_id or not _SCENE_ID.match(topic_id) or not d.is_dir() or not any(d.glob("*.yaml")):
+            return False
+        files = sorted(d.glob("*.yaml"))
+        sig = tuple((f.name, f.stat().st_mtime_ns) for f in files)
+        key = (str(d), profile_id or "")
+        hit = _HAS_LABS_CACHE.get(key)
+        if hit is not None and hit[0] == sig:
+            return hit[1]
+        from ..agent import labbank  # 编程题 schema 归 agent/labbank 管
+
+        ok = bool(labbank.load_labs(self.dir, topic_id, profile_id))
+        _HAS_LABS_CACHE[key] = (sig, ok)
+        return ok
 
     def game_files(self, topic_id: str | None, profile_id: str | None, game: str | None = None) -> list[str]:
         """games/<topic>.<profile>.<game>.yaml 里的 game id（按文件名排序）；topic / profile 为 None 时不限。"""

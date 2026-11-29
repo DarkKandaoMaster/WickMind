@@ -18,6 +18,7 @@
 | hints          | 否   | 主语言的提示，最多 2 条，用完才出"看参考答案" |
 | time_limit_ms  | 否   | 每个用例的墙钟上限（不超过 settings [coderun] run_timeout_s；Python 再乘 python_time_factor） |
 | variants       | 否   | 其它语言版本 {c / cpp / py: {starter, solution, hints?}}（三语言契约 §1） |
+| profiles       | 否   | 限定学段（profile id 列表，例 [p4]）；不写 = 该知识点所有学段都能用（``for_profile`` 过滤；verify_labs 核对 profile 存在） |
 
 ``variants``：键 ∈ c / cpp / py（python / c++ 等写法归一），不能与主语言 lang 相同，每种语言最多一次；
 每个版本必须有 starter / solution，hints 可省（省略 = 用顶层 hints，最多 2 条）。
@@ -146,6 +147,25 @@ class Lab(BaseModel):
     hints: list[str] = Field(default_factory=list)
     time_limit_ms: int | None = None
     variants: dict[Literal["c", "cpp", "py"], LabVariant] = Field(default_factory=dict)
+    profiles: list[str] = Field(default_factory=list)
+
+    @field_validator("profiles", mode="before")
+    @classmethod
+    def _profiles(cls, v):
+        if v is None:
+            return []
+        if isinstance(v, str):
+            v = [v]
+        if not isinstance(v, list):
+            raise ValueError("profiles 应是 profile id 的列表")
+        out = [str(x).strip() for x in v if str(x).strip()]
+        if len(out) != len(set(out)):
+            raise ValueError(f"profiles 有重复：{out}")
+        return out
+
+    def for_profile(self, profile_id: str | None) -> bool:
+        """这道题给不给这个学段用（没写 profiles = 都给；profile_id 为空也给）。"""
+        return not self.profiles or not profile_id or profile_id in self.profiles
 
     @field_validator("id")
     @classmethod
@@ -297,8 +317,9 @@ def load_file(path: Path | str) -> Lab:
     return lab
 
 
-def load_labs(pack_dir: Path | str, topic_id: str | None) -> list[Lab]:
+def load_labs(pack_dir: Path | str, topic_id: str | None, profile_id: str | None = None) -> list[Lab]:
     """读 ``<pack_dir>/labs/<topic_id>/*.yaml``（按文件名排序）；目录不存在返回 []。
+    给了 profile_id 时只留这个学段能用的题（题目 ``profiles`` 没写或包含它）。
 
     单个文件不合法时记日志并跳过（不让一道坏题拖垮整个知识点的编程步骤；verify_labs 会把它找出来）。
     """
@@ -319,7 +340,8 @@ def load_labs(pack_dir: Path | str, topic_id: str | None) -> list[Lab]:
             log.warning("编程题 id 重复，跳过 %s", p)
             continue
         seen.add(lab.id)
-        out.append(lab)
+        if lab.for_profile(profile_id):
+            out.append(lab)
     return out
 
 

@@ -1,0 +1,131 @@
+id: kmeans-water-stations-complete
+topic: kmeans
+title: 饮水点搬到哪里
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  帮运动会志愿者根据同学们在操场上的位置，调整临时饮水点的位置。
+  只做一轮：先把每位同学分给直线距离最近的饮水点，分组时饮水点不动。再把各饮水点移到本组同学的平均位置，横、纵坐标分别求平均。例如，初始饮水点为 (0,0)、(8,6)，同学位于 (1,0)、(2,2)、(7,6)、(8,4)，则新位置依次为 (1.50,1.00)、(7.50,5.00)。
+
+  输入：第一行是同学人数 n 和饮水点数 k（1≤k≤n≤20）。接下来 k 行依次给出饮水点的初始坐标，再接下来 n 行给出同学的坐标。每行两个整数用一个空格分隔，坐标按先横后纵的顺序给出，均在 0 到 50 之间。保证每位同学都有唯一最近的饮水点，且每组都有人。
+
+  输出：按饮水点的输入顺序输出 k 行，每行是新位置的横、纵坐标，用一个空格分隔，均保留 2 位小数。
+starter: |
+  student_count, station_count = map(int, input().split())
+  stations = []
+  for index in range(station_count):
+      stations.append(list(map(int, input().split())))
+  sum_x = [0] * station_count
+  sum_y = [0] * station_count
+  counts = [0] * station_count
+  for student in range(student_count):
+      x, y = map(int, input().split())
+      nearest = 0
+      best_distance = None
+      for index in range(station_count):
+          center_x, center_y = stations[index]
+          # TODO：用横、纵坐标之差算出到这个饮水点的距离平方
+          distance = 0
+          if best_distance is None or distance < best_distance:
+              best_distance = distance
+              nearest = index
+      sum_x[nearest] += x
+      sum_y[nearest] += y
+      counts[nearest] += 1
+  for index in range(station_count):
+      # TODO：分别算出这组同学的平均横坐标和平均纵坐标
+      new_x, new_y = 0, 0
+      print(f"{new_x:.2f} {new_y:.2f}")
+solution: |
+  student_count, station_count = map(int, input().split())
+  stations = []
+  for index in range(station_count):
+      stations.append(list(map(int, input().split())))
+  sum_x = [0] * station_count
+  sum_y = [0] * station_count
+  counts = [0] * station_count
+  for student in range(student_count):
+      x, y = map(int, input().split())
+      nearest = 0
+      best_distance = None
+      for index in range(station_count):
+          center_x, center_y = stations[index]
+          distance = (x - center_x) ** 2 + (y - center_y) ** 2
+          if best_distance is None or distance < best_distance:
+              best_distance = distance
+              nearest = index
+      sum_x[nearest] += x
+      sum_y[nearest] += y
+      counts[nearest] += 1
+  for index in range(station_count):
+      new_x = sum_x[index] / counts[index]
+      new_y = sum_y[index] / counts[index]
+      print(f"{new_x:.2f} {new_y:.2f}")
+tests:
+- name: 两个饮水点各分两人
+  stdin: |
+    4 2
+    0 0
+    8 6
+    1 0
+    2 2
+    7 6
+    8 4
+  expected: |
+    1.50 1.00
+    7.50 5.00
+- name: 组内人数不同
+  stdin: |
+    4 2
+    6 6
+    1 1
+    5 6
+    1 2
+    6 5
+    6 6
+  expected: |
+    5.67 5.67
+    1.00 2.00
+- name: 三个饮水点按原顺序输出
+  stdin: |
+    4 3
+    0 8
+    8 0
+    0 0
+    1 1
+    7 1
+    1 7
+    0 6
+  expected: |
+    0.50 6.50
+    7.00 1.00
+    1.00 1.00
+- name: 只有一个饮水点
+  stdin: |
+    3 1
+    0 0
+    2 4
+    2 4
+    3 5
+  hidden: true
+  expected: |
+    2.33 4.33
+- name: 先分完组再移动
+  stdin: |
+    3 2
+    0 0
+    8 0
+    1 8
+    3 0
+    8 1
+  hidden: true
+  expected: |
+    2.00 4.00
+    8.00 1.00
+compare: trim
+hints:
+- 直线距离越小，它的平方也越小，所以比较时不用开平方。
+- 每个饮水点分别记下横坐标总和、纵坐标总和和人数。等所有同学都分好组，再求平均。
+time_limit_ms: 1000

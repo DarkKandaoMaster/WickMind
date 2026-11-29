@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第5课 文本处理的基本单位
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：教学指南 人工智能专册 第5课 文本处理的基本单位
 # 场景：文本研究站里，一位学生给反复相邻的两枚色块扣上透明夹，让它们成为一个整体，模拟机器从文本中合并词元的过程。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -34,3 +34,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 分词与词表}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 76.0, y: 24.0, icon: code, label: 写代码, sub: Python · 自动判题}

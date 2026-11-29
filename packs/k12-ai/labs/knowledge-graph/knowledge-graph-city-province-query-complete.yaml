@@ -1,0 +1,85 @@
+id: knowledge-graph-city-province-query-complete
+topic: knowledge-graph
+title: 城市属于哪个省
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  帮地理社团的小助手查一查：同学问的城市属于哪个省？
+  每条知识写成“实体 关系 实体”。只看第一个实体是所查城市、关系是“属于”的记录，第三个实体就是省名。例如，有“西湖 位于 杭州”和“杭州 属于 浙江”两条记录，查杭州应回答浙江。
+
+  输入：第一行是记录数 n（0～10）。接下来 n 行每行一条记录，三个词用一个空格分开。最后一行是所查城市名。符合条件的记录最多一条。
+
+  输出：一行，写出查到的省名。没有符合条件的记录时输出“未查到”（不含引号）。
+starter: |
+  record_count = int(input())
+  records = []
+  for index in range(record_count):
+      record = input().split()
+      records.append(record)
+  city = input()
+  answer = "未查到"
+  for first, relation, last in records:
+      # TODO：如果第一个实体是所查城市，而且关系是“属于”，就把第三个实体记为答案
+      pass
+  print(answer)
+solution: |
+  record_count = int(input())
+  records = []
+  for index in range(record_count):
+      record = input().split()
+      records.append(record)
+  city = input()
+  answer = "未查到"
+  for first, relation, last in records:
+      if first == city and relation == "属于":
+          answer = last
+  print(answer)
+tests:
+- name: 从两条知识中查杭州
+  stdin: |
+    2
+    西湖 位于 杭州
+    杭州 属于 浙江
+    杭州
+  expected: |
+    浙江
+- name: 区分不同城市
+  stdin: |
+    3
+    南京 属于 江苏
+    武汉 属于 湖北
+    广州 属于 广东
+    武汉
+  expected: |
+    湖北
+- name: 城市相同但关系不同
+  stdin: |
+    2
+    成都 邻近 德阳
+    德阳 属于 四川
+    成都
+  expected: |
+    未查到
+- name: 没有任何记录
+  stdin: |
+    0
+    长沙
+  hidden: true
+  expected: |
+    未查到
+- name: 城市只在第三个位置
+  stdin: |
+    2
+    崂山 位于 青岛
+    济南 属于 山东
+    青岛
+  hidden: true
+  expected: |
+    未查到
+compare: trim
+hints:
+- 把每条记录读成一句话：谁（first），和谁（last），是什么关系（relation）？只看到城市名还不够，要看它出现在哪个位置。
+- 可以用 and 连接两个判断。只有两个判断都成立时，才改动答案。
+time_limit_ms: 1000

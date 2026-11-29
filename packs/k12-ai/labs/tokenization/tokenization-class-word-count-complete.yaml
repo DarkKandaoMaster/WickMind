@@ -1,0 +1,87 @@
+id: tokenization-class-word-count-complete
+topic: tokenization
+title: 班级留言词频榜
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  帮班长统计班级留言里一共有多少个词、多少个不同的词，并找出出现次数最多的词。重复的词每出现一次，都要计入总词数。例如，“喜欢 篮球 也 喜欢 跑步”共有 5 个词、4 个不同的词，出现次数最多的是“喜欢”。
+
+  输入：一行已经分好词的留言，相邻的词用一个空格隔开。至少有一个词，且出现次数最多的词只有一个。
+
+  输出：共三行，第一行输出总词数，第二行输出不同的词数，第三行输出出现次数最多的词。
+starter: |
+  words = input().split()
+  counts = {}
+  for word in words:
+      if word not in counts:
+          counts[word] = 0
+      # TODO：把这个词的出现次数加一
+      pass
+  most_common = words[0]
+  for word in words:
+      if counts[word] > counts[most_common]:
+          # TODO：把出现次数更多的词记下来
+          pass
+  print(len(words))
+  # TODO：输出不同的词数
+  print(0)
+  print(most_common)
+solution: |
+  words = input().split()
+  counts = {}
+  for word in words:
+      if word not in counts:
+          counts[word] = 0
+      counts[word] += 1
+  most_common = words[0]
+  for word in words:
+      if counts[word] > counts[most_common]:
+          most_common = word
+  print(len(words))
+  print(len(counts))
+  print(most_common)
+tests:
+- name: 留言里的喜欢
+  stdin: |
+    喜欢 篮球 也 喜欢 跑步
+  expected: |
+    5
+    4
+    喜欢
+- name: 高频词不在开头
+  stdin: |
+    今天 加油 明天 加油
+  expected: |
+    4
+    3
+    加油
+- name: 多种词重复出现
+  stdin: |
+    跳绳 跑步 跳绳 跑步 游泳 跑步
+  expected: |
+    6
+    3
+    跑步
+- name: 只有一个词
+  stdin: |
+    早安
+  hidden: true
+  expected: |
+    1
+    1
+    早安
+- name: 同一个词连续出现
+  stdin: |
+    谢谢 谢谢 谢谢 谢谢
+  hidden: true
+  expected: |
+    4
+    1
+    谢谢
+compare: trim
+hints:
+- 每读到一个词，就在它原来的次数上加一。相同的词在字典里只占一项。
+- 比较两个词时，要看它们各自出现了多少次，而不是比较词本身。
+time_limit_ms: 1000

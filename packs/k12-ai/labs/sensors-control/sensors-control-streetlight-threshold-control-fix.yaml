@@ -1,0 +1,107 @@
+id: sensors-control-streetlight-threshold-control-fix
+topic: sensors-control
+title: 路灯该关了吗
+mode: fix
+lang: py
+profiles:
+- p4
+goal: |
+  请帮校园管理员修好路灯控制程序，让路灯在天暗时立即亮起，又不会因为车灯短暂照过就熄灭。
+  路灯起初关闭。每读一次亮度，若低于阈值就立即开灯；若连续3次高于阈值，就在第3次关灯。低于或等于阈值都会打断连续计数；等于阈值时灯的状态不变。下面的程序有2处错误，找出来改正。
+
+  输入：第一行是整数阈值。第二行是按时间先后排列的1～20个整数亮度读数，用空格分开。阈值和读数都在0～100之间。
+
+  输出：每个读数对应一行，输出处理该读数后的路灯状态：1表示开，0表示关。例如阈值为50，读数依次为40、60、65、70时，应依次输出1、1、1、0，各占一行。
+starter: |
+  threshold = int(input())
+  readings = input().split()
+  lamp_on = 0
+  bright_count = 0
+  for reading in readings:
+      brightness = int(reading)
+      if brightness > threshold:
+          bright_count += 1
+          if bright_count >= 2:
+              lamp_on = 0
+      else:
+          bright_count = 0
+          if brightness <= threshold:
+              lamp_on = 1
+      print(lamp_on)
+solution: |
+  threshold = int(input())
+  readings = input().split()
+  lamp_on = 0
+  bright_count = 0
+  for reading in readings:
+      brightness = int(reading)
+      if brightness > threshold:
+          bright_count += 1
+          if bright_count >= 3:
+              lamp_on = 0
+      else:
+          bright_count = 0
+          if brightness < threshold:
+              lamp_on = 1
+      print(lamp_on)
+tests:
+- name: 天暗开灯，连续三次亮后关灯
+  stdin: |
+    50
+    40 60 65 70
+  expected: |
+    1
+    1
+    1
+    0
+- name: 等于阈值不能点亮路灯
+  stdin: |
+    30
+    30 29 30
+  expected: |
+    0
+    1
+    1
+- name: 变暗后重新计数
+  stdin: |
+    45
+    20 60 61 42 62 63 64
+  expected: |
+    1
+    1
+    1
+    1
+    1
+    1
+    0
+- name: 等于阈值打断连续计数
+  stdin: |
+    80
+    79 81 82 80 83 84 85
+  hidden: true
+  expected: |
+    1
+    1
+    1
+    1
+    1
+    1
+    0
+- name: 持续明亮后再次变暗
+  stdin: |
+    1
+    0 2 2 2 2 1 0
+  hidden: true
+  expected: |
+    1
+    1
+    1
+    0
+    0
+    0
+    1
+compare: trim
+hints:
+- 从开灯状态开始，把连续三次偏亮的读数逐个代入：灯应该在哪一次熄灭？
+- 如果灯原来是关着的，亮度恰好等于阈值时，要清零的是计数，还是要改变灯的状态？
+time_limit_ms: 1000

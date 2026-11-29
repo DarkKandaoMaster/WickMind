@@ -1,0 +1,85 @@
+id: data-collection-clean-temperature-records-fix
+topic: data-collection
+title: 清洗校园气温记录
+mode: fix
+lang: py
+profiles:
+- p4
+goal: |
+  请帮校园气象站清洗传感器记录，算出有效记录的条数和平均气温。NA 表示缺失；低于 -40℃ 或高于 60℃ 的记录是异常值。缺失和异常记录都不参与统计，-40℃ 和 60℃ 都有效。下面的程序有 2 处错误，找出来改正。
+
+  输入：一行，包含 1～10 条记录，用空格分隔。每条记录是整数气温（单位：℃）或 NA。例如：18 NA 72 20 22。
+
+  输出：共两行。第一行输出有效条数，第二行输出有效气温的平均值，保留 1 位小数。若没有有效记录，两行分别输出 0 和 0.0。上述例子中，两行分别输出 3 和 20.0。
+starter: |
+  records = input().split()
+  valid_count = 0
+  total = 0
+  for record in records:
+      if record == 'NA':
+          continue
+      temperature = int(record)
+      if -40 < temperature <= 60:
+          valid_count += 1
+          total += temperature
+  print(valid_count)
+  if valid_count > 0:
+      average = total / len(records)
+  else:
+      average = 0
+  print(f"{average:.1f}")
+solution: |
+  records = input().split()
+  valid_count = 0
+  total = 0
+  for record in records:
+      if record == 'NA':
+          continue
+      temperature = int(record)
+      if -40 <= temperature <= 60:
+          valid_count += 1
+          total += temperature
+  print(valid_count)
+  if valid_count > 0:
+      average = total / valid_count
+  else:
+      average = 0
+  print(f"{average:.1f}")
+tests:
+- name: 正常气温混有缺失和异常
+  stdin: |
+    18 NA 72 20 22
+  expected: |
+    3
+    20.0
+- name: 有效范围的两个端点
+  stdin: |
+    -40 60
+  expected: |
+    2
+    10.0
+- name: 平均气温需要保留一位小数
+  stdin: |
+    12 13 15
+  expected: |
+    3
+    13.3
+- name: 没有有效记录
+  stdin: |
+    NA -41 61 NA
+  hidden: true
+  expected: |
+    0
+    0.0
+- name: 只有一条有效负温记录
+  stdin: |
+    -41 -7 NA 61
+  hidden: true
+  expected: |
+    1
+    -7.0
+compare: trim
+hints:
+- 把 -40 和 60 分别代入程序的判断条件，看看它们会不会被留下。
+- 算平均值时，问问自己：总和里加了几条记录的气温？
+time_limit_ms: 1000

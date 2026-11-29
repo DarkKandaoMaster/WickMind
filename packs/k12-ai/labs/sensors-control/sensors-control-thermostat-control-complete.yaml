@@ -1,0 +1,109 @@
+id: sensors-control-thermostat-control-complete
+topic: sensors-control
+title: 恒温箱的开与关
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮实验小组给恒温箱写一段程序，根据温度传感器的读数控制加热器。
+  加热器起初是关的。每读到一个温度，低于下限就开，高于上限就关；在上下限之间（含两端）则保持原状态。例如，下限为20、上限为22时，依次读到19、21、23、21，加热器的状态依次是开、开、关、关。
+
+  输入：第一行是温度下限和上限，用一个空格分隔，下限小于上限。第二行是读数个数n（1≤n≤10）。接下来n行，每行一个温度，按测量顺序给出。所有温度的单位都是摄氏度，可以是整数或小数。
+
+  输出：共n行，每行输出处理本次读数后的状态，只写“开”或“关”，不带引号。
+starter: |
+  limits = input().split()
+  lower = float(limits[0])
+  upper = float(limits[1])
+  count = int(input())
+  state = '关'
+  for step in range(count):
+      temperature = float(input())
+      # TODO：比较温度和上下限，该开就开，该关就关，其余时候保持原状态
+      pass
+      print(state)
+solution: |
+  limits = input().split()
+  lower = float(limits[0])
+  upper = float(limits[1])
+  count = int(input())
+  state = '关'
+  for step in range(count):
+      temperature = float(input())
+      if temperature < lower:
+          state = '开'
+      elif temperature > upper:
+          state = '关'
+      print(state)
+tests:
+- name: 同一温度保持不同状态
+  stdin: |
+    20 22
+    4
+    19
+    21
+    23
+    21
+  expected: |
+    开
+    开
+    关
+    关
+- name: 从区间内降到下限以下
+  stdin: |
+    18 21
+    4
+    20
+    18.5
+    17.8
+    19
+  expected: |
+    关
+    关
+    开
+    开
+- name: 小数温度交替越过上下限
+  stdin: |
+    20.5 21.5
+    4
+    20.4
+    21.6
+    20.3
+    21.7
+  expected: |
+    开
+    关
+    开
+    关
+- name: 开关两种状态下恰好读到阈值
+  stdin: |
+    10 12
+    6
+    10
+    9
+    10
+    12
+    13
+    12
+  hidden: true
+  expected: |
+    关
+    开
+    开
+    开
+    关
+    关
+- name: 只测一次且低于零下的下限
+  stdin: |
+    -5 -2
+    1
+    -5.1
+  hidden: true
+  expected: |
+    开
+compare: trim
+hints:
+- 把加热器的状态记在循环外初始化的变量里，这样下一次读数时还记得上一次是开还是关。
+- 读数恰好等于下限或上限时，不需要给状态变量重新赋值，但仍要输出它。
+time_limit_ms: 1000

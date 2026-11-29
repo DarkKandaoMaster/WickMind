@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第19课 聚类辅助推理
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：教学指南 人工智能专册 第19课 聚类辅助推理
 # 场景：在文献整理工作室，两名学生面对混在一起的古书散页，准备尝试按内容相似程度分组。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -34,3 +34,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 聚类原理五问}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

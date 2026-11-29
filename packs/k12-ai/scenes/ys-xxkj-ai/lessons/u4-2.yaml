@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:32）：教学指南 人工智能专册 第17课 知识图谱与智能推理
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：教学指南 人工智能专册 第17课 知识图谱与智能推理
 # 场景：在家谱研究工作室中央，两名学生正摆放《红楼梦》人物木偶，试着从已知的亲子关系推断人物之间的称谓。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -34,3 +34,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 读懂图谱与推理}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

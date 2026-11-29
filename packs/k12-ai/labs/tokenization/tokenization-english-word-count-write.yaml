@@ -1,0 +1,82 @@
+id: tokenization-english-word-count-write
+topic: tokenization
+title: 英语角高频词
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  请帮英语角的小编找出一条英文留言中最常出现的三个词，用来制作词云。先把字母转成小写，把每个标点换成空格，再按空格分词，统计每个词出现的次数。
+
+  输入：一行留言，可以是空行，只含英文字母、空格和四种英文标点（, . ! ?）。
+
+  输出：按次数从多到少输出前 3 个不同的词，次数相同按字母序从小到大排列。每行输出一个小写词和它的次数，中间用一个空格隔开。不足 3 个词就全部输出；没有词则输出 EMPTY。
+
+  示例输入：
+  Music,art! MUSIC and art. Music!
+  示例输出：
+  music 3
+  art 2
+  and 1
+starter: |
+  message = input()
+  # TODO：把字母转成小写，把标点换成空格，再拆出单词。
+  # TODO：统计每个词出现的次数，按题目要求输出结果。
+solution: |
+  message = input().lower()
+  for mark in ',.!?':
+      message = message.replace(mark, ' ')
+  counts = {}
+  for word in message.split():
+      if word not in counts:
+          counts[word] = 0
+      counts[word] += 1
+
+  def rank_key(word):
+      return (-counts[word], word)
+
+  ranked_words = sorted(counts, key=rank_key)
+  if not ranked_words:
+      print('EMPTY')
+  for word in ranked_words[:3]:
+      print(word, counts[word])
+tests:
+- name: 合并大小写并统计次数
+  stdin: |
+    Music,art! MUSIC and art. Music!
+  expected: |
+    music 3
+    art 2
+    and 1
+- name: 四词同频取前三
+  stdin: |
+    pear orange apple banana
+  expected: |
+    apple 1
+    banana 1
+    orange 1
+- name: 连续标点且不足三个词
+  stdin: |
+    Read?!write...READ
+  expected: |
+    read 2
+    write 1
+- name: 只有标点和空格没有词
+  stdin: |
+    ... ?!
+  hidden: true
+  expected: |
+    EMPTY
+- name: 末位同频按字母序取舍
+  stdin: |
+    Tea tea TEA! milk,milk? pear  apple.
+  hidden: true
+  expected: |
+    tea 3
+    milk 2
+    apple 1
+compare: trim
+hints:
+- 标点两边不一定有空格。把标点换成空格，再用 split() 拆词，就不会把两个词粘在一起。
+- 可以用字典记录每个词的次数。排序时先比较次数的相反数，这样次数多的词会排在前面；次数相同再比较单词本身。
+time_limit_ms: 1000

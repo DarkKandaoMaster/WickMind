@@ -1,4 +1,4 @@
-# scenegen 生成（tools/scenegen，2026-11-29 00:57）：人教版 选必 4 3.1 计算机视觉
+# scenegen 生成（tools/scenegen，2026-11-29 15:08）：人教版 选必 4 3.1 计算机视觉
 # 场景：在智能陪伴机器人工作室，一名学生朝机器人的镜头微笑，引出从采集图像到识别表情的过程。
 # 构图 t-glass-tablet；热区校验 通过
 # 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
@@ -35,3 +35,6 @@ activities:
   core: true
   count: 5
   entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 区分检测与分类}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

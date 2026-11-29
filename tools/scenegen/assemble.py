@@ -5,6 +5,9 @@
 - 写完一批立刻 load_pack；不通过就整批先撤回，再一课一课重新写入、每课 load_pack，只把出问题的那几课挪回草稿区
   （data/scenegen/<tb>/rejected/），别的课照常落盘，课程包始终能加载。
 - check：load_pack + 每课 Pack.scene()，再按前端实际尺寸查入口间距（layouts.scene_entry_problems，手写样板也查）。
+- 写代码（code）：teen 场景、策划里没放 code、本课某个知识点有本学段能用的编程题（packs/k12-ai/labs/，Pack.has_labs）时，
+  落盘时自动补一个"写代码"气泡（非核心）：已有入口位置不动，按构图的气泡候选点（看图判定空旷的优先）找一个和
+  所有入口 / 宝箱 / 小灯 / 顶栏都不冲突的点（layouts.bubble_problems）；找不到就不放并记一条说明。插画不重画、不调接口。
 """
 
 from __future__ import annotations
@@ -13,8 +16,8 @@ import shutil
 import time
 
 from common import (
-    GEN_MARK, PACK_DIR, PACK_ID, RUN, WORK, Flow, FlowList, dump_yaml, is_generated, lesson_work, pack, read_json,
-    write_text,
+    GEN_MARK, PACK_DIR, PACK_ID, RUN, WORK, Flow, FlowList, dump_yaml, is_generated, lesson_work, light_pack, pack,
+    read_json, write_text,
 )
 from plan import ACT_ID, load_plan
 
@@ -101,8 +104,54 @@ def scene_yaml(tb, lesson, pd: dict, img: dict) -> tuple[dict, list[str]]:
         ordered = {k: act[k] for k in ("id", "kind", "topic", "core", "game", "story", "count", "entry") if k in act}
         ordered.update({k: v for k, v in act.items() if k not in ordered})
         acts.append(ordered)
+    code_act, why = code_activity(pd, img, entries, acts, first)
+    if code_act is not None:
+        acts.append(code_act)
+    elif why:
+        notes.append(why)
     data["activities"] = acts
     return data, notes
+
+
+CODE_LABEL, CODE_SUB = "写代码", "Python · 自动判题"
+
+
+def code_activity(pd: dict, img: dict, entries: dict, acts: list[dict], first: str) -> tuple[dict | None, str | None]:
+    """teen 场景自动补"写代码"气泡（见模块说明）。返回 (活动, None) / (None, 不放的原因) / (None, None = 不该放)。"""
+    if pd.get("style") != "teen" or any(a.get("kind") == "code" for a in acts):
+        return None, None
+    pk = light_pack()
+    topic = next((t for t in pd["topics"] if pk.has_labs(t, pd["profile"])), None)
+    if topic is None:
+        return None, None
+    import layouts
+    from images import _chosen_check
+
+    style = "teen"
+    lay = layouts.LAYOUTS[pd["plan"]["layout"]]
+    placed = []
+    for a in acts:
+        e = dict(a["entry"])
+        placed.append(e)
+    objs = [e for e in placed if e.get("type") == "object"]
+    bubs = [e for e in placed if e.get("type") != "object"]
+    others = layouts._obstacles(objs, style) + [(f"气泡「{b.get('label', '')}」", b) for b in bubs]  # noqa: SLF001
+    chk = _chosen_check(img) or {}
+    empties = {int(b.get("i", -1)) for b in chk.get("bubbles") or [] if isinstance(b, dict) and b.get("empty")}
+    cands = list(enumerate(lay["bubbles"]))
+    order = [c for c in cands if c[0] in empties] + [c for c in cands if c[0] not in empties]
+    for _i, (x, y) in order:
+        e = {"type": "bubble", "label": CODE_LABEL, "sub": CODE_SUB, "x": float(x), "y": float(y)}
+        e["y"] = max(e["y"], layouts.min_center_y(e, style))
+        if layouts.bubble_problems(e, others, style):
+            continue
+        entry = Flow(type="bubble", x=round(e["x"], 1), y=round(e["y"], 1), icon=ICON["code"], label=CODE_LABEL, sub=CODE_SUB)
+        act: dict = {"id": ACT_ID["code"], "kind": "code"}
+        if topic != first:
+            act["topic"] = topic
+        act["entry"] = entry
+        return act, None
+    return None, f"写代码（{topic} 有编程题）：没有不冲突的气泡位，入口先不放"
 
 
 def _header(tb, lesson, pd: dict, img: dict) -> str:

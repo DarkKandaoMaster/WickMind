@@ -1,0 +1,75 @@
+id: features-fruit-feature-sort-complete
+topic: features
+title: 看线索分水果
+mode: complete
+lang: py
+profiles:
+- p3
+goal: |
+  请帮水果摊主根据直径和颜色值给水果贴上名称标签。
+  这批水果按以下规则分类：直径不超过 3 厘米的是葡萄，不用看颜色；直径超过 3 厘米时，颜色值为 1（红色）的是苹果，颜色值为 0（橙色）的是橙子。例如，输入 `1 7`，应输出“苹果”。
+
+  输入：一行两个整数，用一个空格隔开，依次是颜色值（0 或 1）和直径（1～12 厘米）。
+
+  输出：一行，只写水果名称：苹果、橙子或葡萄。
+starter: |
+  color, diameter = input().split()
+  color = int(color)
+  diameter = int(diameter)
+
+  # TODO：判断直径是否不超过 3 厘米
+  if False:
+      fruit = "葡萄"
+  # TODO：对于较大的水果，判断颜色值是否表示红色
+  elif False:
+      fruit = "苹果"
+  else:
+      fruit = "橙子"
+
+  print(fruit)
+solution: |
+  color, diameter = input().split()
+  color = int(color)
+  diameter = int(diameter)
+
+  if diameter <= 3:
+      fruit = "葡萄"
+  elif color == 1:
+      fruit = "苹果"
+  else:
+      fruit = "橙子"
+
+  print(fruit)
+tests:
+- name: 较大的红色水果
+  stdin: |
+    1 7
+  expected: |
+    苹果
+- name: 同样直径但颜色不同
+  stdin: |
+    0 7
+  expected: |
+    橙子
+- name: 同样红色但直径较小
+  stdin: |
+    1 2
+  expected: |
+    葡萄
+- name: 直径正好三厘米
+  stdin: |
+    0 3
+  hidden: true
+  expected: |
+    葡萄
+- name: 刚超过三厘米的红色水果
+  stdin: |
+    1 4
+  hidden: true
+  expected: |
+    苹果
+compare: trim
+hints:
+- 把两处 False 分别换成判断条件。第一处要把正好 3 厘米的水果也算进去。
+- 走到 elif 时，已经知道水果不是葡萄了，只需要看颜色值。
+time_limit_ms: 1000
