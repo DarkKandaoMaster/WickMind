@@ -214,29 +214,78 @@ def page08(p):
     centered(p, .53, 6.72, 12.27, .41, p.get("推荐"), 20, "diagram")
 
 
+def arch_icon(s, kind, cx, cy, color):
+    """第 9 页的小图标：白色圆底 + 用基本形状拼的图形（不依赖图标字体）。"""
+    circle(s, cx, cy, .80, "white")
+    if kind == "browser":                      # 浏览器窗口：标题栏三个点
+        rrect(s, cx - .27, cy - .21, .54, .42, color, radius=.06)
+        rrect(s, cx - .22, cy - .08, .44, .25, "white", radius=.03)
+        for i in range(3):
+            circle(s, cx - .17 + i * .09, cy - .145, .05, "white")
+    elif kind == "llm":                        # 大模型：两颗四角星
+        shape(s, MSO_SHAPE.STAR_4_POINT, cx - .26, cy - .24, .38, .44, color)
+        shape(s, MSO_SHAPE.STAR_4_POINT, cx + .04, cy - .02, .22, .26, color)
+    elif kind == "pack":                       # 课程包：一摞书
+        for i, (w, c) in enumerate(((.50, color), (.44, "sun_d"), (.48, "grass_d"))):
+            rrect(s, cx - w / 2 + (i % 2) * .03, cy + .12 - i * .15, w, .13, c, radius=.04)
+    elif kind == "gen":                        # 生成器：模板文档
+        rrect(s, cx - .21, cy - .26, .42, .52, color, radius=.06)
+        for y in (-.12, .01, .14):
+            rrect(s, cx - .13, cy + y - .02, .26, .045, "white", radius=.02)
+    elif kind == "search":                     # 教材检索：摊开的书
+        rrect(s, cx - .29, cy - .19, .27, .38, color, radius=.05)
+        rrect(s, cx + .02, cy - .19, .27, .38, color, radius=.05)
+        for y in (-.08, .03, .14):
+            rrect(s, cx - .23, cy + y - .02, .16, .035, "white", radius=.015)
+            rrect(s, cx + .07, cy + y - .02, .16, .035, "white", radius=.015)
+    elif kind == "code":                       # 代码判题：终端 + 对勾
+        rrect(s, cx - .28, cy - .21, .56, .42, "ink", radius=.06)
+        rrect(s, cx - .20, cy - .10, .14, .04, color, radius=.02)
+        rrect(s, cx - .20, cy + .00, .22, .04, color, radius=.02)
+        circle(s, cx + .14, cy + .08, .17, "grass_d")
+    else:                                      # 语音：声波
+        for i, hgt in enumerate((.16, .30, .46, .30, .16)):
+            rrect(s, cx - .23 + i * .1, cy - hgt / 2, .06, hgt, color, radius=.03)
+
+
 def page09(p):
     s = p.slide
+    # 第一行：浏览器 ⇄ 编排器；右列：编排器 ⇅ 大模型，课程包 → 工具；左下：四个工具
+    browser, orch, llm, pack = map(pair, p.fields["模块"])
     boxes = [
-        (.45, 1.32, 4.50, 1.55, "sky"),
-        (5.68, 1.32, 7.20, 1.55, "sun"),
-        (8.66, 3.51, 4.22, 1.53, "berry"),
-        (8.66, 5.32, 4.22, 1.53, "coral"),
+        (.45, 1.30, 4.50, 1.55, "sky", browser, "browser"),
+        (5.68, 1.30, 7.20, 1.55, "sun", orch, None),
+        (8.66, 3.58, 4.22, 1.50, "berry", llm, "llm"),
+        (8.66, 5.38, 4.22, 1.50, "coral", pack, "pack"),
     ]
-    for (x, y, w, h, accent), (head, detail) in zip(boxes, map(pair, p.fields["模块"]), strict=True):
+    for x, y, w, h, accent, (head, detail), icon in boxes:
         sticker(p, x, y, w, h, head, detail, accent)
+        if icon:
+            arch_icon(s, icon, x + .58, y + .50, f"{accent}_d")
+    circle(s, 6.26, 1.80, .80, "white")         # 编排器里的小灯：它决定这一步给哪些工具
+    mascot(s, 6.01, 1.49, .50, "cheer")
 
-    card(s, .45, 3.51, 7.55, 3.34, fill="grass_soft", line="white", depth=.07, radius=.20)
-    rrect(s, 4.21, 3.82, .025, 2.72, fill="white", radius=.01)
-    rrect(s, .81, 5.17, 6.83, .025, fill="white", radius=.01)
+    # 小灯 = 编排器 + 大模型 + 工具（一句话说清"智能体"由什么组成）
+    mascot(s, .52, 2.97, .48, "cheer")
+    p.label(1.06, 3.00, 6.30, .44, p.get("组成"), 20, "callout", color="ink2")
+
+    card(s, .45, 3.58, 7.00, 3.30, fill="grass_soft", line="white", depth=.07, radius=.20)
+    rrect(s, 3.94, 3.86, .025, 2.74, fill="white", radius=.01)
+    rrect(s, .78, 5.21, 6.34, .025, fill="white", radius=.01)
+    icons = ("gen", "search", "code", "voice")
     for i, (head, detail) in enumerate(map(pair, p.fields["工具"])):
-        x, y = .55 + i % 2 * 3.77, 3.79 + i // 2 * 1.59
-        centered(p, x, y, 3.57, .60, head, 25, "diagram")
-        centered(p, x, y + .62, 3.57, .46, detail, 18, "detail", color="ink2", bold=False)
+        x, y = .55 + i % 2 * 3.45, 3.80 + i // 2 * 1.60
+        arch_icon(s, icons[i], x + .58, y + .62, "grass_d")
+        p.label(x + 1.10, y + .06, 2.20, .60, head, 25, "diagram", align="left")
+        p.label(x + 1.10, y + .70, 2.20, .44, detail, 18, "detail", color="ink2", bold=False, align="left")
 
-    arrow(s, 5.06, 1.95, .51, .29, MSO_SHAPE.LEFT_RIGHT_ARROW, "sky_d")
-    arrow(s, 6.33, 3.01, .30, .39, MSO_SHAPE.DOWN_ARROW, "sun_d")
-    arrow(s, 8.09, 4.13, .48, .29, MSO_SHAPE.LEFT_RIGHT_ARROW, "berry_d")
-    arrow(s, 8.09, 5.94, .48, .29, MSO_SHAPE.LEFT_ARROW, "coral_d")
+    arrow(s, 5.06, 1.93, .51, .29, MSO_SHAPE.LEFT_RIGHT_ARROW, "sky_d")
+    arrow(s, 10.62, 2.97, .30, .52, MSO_SHAPE.UP_DOWN_ARROW, "sun_d")
+    p.label(11.00, 3.02, 1.85, .42, p.get("箭头1"), 18, "detail", color="sun_d", align="left")
+    arrow(s, 7.62, 4.20, .92, .29, MSO_SHAPE.LEFT_RIGHT_ARROW, "berry_d")
+    p.label(7.50, 3.70, 1.16, .40, p.get("箭头2"), 18, "detail", color="berry_d", align="center")
+    arrow(s, 7.62, 5.99, .92, .29, MSO_SHAPE.LEFT_ARROW, "coral_d")
+    p.label(7.50, 5.50, 1.16, .40, p.get("箭头3"), 18, "detail", color="coral_d", align="center")
 
 
 def pipeline_icon(s, step, cx, cy, color):
@@ -327,7 +376,7 @@ def build(pages, draft):
         if p.body:
             p.banner(accents[number - 2])
             layouts[number - 2](p)
-            assert p.words <= (115 if number == 9 else 100), (number, p.words)
+            assert p.words <= (150 if number == 9 else 100), (number, p.words)
             if number in (3, 4, 5, 6, 7, 8):
                 assert p.visual_area / AREA >= .55, (number, p.visual_area)
         else:
