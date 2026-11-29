@@ -5,15 +5,16 @@
 #   bash tools/deploy-ss.sh --ref <提交>  打包指定提交 / 标签 / 分支
 #   bash tools/deploy-ss.sh --worktree   打包当前工作区（含未提交改动，目录名带 -dirty；排除项同老师服务器）
 #   bash tools/deploy-ss.sh --index      另外把本机 data/index/（两个课程包的向量索引）传上去覆盖
-#   bash tools/deploy-ss.sh --no-audio   这次不同步预合成配音（默认每次部署都增量同步，见下）
-#   bash tools/deploy-ss.sh --audio-only 只同步配音到服务器并铺进当前发布目录，不传代码、不重启（内容分批生成时可以先传着）
+#   bash tools/deploy-ss.sh --no-audio   这次不同步预合成配音 / 学习资料 / 教学视频（默认每次部署都增量同步，见下）
+#   bash tools/deploy-ss.sh --audio-only 只同步配音、学习资料、教学视频到服务器并铺进当前发布目录，不传代码、不重启（内容分批生成时可以先传着）
 #   bash tools/deploy-ss.sh --dry-run    只在本机打包并列出体积，不上传
 #   bash tools/deploy-ss.sh --rollback   把 ~/WickMind 指回上一个发布目录并重启（不传代码）
 #   bash tools/deploy-ss.sh --status     看服务状态与健康检查
 #
 # 服务器布局：~/WickMind -> ~/WickMind-releases/<时间>-<提交>/（每次发布一个新目录，旧目录留着回退用）；
 # 配置、索引、日志、媒体在 ~/WickMind-shared/（发布目录里的 config/.env、config/settings.local.toml、data 是指过去的符号链接）。
-# 预合成配音（packs/*/voice/ 与 packs/*/stories/**/*.mp3）不进 git：单独 rsync 增量传到 ~/WickMind-shared/pack-audio/<pack>/…，
+# 预合成配音（packs/*/voice/ 与 packs/*/stories/**/*.mp3）、预生成学习资料（packs/*/materials/**/*.docx|pptx）、
+# 教学视频（packs/*/videos/*.mp4）都不进 git：单独 rsync 增量传到 ~/WickMind-shared/pack-audio/<pack>/…（目录名沿用），
 # 再用硬链接铺进发布目录的 packs/（不占第二份空间）。Mac → ss 链路慢，内容生成期间可以先用 --audio-only 传着。
 # 约定：脚本不删任何文件；旧发布目录要清理时手动挪到 ~/_待删除/。
 set -euo pipefail
@@ -97,18 +98,21 @@ SSH_OPTS=(-o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=
 retry() { local i; for i in 1 2 3 4 5 6; do "$@" && return 0; echo "（第 $i 次失败，10 s 后重试）" >&2; sleep 10; done; return 1; }
 up() { retry rsync -a --partial --timeout=60 -e "ssh ${SSH_OPTS[*]}" "$@"; }
 
-# 预合成配音：清单 = packs/<pack>/voice/ 下全部文件（mp3 + index.json）与 packs/<pack>/stories/ 下的 mp3
+# 不进 git 的课程包大文件：清单 = packs/<pack>/voice/ 下全部文件（mp3 + index.json）、packs/<pack>/stories/ 下的 mp3、
+# packs/<pack>/materials/ 下的 docx / pptx（学习资料）、packs/<pack>/videos/ 下的 mp4（教学视频）
 AUDIO_LIST="${TMPDIR:-/tmp}/wickmind-audio-list.txt"
 sync_audio() {
-  (cd "$ROOT/packs" && find . -type f \( -path './*/voice/*' -o \( -path './*/stories/*' -name '*.mp3' \) \) | sed 's|^\./||' | sort) > "$AUDIO_LIST"
+  (cd "$ROOT/packs" && find . -type f \( -path './*/voice/*' -o \( -path './*/stories/*' -name '*.mp3' \) \
+      -o \( -path './*/materials/*' \( -name '*.docx' -o -name '*.pptx' \) \) -o \( -path './*/videos/*' -name '*.mp4' \) \) \
+      | sed 's|^\./||' | sort) > "$AUDIO_LIST"
   local n; n=$(wc -l < "$AUDIO_LIST" | tr -d ' ')
-  if [ "$n" = 0 ]; then echo "没有预合成配音可传"; return 0; fi
-  echo "同步预合成配音（$n 个文件，增量）…"
+  if [ "$n" = 0 ]; then echo "没有配音 / 学习资料 / 视频可传"; return 0; fi
+  echo "同步预合成配音、学习资料、教学视频（$n 个文件，增量）…"
   retry ssh "${SSH_OPTS[@]}" "$HOST" 'mkdir -p ~/WickMind-shared/pack-audio'
   up --files-from="$AUDIO_LIST" "$ROOT/packs/" "$HOST:WickMind-shared/pack-audio/"
 }
 # 服务器端：把 ~/WickMind-shared/pack-audio/ 硬链接铺进某个发布目录的 packs/（已有的同名文件换成新的）
-LINK_AUDIO='link_audio() { if [ -d "$S/pack-audio" ] && [ -d "$1/packs" ]; then cp -rlf "$S/pack-audio/." "$1/packs/" && echo "配音已铺进 $1/packs（$(find "$S/pack-audio" -name "*.mp3" | wc -l) 个 mp3）"; fi; }'
+LINK_AUDIO='link_audio() { if [ -d "$S/pack-audio" ] && [ -d "$1/packs" ]; then cp -rlf "$S/pack-audio/." "$1/packs/" && echo "配音 / 资料 / 视频已铺进 $1/packs（$(find "$S/pack-audio" -name "*.mp3" | wc -l) 个 mp3，$(find "$S/pack-audio" \( -name "*.docx" -o -name "*.pptx" \) | wc -l) 份资料，$(find "$S/pack-audio" -name "*.mp4" | wc -l) 个视频）"; fi; }'
 
 if [ "$MODE" = "audio" ]; then
   sync_audio

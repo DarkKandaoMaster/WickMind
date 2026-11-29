@@ -45,7 +45,8 @@ export interface UnitMap {
 export type EntrySkin = "wood" | "chalk" | "glass" | "paper" | "screen";
 
 export interface SceneEntry {
-  type: "object" | "bubble";
+  /** dock = 不在插画上，画在顶栏右侧（学习资料） */
+  type: "object" | "bubble" | "dock";
   x: number;
   y: number;
   w?: number;
@@ -92,6 +93,45 @@ export interface SceneActivity {
   instant?: boolean;
   /** 通用场景的 notes 没有 cards：渲染这个讲义接口的 markdown */
   notes_url?: string | null;
+  /** material（学习资料面板）：文案、讲义 / 课件 / 习题三张卡、教学视频、现做大约要几秒 */
+  panel?: MaterialPanelText | null;
+  materials?: MaterialCard[];
+  videos?: LessonVideo[];
+  expected_seconds?: number | null;
+}
+
+export type MaterialKind = "handout" | "slides" | "exercises";
+
+export interface MaterialPanelText {
+  title?: string;
+  intro?: string;
+  items?: Partial<Record<MaterialKind | "video", { label?: string; sub?: string }>>;
+  make?: { label?: string; sub?: string; wait?: string };
+}
+
+/** 资料卡：ready = 有预生成文件（点开即得）；否则点开 = 小灯现做 */
+export interface MaterialCard {
+  kind: MaterialKind;
+  label: string;
+  sub: string;
+  format: "docx" | "pptx";
+  format_name: string;
+  ready: boolean;
+  title?: string | null;
+  pages?: number | null;
+  /** 习题题数 */
+  count?: number | null;
+  size_bytes?: number | null;
+  url?: string | null;
+}
+
+export interface LessonVideo {
+  id: string;
+  title: string;
+  summary?: string;
+  duration_s?: number | null;
+  url: string;
+  poster_url?: string | null;
 }
 
 export interface Scene {
@@ -187,7 +227,7 @@ export function normalizeMap(raw: Record<string, unknown>, fallbackStyle: SceneS
 function normalizeEntry(raw: unknown, i: number): SceneEntry {
   const e = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return {
-    type: e.type === "object" ? "object" : "bubble",
+    type: e.type === "object" ? "object" : e.type === "dock" ? "dock" : "bubble",
     x: num(e.x, 20 + 15 * i),
     y: num(e.y, 30),
     w: e.w == null ? undefined : num(e.w),
@@ -231,6 +271,10 @@ export function normalizeScene(raw: Record<string, unknown>, fallbackStyle: Scen
       title: typeof a.title === "string" ? a.title : undefined,
       instant: a.instant !== false,
       notes_url: typeof a.notes_url === "string" ? a.notes_url : null,
+      panel: a.panel && typeof a.panel === "object" ? (a.panel as MaterialPanelText) : null,
+      materials: Array.isArray(a.materials) ? (a.materials as MaterialCard[]) : undefined,
+      videos: Array.isArray(a.videos) ? (a.videos as LessonVideo[]) : undefined,
+      expected_seconds: typeof a.expected_seconds === "number" ? a.expected_seconds : null,
     })),
     done: Array.isArray(done) ? done.filter((x): x is string => typeof x === "string") : [],
     aspect: num(raw.aspect, 0) || undefined,
@@ -274,7 +318,16 @@ export const gameApi = {
     getJson<Record<string, unknown>>(
       `/api/pack/${enc(packId)}/textbooks/${enc(textbookId)}/lessons/${enc(lessonId)}/scene${profileId ? `?profile_id=${enc(profileId)}` : ""}`,
     ),
-  activity: (body: { session_id: string; activity_id: string; textbook_id?: string | null; lesson_id?: string | null; new?: boolean }) =>
+  /** material 活动另可带 material（handout / slides / exercises）与 live（现场生成，可能要半分钟以上：走 app/api/lesson/activity 透传，不受 rewrites 代理超时限制） */
+  activity: (body: {
+    session_id: string;
+    activity_id: string;
+    textbook_id?: string | null;
+    lesson_id?: string | null;
+    new?: boolean;
+    material?: MaterialKind;
+    live?: boolean;
+  }) =>
     getJson<ActivityResult>("/api/lesson/activity", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

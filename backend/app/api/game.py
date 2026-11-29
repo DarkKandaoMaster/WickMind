@@ -5,12 +5,16 @@
   GET  /api/pack/{pack}/textbooks/{tb}/lessons/{lesson}/scene 场景课配置（台词带 voice_url）
   GET  /api/pack/{pack}/asset/{path}                          插画 / 绘本页 / 音频（scenes/ stories/ games/ 下）
   GET  /api/pack/{pack}/voice/{sha1}.mp3                      预合成配音
+  GET  /api/pack/{pack}/material/{tb}/{lesson}/{kind}          预生成学习资料（讲义 / 课件 / 习题）下载，文件名 = 课名 + 资料名
+  （教学视频 / 封面走 asset：/api/pack/{pack}/asset/videos/<file>，FileResponse 支持 Range，可以拖进度条）
 要登录：
   POST /api/lesson/activity                                   打开一个活动：直接出预制产物写进上课会话
   GET  /api/lesson/progress?textbook_id=&lesson_id=           本课进度（SceneProgress）
 """
 
 from __future__ import annotations
+
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
@@ -31,7 +35,9 @@ router = APIRouter(prefix="/api")
 
 _CACHE = {"Cache-Control": "public, max-age=86400"}
 _MEDIA_TYPES = {".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-                ".svg": "image/svg+xml", ".mp3": "audio/mpeg"}
+                ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".mp4": "video/mp4"}
+_DOC_TYPES = {"docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation"}
 
 
 def _pack_or_404(pack_id: str) -> Pack:
@@ -99,6 +105,9 @@ def scene_out(pack: Pack, tb: Textbook, unit, lesson, profile: Profile, sc: Scen
             item["count"] = a.count or 3
         elif a.kind == "play":
             item["game"] = a.game
+        elif a.kind == "material":
+            item.update(materials_out(pack, tb, lesson, profile, a))
+            item["instant"] = any(c["ready"] for c in item["materials"]) or bool(item["videos"])
         acts.append(item)
     return {
         "pack_id": pack.id, "textbook_id": tb.id, "lesson_id": lesson.id, "profile_id": profile.id,
@@ -123,10 +132,41 @@ def scene_out(pack: Pack, tb: Textbook, unit, lesson, profile: Profile, sc: Scen
     }
 
 
+def materials_out(pack: Pack, tb: Textbook, lesson, profile: Profile, a) -> dict:
+    """学习资料面板：panel（文案）+ materials（讲义 / 课件 / 习题三张卡，ready = 有预生成文件、点开即得；
+    没有的点开现做）+ videos（本课知识点 ∩ 视频 topics、本学段可见、文件在的）+ expected_seconds（现做大约要多久）。"""
+    from ..agent.generators.material import KINDS
+    from ..config import get_settings
+
+    panel = dict(a.panel or {})
+    texts = panel.get("items") or {}
+    ready = pack.lesson_materials(tb.id, lesson.id)
+    cards = []
+    for kind in ("handout", "slides", "exercises"):   # 卡片顺序：讲义 → 课件 → 习题
+        fmt, fmt_name = KINDS[kind]
+        it = ready.get(kind)
+        t = texts.get(kind) or {}
+        cards.append({
+            "kind": kind, "label": t.get("label") or fmt_name, "sub": t.get("sub") or "", "format": fmt, "format_name": fmt_name,
+            "ready": it is not None, "title": (it or {}).get("title"), "pages": (it or {}).get("pages"),
+            "count": (it or {}).get("count"),
+            "size_bytes": it["path"].stat().st_size if it else None,
+            "url": activities.material_url(pack, tb.id, lesson.id, kind) if it else None,
+        })
+    topic_ids = [t for t in lesson.topics if pack.has_topic(profile.id, t)]
+    videos = [{
+        "id": v.id, "title": v.title, "summary": v.summary, "duration_s": v.duration_s,
+        "url": pack.asset_url(f"videos/{v.file}"),
+        "poster_url": pack.asset_url(f"videos/{v.poster}") if v.poster else None,
+    } for v in pack.videos_for(topic_ids, profile.id)]
+    return {"panel": panel, "materials": cards, "videos": videos,
+            "expected_seconds": get_settings().expected_seconds.for_generator("create_material", "material")}
+
+
 def _instant(pack: Pack, profile: Profile, a) -> bool:
-    """点开即得（不等模型）：quiz 看题库够不够；material 永远要模型；其余有预制内容就是（场景解析时已保证）。"""
+    """点开即得（不等模型）：quiz 看题库够不够；material 看有没有预生成文件；其余有预制内容就是（场景解析时已保证）。"""
     if a.kind == "material":
-        return False
+        return False   # scene_out 再按有没有预生成文件改
     if a.kind == "quiz":
         from ..agent import quizbank
 
@@ -227,6 +267,20 @@ def get_asset(pack_id: str, path: str):
     return FileResponse(p, media_type=_MEDIA_TYPES.get(p.suffix.lower()), headers=_CACHE)
 
 
+@router.get("/pack/{pack_id}/material/{textbook_id}/{lesson_id}/{kind}")
+def get_material(pack_id: str, textbook_id: str, lesson_id: str, kind: str, inline: bool = False):
+    """预生成学习资料下载（文件名 = materials.json 里的 filename，缺省课名 + 资料名）。"""
+    pack = _pack_or_404(pack_id)
+    it = pack.lesson_materials(textbook_id, lesson_id).get(kind)
+    if it is None:
+        raise HTTPException(404, "这一课还没有这份资料")
+    p = it["path"]
+    fmt = p.suffix.lstrip(".")
+    name = str(it.get("filename") or f"{lesson_id}-{kind}.{fmt}")
+    return FileResponse(p, media_type=_DOC_TYPES.get(fmt), filename=name,
+                        content_disposition_type="inline" if inline else "attachment", headers=_CACHE)
+
+
 @router.get("/pack/{pack_id}/voice/{sha1}.mp3")
 def get_voice(pack_id: str, sha1: str):
     pack = _pack_or_404(pack_id)
@@ -243,6 +297,8 @@ class ActivityIn(BaseModel):
     textbook_id: str | None = None
     lesson_id: str | None = None
     new: bool = False
+    material: Literal["handout", "slides", "exercises"] | None = None   # material 活动：handout / slides / exercises（不写 = 第一份有预生成文件的）
+    live: bool = False            # material 活动：现场调模型生成（不用预生成文件）
 
 
 def _session_lesson(db: Session, user: User, session_id: str, textbook_id: str | None, lesson_id: str | None):
@@ -273,7 +329,11 @@ async def post_activity(body: ActivityIn, db: Session = Depends(get_db), user: U
     if act is None:
         raise HTTPException(404, f"这一课没有活动 {body.activity_id}")
     try:
-        res = await activities.open_activity(db, pack, s, tb, unit, lesson, act, style=sc.style or "kid", new=body.new)
+        cover = pack.dir / sc.image_rel()
+        res = await activities.open_activity(
+            db, pack, s, tb, unit, lesson, act, style=sc.style or "kid", new=body.new,
+            material=(body.material or None), live=body.live, cover=str(cover) if cover.is_file() else None,
+        )
     except activities.ActivityError as e:
         raise HTTPException(500, str(e))
     except Exception as e:  # noqa: BLE001 —— 题库不够、模型补题也失败等

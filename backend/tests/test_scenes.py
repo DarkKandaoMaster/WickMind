@@ -383,7 +383,9 @@ def test_real_k12_pack_scenes_load():
     pack = load_pack("k12-ai", base_dir=PACKS_DIR)
     assert pack.unit_map("ys-xxkj-g5", "u5") is not None
     sc = pack.scene("ys-xxkj-g5", "u5-4")
-    assert not sc.default and [a.id for a in sc.activities] == ["learn", "anim", "play", "story", "quiz"]
+    # material = 学习资料（_defaults 的 materials 自动加的 dock 入口，顶栏右侧，不是 core）
+    assert not sc.default and [a.id for a in sc.activities] == ["learn", "anim", "play", "story", "quiz", "material"]
+    assert sc.activity("material").entry.type == "dock" and not sc.activity("material").core
     assert all(pack.scene("ys-xxkj-g5", f"u5-{k}") is not None for k in (1, 2, 3, 5))
     assert pack.profile("p1").scene_style == "kid" and pack.profile("p4").scene_style == "teen"
     # 两种画风的通用场景都给暂未收录的课配了"课名牌 + 问问小灯"（ys-xxkj-g3 第2课、ys-xxkj-g7 第1课都没有知识点）

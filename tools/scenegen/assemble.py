@@ -258,7 +258,8 @@ async def check(tb, sel) -> dict:
         summary[ls.id] = {"default": sc.default, "activities": [f"{a.id}:{a.kind}" for a in sc.activities]}
         RUN.note("check", f"{ls.id} {'通用场景' if sc.default else '专属场景'}", acts=" ".join(summary[ls.id]["activities"]))
         if not sc.default:
-            ents = [a.entry.model_dump() if hasattr(a.entry, "model_dump") else dict(a.entry) for a in sc.activities]
+            ents = [a.entry.model_dump() if hasattr(a.entry, "model_dump") else dict(a.entry) for a in sc.activities
+                    if getattr(a.entry, "type", None) != "dock"]   # dock（学习资料）在顶栏，不占插画
             probs = layouts.scene_entry_problems(ents, sc.style or "kid")
             for p in probs:
                 RUN.problem("check", f"{tb.id}/{ls.id} 入口间距：{p}")

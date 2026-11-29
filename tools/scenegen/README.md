@@ -43,6 +43,25 @@ OpenAI key 由后端 `app.config.get_settings()` 从 `config/.env` 读，脚本�
 | `voice` 配音 | gpt-audio-1.5 marin；gpt-4o-mini-transcribe 核对；兜底 gpt-4o-mini-tts | `voice/<sha1>.mp3` + `voice/index.json` | 文件在且 index 里文字一致就跳过 |
 | `check` | — | `load_pack` + 每课 `Pack.scene()` + 入口间距检查 | — |
 
+## 学习资料（讲义 / 课件 / 习题，`materials.py`，11-29 加）
+
+```bash
+python tools/scenegen/materials.py --textbook ys-xxkj-g3,ys-xxkj-g5,ys-xxkj-ai,gz-zj-xb4,gz-pep-xb4   # 默认只做有专属场景的课
+python tools/scenegen/materials.py --textbook gz-zj-xb4 --lessons u2-3 [--force | --rebuild] [--all-mapped]
+python tools/scenegen/run.py --textbook ys-xxkj-g5 --steps materials                               # 也可以当 run.py 的一步（不在默认步骤里）
+```
+
+- 每课：astra 一次写三份内容（讲义 / 课件 / 习题 JSON，依据教材页文字 + 本学段讲义 + 场景卡片；习题前面放题库里本课已核对的题）→
+  规则检查（份量、要点字数、选择题答案字母、不许 Markdown / LaTeX / 知识点 id、ref 页码必须在本课页码范围）→ luna 独立复核（逐题做一遍）
+  → 有问题 astra 出 JSON 补丁只改那几处 → 排版（`backend/app/agent/generators/material_design.py`，和现场生成同一套版式：
+  kid 奶油 + 阳光黄 / teen 夜色 + 琥珀，16:9 课件封面用本课场景插画，讲义 A4 插画横幅）。
+- p1（小学低年级）讲义写成"给爸爸妈妈的学习单"、课件是亲子小课件、习题是亲子小练习（文件名 / 卡片名来自 `_defaults.yaml` 的 `materials.profiles.p1`）。
+- 产物 `packs/k12-ai/materials/<教材>/<课>/{handout.docx, slides.pptx, exercises.docx}`（**不进 git**，`tools/deploy-ss.sh` 和配音一起同步）
+  + `materials.json`（大纲、下载名、页数，入 git）。中间产物 `data/scenegen/<教材>/<课>/materials.json`（内容粘性缓存：有就不再调模型；
+  `--force` 重写；`--rebuild` 只按缓存重新排版，改版式用）。实测约 0.1～0.24 美元一课。
+- 本机看效果：LibreOffice 转 PDF 再 pdftoppm（Mac 上没有微软雅黑会变方块：给 soffice 用 `-env:UserInstallation=<目录>`，
+  把 `提交材料/PPT/v4/build/_fonts/` 的 msyh 字体放进 `<目录>/user/fonts/`）。
+
 ## 规则
 
 ### 无人值守

@@ -135,11 +135,12 @@ def test_material_builds_pptx_and_docx(tmp_path, monkeypatch):
     assert url == "/api/media/m1/排序算法-一节课.pptx" and (tmp_path / "m1" / name).stat().st_size > 10000
     from pptx import Presentation
     prs = Presentation(str(tmp_path / "m1" / name))
-    assert len(prs.slides) == 3 and prs.slides[2].notes_slide.notes_text_frame.text.startswith("展开说明")
+    # 封面 + 2 节 + 结束页；有例题的那页讲者备注先放展开说明
+    assert len(prs.slides) == 4 and prs.slides[2].notes_slide.notes_text_frame.text.startswith("展开说明")
     url2, name2 = material.build_file(cfg, "docx", "m2")
     from docx import Document
     doc = Document(str(tmp_path / "m2" / name2))
-    assert any(p.text == "冒泡排序" for p in doc.paragraphs)
+    assert any(p.text.endswith("冒泡排序") for p in doc.paragraphs)
 
 
 def test_animation_prompt_has_widget_event_contract(monkeypatch):

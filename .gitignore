@@ -28,3 +28,9 @@ data/coderun/
 # 游戏版预合成配音（体积大，不进 git；上线由 tools/deploy-ss.sh 单独同步，见 docs/部署-公司服务器.md）
 packs/*/voice/
 packs/*/stories/**/*.mp3
+
+# 预生成学习资料（讲义 / 课件 / 习题二进制；materials.json 大纲入 git）与教学视频 mp4（index.yaml、封面 jpg 入 git）：
+# 不进 git，上线由 tools/deploy-ss.sh 和配音一起同步
+packs/*/materials/**/*.docx
+packs/*/materials/**/*.pptx
+packs/*/videos/*.mp4

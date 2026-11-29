@@ -12,6 +12,8 @@
 // 小灯：点它或"按住问小灯" = 实时语音通话（本节上课会话）；会话以 quiet 模式加载（不自动开场 / 点评 / 小结，台词全由场景配置给）。
 // 打字问：字幕气泡里的输入框 / 收起后的"打字问"胶囊 / 通用场景的"问问小灯"物件 → 游戏版问小灯界面（ask-screen.tsx，同一个上课会话）；
 // 那里出的产物在界面自己的游戏面板里看，不经 viaChat（viaChat 只认活动面板替学生发起的那一句）。
+// 学习资料（material 活动，入口 type dock）：顶栏右侧"学习资料"按钮 → 面板（materials-panel.tsx）：预生成讲义 / 课件 / 习题
+// 点开即得、可下载，教学视频直接播，"让小灯现做一份"现场调模型；打开一份资料就算完成（不是 core，不影响过关）。
 // 手机（≤ 760）：入口挪到底部横排、面板全屏。
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -34,6 +36,7 @@ import { AskScreen, useAskLamp } from "./ask-screen";
 import { GameSheet } from "./sheet";
 import { NotesCards, markdownCards } from "./notes-cards";
 import { WinContent } from "./win-sheet";
+import { MaterialsDock, MaterialsPanel } from "./materials-panel";
 import { confetti } from "./confetti";
 import { cn } from "@/lib/utils";
 
@@ -176,7 +179,10 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
     if (textbook && !lessonId) return fallbackScene(profile, topicId, gameStyle);
     return null;
   }, [scene, sceneKey, textbook, lessonId, profile, topicId, gameStyle]);
-  const activities = useMemo(() => sc?.activities ?? [], [sc]);
+  const allActivities = useMemo(() => sc?.activities ?? [], [sc]);
+  // dock 入口（学习资料）不在插画上，单独画在顶栏；其余活动照旧
+  const activities = useMemo(() => allActivities.filter((a) => a.entry.type !== "dock"), [allActivities]);
+  const docks = useMemo(() => allActivities.filter((a) => a.entry.type === "dock"), [allActivities]);
   const coreIds = useMemo(() => {
     const core = activities.filter((a) => a.core);
     return (core.length ? core : activities).map((a) => a.id);
@@ -249,7 +255,9 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
   const chatArtifacts = useChat((s) => s.artifacts);
   const artifactAct = useRef<Record<string, string>>({});
 
-  const current = activities.find((a) => a.id === openId) ?? null;
+  const current = allActivities.find((a) => a.id === openId) ?? null;
+  /** 学习资料面板里打开过资料（后端已记"打开即算"）的活动 id */
+  const [matOpened, setMatOpened] = useState<Set<string>>(new Set());
   const [win, setWin] = useState(false);
   const sheetOpen = !!current || win;
   // 打字问小灯 / "问问小灯"物件（通用场景里空着的黑板 / 平板）：游戏版问小灯界面，用本课的上课会话
@@ -324,7 +332,7 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
 
   // 打开了、会话也好了、还没产物 → 去要
   useEffect(() => {
-    if (!current || !sessionId || current.kind === "notes") return;
+    if (!current || !sessionId || current.kind === "notes" || current.kind === "material") return;
     if (frames[current.id] || requested.current.has(current.id)) return;
     request(current);
   }, [current, sessionId, frames, request]);
@@ -342,12 +350,15 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
       .catch(() => setNotesCards((n) => ({ ...n, [current.id]: { cards: [], markdown: false } })));
   }, [current, notesCards, topicId]);
 
+  const [matMounted, setMatMounted] = useState<Set<string>>(new Set());
   const open = (a: SceneActivity) => {
     stopVoice();
     setCaption(null);
     setOpenId(a.id);
+    if (a.kind === "material") setMatMounted((m) => (m.has(a.id) ? m : new Set(m).add(a.id)));
     // 演示 / 绘本 / 资料：后端打开即记完成，场景里等播完（或关上面板）再打勾
-    if (!done.has(a.id) && (a.kind === "animation" || a.kind === "story" || a.kind === "material")) {
+    // 学习资料不进 pending：面板里打开过一份资料（matOpened），关面板时再打勾
+    if (!done.has(a.id) && (a.kind === "animation" || a.kind === "story")) {
       setPending((p) => new Set(p).add(a.id));
     }
   };
@@ -401,9 +412,10 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
   const closeSheet = useCallback(() => {
     stopVoice();
     if (openId && pending.has(openId) && frames[openId]) markDone(openId);
+    if (openId && matOpened.has(openId) && !done.has(openId)) markDone(openId);
     setOpenId(null);
     setWin(false);
-  }, [openId, pending, frames, markDone]);
+  }, [openId, pending, frames, matOpened, done, markDone]);
 
   const reportWidgetEvent = useChat((s) => s.reportWidgetEvent);
   const reportCodeSubmit = useChat((s) => s.reportCodeSubmit);
@@ -547,6 +559,9 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
         <div className="g-hud-mid">
           <Ribbon title={title} sub={sub} />
         </div>
+        {docks.map((a) => (
+          <MaterialsDock key={a.id} label={a.entry.label} sub={narrow ? null : a.entry.sub} done={done.has(a.id)} onOpen={() => open(a)} />
+        ))}
         <StarPill value={coreDone} total={coreIds.length || null} />
       </Hud>
 
@@ -575,6 +590,7 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
         title={win ? undefined : (current?.title ?? current?.entry.label)}
         tag={win ? undefined : current?.entry.sub}
         tall={!win && !!current && current.kind !== "notes"}
+        className={current?.kind === "material" && !win ? "gm-sheet" : undefined}
         narrow={false}
         label={win ? "过关" : undefined}
       >
@@ -602,7 +618,7 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
           ) : (
             <Loading teen={teen} />
           )
-        ) : current && !frames[current.id] ? (
+        ) : current?.kind === "material" ? null : current && !frames[current.id] ? (
           errors[current.id] ? (
             <div className="g-loading">
               <div>
@@ -618,6 +634,22 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
             <Loading teen={teen} waiting={!!loading[current.id] || !sessionId} />
           )
         ) : null}
+        {/* 学习资料面板：打开过就一直挂着（现做中的请求、选中的资料、视频播放位置都保留） */}
+        {docks.map((a) =>
+          matMounted.has(a.id) ? (
+            <div key={a.id} className="gm-host" hidden={win || openId !== a.id}>
+              <MaterialsPanel
+                activity={a}
+                sessionId={sessionId}
+                textbookId={tbId}
+                lessonId={lessonId}
+                teen={teen}
+                active={!win && openId === a.id && sheetOpen}
+                onOpened={() => setMatOpened((m) => (m.has(a.id) ? m : new Set(m).add(a.id)))}
+              />
+            </div>
+          ) : null,
+        )}
         {/* 打开过的产物都挂着（hidden 切换）：做到一半的题、写了一半的代码、播放位置都保留 */}
         {Object.entries(frames).map(([actId, art]) => {
           const visible = !win && openId === actId;

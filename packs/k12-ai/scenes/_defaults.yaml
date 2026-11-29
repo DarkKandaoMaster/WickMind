@@ -6,6 +6,9 @@
 # unmapped_ask = 暂未收录的课的"问问小灯"入口（黑板 / 平板，点开和小灯自由对话）。坐标规则同活动入口。
 # free_ask = 已收录的课的"问问小灯"入口：那块黑板 / 平板没被活动入口占用时才出现（例如这一课没有演示，"看动画"黑板空着），
 # 点开 = 面板里和小灯对话（本课的上课会话）。
+# materials = "学习资料"入口与面板文案（专属场景没写就用这里同画风的；入口 type dock = 顶栏右侧，不占插画位置）：
+# 面板列出本课预生成的讲义 / 课件 / 习题（packs/k12-ai/materials/<教材>/<课>/，tools/scenegen/materials.py 生成）
+# 与本课知识点的教学视频（videos/index.yaml），另有"让小灯现做一份"（现场调模型）。profiles = 按学段局部覆盖。
 # 插画：_defaults/img/default-<kid|teen>.webp（tools/scenegen/default_art.py 生成，构图 = layouts.py 的 k-sign-board / t-glass-tablet，
 # 坐标是看图模型检测的写字面框，2026-11-28）。通用场景以前借用的 ys-xxkj-g5/img/scene-bubble.webp、_defaults/img/scene-dtree.webp 留着没删。
 kid:
@@ -19,6 +22,26 @@ kid:
   unmapped_ask: {type: object, x: 83.4, y: 38.8, w: 13.2, h: 17.2, skin: chalk, icon: question, label: 问问小灯, sub: 想知道什么都行}
   free_ask: {type: object, x: 83.4, y: 38.8, w: 13.2, h: 17.2, skin: chalk, icon: question, label: 问问小灯, sub: 哪里不懂就问我}
   sticker: {id: level-star, title: 闯关小星星}
+  materials:
+    entry: {type: dock, label: 学习资料, sub: 讲义 · 课件 · 练习单}
+    title: 学习资料
+    intro: 「{lesson}」的讲义、课件和练习单都在这里，点开就能看，还能下载打印。
+    items:
+      handout: {label: 讲义, sub: Word · 可以打印}
+      slides: {label: 课件, sub: PPT · 一页一页翻}
+      exercises: {label: 练习单, sub: Word · 后面有答案}
+      video: {label: 教学视频, sub: 看一看}
+    make: {label: 让小灯现做一份, sub: 大模型现场写，大约要半分钟, wait: 小灯正在认真写}
+    profiles:
+      p1:
+        entry: {label: 给爸爸妈妈, sub: 学习单 · 课件}
+        title: 给爸爸妈妈的学习资料
+        intro: 孩子今天学了「{lesson}」。学了什么、在家怎么陪孩子玩着练，都写在学习单里，可以下载打印。
+        items:
+          handout: {label: 给爸爸妈妈的学习单, sub: Word · 在家怎么陪孩子学}
+          slides: {label: 亲子小课件, sub: PPT · 和孩子一起翻}
+          exercises: {label: 亲子小练习, sub: Word · 附答案}
+        make: {label: 让小灯现做一份, sub: 大模型现场写，大约要半分钟, wait: 小灯正在认真写}
   activities:
     - id: learn
       kind: notes
@@ -52,6 +75,16 @@ teen:
   unmapped_ask: {type: object, x: 76, y: 52.5, w: 14.5, h: 12.4, skin: glass, icon: question, label: 问问小灯, sub: 想知道什么都行}
   free_ask: {type: object, x: 76, y: 52.5, w: 14.5, h: 12.4, skin: glass, icon: question, label: 问问小灯, sub: 有疑问就问我}
   sticker: {id: lesson-clear, title: 本课通关}
+  materials:
+    entry: {type: dock, label: 学习资料, sub: 讲义 · 课件 · 习题}
+    title: 学习资料
+    intro: 「{lesson}」的讲义、课件和课后习题，可以在线预览，也可以下载 Word / PPT。
+    items:
+      handout: {label: 讲义, sub: Word · 要点与例题}
+      slides: {label: 课件, sub: PPT · 16:9}
+      exercises: {label: 课后习题, sub: Word · 附答案与解析}
+      video: {label: 教学视频, sub: 视频讲解}
+    make: {label: 让小灯现场生成, sub: 按本课内容调用大模型现写一份，约半分钟, wait: 正在生成}
   activities:
     - id: learn
       kind: notes

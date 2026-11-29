@@ -70,14 +70,18 @@ SCENE_STYLES = ("kid", "teen")
 ACTIVITY_KINDS = ("notes", "animation", "story", "play", "quiz", "code", "material")
 # 活动 → 需要 profile 开放的模态（notes / play 总是允许）
 ACTIVITY_MODALITY = {"animation": "animation", "story": "storybook", "quiz": "game", "code": "codelab", "material": "material"}
-ENTRY_TYPES = ("object", "bubble")
+ENTRY_TYPES = ("object", "bubble", "dock")   # dock = 不在插画上，画在顶栏右侧（学习资料入口），不用坐标
 ENTRY_SKINS = ("wood", "chalk", "glass", "paper", "screen")
 CARD_VISUALS = ("chips", "bubble-demo", "image")
 ENTRY_Y_RANGE = (18.0, 88.0)       # 16:9 屏幕 cover 上下各裁约 8%，入口要落在这个区间
 LAMP_ZONE = (30.0, 65.0)           # 左下角 x < 30% 且 y > 65% 留给小灯
 IMAGE_EXTS = (".webp", ".png", ".jpg", ".jpeg", ".svg")
-ASSET_EXTS = IMAGE_EXTS + (".mp3",)
-ASSET_ROOTS = ("scenes", "stories", "games")   # GET /api/pack/{pack}/asset/{path} 只开放这几个目录
+ASSET_EXTS = IMAGE_EXTS + (".mp3", ".mp4")
+ASSET_ROOTS = ("scenes", "stories", "games", "videos")   # GET /api/pack/{pack}/asset/{path} 只开放这几个目录
+# 学习资料（讲义 / 课件 / 习题）：materials/<教材>/<课>/{handout.docx, slides.pptx, exercises.docx} + materials.json（大纲，入 git）
+MATERIAL_KINDS = ("handout", "slides", "exercises")
+MATERIAL_FILES = {"handout": "handout.docx", "slides": "slides.pptx", "exercises": "exercises.docx"}
+MATERIAL_PANEL_KINDS = MATERIAL_KINDS + ("video",)
 _SCENE_ID = re.compile(r"^[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*$")
 _HAS_LABS_CACHE: dict[tuple[str, str], tuple[tuple, bool]] = {}   # Pack.has_labs：(labs 目录, 学段) → (文件签名, 结果)
 _SHA1 = re.compile(r"^[0-9a-f]{40}$")
@@ -537,13 +541,14 @@ class UnitMap(BaseModel):
 
 class SceneEntry(BaseModel):
     """场景里的入口：object = 画面物件热区（x / y = 左上角，w / h 宽高，skin 决定文字样式）；
-    bubble = 漂浮气泡 / 玻璃药丸（x / y = 中心，icon 取前端图标表）。坐标都是插画百分比。"""
+    bubble = 漂浮气泡 / 玻璃药丸（x / y = 中心，icon 取前端图标表）。坐标都是插画百分比。
+    dock = 不在插画上（前端画在顶栏右侧，例如"学习资料"），不用写坐标、不参与碰撞检查。"""
 
     model_config = ConfigDict(extra="ignore")
 
     type: str
-    x: float
-    y: float
+    x: float = 0.0
+    y: float = 0.0
     w: float | None = None
     h: float | None = None
     skin: str | None = None
@@ -555,6 +560,10 @@ class SceneEntry(BaseModel):
     def _check(self):
         if self.type not in ENTRY_TYPES:
             raise ValueError(f"entry.type 只能是 {'/'.join(ENTRY_TYPES)}，实际 {self.type!r}")
+        if self.type == "dock":
+            return self
+        if "x" not in self.model_fields_set or "y" not in self.model_fields_set:
+            raise ValueError(f"{self.type} 入口要写 x / y（插画百分比）")
         _pct(self.x, "entry.x")
         lo, hi = ENTRY_Y_RANGE
         if not lo <= self.y <= hi:
@@ -582,6 +591,8 @@ class SceneEntry(BaseModel):
         return self.x - 6, self.y - 6, self.x + 6, self.y + 6
 
     def overlaps(self, other: "SceneEntry") -> bool:
+        if self.type == "dock" or other.type == "dock":
+            return False
         a, b = self.box(), other.box()
         return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
@@ -632,7 +643,9 @@ class SceneActivity(BaseModel):
     - play：game = games/<topic>.<profile>.<game>.yaml 的 game id，或小游戏模板名 + config 内联；_defaults 里可省（取第一个配置）
     - quiz：count 题（3～10，缺省 3）
     - code：labs 题库（codelab 生成器挑题）
-    - material：讲义 / 课件文件要模型现做，接口一律回 fallback（不能设 core）
+    - material：学习资料面板（预生成的讲义 / 课件 / 习题 materials/<教材>/<课>/ + 本课知识点的教学视频 videos/，
+      另可让小灯现做一份）；不能设 core。场景 yaml 不写也会由 Scene.materials / _defaults 的 materials 自动加上
+      （入口 type dock = 顶栏右侧），panel = 面板文案（已按学段合并、代入占位）
     ask = 没有预制内容时替学生发给小灯的一句话（可选）。"""
 
     model_config = ConfigDict(extra="ignore")
@@ -651,6 +664,7 @@ class SceneActivity(BaseModel):
     prebuilt: str | None = None
     demo: int | None = None
     ask: str = ""
+    panel: dict[str, Any] | None = None    # material：面板文案（Pack.scene 填，见 SceneMaterials）
 
     @model_validator(mode="after")
     def _check(self):
@@ -672,6 +686,89 @@ class SceneActivity(BaseModel):
 
     def display_title(self) -> str:
         return self.title or self.entry.label or self.id
+
+
+class SceneMaterials(BaseModel):
+    """场景课的"学习资料"入口与面板文案（写在 _defaults.yaml 的 kid / teen 里，专属场景也可以自己写一份覆盖）。
+
+    title / intro = 面板标题与一句说明；items = {handout|slides|exercises|video: {label, sub}}（卡片名，sub 是一行小字）；
+    make = {label, sub, wait}（"让小灯现做一份"按钮与等待时的话）；profiles = {学段 id: 同结构的局部覆盖}（例如 p1 写成
+    "给爸爸妈妈的学习单"）。文字可用占位 {lesson} {number} {unit} {topic}。入口 entry 缺省是 dock（顶栏右侧）。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: str = "material"
+    entry: SceneEntry = Field(default_factory=lambda: SceneEntry(type="dock", label="学习资料"))
+    title: str = ""
+    intro: str = ""
+    items: dict[str, dict[str, str]] = Field(default_factory=dict)
+    make: dict[str, str] = Field(default_factory=dict)
+    profiles: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _check(self):
+        if not _SCENE_ID.match(self.id):
+            raise ValueError(f"materials.id 只能用字母、数字和 - _，实际 {self.id!r}")
+        bad = [k for k in self.items if k not in MATERIAL_PANEL_KINDS]
+        if bad:
+            raise ValueError(f"materials.items 的键只能是 {'/'.join(MATERIAL_PANEL_KINDS)}，实际 {bad}")
+        return self
+
+    def for_profile(self, profile_id: str | None, values: dict[str, str]) -> "SceneMaterials":
+        """按学段合并覆盖、代入占位后的副本。"""
+        base = self.model_dump()
+        over = dict(self.profiles.get(profile_id or "") or {})
+        base.pop("profiles", None)
+        for k, v in over.items():
+            if isinstance(v, dict) and isinstance(base.get(k), dict):
+                merged = dict(base[k])
+                for kk, vv in v.items():
+                    merged[kk] = {**merged[kk], **vv} if isinstance(vv, dict) and isinstance(merged.get(kk), dict) else vv
+                base[k] = merged
+            else:
+                base[k] = v
+
+        def fill(x):
+            if isinstance(x, str):
+                return _fill(x, values)
+            if isinstance(x, dict):
+                return {k: fill(v) for k, v in x.items()}
+            return x
+
+        out = SceneMaterials(**fill(base))
+        return out
+
+    def panel(self) -> dict[str, Any]:
+        return {"title": self.title or self.entry.label, "intro": self.intro, "items": self.items, "make": self.make}
+
+
+class Video(BaseModel):
+    """videos/index.yaml 的一条教学视频：file / poster 是 videos/ 下的文件名（mp4 不进 git，poster 入 git）。
+    topics = 对应的知识点（场景课资料面板按"本课知识点 ∩ topics"列出），profiles 空 = 全部学段。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: str
+    title: str
+    summary: str = ""
+    topics: list[str] = Field(default_factory=list)
+    profiles: list[str] = Field(default_factory=list)
+    file: str = ""
+    poster: str = ""
+    duration_s: float | None = None
+
+    @model_validator(mode="after")
+    def _check(self):
+        if not _SCENE_ID.match(self.id):
+            raise ValueError(f"视频 id 只能用字母、数字和 - _，实际 {self.id!r}")
+        self.file = _safe_rel(self.file or f"{self.id}.mp4", f"视频 {self.id} 的 file")
+        if not self.file.lower().endswith(".mp4"):
+            raise ValueError(f"视频 {self.id} 的 file 要是 .mp4")
+        if self.poster:
+            self.poster = _safe_rel(self.poster, f"视频 {self.id} 的 poster")
+            if not self.poster.lower().endswith(IMAGE_EXTS):
+                raise ValueError(f"视频 {self.id} 的 poster 要是图片")
+        return self
 
 
 class SceneSticker(BaseModel):
@@ -701,6 +798,7 @@ class Scene(BaseModel):
     unmapped_title: SceneEntry | None = None
     unmapped_ask: SceneEntry | None = None
     free_ask: SceneEntry | None = None
+    materials: SceneMaterials | None = None   # "学习资料"入口与面板文案（专属场景不写 = 用 _defaults 同画风的）
     sticker: SceneSticker | None = None
     activities: list[SceneActivity] = Field(default_factory=list)
     # 加载器 / Pack.scene 填
@@ -752,6 +850,7 @@ class Pack(BaseModel):
     scenes: dict[str, dict[str, Scene]] = Field(default_factory=dict)
     unit_maps: dict[str, dict[str, UnitMap]] = Field(default_factory=dict)
     default_scenes: dict[str, Scene] = Field(default_factory=dict)
+    videos: list[Video] = Field(default_factory=list)   # videos/index.yaml（教学视频；mp4 不进 git）
     dir: Path
 
     _topic_index: dict[str, tuple[int, Chapter, Topic]] = PrivateAttr(default_factory=dict)
@@ -826,6 +925,19 @@ class Pack(BaseModel):
                             f"（该知识点 profiles = {t.profiles}）"
                         )
         problems += self._scene_problems(topics)
+        vids = [v.id for v in self.videos]
+        for v in self.videos:
+            where = f"videos/index.yaml 的 {v.id}"
+            if vids.count(v.id) > 1:
+                problems.append(f"{where}：id 重复")
+            bad_t = [x for x in v.topics if x not in known]
+            if bad_t:
+                problems.append(f"{where}：topics {bad_t} 不存在")
+            bad_p = [x for x in v.profiles if x not in known_profiles]
+            if bad_p:
+                problems.append(f"{where}：profiles {bad_p} 不是本包的 profile")
+            if v.poster and not (self.dir / "videos" / v.poster).is_file():
+                problems.append(f"{where}：封面 videos/{v.poster} 不存在")
         if problems:
             raise ValueError(f"课程包 {self.id} 校验不通过（{len(problems)} 处）：\n- " + "\n- ".join(problems))
         self._topic_index = {}
@@ -1043,7 +1155,57 @@ class Pack(BaseModel):
         sc.activities = kept
         if sc.free_ask is not None and any(a.entry.overlaps(sc.free_ask) for a in kept):
             sc.free_ask = None  # 那块地方有活动入口了（例如有演示的课，黑板上是"看动画"）
+        # 学习资料：学段开了 material 的已收录课都有（场景 yaml 自己写了 material 活动就只补面板文案）
+        mats = sc.materials or (self.default_scenes.get(sc.style).materials if self.default_scenes.get(sc.style) else None)
+        if topic_ids and "material" in profile.modalities and mats is not None:
+            m = mats.for_profile(pid, values)
+            own_mat = next((a for a in kept if a.kind == "material"), None)
+            if own_mat is None:
+                own_mat = SceneActivity(id=m.id, kind="material", topic=topic_ids[0], entry=m.entry, title=m.title)
+                if sc.activity(m.id) is None:
+                    kept.append(own_mat)
+            own_mat.panel = m.panel()
+        sc.materials = None
         return sc
+
+    # ------------------------------------------------------------ 学习资料 / 教学视频
+    def material_dir(self, textbook_id: str, lesson_id: str) -> Path | None:
+        """materials/<教材>/<课>/（id 不合法 → None；目录不一定存在）。"""
+        if not (_SCENE_ID.match(textbook_id or "") and _SCENE_ID.match(lesson_id or "")):
+            return None
+        return self.dir / "materials" / textbook_id / lesson_id
+
+    def lesson_materials(self, textbook_id: str, lesson_id: str) -> dict[str, dict]:
+        """预生成的学习资料 {kind: 条目}（只收文件在的）。条目 = materials.json 里的 {title, subtitle, format, format_name,
+        filename（下载名）, pages, size_bytes, sections[{heading, bullets, notes}], brief, preview?[图片文件名]} + path（文件路径）。"""
+        d = self.material_dir(textbook_id, lesson_id)
+        if d is None or not (d / "materials.json").is_file():
+            return {}
+        try:
+            import json
+
+            raw = json.loads((d / "materials.json").read_text(encoding="utf-8")) or {}
+        except (OSError, ValueError):
+            return {}
+        out: dict[str, dict] = {}
+        for kind, item in (raw.get("items") or {}).items():
+            f = d / MATERIAL_FILES.get(kind, "\0")
+            if kind in MATERIAL_FILES and isinstance(item, dict) and f.is_file():
+                out[kind] = {**item, "path": f}
+        return out
+
+    def videos_for(self, topic_ids: list[str], profile_id: str) -> list[Video]:
+        """本课知识点 ∩ 视频 topics、本学段可见、mp4 文件在的教学视频（按 index.yaml 顺序）。"""
+        want = set(topic_ids)
+        out = []
+        for v in self.videos:
+            if v.profiles and profile_id not in v.profiles:
+                continue
+            if not want.intersection(v.topics):
+                continue
+            if (self.dir / "videos" / v.file).is_file():
+                out.append(v)
+        return out
 
     def _default_activity_ok(self, a: SceneActivity, profile_id: str) -> bool:
         """通用场景里这个活动有没有预制内容可出（没有就不放这个入口）。会就地把 play 的 game 补成找到的配置 id。"""
@@ -1553,6 +1715,24 @@ def _load_scenes(pack_id: str, pack_dir: Path) -> tuple[dict, dict, dict]:
     return scenes, maps, defaults
 
 
+def _load_videos(pack_id: str, pack_dir: Path) -> list[dict]:
+    """videos/index.yaml → [{id, title, summary, topics, profiles, file, poster, duration_s}]（缺失 / 空 = 没有视频）。
+    字段校验在 Video，知识点 / 学段 / 封面校验在 Pack._validate。"""
+    f = pack_dir / "videos" / "index.yaml"
+    if not f.is_file():
+        return []
+    try:
+        raw = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as e:
+        raise ValueError(f"课程包 {pack_id} 的 videos/index.yaml 格式错误：{e}") from e
+    items = raw.get("videos") if isinstance(raw, dict) else raw
+    if items is None:
+        return []
+    if not isinstance(items, list):
+        raise ValueError(f"课程包 {pack_id} 的 videos/index.yaml 应是 videos: [...]")
+    return [x for x in items if isinstance(x, dict)]
+
+
 def load_pack(pack_id: str, base_dir: Path | None = None) -> Pack:
     """读 packs/<pack_id>/ 并校验（不缓存；业务代码用 get_pack）。"""
     base = base_dir or packs_dir()
@@ -1563,9 +1743,10 @@ def load_pack(pack_id: str, base_dir: Path | None = None) -> Pack:
     profile_ids = [str(p.get("id")) for p in (meta.get("profiles") or []) if isinstance(p, dict)]
     textbooks = _load_textbooks(str(meta.get("id") or pack_id), pack_dir, base, profile_ids)
     scenes, unit_maps, default_scenes = _load_scenes(str(meta.get("id") or pack_id), pack_dir)
+    videos = _load_videos(str(meta.get("id") or pack_id), pack_dir)
     pack = Pack(
         **meta, chapters=chapters or [], dir=pack_dir, textbooks=textbooks,
-        scenes=scenes, unit_maps=unit_maps, default_scenes=default_scenes,
+        scenes=scenes, unit_maps=unit_maps, default_scenes=default_scenes, videos=videos,
     )
     if not pack.textbooks:
         stage = next((sid for sid, (p, prof) in _stage_map(base).items() if p == pack.id and prof == pack.default_profile), None)

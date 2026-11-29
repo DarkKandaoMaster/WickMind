@@ -30,6 +30,7 @@ import common  # noqa: E402
 from common import RUN, Fatal, light_pack, select_lessons  # noqa: E402
 
 ALL_STEPS = ["plan", "images", "quiz", "games", "stories", "voice"]
+EXTRA_STEPS = ["materials"]   # 不在默认步骤里，要用 --steps materials 显式点名（学习资料：讲义 / 课件 / 习题，见 materials.py）
 
 
 async def _step(name: str, coro_fn) -> bool:
@@ -110,6 +111,11 @@ async def run_textbook(tb, a, steps: list[str], units: list[str] | None, lessons
 
         if not await _step(p + "voice", lambda: voice.run(tb, sel, force=a.force, units=unit_ids)):
             return
+    if "materials" in steps:
+        import materials
+
+        if not await _step(p + "materials", lambda: materials.run(tb, sel, force=a.force)):
+            return
     if not a.no_check:
         await _step(p + "check", lambda: assemble.check(tb, sel))
 
@@ -129,7 +135,7 @@ async def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-check", action="store_true", help="跳过最后的 load_pack 校验")
     a = ap.parse_args(argv)
     steps = [s.strip() for s in a.steps.split(",") if s.strip()]
-    bad = [s for s in steps if s not in ALL_STEPS]
+    bad = [s for s in steps if s not in ALL_STEPS + EXTRA_STEPS]
     if bad:
         print("不认识的步骤：", bad)
         return 2

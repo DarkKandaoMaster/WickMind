@@ -161,17 +161,25 @@ def bank_to_exercise(item: dict) -> dict:
     }
 
 
-def bank_exercises(pack_dir, topic_id: str | None, n: int, rng: random.Random | None = None) -> list[dict]:
-    """从课程包题库抽至多 n 道（概念 / 追踪 / 模拟 / 复杂度轮流混搭，按难度从易到难），转成纸面题。"""
+def bank_exercises(
+    pack_dir, topic_id: str | None, n: int, rng: random.Random | None = None,
+    profile_id: str | None = None, lesson: str | None = None,
+) -> list[dict]:
+    """从课程包题库抽至多 n 道（概念 / 追踪 / 模拟 / 复杂度轮流混搭，按难度从易到难），转成纸面题。
+    profile_id 给了只用本学段能用的题；lesson（"<教材>/<课>"）给了先抽本课的题，再通用题，再别的课的题。"""
     if not topic_id or n <= 0:
         return []
     try:
-        bank = quizbank.load_bank(pack_dir, topic_id)
+        bank = quizbank.for_profile(quizbank.load_bank(pack_dir, topic_id), profile_id)
     except quizbank.BankError as e:
         log.warning("题库 %s 不合法，习题集只用模型出题：%s", topic_id, e)
         return []
+    if lesson:
+        chosen = sorted(quizbank.pick_for_lesson(bank, n, lesson, rng=rng), key=lambda it: it.get("difficulty", 2))
+    else:
+        chosen = quizbank.pick(bank, n, difficulty_spread=True, rng=rng)
     out = []
-    for it in quizbank.pick(bank, n, difficulty_spread=True, rng=rng):
+    for it in chosen:
         try:
             out.append(bank_to_exercise(quizbank.resolve(it)))
         except Exception:  # noqa: BLE001 —— 坏题跳过
@@ -199,110 +207,17 @@ def _safe_name(title: str) -> str:
     return re.sub(r'[\\/:*?"<>|\s：？！，、（）《》]+', "-", title).strip("-") or "material"
 
 
-# ---------------------------------------------------------------- 排版
-def build_pptx(cfg: dict, out_path) -> None:
-    from pptx import Presentation
-    from pptx.dml.color import RGBColor
-    from pptx.util import Pt
+# ---------------------------------------------------------------- 排版（版式在 material_design.py，现场生成与预生成共用）
+def build_pptx(cfg: dict, out_path, look: dict | None = None) -> int:
+    from . import material_design
 
-    prs = Presentation()
-    prs.slide_width, prs.slide_height = 12192000, 6858000  # 16:9
-    accent = RGBColor(0x4F, 0x46, 0xE5)
-
-    cover = prs.slides.add_slide(prs.slide_layouts[0])
-    cover.shapes.title.text = cfg["title"]
-    cover.shapes.title.text_frame.paragraphs[0].runs[0].font.color.rgb = accent
-    if cfg.get("subtitle"):
-        cover.placeholders[1].text = cfg["subtitle"]
-
-    for sec in cfg["sections"]:
-        slide = prs.slides.add_slide(prs.slide_layouts[1])
-        slide.shapes.title.text = sec["heading"]
-        slide.shapes.title.text_frame.paragraphs[0].runs[0].font.color.rgb = accent
-        body = slide.placeholders[1].text_frame
-        body.clear()
-        first = True
-        for b in sec["bullets"]:
-            p = body.paragraphs[0] if first else body.add_paragraph()
-            first = False
-            p.text = b
-            p.font.size = Pt(24)
-        if sec.get("example"):
-            p = body.paragraphs[0] if first else body.add_paragraph()
-            first = False
-            p.text = "例：" + sec["example"]
-            p.font.size = Pt(20)
-            p.font.italic = True
-        if sec.get("ref"):
-            p = body.paragraphs[0] if first else body.add_paragraph()
-            first = False
-            p.text = sec["ref"]
-            p.font.size = Pt(14)
-            p.font.color.rgb = RGBColor(0x80, 0x80, 0x80)
-        notes = "\n\n".join(
-            x for x in (
-                sec.get("body"),
-                sec.get("answer") and "解答：" + sec["answer"],
-                sec.get("notes") and "学习提示：" + sec["notes"],
-            ) if x
-        )
-        if notes:
-            slide.notes_slide.notes_text_frame.text = notes
-    prs.save(str(out_path))
+    return material_design.build_pptx(cfg, out_path, look)
 
 
-def _code_paragraph(doc, text: str):
-    from docx.shared import Pt
+def build_docx(cfg: dict, out_path, look: dict | None = None) -> None:
+    from . import material_design
 
-    p = doc.add_paragraph()
-    lines = text.split("\n")
-    for i, line in enumerate(lines):
-        run = p.add_run(line)
-        run.font.name = "Consolas"
-        run.font.size = Pt(10)
-        if i < len(lines) - 1:
-            run.add_break()
-    return p
-
-
-def _gray(run) -> None:
-    from docx.shared import Pt, RGBColor
-
-    run.font.size = Pt(10)
-    run.font.color.rgb = RGBColor(0x80, 0x80, 0x80)
-
-
-def build_docx(cfg: dict, out_path) -> None:
-    """讲义：每节 标题 → 教材出处 → 展开说明 → 要点 → 例题 / 解答 → 学习提示。"""
-    from docx import Document
-    from docx.shared import Pt
-
-    doc = Document()
-    doc.styles["Normal"].font.size = Pt(12)
-    doc.add_heading(cfg["title"], level=0)
-    if cfg.get("subtitle"):
-        doc.add_paragraph().add_run(cfg["subtitle"]).italic = True
-    for sec in cfg["sections"]:
-        doc.add_heading(sec["heading"], level=1)
-        if sec.get("ref"):
-            _gray(doc.add_paragraph().add_run(sec["ref"]))
-        if sec.get("body"):
-            doc.add_paragraph(sec["body"])
-        for b in sec["bullets"]:
-            doc.add_paragraph(b, style="List Bullet")
-        if sec.get("example"):
-            p = doc.add_paragraph()
-            p.add_run("例题：").bold = True
-            p.add_run(sec["example"])
-        if sec.get("answer"):
-            p = doc.add_paragraph()
-            p.add_run("解答：").bold = True
-            p.add_run(sec["answer"])
-        if sec.get("notes"):
-            p = doc.add_paragraph()
-            p.add_run("学习提示：").bold = True
-            p.add_run(sec["notes"])
-    doc.save(str(out_path))
+    material_design.build_docx(cfg, out_path, look)
 
 
 def _exercise_stats(items: list[dict]) -> str:
@@ -312,60 +227,25 @@ def _exercise_stats(items: list[dict]) -> str:
     return s + f"；其中题库 {n_bank} 道，小灯补充 {len(items) - n_bank} 道。"
 
 
-def build_exercises_docx(cfg: dict, out_path) -> None:
+def build_exercises_docx(cfg: dict, out_path, look: dict | None = None) -> None:
     """习题集：第一部分 题目（不带答案，可直接发给学生）→ 分页 → 第二部分 答案与解析。"""
-    from docx import Document
-    from docx.shared import Pt
+    from . import material_design
 
-    items = cfg["items"]
-    doc = Document()
-    doc.styles["Normal"].font.size = Pt(12)
-    doc.add_heading(cfg["title"], level=0)
-    if cfg.get("subtitle"):
-        doc.add_paragraph().add_run(cfg["subtitle"]).italic = True
-    _gray(doc.add_paragraph().add_run(_exercise_stats(items)))
-
-    doc.add_heading("第一部分 题目", level=1)
-    for k, it in enumerate(items, start=1):
-        p = doc.add_paragraph()
-        p.add_run(f"{k}. ").bold = True
-        _gray(p.add_run(f"（{DIFF_CN[it['difficulty']]} · {it['type_label']}）"))
-        p.add_run(it["question"])
-        for line in it["lines"]:
-            doc.add_paragraph("    " + line)
-        if it.get("code"):
-            _code_paragraph(doc, it["code"])
-
-    doc.add_page_break()
-    doc.add_heading("第二部分 答案与解析", level=1)
-    for k, it in enumerate(items, start=1):
-        p = doc.add_paragraph()
-        p.add_run(f"{k}. 答案：").bold = True
-        if "\n" in it["answer"]:
-            _code_paragraph(doc, it["answer"])
-        else:
-            p.add_run(it["answer"])
-        for label, key in (("解析", "explanation"), ("评分要点", "scoring")):
-            if it.get(key):
-                q = doc.add_paragraph()
-                q.add_run(f"{label}：").bold = True
-                q.add_run(it[key])
-        src = "；".join(x for x in (it.get("ref"), it.get("source")) if x)
-        if src:
-            _gray(doc.add_paragraph().add_run(f"出处：{src}"))
-    doc.save(str(out_path))
+    material_design.build_exercises_docx({**cfg, "subtitle": cfg.get("subtitle") or _exercise_stats(cfg["items"])}, out_path, look)
 
 
-def build_file(cfg: dict, fmt: str, artifact_id: str, kind: str = "") -> tuple[str, str]:
-    """返回 (url, filename)。kind=exercises 走习题集排版，其余按 fmt。"""
+def build_file(cfg: dict, fmt: str, artifact_id: str, kind: str = "", look: dict | None = None) -> tuple[str, str]:
+    """返回 (url, filename)。kind=exercises 走习题集排版，其余按 fmt。look = 版式（material_design：style / cover / meta / tag）。"""
     folder = MEDIA_DIR / artifact_id
     folder.mkdir(parents=True, exist_ok=True)
     filename = f"{_safe_name(cfg['title'])}.{fmt}"
     path = folder / filename
     if kind == "exercises":
-        build_exercises_docx(cfg, path)
+        build_exercises_docx(cfg, path, look)
+    elif fmt == "pptx":
+        build_pptx(cfg, path, look)
     else:
-        (build_pptx if fmt == "pptx" else build_docx)(cfg, path)
+        build_docx(cfg, path, look)
     return f"{MEDIA_URL}/{artifact_id}/{filename}", filename
 
 
@@ -427,13 +307,17 @@ class MaterialGenerator(Generator):
             cfg = await self._outline(args, ctx, topic, kind, format_name)
 
         artifact_id = uuid.uuid4().hex[:12]
-        url, filename = await asyncio.to_thread(build_file, cfg, fmt, artifact_id, kind)
+        look = dict(args.get("_look") or {})   # 场景课现做时 activity.py 给：画风 / 封面插画 / 教材位置
+        look.setdefault("style", getattr(ctx.profile, "scene_style", None) or "teen")
+        if (args.get("_labels") or {}).get(kind):
+            look.setdefault("tag", args["_labels"][kind])
+        url, filename = await asyncio.to_thread(build_file, cfg, fmt, artifact_id, kind, look)
         if kind == "exercises":
             sections = exercise_sections(cfg["items"])
             pages = None
         else:
             sections = [{"heading": x["heading"], "bullets": x["bullets"], "notes": x.get("notes", "")} for x in cfg["sections"]]
-            pages = len(cfg["sections"]) + (1 if fmt == "pptx" else 0)
+            pages = len(cfg["sections"]) + (2 if fmt == "pptx" else 0)   # 课件：封面 + 每节一页 + 结束页
         data = {
             "kind": kind,
             "format": fmt,
@@ -491,7 +375,10 @@ class MaterialGenerator(Generator):
 
     def _focus(self, args: dict) -> str:
         focus = str(args.get("focus") or args.get("scope") or "").strip()
-        return f"\n\n## 学生的要求\n{focus}" if focus else ""
+        out = f"\n\n## 学生的要求\n{focus}" if focus else ""
+        if args.get("_lesson"):   # 场景课现做：本课在教材里的位置（activity.py 给）
+            out += f"\n\n## 本课在教材里的位置（资料标题与出处按这一课写）\n{args['_lesson']}"
+        return out
 
     async def _call(self, instructions: str, brief: str) -> str:
         s = get_settings()
@@ -526,7 +413,8 @@ class MaterialGenerator(Generator):
     # ------------------------------------------------------------ 习题集
     async def _exercises(self, args: dict, ctx: GenContext, topic, format_name: str) -> dict:
         n = max(1, min(MAX_EXERCISES, int(args.get("count") or DEFAULT_EXERCISES)))
-        items = bank_exercises(ctx.pack.dir, topic.id if topic else None, n)
+        items = bank_exercises(ctx.pack.dir, topic.id if topic else None, n, profile_id=ctx.profile.id,
+                               lesson=args.get("_lesson_key"))
         need = n - len(items)
         model_cfg: dict = {"title": "", "subtitle": "", "items": []}
         if need > 0:
