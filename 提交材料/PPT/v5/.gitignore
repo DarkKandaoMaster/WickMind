@@ -1,3 +1,4 @@
 build/_render_pptx/
 build/__pycache__/
 *.pptx
+build/_cache/
