@@ -90,19 +90,47 @@ def _grams(s: str) -> set[str]:
     return {s[i : i + 2] for i in range(len(s) - 1)}
 
 
+# K12 猜知识点时先去掉的虚词（否则"是怎么""什么是"会让"机器是怎么学习的"这类标题误中）
+_STOP = re.compile(r"什么|怎么|怎样|为什么|是不是|可以|能不能|一下|给我|告诉我|讲讲|讲个|讲一讲|说说|小灯|请问|请|我们|你们|我|你|吗|呢|吧|啊|的|了|是|和|与|做")
+
+
 def guess_topic(text: str) -> str:
     """按节标题的二字词重合度猜学生在问哪一节；"先序 / 中序 / 后序"且没提非递归 / 层次 / 栈 → 5.5。只在本学段可见的节里猜。"""
     pk, prof = _pack(), CUR_PROFILE.get()
     if re.search(r"[先中后]序", text) and not re.search(r"非递归|层次|栈|线索|还原|确定", text):
         if pk.has_topic(prof, DEFAULT_TOPIC):
             return DEFAULT_TOPIC
-    g = _grams(text)
+    g = _grams(_STOP.sub(" ", text)) if not _is_ds() else _grams(text)
     pairs = pk.topics_for(prof)
     best, score = (DEFAULT_TOPIC if pk.has_topic(prof, DEFAULT_TOPIC) else (pairs[0][1].id if pairs else "")), 0
     for _ch, t in pairs:
         n = len(g & _grams(t.title))
         if n > score:
             best, score = t.id, n
+    if score < 2 and not _is_ds():
+        # 非数据结构包（K12）：标题对不上时，按真实索引分块的词面匹配取最像的那块所属知识点（本学段可见的）
+        tid = _lex_topic(pk, prof, text)
+        if tid:
+            return tid
+    return best
+
+
+def _lex_topic(pk: Pack, prof: str | None, text: str) -> str:
+    """词面匹配真实索引分块（同 fake_retrieve 的打分），返回命中最多的块所属、本学段可见的知识点；没有返回空串。"""
+    idx = retriever.get_index(pk.id)
+    if idx is None:
+        return ""
+    g = _grams(_STOP.sub(" ", text))
+    if not g:
+        return ""
+    best, score = "", 1
+    for c in idx.chunks:
+        tid = getattr(c, "topic_id", None)
+        if not tid or (c.profile and prof and c.profile != prof) or not pk.has_topic(prof, tid):
+            continue
+        n = sum(1 for x in g if x in c.title + c.heading + c.text[:300]) + (2 if tid and g & _grams(_title(tid)) else 0)
+        if n > score:
+            best, score = tid, n
     return best
 
 
@@ -143,8 +171,41 @@ def _generic_answer(text: str, topic_id: str = "") -> str:
     t = pk.topic(topic_id or guess_topic(text))
     if t is None:
         return "这是小灯的 mock 回答。"
-    return (f"我们来说说「{t.title}」。\n\n{t.summary}\n\n"
+    body = _notes_excerpt(pk, t.id) or t.summary
+    return (f"我们来说说「{t.title}」。\n\n{body}\n\n"
             "想更直观一点的话，可以让我**讲个故事**、**做个动画**，或者**考考你**。")
+
+
+def _notes_excerpt(pk: Pack, topic_id: str) -> str:
+    """离线时问答的正文：取本学段讲义（docs/<topic>.md 的本学段小节）开头几段，长度按学段 max_answer_chars。
+    跳过标题行与表格；拿不到返回空串（退回知识点 summary）。"""
+    prof = CUR_PROFILE.get()
+    try:
+        md = pk.notes_markdown(topic_id, prof) or ""
+        # 假模型逐字流式（每字 10 ms），离线演示别让一段话念太久：最多 360 字
+        limit = min(360, int(pk.profile(prof).max_answer_chars or 400) if prof else 400)
+    except Exception:  # noqa: BLE001 —— 讲义读不了就退回 summary
+        return ""
+    paras, cur = [], []
+    for line in md.splitlines():
+        if line.startswith("#") or line.lstrip().startswith("|"):
+            if cur:
+                paras.append("\n".join(cur)); cur = []
+            continue
+        if not line.strip():
+            if cur:
+                paras.append("\n".join(cur)); cur = []
+            continue
+        cur.append(line)
+    if cur:
+        paras.append("\n".join(cur))
+    out, n = [], 0
+    for para in paras:
+        if out and n + len(para) > limit:
+            break
+        out.append(para)
+        n += len(para)
+    return "\n\n".join(out).strip()
 
 
 def _generic_kickoff() -> str:
@@ -192,6 +253,12 @@ def _replies(text: str, tools: set[str] | None = None):
     if has_material and re.search(r"讲义|(?<!练)习题|PPT|ppt|课件|试卷|作业题|带答案", text):
         return _material_reply(text, tid, title)
     if re.search(r"故事|绘本", text):
+        if not _is_ds():
+            # 离线：猜到的知识点没有预生成绘本时，换成本学段有绘本的第一个知识点（大纲顺序），免得出占位绘本
+            have = _story_topics()
+            if have and tid not in have:
+                tid = have[0]
+                title = _title(tid)
         return "create_storybook", f"好，我给你讲一个关于「{title}」的小故事，在工作区里一页一页翻：", {
             "topic": title, "topic_id": tid, "request": text, "title": f"{_short(title)}的故事"}
     if re.search(r"演示|动画", text):
@@ -209,6 +276,16 @@ def _replies(text: str, tools: set[str] | None = None):
     if re.search(r"讲义|(?<!练)习题|PPT|ppt|课件|试卷|作业题", text):
         return _material_reply(text, tid, title)
     return None
+
+
+def _story_topics() -> list[str]:
+    """本学段有预生成绘本的知识点（stories/<topic>.<profile>.*），按大纲顺序。"""
+    pk, prof = _pack(), CUR_PROFILE.get()
+    root = pk.dir / "stories"
+    if not prof or not root.is_dir():
+        return []
+    have = {d.name.split(".", 1)[0] for d in root.iterdir() if d.is_dir() and f".{prof}." in d.name}
+    return [t.id for _ch, t in pk.topics_for(prof) if t.id in have]
 
 
 def _material_reply(text: str, tid: str, title: str):
@@ -938,6 +1015,38 @@ async def _no_tts(text, profile):
 
 
 storybook._write_story = _offline_story
+
+# 离线时"讲个故事"：本知识点有预生成绘本（packs/<pack>/stories/<topic>.<profile>.<教材>-<课>/）就直接用它
+# （本学段的优先，再取别的学段），没有才走上面的离线占位绘本。
+_real_storybook_run = storybook.StorybookGenerator.run
+
+
+def _prebaked_story(pk: Pack, profile, topic_id: str):
+    from app.agent import activity as _activity
+
+    root = pk.dir / "stories"
+    if not topic_id or not root.is_dir():
+        return None
+    names = sorted(d.name for d in root.iterdir() if d.is_dir() and d.name.startswith(topic_id + "."))
+    names.sort(key=lambda n: 0 if n.startswith(f"{topic_id}.{profile.id}.") else 1)
+    for name in names:
+        art = _activity.story_artifact(pk, profile, name, topic_id)
+        if art is not None:
+            return art
+    return None
+
+
+async def _storybook_run(self, args, ctx):
+    tid = str(args.get("topic_id") or (ctx.topic.id if ctx.topic else "")).strip()
+    art = _prebaked_story(ctx.pack, ctx.profile, tid)
+    if art is not None:
+        ctx.report("翻出做好的绘本", 1)
+        await asyncio.sleep(1 * SLOW)
+        return art
+    return await _real_storybook_run(self, args, ctx)
+
+
+storybook.StorybookGenerator.run = _storybook_run
 storybook._gen_image = _no_image
 storybook._gen_tts = _no_tts
 
