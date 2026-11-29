@@ -31,6 +31,8 @@ class ModelsConfig(BaseModel):
     image_quality: str = "low"
     reasoning_effort: str = "low"
     generator_reasoning_effort: str = "medium"
+    material: str = ""                    # 讲义 / 课件 / 习题生成器（create_material）；空 = 用 generator
+    material_reasoning_effort: str = ""   # 空 = 用 generator_reasoning_effort
 
 
 class ChatConfig(BaseModel):
@@ -40,6 +42,7 @@ class ChatConfig(BaseModel):
 class RagConfig(BaseModel):
     top_k: int = 4
     min_score: float = 0.35
+    cite_min_score: float = 0.60
 
 
 class ExpectedSecondsConfig(BaseModel):

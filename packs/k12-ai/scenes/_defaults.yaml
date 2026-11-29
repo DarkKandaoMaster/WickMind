@@ -31,7 +31,7 @@ kid:
       slides: {label: 课件, sub: PPT · 一页一页翻}
       exercises: {label: 练习单, sub: Word · 后面有答案}
       video: {label: 教学视频, sub: 看一看}
-    make: {label: 让小灯现做一份, sub: 大模型现场写，大约要半分钟, wait: 小灯正在认真写}
+    make: {label: 让小灯现做一份, sub: 大模型现场写，大约二十秒, wait: 小灯正在认真写}
     profiles:
       p1:
         entry: {label: 给爸爸妈妈, sub: 学习单 · 课件}
@@ -41,7 +41,7 @@ kid:
           handout: {label: 给爸爸妈妈的学习单, sub: Word · 在家怎么陪孩子学}
           slides: {label: 亲子小课件, sub: PPT · 和孩子一起翻}
           exercises: {label: 亲子小练习, sub: Word · 附答案}
-        make: {label: 让小灯现做一份, sub: 大模型现场写，大约要半分钟, wait: 小灯正在认真写}
+        make: {label: 让小灯现做一份, sub: 大模型现场写，大约二十秒, wait: 小灯正在认真写}
   activities:
     - id: learn
       kind: notes
@@ -84,7 +84,7 @@ teen:
       slides: {label: 课件, sub: PPT · 16:9}
       exercises: {label: 课后习题, sub: Word · 附答案与解析}
       video: {label: 教学视频, sub: 视频讲解}
-    make: {label: 让小灯现场生成, sub: 按本课内容调用大模型现写一份，约半分钟, wait: 正在生成}
+    make: {label: 让小灯现场生成, sub: 按本课内容调用大模型现写一份，约二十秒, wait: 正在生成}
   activities:
     - id: learn
       kind: notes

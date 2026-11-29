@@ -6,6 +6,8 @@
             文件分"第一部分 题目"与"第二部分 答案与解析"两部分（答案、解析、评分要点、出处）；
 - slides    PPT 课件提纲：每页标题 + 要点，讲者备注里放展开的讲稿。
 模型只写内容结构（JSON），python-docx / python-pptx 排版，文件放 data/media/<artifact-id>/，产物为大纲预览 + 下载链接。
+模型用 models.material（空 = models.generator）。讲义 / 课件分两半并行写（前半 目标 + 知识讲解，后半 例题 / 活动 → 易错 →
+回顾 → 练习，_parts），习题各知识点的补题也并行；11-29 实测场景课现做一份 12～17 s（之前单次 gpt-6.2-astra 40～120 s）。
 老参数 {title, format: pptx|docx, scope, sections} 仍然认：format=pptx → slides，否则 handout。
 """
 
@@ -16,6 +18,7 @@ import json
 import logging
 import random
 import re
+import time
 import uuid
 
 from ...config import DATA_DIR, get_settings
@@ -342,12 +345,13 @@ class MaterialGenerator(Generator):
         return Artifact(id=artifact_id, kind="material", title=cfg["title"], data=data, meta=meta)
 
     # ------------------------------------------------------------ 输入
-    def _topic_block(self, ctx: GenContext, topic) -> str:
+    def _topic_block(self, ctx: GenContext, topic, numbered: bool = True) -> str:
+        """numbered=False（场景课现做，给了教材位置）：不写课程包里的知识点编号，免得模型把它当教材小节号写进出处。"""
         if topic is None:
             return ""
         ref = ctx.pack.topic_ref(ctx.profile.id, topic.id) or {}
-        num = ref.get("number") or topic.number
-        lines = [f"## 本节\n{num} {topic.title}".strip()]
+        num = (ref.get("number") or topic.number) if numbered else ""
+        lines = [f"## {'本节' if numbered else '本课知识点'}\n" + f"{num} {topic.title}".strip()]
         if topic.summary:
             lines.append(f"要点：{topic.summary}")
         if ref.get("chapter_title"):
@@ -368,9 +372,10 @@ class MaterialGenerator(Generator):
     def _sources(self, ctx: GenContext, topic) -> str:
         out = ""
         if topic is not None:
-            p = ctx.pack.dir / "docs" / f"{topic.id}.md"
-            if p.is_file():
-                out += f"\n\n## 本节讲义稿（课程包，内容依据）\n{truncate(p.read_text(encoding='utf-8'), DOC_LIMIT)}"
+            # 只给本学段的小节（`## <profile>`）：整篇讲义稿四个学段都在，截到 6000 字时高学段小节常被截掉，还白占输入
+            doc = ctx.pack.notes_markdown(topic.id, ctx.profile.id)
+            if doc:
+                out += f"\n\n## 本节讲义稿（课程包，内容依据）\n{truncate(doc, DOC_LIMIT)}"
         if ctx.references:
             out += f"\n\n## 检索到的教材 / 课件片段（页码以这里为准）\n{ctx.references}"
         return out
@@ -379,30 +384,52 @@ class MaterialGenerator(Generator):
         focus = str(args.get("focus") or args.get("scope") or "").strip()
         out = f"\n\n## 学生的要求\n{focus}" if focus else ""
         if args.get("_lesson"):   # 场景课现做：本课在教材里的位置（activity.py 给）
-            out += f"\n\n## 本课在教材里的位置（资料标题与出处按这一课写）\n{args['_lesson']}"
+            out += (f"\n\n## 本课在教材里的位置（资料标题与出处按这一课写）\n{args['_lesson']}\n"
+                    "出处（ref）只写这一课的课号与页码，不要另编小节号。")
         return out
 
     async def _call(self, instructions: str, brief: str) -> str:
+        """资料是结构化 JSON，用 models.material（空 = models.generator）；11-29 实测 generator（gpt-6.2-astra）
+        只有约 40 token/s，一份高中讲义 5000 token 要 2 分钟。"""
         s = get_settings()
-        return await llm.generate_text(
-            model=s.models.generator,
+        t0 = time.monotonic()
+        out = await llm.generate_text(
+            model=s.models.material or s.models.generator,
             instructions=instructions,
             input=brief,
-            reasoning_effort=s.models.generator_reasoning_effort,
+            reasoning_effort=s.models.material_reasoning_effort or s.models.generator_reasoning_effort,
             max_output_tokens=8000,
         )
+        log.debug("资料模型调用 %.1f s，输入 %d 字，输出 %d 字", time.monotonic() - t0, len(instructions) + len(brief), len(out))
+        return out
 
-    def _instructions(self, ctx: GenContext, kind: str, format_name: str, count: int) -> str:
+    def _instructions(self, ctx: GenContext, kind: str, format_name: str, count: int, part: str = "") -> str:
         return prompts.build(
             "generators/material",
             {
                 "pack": ctx.pack, "profile": ctx.profile, "format_name": format_name, "count": count,
                 "kind_handout": kind == "handout", "kind_slides": kind == "slides", "kind_exercises": kind == "exercises",
-                "notes": ctx.pack.generator_notes("material", ctx.profile.id),
+                "notes": ctx.pack.generator_notes("material", ctx.profile.id), "part": part,
             },
         )
 
     # ------------------------------------------------------------ 讲义 / 课件
+    @staticmethod
+    def _parts(kind: str, n: int) -> list[str]:
+        """讲义 / 课件分两半并行写（耗时约减半）：前半 = 目标 / 导入 + 知识讲解，后半 = 例题 / 活动 → 易错 → 回顾 → 练习。"""
+        unit = "个小节" if kind == "handout" else "页"
+        n1 = (n + 1) // 2
+        return [
+            f"你只写**第一部分**：从开头到知识讲解结束，{n1} {unit}左右（学习目标 / 导入，再每个知识要点一{unit[-1]}）。"
+            "例题 / 动手试一试 / 活动、易错点、回顾小结、练习这些后面的小节由另一次调用写，你不要写；"
+            "title、subtitle 写整份资料的。",
+            f"你只写**第二部分**：从第一个例题 / 动手试一试 / 活动小节开始写到结尾，{n - n1} {unit}左右"
+            "（例题或活动要带完整解答，然后是易错点、回顾小结、练习等收尾小节，具体按上面的顺序和本课程约定）。"
+            "学习目标、导入和逐个知识要点的讲解由另一次调用写，你不要写，也不要在 body 里把概念从头再讲一遍："
+            "例题 / 活动小节的 body 只用两三句点明考查什么、怎么想，题目写进 example、解答写进 answer；"
+            "例题、回顾要覆盖下面资料里的全部知识要点。",
+        ]
+
     async def _outline(self, args: dict, ctx: GenContext, topics, kind: str, format_name: str) -> dict:
         n = max(5, min(12, int(args.get("count") or args.get("sections") or DEFAULT_SECTIONS)))
         what = "讲义" if kind == "handout" else "课件提纲"
@@ -412,9 +439,25 @@ class MaterialGenerator(Generator):
             brief += "请覆盖下面列出的全部知识点。"
         brief += self._focus(args)
         for topic in topics:
-            brief += "\n\n" + self._topic_block(ctx, topic) + self._sources(ctx, topic)
-        raw = await self._call(self._instructions(ctx, kind, format_name, n), brief)
-        return parse_config(raw)
+            brief += "\n\n" + self._topic_block(ctx, topic, not args.get("_lesson")) + self._sources(ctx, topic)
+        results = await asyncio.gather(
+            *(self._call(self._instructions(ctx, kind, format_name, n, part), brief) for part in self._parts(kind, n)),
+            return_exceptions=True,
+        )
+        cfgs, errors = [], []
+        for k, raw in enumerate(results):
+            try:
+                if isinstance(raw, BaseException):
+                    raise raw
+                cfgs.append(parse_config(raw))
+            except Exception as exc:  # noqa: BLE001 —— 一半失败时用另一半，都失败才报错
+                errors.append(exc)
+                log.warning("资料第 %d 部分没写出来", k + 1, exc_info=exc)
+        if not cfgs:
+            raise errors[0]
+        cfg = cfgs[0]
+        cfg["sections"] = [sec for c in cfgs for sec in c["sections"]]
+        return cfg
 
     # ------------------------------------------------------------ 习题集
     async def _exercises(self, args: dict, ctx: GenContext, topics, format_name: str) -> dict:
@@ -423,6 +466,7 @@ class MaterialGenerator(Generator):
         bank_items, model_items = [], []
         model_title, subtitle = "", ""
         error = None
+        jobs = []   # (知识点, 要补几道, brief)：各知识点的补题并行调用
         for i, topic in enumerate(topics):
             target = per_topic + (i < extra)
             items = bank_exercises(ctx.pack.dir, topic.id if topic else None, target, profile_id=ctx.profile.id,
@@ -431,21 +475,28 @@ class MaterialGenerator(Generator):
             need = target - len(items)
             if need <= 0:
                 continue
-            brief = f"请补 {need} 道习题。\n\n" + self._topic_block(ctx, topic) + self._focus(args)
+            brief = f"请补 {need} 道习题。\n\n" + self._topic_block(ctx, topic, not args.get("_lesson")) + self._focus(args)
             if items:
                 brief += "\n\n## 已有题目（题库里抽的，不要重复）\n" + "\n".join(
                     f"- {x['type_label']}：{' '.join(x['question'].split())[:80]}" for x in items
                 )
             brief += self._sources(ctx, topic)
+            jobs.append((topic, need, brief))
+        results = await asyncio.gather(
+            *(self._call(self._instructions(ctx, "exercises", format_name, need), brief) for _t, need, brief in jobs),
+            return_exceptions=True,
+        )
+        for (topic, need, _b), raw in zip(jobs, results):
             try:
-                raw = await self._call(self._instructions(ctx, "exercises", format_name, need), brief)
+                if isinstance(raw, BaseException):
+                    raise raw
                 model_cfg = parse_exercises(raw)
                 model_items.extend(model_cfg["items"][:need])
                 model_title = model_title or model_cfg["title"]
                 subtitle = subtitle or model_cfg["subtitle"]
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 error = exc
-                log.warning("知识点 %s 模型补题失败", topic.id if topic else None, exc_info=True)
+                log.warning("知识点 %s 模型补题失败", topic.id if topic else None, exc_info=exc)
         all_items = sorted(bank_items + model_items, key=lambda x: x["difficulty"])  # 稳定排序：同难度题库题在前
         if not all_items:
             if error is not None:

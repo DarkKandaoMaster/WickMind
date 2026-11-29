@@ -11,18 +11,21 @@ image = "gpt-image-2.6-sunburst"  # 绘本插图（每页一张，并行）。2.
 image_quality = "low"          # low 约 15 s 一张；失败的页用占位图
 reasoning_effort = "low"
 generator_reasoning_effort = "low"   # 生成器写 HTML 时的推理强度
+material = "gpt-6-sol"         # 讲义 / 课件 / 习题（create_material，结构化 JSON），分两半并行写。11-29 实测：gpt-6.2-astra 约 40 token/s，高中讲义一份 2 分钟；gpt-6-sol 约 80 token/s、一份 12～15 s；gpt-6-luna 一样快但例题偶有算错 / 表述错
+material_reasoning_effort = "low"
 
 [chat]
 history_turns = 12             # 送给模型的最近对话轮数
 
 [rag]
 top_k = 4                      # 每次问答注入的参考块数
-min_score = 0.35               # 余弦相似度阈值，低于它不引用
+min_score = 0.35               # 检索门槛（重排后的分数）
+cite_min_score = 0.60          # 自由提问的教材块、教材出处和上课推荐门槛
 
 [expected_seconds]            # 各生成器预计耗时（秒），前端等待态按它画进度；实际用最近 5 次中位数自适应
 animation = 40                # 模型兜底写的演示动画
 algo_demo = 1                 # 算法演示（追踪器确定性生成，不调模型）
-material = 60
+material = 18                 # 讲义 / 课件现做（gpt-6-sol 两半并行）：11-29 本机实测 11～15 s；习题全从题库抽时 < 0.1 s
 game = 15
 codelab = 12
 storybook = 25                # 绘本：写故事 + 并行画插图（+ 配音）

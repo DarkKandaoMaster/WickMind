@@ -241,7 +241,9 @@ def test_live_outline_covers_all_lesson_topics(mat_client, monkeypatch):
 
     async def fake_text(**kwargs):
         calls.append(kwargs["input"])
-        return json.dumps(CFG, ensure_ascii=False)
+        part = 1 if "第一部分" in kwargs["instructions"] else 2
+        cfg = {**CFG, "sections": [{**CFG["sections"][part - 1], "heading": f"第{part}半"}]}
+        return json.dumps(cfg, ensure_ascii=False)
 
     monkeypatch.setattr(material.llm, "generate_text", fake_text)
     monkeypatch.setattr(material, "MEDIA_DIR", base.parent / "media")
@@ -250,14 +252,31 @@ def test_live_outline_covers_all_lesson_topics(mat_client, monkeypatch):
     assert a["meta"]["live"] is True and a["meta"]["material"] == "slides" and a["data"]["format"] == "pptx"
     assert a["data"]["live"] is True
     assert a["data"]["url"].startswith("/api/media/") and a["data"]["pages"] == 4   # 封面 + 2 节 + 结束页
+    assert [s["heading"] for s in a["data"]["sections"]] == ["第1半", "第2半"]   # 两半并行写，按前后拼
     # 现做的不复用：再做一次是新的
     a2 = _open(c, sid, material="slides", live=True).json()["artifact"]
     assert a2["id"] != a["id"]
     assert _open(c, sid, material="handout", live=True).json()["artifact"]["data"]["format"] == "docx"
-    assert len(calls) == 3
+    assert len(calls) == 6   # 每份两次调用
     for prompt in calls:
         assert "解决问题的明确步骤" in prompt and "把数据按顺序排好" in prompt
         assert "2.1 算法与排序" in prompt and "教材第 21 页起" in prompt
+
+
+def test_live_outline_survives_one_half_failing(mat_client, monkeypatch):
+    c, base = mat_client
+    sid = _junior(c)
+    from app.agent.generators import material
+
+    async def fake_text(**kwargs):
+        if "第二部分" in kwargs["instructions"]:
+            raise RuntimeError("模型超时")
+        return json.dumps(CFG, ensure_ascii=False)
+
+    monkeypatch.setattr(material.llm, "generate_text", fake_text)
+    monkeypatch.setattr(material, "MEDIA_DIR", base.parent / "media")
+    a = _open(c, sid, material="handout", live=True).json()["artifact"]
+    assert a["data"]["format"] == "docx" and len(a["data"]["sections"]) == 2
 
 
 def test_live_exercises_distributes_questions_and_fills_each_topic_gap(mat_client, monkeypatch):

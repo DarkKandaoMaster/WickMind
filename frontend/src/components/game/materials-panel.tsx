@@ -4,7 +4,7 @@
 // 左栏：讲义 / 课件 / 习题三张卡（ready = 预生成文件，点开秒出）+ 教学视频 +"让小灯现做一份"；右栏：所选资料的预览。
 // 预览 = 大纲（每节标题 + 要点）+ 下载按钮；视频 = <video controls poster>（播放时停小灯朗读）。
 // 打开一份资料 = POST /api/lesson/activity {activity_id, material}（写进上课会话，后端"打开即算"完成）；
-// 现做 = 同一接口带 live: true（调 create_material，约半分钟；等待态按 expected_seconds 画进度）。
+// 现做 = 同一接口带 live: true（调 create_material，讲义 / 课件分两半并行写，实测 12～17 s；等待态按 expected_seconds 画进度）。
 // 文案全部来自课程包（scenes/_defaults.yaml 的 materials，按学段合并），这里只放兜底词。
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -66,7 +66,7 @@ export function MaterialsPanel({
   })), [activity.materials, availability]);
   const videos = useMemo(() => activity.videos ?? [], [activity.videos]);
   const make = panel.make ?? {};
-  const expected = activity.expected_seconds || 30;
+  const expected = activity.expected_seconds || 18;
   const label = (k: MaterialKind) => cards.find((c) => c.kind === k)?.label || k;
 
   const [sel, setSel] = useState<Sel>(null);
