@@ -12,7 +12,7 @@ $$\hat y = \operatorname{sign}(w\cdot x + b) = \begin{cases} 1, & w\cdot x + b \
 
 ### 学习规则：错了就改
 
-对训练样本 $(x_i, y_i)$，$y_i \in \{+1, -1\}$。若被错分（$y_i(w\cdot x_i + b) \le 0$），则更新
+对训练样本 $(x_i, y_i)$，$y_i \in \{+1, -1\}$。若被错分或恰好落在分界线上（$y_i(w\cdot x_i + b) \le 0$），则更新
 
 $$w \leftarrow w + \eta\, y_i x_i, \qquad b \leftarrow b + \eta\, y_i$$
 

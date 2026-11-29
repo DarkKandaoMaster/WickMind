@@ -3,7 +3,7 @@
 id: gz-pep-xb4
 stage: senior
 series: 普通高中教科书 信息技术
-publisher: 中国地图出版社
+publisher: 人民教育出版社、中国地图出版社
 short: 人教版
 volume: 选择性必修 4
 title: 人工智能初步
@@ -91,13 +91,13 @@ units:
           - {number: "2.3.2", title: "构造决策树的一般流程", page: 45}
       - id: u2-5
         number: "2.4"
-        title: "使用 K- 均值算法进行聚类"
+        title: "使用 K-均值算法进行聚类"
         page: 52
         pages: [52, 59]
         topics: [kmeans]
         sections:
           - {number: "2.4.1", title: "认识基于距离的聚类", page: 53}
-          - {number: "2.4.2", title: "K- 均值聚类算法的一般流程", page: 56}
+          - {number: "2.4.2", title: "K-均值聚类算法的一般流程", page: 56}
       - id: u2-6
         number: "2.5"
         title: "神经网络与深度学习"

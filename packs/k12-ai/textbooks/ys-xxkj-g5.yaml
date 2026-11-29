@@ -229,4 +229,5 @@ units:
         number: "第30课"
         title: "生命游戏有规则"
         page: 166
+        pages: [166, 170]
         topics: [what-is-algorithm, computational-thinking]

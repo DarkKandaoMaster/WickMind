@@ -45,19 +45,23 @@ $$J = \sum_{k=1}^{K}\sum_{x_i \in C_k} \lVert x_i - \mu_k \rVert^2$$
 
 ```python
 import random
+def assign(points, centers):
+    groups = [[] for _ in centers]
+    for p in points:
+        i = min(range(len(centers)), key=lambda j: sum((a - b) ** 2 for a, b in zip(p, centers[j])))
+        groups[i].append(p)
+    return groups
+
 def kmeans(points, k, iters=100, seed=0):
     random.seed(seed)
     centers = random.sample(points, k)
     for _ in range(iters):
-        groups = [[] for _ in range(k)]
-        for p in points:
-            i = min(range(k), key=lambda j: sum((a - b) ** 2 for a, b in zip(p, centers[j])))
-            groups[i].append(p)
+        groups = assign(points, centers)
         new = [tuple(sum(c) / len(g) for c in zip(*g)) if g else centers[i] for i, g in enumerate(groups)]
         if new == centers:
             break
         centers = new
-    return centers, groups
+    return centers, assign(points, centers)  # 按最终中心再分一次，分组和中心对得上
 
 pts = [(1, 1), (1.5, 2), (2, 1.5), (8, 8), (8.5, 9), (9, 8)]
 print(kmeans(pts, 2)[0])
