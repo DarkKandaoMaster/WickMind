@@ -8,7 +8,10 @@ stages:
   - {id: primary-high, name: 小学高年级, grades: "4～6 年级",   pack: k12-ai,          profile: p2}
   - {id: junior,       name: 初中,       grades: "7～9 年级",   pack: k12-ai,          profile: p3}
   - {id: senior,       name: 高中,       grades: "10～12 年级", pack: k12-ai,          profile: p4}
-  - {id: university,   name: 大学,       grades: "本科",        pack: data-structures, profile: undergrad}
+  # 大学学段暂时隐藏（2026-11-29，比赛版只展示 K12）：hidden: true = 照常加载（老账号照常能用），但目录接口不返回、
+  # 注册 / 演示账号 / 切换学段都选不到它。要恢复：删掉下面这行的 `, hidden: true` 即可（textbooks 映射原样保留）；
+  # 前端兜底目录 frontend/src/lib/stages.ts 里的大学一项同时注释掉了，恢复时一起放开。
+  - {id: university,   name: 大学,       grades: "本科",        pack: data-structures, profile: undergrad, hidden: true}
 
 textbooks:
   primary-low:  [ys-xxkj-g3]

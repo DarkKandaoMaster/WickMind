@@ -1,6 +1,8 @@
 "use client";
 
 // 一页学习报告（/report?days=）：A4 纵向纸面（自己留档或分享）。
+// 游戏版：K12 学段（profile.scene_style 有值）换成游戏风"学习报告卡"（components/game/report-card.tsx，外壳整屏接管）；
+// 下面的方格纸纸面是大学（隐藏学段的老账号）用的，原样保留。
 // 屏幕上 = 桌面底 + 居中一张 210mm 宽的白纸（内边距 14mm，和打印时的 @page 边距一致，所见即所印）；
 // 顶部工具条（7·30 天 / 导出 PDF）不打印。导出 PDF = window.print()，打印样式见文件末尾 PRINT_CSS。
 // 数据来自 GET /api/learner/report（后端纯规则生成文案，不调模型；比赛版多了 interests 兴趣偏好）
@@ -15,6 +17,8 @@ import { interestCount, interestText, type InterestItem, type ReportExtras } fro
 import { Mascot } from "@/components/mascot";
 import { useLearning } from "@/store/learning";
 import { cn } from "@/lib/utils";
+import { useGameStyle } from "@/components/game/stage";
+import { GameReport, REPORT_DAYS } from "@/components/game/report-card";
 
 const MASTERED = 0.6; // 与后端 learner.service.MASTERED 一致
 const MAX_ROWS = 8; // 知识点表最多几行（保证一页；比赛版多了兴趣与徽章两小节）
@@ -23,9 +27,20 @@ const DAY_OPTIONS = [7, 30] as const;
 export default function ReportPage() {
   return (
     <Suspense fallback={null}>
-      <ReportView />
+      <ReportSwitch />
     </Suspense>
   );
+}
+
+/** K12（profile.scene_style 有值）= 游戏风报告卡；大学 = 原来的 A4 纸面 */
+function ReportSwitch() {
+  const gameStyle = useGameStyle();
+  const router = useRouter();
+  const params = useSearchParams();
+  if (!gameStyle) return <ReportView />;
+  const d = Number(params.get("days"));
+  const days = (REPORT_DAYS as readonly number[]).includes(d) ? d : 7;
+  return <GameReport gameStyle={gameStyle} days={days} onDays={(n) => router.replace(`/report?days=${n}`)} />;
 }
 
 function ReportView() {

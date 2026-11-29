@@ -1,5 +1,7 @@
 // 当前学习上下文：学段 stageId → 课程包 packId + profileId（按 catalog 推）+ 教材 textbookId。
 // - 登录后以账号为准（user.stage_id / pack_id / profile_id / textbook_id）；账号没选过学段时用本机记的，再没有用 catalog.default。
+// - 账号 / 本机记的学段不在 catalog 里（例如 2026-11-29 起隐藏的大学学段，老账号还留着）：按"没选过学段"处理——
+//   先用默认学段画页面（不写回账号），外壳弹全屏选择面板，选了之后才 PATCH /me。
 // - 未登录（或账号没选过）存本机 localStorage `wickmind.learning`。
 // - setStage / setTextbook：本机立刻切换 + 已登录时 PATCH /api/auth/me {stage_id, textbook_id}（不发 profile_id）。
 // - 每次切换都调 lib/api.ts 的 setApiContext()，没显式传参的 api.* 自动带上 pack_id / profile_id / textbook_id；
@@ -139,8 +141,10 @@ export const useLearning = create<LearningState>((set, get) => {
 
     async adopt(user) {
       const catalog = await useCatalog.getState().load();
-      const local = readLocal();
-      if (user?.stage_id) {
+      // 本机记的学段已不在目录里（隐藏 / 删掉了）就当没记过
+      const rawLocal = readLocal();
+      const local = rawLocal && stageOf(rawLocal.stageId, catalog) ? rawLocal : null;
+      if (user?.stage_id && stageOf(user.stage_id, catalog)) {
         const sel = resolve(catalog, user.stage_id, user.textbook_id ?? null);
         if (!sel) return;
         // 账号里的 pack / profile 优先（后端按 catalog 推的），catalog 兜底时也能用
@@ -148,11 +152,13 @@ export const useLearning = create<LearningState>((set, get) => {
         writeLocal(sel.stageId, sel.textbookId);
         return;
       }
-      // 老账号：没有 stage_id 但有 profile_id（如大学 undergrad）→ 按 profile 认学段
-      const byProfile = user?.profile_id
+      // 账号的学段不在目录里（隐藏的大学学段等）：落到下面，按没选过学段处理（不用账号的 pack / profile，免得和学段对不上）
+      // 老账号：没有 stage_id 但有 profile_id → 按 profile 认学段（认不出就同样当没选过）
+      const byProfile = !user?.stage_id && user?.profile_id
         ? catalog.stages.find((s) => s.profile === user.profile_id && (!user.pack_id || s.pack === user.pack_id))
         : null;
-      const stageId = byProfile?.id ?? local?.stageId ?? null;
+      // 账号带着目录里没有的学段时连本机记的也不用（本机记的可能是别的账号的），只弹面板让本人选
+      const stageId = byProfile?.id ?? (user?.stage_id ? null : local?.stageId) ?? null;
       const sel = resolve(catalog, stageId, user?.textbook_id ?? local?.textbookId ?? null);
       if (!sel) return;
       const chosen = !!stageId;

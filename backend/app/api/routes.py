@@ -113,10 +113,11 @@ def health():
 
 @router.get("/catalog")
 def get_catalog():
-    """学段 → 课程包 / profile → 可选教材（免登录，选择面板用）。教材带单元 / 课 / 已映射课数。"""
+    """学段 → 课程包 / profile → 可选教材（免登录，选择面板用）。教材带单元 / 课 / 已映射课数。
+    catalog.yaml 里 `hidden: true` 的学段（如大学）不返回；已经在这个学段的老账号照常能用（按账号的 pack_id 取包）。"""
     cat = load_catalog()
     stages = []
-    for st in cat.stages:
+    for st in cat.visible_stages():
         pack = get_pack(st.pack)  # load_catalog 已保证能加载
         stages.append({
             "id": st.id, "name": st.name, "grades": st.grades, "pack": st.pack, "profile": st.profile,

@@ -26,8 +26,9 @@
 - 实时通话（/api/realtime/ws）：后端中转照真的走，上游换成 MockRealtime（不连 OpenAI）：接通先打招呼；按音量粗判一句话，
   回固定转写（MOCK_CALL_TEXTS 轮流）→ 调 search_course 检索（fake_retrieve，出处真实）→ 字幕 + 合成提示音（不是人声）。
 
-- 登录照真实后端（强制登录、开放注册）：启动时按五个学段各建（或复用）一个演示账号 demo-<stage_id> / demo123456
-  （auth.service.ensure_demo_user，课程包能加载的学段顺带种一份演示学习记录），把账号密码打印出来；
+- 登录照真实后端（强制登录、开放注册）：启动时按可见学段（catalog.yaml 里 hidden 的学段如大学跳过）各建（或复用）
+  一个演示账号 demo-<stage_id> / demo123456（auth.service.ensure_demo_user，课程包能加载的学段顺带种一份演示学习记录），
+  把账号密码打印出来；
   前端"演示账号一键进入"走 POST /api/auth/demo {stage_id}。课堂 / 作业 / 邀请码已移除（2026-11-06）。
 
     python tools/mock_server.py [--port 8000] [--fast] [--db data/xxx.db]
@@ -1168,7 +1169,7 @@ rtupstream.connect = mock_realtime_connect
 
 
 def seed_demo_accounts() -> None:
-    """五个学段各建（或复用）一个演示账号 demo-<stage_id>（幂等），课程包加载得了的顺带种演示学习记录；打印出来。"""
+    """可见学段各建（或复用）一个演示账号 demo-<stage_id>（幂等；hidden 学段跳过），课程包加载得了的顺带种演示学习记录；打印出来。"""
     from app.auth import service as auth_service
     from app.db import base as dbbase
 
@@ -1176,6 +1177,8 @@ def seed_demo_accounts() -> None:
     print("=" * 60)
     with dbbase.get_session_factory()() as db:
         for st in auth_service.stage_table().values():
+            if st.hidden:  # 隐藏学段（如大学）不建演示账号（ensure_demo_user 也会拒绝）
+                continue
             try:
                 u = auth_service.ensure_demo_user(db, st.id)
             except Exception as e:  # noqa: BLE001 —— 一个学段失败不挡其它学段

@@ -25,9 +25,12 @@ scenes/<textbook>/maps/<unit>.yaml（UnitMap）、scenes/<textbook>/lessons/<les
 Pack.scene() 给出已解析的场景（专属或通用 + 课名代入、按学段模态过滤）；asset_path() 只开放 scenes/ stories/ games/ 下的图片音频。
 场景校验问题与课程包其它问题一起汇总报（不过整包加载失败）。
 
-catalog.yaml：`stages[{id, name, grades, pack, profile}]`、`textbooks{stage_id: [textbook_id…]}`、`default{stage, textbook}`。
+catalog.yaml：`stages[{id, name, grades, pack, profile, hidden?}]`、`textbooks{stage_id: [textbook_id…]}`、`default{stage, textbook}`。
 load_catalog() 校验每个学段的课程包 / profile 存在、每本教材属于该学段的课程包和 profile；
 默认（strict=False）把出问题的学段 / 教材丢掉并记在 `Catalog.problems`（接口照常可用），strict=True 直接报错。
+`hidden: true` 的学段（2026-11-29 起大学学段这样藏起来）照常加载、照常校验、留在 `Catalog.stages` 里（老账号照常能用、
+教材的学段映射不变），只是不对外露出：GET /api/catalog 不返回（`Catalog.visible_stages()`），注册 / 演示账号 / 改学段
+拿它当新选择一律 422（auth.service）；`default.stage` 不能是隐藏学段（写了就记一条问题，退回第一个可见学段）。
 
 测试 / 工具可用环境变量把课程包目录与默认课程包指到别处（测试用 backend/tests/packs）：
   WICKMIND_PACKS_DIR    课程包根目录（默认 <仓库>/packs；catalog.yaml 也在这里）
@@ -1595,6 +1598,7 @@ class Stage(BaseModel):
     pack: str
     profile: str
     textbooks: list[str] = Field(default_factory=list)   # 可选教材 id，第一本是默认
+    hidden: bool = False   # 隐藏学段：照常加载，但目录接口不返回、不能被新选（见顶部 docstring）
 
     _g = field_validator("grades", mode="before")(classmethod(lambda cls, v: _as_str(v)))
 
@@ -1610,7 +1614,12 @@ class Catalog(BaseModel):
     problems: list[str] = Field(default_factory=list)    # 非严格模式下被丢掉的学段 / 教材及原因
 
     def stage(self, stage_id: str | None) -> Stage | None:
+        """按 id 找学段（含隐藏学段）。"""
         return next((s for s in self.stages if s.id == (stage_id or "").strip()), None)
+
+    def visible_stages(self) -> list[Stage]:
+        """对外露出的学段（去掉 hidden 的），GET /api/catalog 用。"""
+        return [s for s in self.stages if not s.hidden]
 
     def stage_of_textbook(self, textbook_id: str | None) -> Stage | None:
         return next((s for s in self.stages if textbook_id and textbook_id in s.textbooks), None)
@@ -1664,10 +1673,11 @@ def _build_catalog(base: Path) -> Catalog:
         stages.append(stage)
     d = raw.get("default") or {}
     default = CatalogDefault(stage=d.get("stage"), textbook=d.get("textbook"))
-    st = next((s for s in stages if s.id == default.stage), None)
+    visible = [s for s in stages if not s.hidden]
+    st = next((s for s in visible if s.id == default.stage), None)
     if default.stage and st is None:
-        problems.append(f"default.stage {default.stage} 不可用")
-    st = st or (stages[0] if stages else None)
+        problems.append(f"default.stage {default.stage} 不可用（不存在或是隐藏学段）")
+    st = st or (visible[0] if visible else None)
     if st is None:
         default = CatalogDefault()
     else:

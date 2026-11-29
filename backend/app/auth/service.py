@@ -4,6 +4,8 @@
 - 过期令牌在每次登录 / 注册时顺手清掉；读取时过期的一律当未登录。
 - 比赛版（2026-11-06）开放注册，不要邀请码；注册时可带学段 stage_id / 教材 textbook_id，按 stage_target() 推出
   pack_id / profile_id 一起写进 users。演示账号 demo-<stage_id>（ensure_demo_user）一键进入。
+- 隐藏学段（catalog.yaml `hidden: true`，如大学）：不能被新选——注册、演示账号、改学段拿它（或它的教材）一律 422；
+  已经在这个学段的老账号照常登录、照常用（PATCH /me 原样提交自己当前的隐藏学段也放行）。
 - 用户名不区分大小写：users.username_lower（小写副本，唯一索引）负责查找与去重。
 - 登录时用户不存在也空跑一次 scrypt（假哈希），失败耗时一致。
 - 强制登录（阶段三）：main.py 给全部路由挂全局依赖 enforce_login，/api/* 除 is_public_path 列的例外一律要登录（401 "请先登录"）；
@@ -106,6 +108,7 @@ class StageInfo:
     pack_id: str
     profile_id: str
     textbooks: tuple[str, ...]  # 这个学段可选的教材 id，第一本是默认
+    hidden: bool = False        # catalog.yaml 里 hidden: true（不能被新选，老账号照常用）
 
 
 def stage_table() -> dict[str, StageInfo]:
@@ -118,7 +121,7 @@ def stage_table() -> dict[str, StageInfo]:
     except Exception as e:  # noqa: BLE001 —— catalog 写坏了也不能挡住登录
         log.warning("packs/catalog.yaml 读取失败：%s: %s", type(e).__name__, e)
         return {}
-    return {st.id: StageInfo(st.id, st.name, st.pack, st.profile, tuple(st.textbooks)) for st in cat.stages}
+    return {st.id: StageInfo(st.id, st.name, st.pack, st.profile, tuple(st.textbooks), st.hidden) for st in cat.stages}
 
 
 def stage_target(stage_id: str) -> StageInfo | None:
@@ -126,20 +129,23 @@ def stage_target(stage_id: str) -> StageInfo | None:
     return stage_table().get((stage_id or "").strip())
 
 
-def resolve_learning(stage_id: str | None, textbook_id: str | None) -> tuple[StageInfo, str | None] | None:
+def resolve_learning(
+    stage_id: str | None, textbook_id: str | None, *, current_stage: str | None = None
+) -> tuple[StageInfo, str | None] | None:
     """注册 / 改资料时把 (stage_id?, textbook_id?) 规整成 (学段, 教材)：
 
     - 都没给 → None（不动账号的学段）；
     - 只给教材 → 按教材反查学段；
     - 只给学段 → 教材取该学段第一本（没有就 None）；
     - 都给了 → 教材必须属于该学段。
-    学段 / 教材不认识、两者对不上 → 422。
+    学段 / 教材不认识、两者对不上 → 422。隐藏学段当"不认识"（422），
+    除非它就是账号当前的学段 current_stage（老账号原样提交自己的学段 / 教材不报错）。
     """
     stage_id = (stage_id or "").strip() or None
     textbook_id = (textbook_id or "").strip() or None
     if stage_id is None and textbook_id is None:
         return None
-    table = stage_table()
+    table = {k: v for k, v in stage_table().items() if not v.hidden or (current_stage and k == current_stage)}
     if stage_id is None:
         st = next((x for x in table.values() if textbook_id in x.textbooks), None)
         if st is None:
@@ -203,10 +209,10 @@ def ensure_demo_user(db: Session, stage_id: str, *, seed: bool = True) -> User:
 
     每次都把学段 / 课程包 / profile 写回该学段（教材不属于该学段时换成默认教材）；
     seed 为真且该账号还没有任何学习事件时，种一份确定性的学习记录（learner.seed.seed_demo_history）。
-    学段不认识 → 422。
+    学段不认识或是隐藏学段 → 422（已建好的隐藏学段演示账号仍能用密码登录）。
     """
     st = stage_target(stage_id)
-    if st is None:
+    if st is None or st.hidden:
         raise AuthError(422, f"没有这个学段：{stage_id}")
     uname = demo_username(st.id)
     user = find_user(db, uname)

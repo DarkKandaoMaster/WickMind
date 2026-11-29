@@ -128,7 +128,8 @@ def patch_me(body: MePatch, user: User = Depends(auth.require_user), db: Session
             st = auth.stage_target(stage_id)
             if st is not None and user.textbook_id in st.textbooks:
                 textbook_id = user.textbook_id
-        learning = auth.resolve_learning(stage_id, textbook_id)
+        # 隐藏学段（如大学）不能被新选；账号本来就在这个学段时原样提交不报错
+        learning = auth.resolve_learning(stage_id, textbook_id, current_stage=user.stage_id)
     except auth.AuthError as e:
         db.rollback()
         raise HTTPException(e.status, e.message)
