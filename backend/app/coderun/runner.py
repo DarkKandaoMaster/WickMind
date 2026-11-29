@@ -560,10 +560,10 @@ def classify(raw: RawRun, limits: Limits) -> RunResult:
         res.message = f"运行超时（超过 {limits.wall_s:g} 秒）：程序可能陷入了死循环，或者在等待更多输入。"
     elif raw.memory_hit and code != 0:
         res.status = "memory_limit"
-        res.message = f"内存超限：程序申请的内存超过了 {limits.memory_mb} MB（申请失败后{messages.exit_code_message(code)}）"
+        res.message = f"内存超限：程序申请的内存超过了 {limits.memory_mb} MB（申请失败后{messages.exit_code_message(raw.exit_code)}）"
     elif code != 0:
         res.status = "runtime_error"
-        res.message = messages.exit_code_message(code)
+        res.message = messages.exit_code_message(raw.exit_code)
     else:
         res.message = messages.STATUS_MESSAGES["ok"]
         if raw.memory_hit:

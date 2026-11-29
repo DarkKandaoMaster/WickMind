@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import signal
+import sys
 import time
 
 import pytest
@@ -168,7 +170,11 @@ def test_null_pointer_segfault():
     t0 = time.monotonic()
     r = runner.run('#include <stdio.h>\nint main(void){ puts("before"); fflush(stdout); *(volatile int*)0 = 1; return 0; }\n', "c", "")
     assert r.status == "runtime_error", r
-    assert r.exit_code == 0xC0000005 and "段错误" in r.message
+    if sys.platform == "win32":
+        assert r.exit_code == 0xC0000005
+    else:  # Linux / macOS：被 SIGSEGV（macOS 有时是 SIGBUS）结束，退出码为负的信号值
+        assert r.exit_code in (-signal.SIGSEGV, -getattr(signal, "SIGBUS", signal.SIGSEGV))
+    assert "段错误" in r.message
     assert r.stdout == "before\n"
     assert time.monotonic() - t0 < 10  # 没有被崩溃对话框挂住
 

@@ -38,9 +38,30 @@ STATUS_MESSAGES: dict[str, str] = {
 UNAVAILABLE_PY = "服务器上没有可用的 Python 解释器，请联系管理员。"
 
 
+def _posix_signal_messages() -> dict[int, str]:
+    import signal
+
+    segv = "段错误：访问了非法内存（空指针、野指针或数组越界），也可能是递归太深导致栈溢出。"
+    table = {
+        "SIGSEGV": segv,
+        "SIGBUS": segv,
+        "SIGABRT": EXIT_CODE_MESSAGES[3],
+        "SIGFPE": "整数除以零（或其它算术错误）。",
+        "SIGILL": "执行了非法指令（程序可能已经损坏了内存）。",
+        "SIGKILL": "程序被系统强制结束。",
+        "SIGXCPU": "CPU 时间用完了，程序被结束：可能陷入了死循环。",
+    }
+    return {int(getattr(signal, k)): v for k, v in table.items() if hasattr(signal, k)}
+
+
 def exit_code_message(code: int | None) -> str:
     if code is None:
         return "程序没有正常结束。"
+    if code < 0:
+        # Linux / macOS：subprocess 的负退出码 = 被信号 -code 结束（Windows 的退出码不会是负数）
+        sig = -code
+        msg = _posix_signal_messages().get(sig)
+        return msg or f"程序崩溃了（被信号 {sig} 结束）。"
     code &= 0xFFFFFFFF
     if code in EXIT_CODE_MESSAGES:
         return EXIT_CODE_MESSAGES[code]

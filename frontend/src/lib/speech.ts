@@ -141,15 +141,27 @@ export function speakInBrowser(text: string, onEnd: () => void, opts?: { rate?: 
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
   const synth = window.speechSynthesis;
   synth.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "zh-CN";
-  u.rate = opts?.rate ?? 0.95;
   const voices = synth.getVoices().filter((v) => v.lang.replace("_", "-").toLowerCase().startsWith("zh-cn"));
-  const pick = voices.find((v) => !v.localService && /natural|online|xiaoxiao|google/i.test(v.name)) ?? voices.find((v) => /xiaoxiao|huihui|yaoyao/i.test(v.name)) ?? voices[0];
-  if (pick) u.voice = pick;
-  u.onend = onEnd;
-  u.onerror = opts?.onError ?? onEnd;
-  synth.speak(u);
+  const local = voices.find((v) => v.localService && /xiaoxiao|huihui|yaoyao|tingting/i.test(v.name)) ?? voices.find((v) => v.localService);
+  // 在线自然音（Chrome 的 Google 普通话等）断网时读不出来：离线直接用本机声音；在线音报网络 / 合成错误时换本机声音重读一次
+  const online = navigator.onLine ? voices.find((v) => !v.localService && /natural|online|xiaoxiao|google/i.test(v.name)) : undefined;
+  const pick = online ?? voices.find((v) => /xiaoxiao|huihui|yaoyao/i.test(v.name)) ?? local ?? voices[0];
+  const say = (voice: SpeechSynthesisVoice | undefined, retry: boolean) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-CN";
+    u.rate = opts?.rate ?? 0.95;
+    if (voice) u.voice = voice;
+    u.onend = onEnd;
+    u.onerror = (e) => {
+      if (retry && local && local !== voice && !["interrupted", "canceled"].includes(e.error)) {
+        say(local, false);
+        return;
+      }
+      (opts?.onError ?? onEnd)();
+    };
+    synth.speak(u);
+  };
+  say(pick, Boolean(pick && !pick.localService));
   return true;
 }
 

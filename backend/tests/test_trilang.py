@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import sys
 import time
 
 import pytest
@@ -200,6 +201,10 @@ def test_python_output_limit():
     assert len(r.stdout.encode()) <= 64 * 1024
 
 
+@pytest.mark.skipif(
+    sys.platform == "darwin",
+    reason="macOS 内核拒绝 RLIMIT_AS / RLIMIT_DATA，Python 拿不到 MemoryError；macOS 只靠轮询常驻内存杀进程（见 winjob._watch_memory_darwin），没有 traceback 行号",
+)
 def test_python_memory_limit():
     r = runner.run("a = bytearray(1024 * 1024 * 1024)\n", "py", "")
     assert r.status == "memory_limit" and "内存" in r.message and r.error_lines == [1]

@@ -22,6 +22,7 @@ import time
 from dataclasses import dataclass, field
 
 IS_WINDOWS = sys.platform == "win32"
+IS_DARWIN = sys.platform == "darwin"
 
 
 @dataclass
@@ -369,17 +370,82 @@ def _run_windows(argv: list[str], stdin: bytes, limits: Limits, cwd: str | None)
         job.close()
 
 
-def _run_posix(argv: list[str], stdin: bytes, limits: Limits, cwd: str | None) -> RawRun:
-    """非 Windows 的简化版：resource 限内存 / CPU，墙钟超时 kill（不深做）。"""
+# ---------------------------------------------------------------- macOS：常驻内存轮询（代替设不上的 RLIMIT_AS）
+_libproc = None
 
-    def _preexec():  # pragma: no cover - 只在 Linux 上跑
+
+def _darwin_rss(pid: int) -> int | None:
+    """用 libproc 的 proc_pidinfo(PROC_PIDTASKINFO) 读子进程常驻内存（字节）；读不到返回 None。"""
+    global _libproc
+    import ctypes
+
+    if _libproc is None:
+        try:
+            _libproc = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
+        except OSError:
+            _libproc = False
+    if not _libproc:
+        return None
+    # struct proc_taskinfo 开头两个字段：pti_virtual_size、pti_resident_size（uint64），整体 96 字节
+    buf = (ctypes.c_uint64 * 12)()
+    n = _libproc.proc_pidinfo(ctypes.c_int(pid), ctypes.c_int(4), ctypes.c_uint64(0), buf, ctypes.c_int(ctypes.sizeof(buf)))
+    if n < 16:
+        return None
+    return int(buf[1])
+
+
+def _watch_memory_darwin(proc, mem_bytes: int, res: RawRun, interval: float = 0.02) -> None:
+    """每 20 ms 看一次常驻内存，超过上限就杀进程并标 memory_hit（会超出一点，够用了）。"""
+    while proc.poll() is None:
+        rss = _darwin_rss(proc.pid)
+        if rss is not None and rss > mem_bytes:
+            res.memory_hit = True
+            try:
+                proc.kill()
+            except OSError:
+                pass
+            return
+        time.sleep(interval)
+
+
+def _run_posix(argv: list[str], stdin: bytes, limits: Limits, cwd: str | None) -> RawRun:
+    """非 Windows 的简化版：resource 限内存 / CPU，墙钟超时 kill（不深做）。macOS 内存改为轮询常驻内存。"""
+
+    # macOS（至少 macOS 26 / Apple Silicon）内核拒绝把 RLIMIT_AS / DATA / RSS 设成 256 MiB 这类小值
+    # （EINVAL "current limit exceeds maximum limit"），preexec_fn 里一抛异常 Popen 就整个失败。
+    # 所以 darwin 上内存限制逐项"尽量设、设不上就跳过"（只靠墙钟超时 + CPU 时间兜底）；
+    # CPU / 进程数限制照旧设，设不上同样跳过。Linux（线上 ss）行为不变：任何一项失败都让启动失败。
+    lenient = IS_DARWIN
+
+    def _preexec():  # pragma: no cover - 只在子进程里跑
         import resource
 
+        def _set(name: str, value: tuple[int, int]) -> None:
+            res_id = getattr(resource, name, None)
+            if res_id is None:
+                if lenient:
+                    return
+                raise OSError(f"resource.{name} 不可用")
+            try:
+                resource.setrlimit(res_id, value)
+            except (OSError, ValueError):
+                if not lenient:
+                    raise
+
         mem = int(limits.memory_mb) * 1024 * 1024
-        resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
+        if lenient:
+            # 依次试 AS → DATA，哪个先设上就用哪个（当前 macOS 两个都会被拒，全部跳过）
+            for name in ("RLIMIT_AS", "RLIMIT_DATA"):
+                try:
+                    resource.setrlimit(getattr(resource, name), (mem, mem))
+                    break
+                except (AttributeError, OSError, ValueError):
+                    continue
+        else:
+            _set("RLIMIT_AS", (mem, mem))
         cpu = max(1, int(limits.cpu_s + 0.999))
-        resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu + 1))
-        resource.setrlimit(resource.RLIMIT_NPROC, (64, 64))
+        _set("RLIMIT_CPU", (cpu, cpu + 1))
+        _set("RLIMIT_NPROC", (64, 64))
         os.setsid()
 
     try:
@@ -397,6 +463,13 @@ def _run_posix(argv: list[str], stdin: bytes, limits: Limits, cwd: str | None) -
     except OSError as e:
         return RawRun(start_error=f"无法启动程序：{e}")
     res, threads = _collect(proc, stdin, limits, proc.kill)
+    if lenient:
+        # macOS 设不上内存 rlimit：另起一个线程轮询常驻内存兜底
+        threads.append(
+            threading.Thread(
+                target=_watch_memory_darwin, args=(proc, int(limits.memory_mb) * 1024 * 1024, res), daemon=True
+            )
+        )
     t0 = time.perf_counter()
     for t in threads:
         t.start()
