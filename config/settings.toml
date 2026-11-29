@@ -22,7 +22,7 @@ min_score = 0.35               # 余弦相似度阈值，低于它不引用
 [expected_seconds]            # 各生成器预计耗时（秒），前端等待态按它画进度；实际用最近 5 次中位数自适应
 animation = 40                # 模型兜底写的演示动画
 algo_demo = 1                 # 算法演示（追踪器确定性生成，不调模型）
-material = 45
+material = 60
 game = 15
 codelab = 12
 storybook = 25                # 绘本：写故事 + 并行画插图（+ 配音）
