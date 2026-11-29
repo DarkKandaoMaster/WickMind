@@ -29,3 +29,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\dev-down.ps1
 ## 课堂版
 
 课堂版已移除（2026-11-06），文件在 `_待删除/比赛版-课堂与老师端/`。
+
+## 公司服务器演示账号重置
+
+在 **ss** 上，进入含该脚本的仓库根目录运行：
+
+```bash
+bash tools/reset-demo-ss.sh           # 默认只读预览，也可显式传 --dry-run
+bash tools/reset-demo-ss.sh --apply   # 备份、留档、重建并核对
+```
+
+应用前请结束正在进行的演示。脚本沿用 `wickmind-mysql` 容器内的连接环境，备份整个 `wickmind` 库到 `~/WickMind-shared/backups/wickmind-<时间>.sql.gz`。备份失败即退出。账号改名仅涉及 `demo-primary-low`、`demo-primary-high`、`demo-junior`、`demo-senior`；旧账号和学习数据按原 ID 留档。用户名上限为 32 字符，归档后缀使用 10 位 Unix 时间戳。
+
+重建走 ss 本机线上前端的 `POST /api/auth/demo`，按学段调用一次，随后打印各教材的星星、过关数和已掌握课数。演示登录接口会按现有逻辑清理过期登录令牌。初始状态快照未变时重复执行会沿用上次核对结果。如果部分账号重建失败，旧数据依然留档，线上服务恢复后可重新运行 `--apply`。重置后从登录页重新点学段卡，旧会话仍关联留档账号。
