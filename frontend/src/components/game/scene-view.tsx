@@ -10,6 +10,8 @@
 // → 完成（quiz_result / play_done / story_done / 演示播完 / 编程全对 / 讲义翻完）入口打勾、顶栏星星 +1、小灯跳一下并指下一个；
 // → core 活动全做完冒出"领星星"宝箱 → 过关页（星级 + 小结 + 贴纸）→ 去下一关 / 回地图。
 // 小灯：点它或"按住问小灯" = 实时语音通话（本节上课会话）；会话以 quiet 模式加载（不自动开场 / 点评 / 小结，台词全由场景配置给）。
+// 打字问：字幕气泡里的输入框 / 收起后的"打字问"胶囊 / 通用场景的"问问小灯"物件 → 游戏版问小灯界面（ask-screen.tsx，同一个上课会话）；
+// 那里出的产物在界面自己的游戏面板里看，不经 viaChat（viaChat 只认活动面板替学生发起的那一句）。
 // 手机（≤ 760）：入口挪到底部横排、面板全屏。
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -20,7 +22,6 @@ import { gameApi, normalizeScene, type NotesCard, type Scene, type SceneActivity
 import { lessonHref, useLessonSession } from "@/lib/lesson";
 import { say, stopVoice } from "@/lib/voice";
 import { useChat } from "@/store/chat";
-import { LampPanel } from "@/components/lamp/lamp-panel";
 import { findLesson, useCourse } from "@/store/course";
 import { useLearning } from "@/store/learning";
 import type { Profile } from "@/lib/api";
@@ -29,6 +30,7 @@ import { Hud, Ribbon, RoundButton, StarPill } from "./hud";
 import { BackIcon, ChestIcon } from "./icons";
 import { Entry } from "./entry";
 import { CallSheet, LampGuide, useLampCall } from "./lamp-guide";
+import { AskScreen, useAskLamp } from "./ask-screen";
 import { GameSheet } from "./sheet";
 import { NotesCards, markdownCards } from "./notes-cards";
 import { WinContent } from "./win-sheet";
@@ -250,17 +252,10 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
   const current = activities.find((a) => a.id === openId) ?? null;
   const [win, setWin] = useState(false);
   const sheetOpen = !!current || win;
-  // "问问小灯"物件（通用场景里空着的黑板 / 平板）：面板里和小灯文字对话，用本课的上课会话
-  const [askOpen, setAskOpen] = useState(false);
+  // 打字问小灯 / "问问小灯"物件（通用场景里空着的黑板 / 平板）：游戏版问小灯界面，用本课的上课会话
+  const askLamp = useAskLamp(sessionId);
   const askEntry = sc?.ask_entry && sc.ask_entry.label ? sc.ask_entry : null;
-  const userAsked = useChat((s) => (s.session?.id === sessionId ? s.messages.some((m) => m.role === "user") : false));
-  const chatBusy = useChat((s) => !!s.streamingId);
-  const sendChat = useChat((s) => s.send);
-  const openAsk = () => {
-    stopVoice();
-    setCaption(null);
-    setAskOpen(true);
-  };
+  const openAsk = () => askLamp.ask();
 
   const assign = useCallback((activityId: string, art: Artifact) => {
     artifactAct.current[art.id] = activityId;
@@ -570,6 +565,7 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
         onAsk={blocked ? undefined : ask}
         onReplay={sc?.intro && caption === sc.intro.text ? () => speak(sc.intro!.text, sc.intro!.voice_url) : undefined}
         cheer={cheer}
+        onType={askLamp.ask}
         className="g-scene-lamp"
       />
 
@@ -644,21 +640,14 @@ export function SceneLessonView({ topicId, gameStyle }: { topicId: string; gameS
         })}
       </GameSheet>
 
-      {askEntry && (
-        <GameSheet open={askOpen && !sheetOpen} onClose={() => setAskOpen(false)} title={askEntry.label} tag={title} tall narrow className="g-fs-sheet">
-          <div className="g-fs-chat">
-            {!userAsked && (
-              <div className="g-fs-suggest">
-                <span>可以这样问：</span>
-                <button type="button" className={cn("g-btn sm", !teen && "sun")} disabled={!sessionId || chatBusy} onClick={() => void sendChat(firstAsk)}>
-                  {firstAsk}
-                </button>
-              </div>
-            )}
-            <LampPanel variant="page" emptyText="这一课哪里不懂，直接问我就行。" className="g-fs-panel" />
-          </div>
-        </GameSheet>
-      )}
+      <AskScreen
+        ctl={{ ...askLamp, open: askLamp.open && !sheetOpen }}
+        teen={teen}
+        title={askEntry?.label || undefined}
+        tag={title}
+        suggestions={[firstAsk]}
+        emptyText={teen ? "这一课哪里不懂，直接问我。" : "这一课哪里不懂，直接问我就行！"}
+      />
 
       <CallSheet call={call} onClose={closeCall} />
     </GameRoot>

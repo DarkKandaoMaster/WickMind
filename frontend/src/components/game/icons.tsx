@@ -274,3 +274,21 @@ export function SpeakerIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+/** 打字问小灯（键盘） */
+export function KeyboardIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <rect x="2.5" y="6" width="19" height="12.5" rx="3" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M6.5 13.6h.01M17 13.6h.01" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M9.5 14.6h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+/** 发送（向上的箭头） */
+export function SendIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path d="M12 19V6M6 11.5 12 5.5l6 6" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

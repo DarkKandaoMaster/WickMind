@@ -6,7 +6,8 @@
 //   大告示牌 / 发光屏 = 继续闯关（第一个没过关的已收录课 + "出发！"；全部过关换一句话、去地图）；
 //   卷轴地图 / 星图 = 闯关地图；望远镜 = 知识星图；奖杯柜（铭牌上写徽章数 · 连续天数）= 我的成就；
 //   软木布告栏 = 推荐下一课 / 该复习了（/api/learner/recommend，各 2～3 条，点了进那一课；没有就一句鼓励）；
-//   小灯站在左下空地上：问候字幕 + 配音，"按住问小灯" / 点小灯 = 实时通话（自由提问会话）。
+//   小灯站在左下空地上：问候字幕 + 配音，"按住问小灯" / 点小灯 = 实时通话（自由提问会话）；
+//   字幕气泡里还能打字问（收起后小灯旁有"打字问"胶囊）→ 游戏版问小灯界面（ask-screen.tsx，同一个自由提问会话）。
 // 顶栏：左上头像（菜单：换学段 / 教材、学习报告、退出），右上连续天数火苗 + 星星总数。
 // 手机竖屏（≤ 760 宽或竖屏）：插画在上（只露中间一段）+ 小灯字幕叠在图上，下面入口纵向排列。
 
@@ -26,6 +27,7 @@ import { GameRoot } from "./stage";
 import { Hud, StarPill } from "./hud";
 import { EntryIcon } from "./icons";
 import { CallSheet, LampGuide, freeCallSession, useLampCall } from "./lamp-guide";
+import { AskScreen, useAskLamp } from "./ask-screen";
 import { HOME_LAYOUT, boxStyle, unionBox, type HomeLayout } from "./home-layout";
 import { cn } from "@/lib/utils";
 
@@ -122,6 +124,9 @@ export function GameHome({ gameStyle }: { gameStyle: SceneStyle }) {
 
   const { call, start, close, blocked } = useLampCall(freeCallSession);
   const ask = () => void start().then((err) => err && setCaption(err));
+  // 打字问小灯：和通话同一个按学段复用的自由提问会话
+  const askLamp = useAskLamp(freeCallSession);
+  const examples = useLearning((s) => s.profile?.examples);
 
   const [menu, setMenu] = useState(false);
   const stage = stageOf(stageId, catalog);
@@ -157,6 +162,7 @@ export function GameHome({ gameStyle }: { gameStyle: SceneStyle }) {
       onCaptionClose={() => setCaption(null)}
       onLampClick={ask}
       onAsk={blocked ? undefined : ask}
+      onType={askLamp.ask}
       className="g-hx-lamp"
     />
   );
@@ -298,6 +304,7 @@ export function GameHome({ gameStyle }: { gameStyle: SceneStyle }) {
         <StarPill value={stars} />
       </Hud>
 
+      <AskScreen ctl={askLamp} teen={teen} suggestions={examples?.slice(0, 4)} />
       <CallSheet call={call} onClose={close} />
       {menu && <div className="g-mask" style={{ background: "transparent", backdropFilter: "none", zIndex: 15 }} onClick={() => setMenu(false)} />}
     </GameRoot>
