@@ -115,6 +115,71 @@
   .btn.ghost { background: var(--av-panel); color: var(--av-ink); border-color: var(--av-btn-line); font-weight: 500; }
   .btn.ghost:hover { background: var(--av-bg); }
   .btn:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--av-amber); outline-offset: 1px; }
+  /* 场景课与预制动画共用配色。共享播放器与各追踪器继续读取原来的颜色变量。 */
+  :root[data-style="kid"] {
+    --panel: #FFF; --page: #FFF1D6; --ink: #2B2340; --ink-2: #5F5070; --line: #E6CB9C; --line-soft: #F3E4C8; --btn-line: #C4AC86;
+    --chip: #FFEAC8; --track: #A6DAFF; --amber: #FFC93C; --amber-soft: #FFEFB8; --amber-deep: #A45F00; --on-amber: #3C290B;
+    --hue: #1F84D6; --hue-soft: #DDF0FF; --danger: #972B42;
+    --g-sky: #4FB3FF; --g-land: #B36BFF; --g-glint: #FFFFFF9E; --g-shadow: #38285838;
+    --g-paper: #FFF8EA; --g-rim: #FFF; --g-well: #FFEAC8; --g-grid: #B78E4C29;
+    --g-frame: 5px; --g-radius: 26px; --g-stage-line: 2px;
+  }
+  :root[data-style="teen"] {
+    color-scheme: dark;
+    --panel: #1B2C3E; --page: #0E1B28; --ink: #F3F6FB; --ink-2: #B4C6D8; --line: #46607C; --line-soft: #2A3E54; --btn-line: #7189A3;
+    --chip: #223447; --track: #35506D; --amber: #FFC778; --amber-soft: #3D3223; --amber-deep: #FFD392; --on-amber: #1E160E;
+    --hue: #8FCBF5; --hue-soft: #1E3449; --danger: #FF9DA9;
+    --g-sky: #263E59; --g-land: #101720; --g-glint: #B6DFFF20; --g-shadow: #0006;
+    --g-paper: #142230ED; --g-rim: #4B6680; --g-well: #0D1925; --g-grid: #B6DFFF16;
+    --g-frame: 1px; --g-radius: 18px; --g-stage-line: 1px;
+  }
+  :root:is([data-style="kid"], [data-style="teen"]) {
+    --paper: var(--panel); --desk: var(--page); --muted: var(--ink-2);
+    --primary: var(--hue); --primary-deep: var(--hue); --primary-soft: var(--hue-soft);
+    --av-chip: var(--chip); --av-amber: var(--amber); --av-amber-soft: var(--amber-soft); --av-amber-deep: var(--amber-deep);
+    --glow: var(--amber); --glow-soft: var(--amber-soft); --glow-deep: var(--amber-deep);
+    min-height: 100%;
+    background: radial-gradient(ellipse at 8% 0%, var(--g-glint), transparent 45%),
+      linear-gradient(125deg, var(--g-sky), var(--g-land));
+  }
+  :root:is([data-style="kid"], [data-style="teen"]) body {
+    margin: 6px; background: var(--g-paper); border: var(--g-frame) solid var(--g-rim);
+    border-radius: var(--g-radius); box-shadow: 0 4px 0 var(--g-shadow), 0 9px 22px var(--g-shadow);
+  }
+  :root[data-style="teen"] body { backdrop-filter: blur(14px); }
+  :root[data-style="teen"] .bar {
+    background: linear-gradient(transparent, var(--g-well) 25%);
+  }
+  :root:is([data-style="kid"], [data-style="teen"]) #app {
+    padding: 12px clamp(10px, 2vw, 18px) 0;
+    min-height: calc(100vh - 12px - 2 * var(--g-frame));
+  }
+  :root:is([data-style="kid"], [data-style="teen"]) .hd h1 { font-weight: 800; }
+  :root:is([data-style="kid"], [data-style="teen"]) .hd .meta code { border-radius: 999px; }
+  :root:is([data-style="kid"], [data-style="teen"]) :is(.treebox, .panel, .codebox, .form) {
+    border-radius: calc(var(--g-radius) - 8px);
+  }
+  :root:is([data-style="kid"], [data-style="teen"]) .treebox {
+    border-width: var(--g-stage-line); padding: 12px;
+    background: radial-gradient(circle, var(--g-grid) 1px, transparent 1.7px) 0 0 / 16px 16px,
+      linear-gradient(160deg, var(--g-paper), var(--g-well));
+  }
+  :root:is([data-style="kid"], [data-style="teen"]) .ph { font-weight: 700; }
+  :root:is([data-style="kid"], [data-style="teen"]) .btn { border-radius: 12px; }
+  :root:is([data-style="kid"], [data-style="teen"]) .btn:not(.ghost) {
+    border-color: var(--av-amber-deep); background: var(--av-amber); color: var(--on-amber);
+  }
+  :root:is([data-style="kid"], [data-style="teen"]) :is(.node.cur .lb, .gnode.cur text, .acell.key .v, .sc.key .v) { fill: var(--on-amber); }
+  :root:is([data-style="kid"], [data-style="teen"]) :is(.row .cell.at, .tbl td.hc, .bk .cell.new) { color: var(--on-amber); }
+  :root:is([data-style="kid"], [data-style="teen"]) :is(.gnode.vis circle, .node.visited:not(.cur, .hl) circle, .acell.sorted .box) {
+    fill: var(--hue-soft); stroke: var(--hue);
+  }
+  :root:is([data-style="kid"], [data-style="teen"]) .gedge.tree { stroke: var(--hue); }
+  :root:is([data-style="kid"], [data-style="teen"]) :is(.gm.tree, .acell.sorted .bar) { fill: var(--hue); }
+  :root:is([data-style="kid"], [data-style="teen"]) .legend :is(i.vis, i.sw-vis, i.sw-sorted) {
+    background: var(--hue-soft); border-color: var(--hue);
+  }
+  :root:is([data-style="kid"], [data-style="teen"]) .legend i.sw-etree { border-top-color: var(--hue); }
   @media (max-width: 600px) {
     .stage.has-side, .stage.has-side.wide-side { grid-template-columns: minmax(0, 1fr); }
   }

@@ -35,7 +35,8 @@ from ..db.models import ChatSession, Message, _now
 from ..learner import service as learner
 from ..packs.loader import Lesson, Pack, Profile, SceneActivity, Textbook, Unit, _safe_rel
 from . import generators
-from .generators.base import BRIEF_LIMIT, Artifact, GenContext, theme_css, truncate
+from .generators.base import BRIEF_LIMIT, Artifact, GenContext, theme_css, truncate, widget_config
+from .generators.player import SCENE_STYLES, with_scene_style
 
 log = logging.getLogger("wickmind.activity")
 
@@ -67,7 +68,7 @@ async def _animation(
 ) -> Artifact | None:
     from .orchestrator import prebuilt_artifact
 
-    style = style or getattr(profile, "scene_style", None)   # 预制动画按观看学段的画风（kid / teen）出
+    style = style or profile.scene_style
     if act.prebuilt:
         return prebuilt_artifact(pack, {"prebuilt": act.prebuilt, "title": act.title or None}, act.topic, style)
     demos = pack.demos_for(act.topic, profile.id)
@@ -81,16 +82,23 @@ async def _animation(
     if gen is None or not d.algo:
         return None
     art = await gen.run({"topic_id": act.topic, "algo": d.algo, "params": dict(d.params or {}), "title": d.title}, ctx)
+    if art.html:
+        art.html = with_scene_style(art.html, style)
     art.meta.setdefault("modality", gen.modality)
     return art
 
 
-def _restyled_prebuilt(pack: Pack, old: dict, style: str | None) -> dict:
-    """复用旧的预制动画产物时按当前文件和画风重出 html（旧产物可能是改游戏风之前的方格纸版，或演示种子按文件缺省画风写的）。
-    只改返回的副本，不改库；文件读不了就原样返回。"""
+def _restyled_animation(pack: Pack, profile: Profile, old: dict, style: str | None) -> dict:
+    """复用动画时按当前模板和画风渲染，旧产物的配置与学习记录继续沿用。"""
+    from .generators import algo_demo
     from .orchestrator import prebuilt_artifact
 
+    style = style or profile.scene_style
     meta = old.get("meta") or {}
+    if meta.get("generator") == "create_algo_demo" and style in SCENE_STYLES:
+        cfg = widget_config(old.get("html"))
+        if cfg and isinstance(cfg.get("algo"), str) and cfg["algo"] in algo_demo.ALGOS:
+            return {**old, "html": with_scene_style(algo_demo.render_html(cfg, theme_css(profile)), style)}
     if meta.get("generator") != "prebuilt" or not meta.get("prebuilt"):
         return old
     try:
@@ -373,7 +381,7 @@ async def open_activity(
                     data = old.get("data") if isinstance(old.get("data"), dict) else {}
                     old = {**old, "data": {**data, **vd}}
             elif act.kind == "animation":
-                old = _restyled_prebuilt(pack, old, style)
+                old = _restyled_animation(pack, profile, old, style)
             return {**base, "artifact": old, "reused": True}
 
     ctx = GenContext(pack=pack, profile=profile, topic=pack.topic(act.topic), references="", session_id=session.id)

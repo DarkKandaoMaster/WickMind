@@ -3,6 +3,7 @@ POST /api/lesson/activity 出各类产物并写进会话、星星计算、越界
 
 from __future__ import annotations
 
+import asyncio
 import re
 import shutil
 from pathlib import Path
@@ -253,6 +254,26 @@ def test_asset_and_voice_api(anon_client):
 
 
 # ---------------------------------------------------------------- 活动
+@pytest.mark.parametrize(("textbook", "lesson", "profile_id", "algo", "style"), [
+    ("ys-xxkj-g5", "u7-3", "p2", "dijkstra", "kid"),
+    ("gz-zj-xb4", "u2-3", "p4", "graph_bfs", "teen"),
+])
+def test_scene_algo_animation_style(textbook, lesson, profile_id, algo, style):
+    from app.agent.activity import _animation, _restyled_animation
+    from app.agent.generators.base import GenContext
+    from app.config import PACKS_DIR
+
+    pack = load_pack("k12-ai", base_dir=PACKS_DIR)
+    profile = pack.profile(profile_id)
+    scene = pack.scene(textbook, lesson)
+    activity = next(a for a in scene.activities if a.kind == "animation")
+    art = asyncio.run(_animation(pack, profile, activity, GenContext(pack, profile), scene.style))
+    assert widget_config(art.html)["algo"] == algo
+    assert re.search(rf'<html[^>]*data-style="{style}"', art.html)
+    old = {"meta": art.meta, "html": art.html.replace(f' data-style="{style}"', "", 1)}
+    assert _restyled_animation(pack, profile, old, None)["html"] == art.html
+
+
 def test_activity_produces_artifacts_into_session(anon_client, fake_llm):
     s = _primary(anon_client)
     sid = s["id"]

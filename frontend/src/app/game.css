@@ -375,7 +375,6 @@ button.g-ribbon { cursor: pointer; }
   border-radius: 999px;
   background: var(--g-glass-2);
   backdrop-filter: blur(12px) saturate(1.3);
-  -webkit-backdrop-filter: blur(12px) saturate(1.3);
   color: #fff;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 12px 30px rgba(0, 0, 0, 0.35);
   animation: g-float 4.2s ease-in-out infinite;
@@ -572,7 +571,6 @@ button.g-ribbon { cursor: pointer; }
   inset: 0;
   background: rgba(20, 24, 40, 0.45);
   backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
   display: flex;
   z-index: 40;
   align-items: center;
@@ -811,7 +809,6 @@ a.g-tile:active, button.g-tile:active { transform: translateY(3px); box-shadow: 
 .g-teen .g-ribbon {
   background: var(--g-glass);
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 0 0 1px var(--g-glass-line), 0 10px 30px rgba(0, 0, 0, 0.3);
   border-radius: 16px;
 }
@@ -821,7 +818,6 @@ a.g-tile:active, button.g-tile:active { transform: translateY(3px); box-shadow: 
   background: var(--g-glass);
   color: #fff;
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 0 0 1px var(--g-glass-line), 0 10px 30px rgba(0, 0, 0, 0.3);
 }
 .g-root.g-teen .g-avatar { border: 0; }
@@ -832,7 +828,6 @@ a.g-tile:active, button.g-tile:active { transform: translateY(3px); box-shadow: 
   background: rgba(14, 30, 40, 0.78);
   color: #fff;
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2), 0 12px 30px rgba(0, 0, 0, 0.35);
   font-size: 16px;
   font-weight: 500;
@@ -855,7 +850,6 @@ a.g-tile:active, button.g-tile:active { transform: translateY(3px); box-shadow: 
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 22px;
   backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
   animation: g-sheet-in-soft 0.3s ease;
 }
@@ -891,7 +885,7 @@ a.g-tile:active, button.g-tile:active { transform: translateY(3px); box-shadow: 
 .g-teen .g-menu .who b { color: #fff; }
 .g-teen .g-toast { background: var(--g-glass); color: #fff; backdrop-filter: blur(10px); box-shadow: 0 0 0 1px var(--g-glass-line); }
 .g-teen .g-call { border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 22px; }
-.g-teen .g-tile { background: rgba(14, 26, 36, 0.72); color: var(--g-night-fg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 0 0 1px var(--g-glass-line), 0 16px 30px rgba(0, 0, 0, 0.3); }
+.g-teen .g-tile { background: rgba(14, 26, 36, 0.72); color: var(--g-night-fg); backdrop-filter: blur(12px); box-shadow: 0 0 0 1px var(--g-glass-line), 0 16px 30px rgba(0, 0, 0, 0.3); }
 .g-teen .g-tile small { color: var(--g-night-2); }
 .g-teen .g-tile.big { background: linear-gradient(160deg, rgba(217, 150, 43, 0.85), rgba(150, 90, 20, 0.85)); }
 .g-teen .g-tile.big small { color: #ffe9c4; }
