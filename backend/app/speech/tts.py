@@ -37,7 +37,7 @@ _HEADING = re.compile(r"^\s{0,3}#{1,6}\s*", re.M)
 _EMPH = re.compile(r"(\*\*|__|\*|_|~~)")
 _BULLET = re.compile(r"^\s*(?:[-*+]|\d+[.、)])\s+", re.M)
 _TABLE_SEP = re.compile(r"^\s*\|?\s*:?-{2,}.*$", re.M)
-_MATH = re.compile(r"\$\$.*?\$\$|\$[^$\n]*\$", re.S)
+_MATH = re.compile(r"\$\$.*?\$\$|\$[^$\n]*\$|\\\(.*?\\\)|\\\[.*?\\\]", re.S)
 _WORKSPACE_NOTE = re.compile(r"（已在工作区展示：[^）]*）")
 _SENTENCE_END = re.compile(r"(?<=[。！？；!?\n])")
 

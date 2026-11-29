@@ -14,7 +14,7 @@
 
 比赛版（多课程包 / 多教材，施工说明 §3、§4.5）：
 - 演示直出支持 syllabus 的 demos[].prebuilt（packs/<pack>/prebuilt/ 下手写的动画，读文件当 html 产物，不调模型）。
-- 会话带 textbook_id（/ lesson_id）时，系统提示追加"本课在教材的位置"，citation 里加一条教材出处
+- 上课会话带 textbook_id（/ lesson_id）或自由提问有高分且能映射到教材的命中时，系统提示追加"本课在教材的位置"，citation 里加一条教材出处
   {kind: "textbook", textbook: "浙教版 选必 4", lesson: "2.4 决策树", page: 56, …}（页码优先 RAG 命中的本教材块，
   否则取教材 yaml 里课的 page）。检索带 textbook_id：别的教材的教材块不进结果，本教材的块优先。
 - 兴趣偏好：自由提问时检索命中的 top-1 知识点记 interest {topic_id, source: "ask"}；学生点名某种学习方式时
@@ -828,29 +828,33 @@ async def respond(
     references = ""
     # 演示点评不检索：要说的是刚播完的演示（产物 brief 在工作区一节里），省一次 embedding、回得更快
     hits = [] if review_mode else await _retrieve(pack, profile, session, user_text, is_lesson)
-    if hits:
-        references = retriever.format_references(hits)
+    cite_min_score = settings.rag.cite_min_score
+    reference_hits = hits if is_lesson else [
+        h for h in hits if h.chunk.kind != "textbook" or h.score >= cite_min_score
+    ]
+    if reference_hits:
+        references = retriever.format_references(reference_hits)
         if not summary_mode:
-            citations = [retriever.to_citation(h) for h in hits]
+            citations = [retriever.to_citation(h) for h in reference_hits]
             for c in citations:
                 yield {"type": "citation", "citation": c}
-    top_topic = next((h.chunk.topic_id for h in hits if pack.has_topic(profile.id, h.chunk.topic_id)), None)
+    top_hit = next((h for h in hits if pack.has_topic(profile.id, h.chunk.topic_id)), None)
+    top_topic = top_hit.chunk.topic_id if top_hit is not None else None
+    cite_topic = top_topic if top_hit is not None and top_hit.score >= cite_min_score else None
     tb_text = ""
-    loc = session_lesson(pack, session, top_topic) if (user_text or is_lesson) else None
+    loc = session_lesson(pack, session, cite_topic) if is_lesson or (user_text and cite_topic) else None
     if loc is not None:
         tb, unit, lesson_ = loc
-        page = _textbook_page(tb, lesson_, hits) if lesson_ is not None else None
+        page = _textbook_page(tb, lesson_, reference_hits) if lesson_ is not None else None
         tb_text = textbook_position_text(tb, unit, lesson_, page)
         if lesson_ is not None and not quiet:
-            c = textbook_citation(tb, unit, lesson_, page, session.topic_id or top_topic)
+            c = textbook_citation(tb, unit, lesson_, page, session.topic_id or cite_topic)
             citations.append(c)
             yield {"type": "citation", "citation": c}
-    if not is_lesson and user_text:
-        for c in citations:
-            hint = lessons.lesson_hint(db, pack, profile.id, c.get("topic_id") or "", session.user_id)
-            if hint:
-                yield hint
-                break
+    if not is_lesson and user_text and cite_topic:
+        hint = lessons.lesson_hint(db, pack, profile.id, cite_topic, session.user_id)
+        if hint:
+            yield hint
 
     # 3. 组装输入
     try:

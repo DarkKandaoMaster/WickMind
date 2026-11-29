@@ -172,7 +172,7 @@ export function plainForSpeech(md: string): string {
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/`([^`]*)`/g, "$1")
-    .replace(/\$\$[\s\S]*?\$\$|\$[^$\n]*\$/g, "")
+    .replace(/\$\$[\s\S]*?\$\$|\$[^$\n]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/g, "")
     .replace(/（已在工作区展示：[^）]*）/g, "")
     .replace(/^\s{0,3}#{1,6}\s*/gm, "")
     .replace(/^\s*(?:[-*+]|\d+[.、)])\s+/gm, "")
@@ -217,8 +217,9 @@ export const useSpeech = create<SpeechState>((set, get) => ({
         audio = null;
       }
       set({ fallback: true, loading: false });
-      lampSynth = true;
-      if (!speakInBrowser(plainForSpeech(text), finish)) finish();
+      const plain = plainForSpeech(text);
+      lampSynth = Boolean(plain) && speakInBrowser(plain, finish);
+      if (!lampSynth) finish();
     };
 
     if (status?.tts_engine === "browser") {

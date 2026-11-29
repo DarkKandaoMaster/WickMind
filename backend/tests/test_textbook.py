@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import numpy as np
+import pytest
 
 from app.db import base as dbbase
 from app.db.models import ChatSession, Mastery
@@ -110,13 +111,44 @@ def test_textbook_page_prefers_rag_hit(anon_client, fake_llm, monkeypatch):
                       text="冒泡排序……", profile="k2", page=24, kind="textbook", textbook_id="tb-junior")
         other = Chunk(id="y", source="c.pdf", topic_id="sorting", title="别的书", heading="1", text="……",
                       page=99, kind="textbook", textbook_id="tb-other")
-        return [Hit(other, 0.9), Hit(chunk, 0.8)]
+        return [Hit(other, 0.9), Hit(chunk, 0.42)]
 
     monkeypatch.setattr("app.agent.orchestrator.retriever.retrieve", fake_retrieve)
     evs = _events(anon_client.post("/api/chat", json={"session_id": s["id"], "text": "冒泡排序怎么比较？"}))
     tb = [e["citation"] for e in evs if e["type"] == "citation" and e["citation"].get("textbook")]
     assert tb and tb[0]["page"] == 24 and tb[0]["lesson"] == "2.1 算法与排序"
+    assert any(e["type"] == "citation" and e["citation"]["score"] == 0.42 for e in evs)
     assert seen.get("textbook_id") == "tb-junior"  # 检索带上了会话的教材
+
+
+@pytest.mark.parametrize(
+    ("notes_score", "book_score", "expected_page"),
+    [(0.5999, 0.521, None), (0.60, 0.521, 21), (0.70, 0.60, 24)],
+)
+def test_free_chat_textbook_citation_and_hint_threshold(
+    anon_client, fake_llm, monkeypatch, notes_score, book_score, expected_page,
+):
+    _junior(anon_client)
+    s = anon_client.post("/api/sessions", json={}).json()
+    assert s["textbook_id"] == "tb-junior" and s["topic_id"] is None
+    notes = Chunk(id="n", source="sorting.md", topic_id="sorting", title="排序", heading="要点", text="排序讲义")
+    book = Chunk(id="b", source="b.pdf", topic_id="sorting", title="算法与排序", heading="2.1",
+                 text="教材片段正文", page=24, kind="textbook", textbook_id="tb-junior")
+
+    async def fake_retrieve(*args, **kwargs):
+        return [Hit(notes, notes_score), Hit(book, book_score)]
+
+    monkeypatch.setattr("app.agent.orchestrator.retriever.retrieve", fake_retrieve)
+    evs = _events(anon_client.post("/api/chat", json={"session_id": s["id"], "text": "这个问题怎么理解？"}))
+    citations = [e["citation"] for e in evs if e["type"] == "citation"]
+    hints = [e["topic"]["id"] for e in evs if e["type"] == "lesson_hint"]
+    instructions = fake_llm[-1]["instructions"]
+    assert citations[0]["kind"] == "notes" and "排序讲义" in instructions
+    assert ("教材片段正文" in instructions) == (book_score >= 0.60)
+    assert [c["page"] for c in citations if c["source"] == "b.pdf"] == ([24] if book_score >= 0.60 else [])
+    assert [c["page"] for c in citations if c.get("textbook")] == ([expected_page] if expected_page else [])
+    assert hints == (["sorting"] if expected_page else [])
+    assert ("本课在教材的位置" in instructions) == bool(expected_page)
 
 
 def test_no_textbook_citation_without_textbook(client, fake_llm):

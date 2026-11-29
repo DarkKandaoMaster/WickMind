@@ -9,6 +9,7 @@ def test_tts_text_cleaning():
     assert "**" not in out and "`" not in out and "#" not in out and "print(1)" not in out
     assert "这里有一段代码" in out and "看这里。" in out and "已在工作区展示" not in out
     assert out.startswith("什么是算法\n算法就是一步一步的做法：\n第一步\n第二步")
+    assert to_speech_text("先看" + r"\(x^2\)" + "和$x^3$。" + "\\[\nx^4\n\\]\n$$\nx^5\n$$\n**再试试**。") == "先看和。\n再试试。"
 
 
 def test_asr_clean_and_transcribe_endpoint(client, monkeypatch, tmp_path):
