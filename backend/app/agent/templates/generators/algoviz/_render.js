@@ -152,6 +152,7 @@ AV.beatCaption = function (steps, beat, algo) {
   try { cfg = JSON.parse(document.getElementById('widget-config').textContent) || {}; } catch (e) { cfg = {}; }
   var $ = function (id) { return document.getElementById(id); };
   var SVGNS = 'http://www.w3.org/2000/svg';
+  var kid = document.documentElement.dataset.style === 'kid';
   var WM = window.WMPlayer;
   var tracer = AV.tracers[cfg.algo];
   var params = null, code = [], steps = [], beats = [], cur = 0, doneKeys = {}, lastState = '', player = null;
@@ -739,6 +740,7 @@ AV.beatCaption = function (steps, beat, algo) {
   function buildLegend() {
     var lg = $('legend'); lg.innerHTML = '';
     var items = typeof tracer.legendItems === 'function' ? tracer.legendItems(params) : tracer.legendItems;
+    if (kid && tracer.kidLegend) items = tracer.kidLegend;
     if (items) {   // 数组 / 图追踪器自己列图例：[[样式名, 文字], …]
       items.forEach(function (it) { var s = el('span'); s.appendChild(el('i', 'sw sw-' + it[0])); s.appendChild(document.createTextNode(it[1])); lg.appendChild(s); });
       return;
@@ -778,7 +780,13 @@ AV.beatCaption = function (steps, beat, algo) {
     });
     return p;
   }
-  function beatCaption(bi) { return beats[bi] ? AV.beatCaption(steps, beats[bi], cfg.algo) : ''; }
+  function beatCaption(bi) {
+    if (!beats[bi]) return '';
+    if (kid && steps[beats[bi][0]].kidSay) {
+      return beats[bi].map(function (k) { return steps[k].kidSay; }).join(' ');
+    }
+    return AV.beatCaption(steps, beats[bi], cfg.algo);
+  }
   function beatFull(bi) { return (beats[bi] || []).map(function (k) { return steps[k].say || ''; }).join(' '); }
   function beatMotion(bi) { var n = (beats[bi] || []).length; return n * SUB_MS + Math.max(0, n - 1) * GAP_MS; }
   function emitState(bi) {
@@ -811,7 +819,7 @@ AV.beatCaption = function (steps, beat, algo) {
   function load(p, play) {
     params = tracer.normalize(p);
     code = tracer.code(params);
-    var out = tracer.run(params);
+    var out = tracer.run(params, kid);
     steps = out.steps;
     lastRoots = null; gLayout = null;
     $('title').textContent = (p === cfg.params && cfg.title) ? cfg.title : tracer.title(params);

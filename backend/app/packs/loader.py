@@ -39,9 +39,12 @@ load_catalog() 校验每个学段的课程包 / profile 存在、每本教材属
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import os
 import re
+import stat
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -1177,21 +1180,32 @@ class Pack(BaseModel):
 
     def lesson_materials(self, textbook_id: str, lesson_id: str) -> dict[str, dict]:
         """预生成的学习资料 {kind: 条目}（只收文件在的）。条目 = materials.json 里的 {title, subtitle, format, format_name,
-        filename（下载名）, pages, size_bytes, sections[{heading, bullets, notes}], brief, preview?[图片文件名]} + path（文件路径）。"""
+        filename（下载名）, pages, size_bytes, sections[{heading, bullets, notes}], brief, preview?[图片文件名]}，
+        并带实际的 path、size_bytes 和 version。"""
         d = self.material_dir(textbook_id, lesson_id)
         if d is None or not (d / "materials.json").is_file():
             return {}
         try:
-            import json
-
             raw = json.loads((d / "materials.json").read_text(encoding="utf-8")) or {}
         except (OSError, ValueError):
             return {}
+        items = raw.get("items") if isinstance(raw, dict) else None
+        if not isinstance(items, dict):
+            return {}
         out: dict[str, dict] = {}
-        for kind, item in (raw.get("items") or {}).items():
-            f = d / MATERIAL_FILES.get(kind, "\0")
-            if kind in MATERIAL_FILES and isinstance(item, dict) and f.is_file():
-                out[kind] = {**item, "path": f}
+        for kind, item in items.items():
+            if kind not in MATERIAL_FILES or not isinstance(item, dict):
+                continue
+            f = d / MATERIAL_FILES[kind]
+            try:
+                info = f.stat()
+            except OSError:
+                continue
+            if not stat.S_ISREG(info.st_mode):
+                continue
+            version_input = json.dumps([item, info.st_mtime_ns, info.st_size], sort_keys=True)
+            version = hashlib.sha256(version_input.encode("utf-8")).hexdigest()[:16]
+            out[kind] = {**item, "path": f, "size_bytes": info.st_size, "version": version}
         return out
 
     def videos_for(self, topic_ids: list[str], profile_id: str) -> list[Video]:

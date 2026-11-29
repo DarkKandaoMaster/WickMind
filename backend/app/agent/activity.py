@@ -15,8 +15,8 @@ learner/scene.py 据此算本课进度与星星。
   notes      不出产物，记一条 notes_done 事件
   material   学习资料面板里的一份：material = handout / slides / exercises（不写 = 第一份有预生成文件的）。
              预生成文件（materials/<教材>/<课>/，tools/scenegen/materials.py）直出 material 产物（同 create_material 的产物形状，
-             下载走 GET /api/pack/<pack>/material/<教材>/<课>/<kind>）；live = true 或这份没有预生成文件 → 现场调 create_material
-             生成（版式同预生成：画风 / 封面插画 / 教材位置）。没写 material 且一份预生成都没有 → fallback。
+             下载走 GET /api/pack/<pack>/material/<教材>/<课>/<kind>?v=<版本>）；live = true → 现场调 create_material
+             生成（版式同预生成：画风 / 封面插画 / 教材位置）。只打开预生成资料且文件不可用 → material_unavailable。
              教学视频（videos/index.yaml）只在场景接口里列出，前端直接播放，不出产物。
 没有预制内容时返回 fallback = {reason: "no_prebuilt", ask}，artifact 为 None。
 """
@@ -251,25 +251,21 @@ def material_meta_line(textbook: Textbook, unit: Unit, lesson: Lesson) -> str:
     ) if x)
 
 
-def material_url(pack: Pack, textbook_id: str, lesson_id: str, kind: str) -> str:
-    return f"/api/pack/{pack.id}/material/{textbook_id}/{lesson_id}/{kind}"
+def material_url(pack: Pack, textbook_id: str, lesson_id: str, kind: str, version: str) -> str:
+    return f"/api/pack/{pack.id}/material/{textbook_id}/{lesson_id}/{kind}?v={version}"
 
 
-def material_artifact(pack: Pack, textbook: Textbook, lesson: Lesson, kind: str, topic_id: str | None) -> Artifact | None:
-    """预生成的一份资料 → material 产物（形状同 create_material：data = {kind, format, format_name, url, filename, subtitle,
-    pages, size_bytes, sections}）。没有这份文件 → None。"""
+def material_artifact(pack: Pack, textbook: Textbook, lesson: Lesson, kind: str, topic_id: str | None, it: dict) -> Artifact:
+    """把当前版本的预生成资料条目转成与 create_material 同形状的产物。"""
     from .generators.material import KINDS, build_brief
 
-    it = pack.lesson_materials(textbook.id, lesson.id).get(kind)
-    if it is None or kind not in KINDS:
-        return None
     fmt, format_name = KINDS[kind]
     data = {
         "kind": kind, "format": fmt, "format_name": str(it.get("format_name") or format_name),
-        "url": material_url(pack, textbook.id, lesson.id, kind),
+        "url": material_url(pack, textbook.id, lesson.id, kind, it["version"]),
         "filename": str(it.get("filename") or f"{lesson.title}.{fmt}"),
         "subtitle": str(it.get("subtitle") or ""), "pages": it.get("pages"),
-        "size_bytes": it["path"].stat().st_size,
+        "size_bytes": it["size_bytes"],
         "sections": [
             {"heading": str(x.get("heading") or ""), "bullets": [str(b) for b in x.get("bullets") or []], "notes": str(x.get("notes") or "")}
             for x in it.get("sections") or [] if isinstance(x, dict)
@@ -279,18 +275,20 @@ def material_artifact(pack: Pack, textbook: Textbook, lesson: Lesson, kind: str,
     title = str(it.get("title") or lesson.title)
     meta = {
         "generator": "prebuilt-material", "modality": "material", "topic_id": topic_id, "format": fmt, "kind": kind,
-        "material": kind, "sections": len(data["sections"]), "brief": str(it.get("brief") or build_brief(data, title)),
+        "material": kind, "material_version": it["version"], "sections": len(data["sections"]),
+        "brief": str(it.get("brief") or build_brief(data, title)),
     }
     return Artifact(id=uuid.uuid4().hex[:12], kind="material", title=title, data=data, meta=meta)
 
 
-def _find_material(session: ChatSession, textbook_id: str, lesson_id: str, activity_id: str, kind: str) -> dict | None:
-    """会话里这一课这份预生成资料出过的产物（现场生成的不复用）。"""
+def _find_material(session: ChatSession, textbook_id: str, lesson_id: str, activity_id: str, kind: str, version: str) -> dict | None:
+    """会话里这一课同版本的预生成资料产物。"""
     for m in reversed(session.messages):
         for a in reversed(m.artifacts or []):
             meta = (a or {}).get("meta") or {}
             if (meta.get("activity_id") == activity_id and meta.get("lesson_id") == lesson_id
-                    and meta.get("textbook_id") == textbook_id and meta.get("material") == kind and not meta.get("live")):
+                    and meta.get("textbook_id") == textbook_id and meta.get("material") == kind
+                    and meta.get("material_version") == version):
                 return a
     return None
 
@@ -303,18 +301,21 @@ async def _material(
     from .generators.material import KINDS
     from .quizbank import lesson_key
 
-    ready = pack.lesson_materials(textbook.id, lesson.id)
+    ready = pack.lesson_materials(textbook.id, lesson.id) if kind is None or not live else {}
     if kind is None:
         kind = next((k for k in KINDS if k in ready), None)
         if kind is None:
             return None, None
     if kind not in KINDS:
         raise ActivityError(f"学习资料只有 {'/'.join(KINDS)}，没有 {kind}")
-    if not live and kind in ready:
-        old = _find_material(session, textbook.id, lesson.id, act.id, kind)
+    if not live:
+        item = ready.get(kind)
+        if item is None:
+            return None, None
+        old = _find_material(session, textbook.id, lesson.id, act.id, kind, item["version"])
         if old is not None:
             return None, old
-        return material_artifact(pack, textbook, lesson, kind, act.topic), None
+        return material_artifact(pack, textbook, lesson, kind, act.topic, item), None
     gen = generators.get("create_material")
     if gen is None:
         return None, None
@@ -322,7 +323,8 @@ async def _material(
     meta_line = material_meta_line(textbook, unit, lesson)
     t0 = time.time()
     art = await gen.run({
-        "topic_id": act.topic, "kind": kind, "count": 8 if style == "kid" else 10,
+        "topic_id": act.topic, "_topic_ids": [t for t in lesson.topics if pack.has_topic(profile.id, t)],
+        "kind": kind, "count": 8 if style == "kid" else 10,
         "title": f"{lesson.number} {lesson.title} {labels.get(kind) or KINDS[kind][1]}".strip()[:40],
         "_lesson": meta_line + (f"（教材第 {lesson.page} 页起）" if lesson.page else ""),
         "_lesson_key": lesson_key(textbook.id, lesson.id),
@@ -369,7 +371,8 @@ async def open_activity(
         if old is not None:
             return {**base, "artifact": old, "reused": True}
         if art is None:
-            return {**base, "fallback": _fallback(act)}
+            fallback = _fallback(act) if live else {"reason": "material_unavailable", "ask": None}
+            return {**base, "fallback": fallback}
         return _save(db, session, art, stamp, act, base)
 
     if not new:

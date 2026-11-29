@@ -5,6 +5,7 @@
   AV.tracers.dijkstra = {
     name: '迪杰斯特拉算法',
     legendItems: [['done', '已在 S 中'], ['cur', '这次加入 S 的顶点 v'], ['etree', '已确定的最短路径'], ['ehl', '候选路径（Path 记的前驱）'], ['ecur', '这一步更新 D 用到的边']],
+    kidLegend: [['done', '已找到最短路线'], ['cur', '正在看的地点'], ['etree', '已确定的最短路线'], ['ehl', '还在比较的路线'], ['ecur', '刚找到的近路']],
     title: function () { return '迪杰斯特拉算法求最短路径'; },
     inputs: AV.G.inputs(O),
     keepOnEdit: ['pos'],
@@ -47,7 +48,7 @@
         '}'
       ];
     },
-    run: function (p) {
+    run: function (p, kid) {
       var G = AV.G.build(p, p.directed), N = G.names, n = G.n, steps = [], arcs = [], eid = {}, i, w;
       for (i = 0; i < n; i++) { arcs.push([]); for (w = 0; w < n; w++) arcs[i].push(INF); }
       G.edges.forEach(function (e, k) {
@@ -58,11 +59,12 @@
       for (i = 0; i < n; i++) { S.push(false); D.push(arcs[v0][i]); Path.push(arcs[v0][i] < INF ? v0 : -1); }
       S[v0] = true; D[v0] = 0; Path[v0] = -1;
       function fmt(d) { return d === INF ? '∞' : String(d); }
-      function S_(line, say, o) {
+      function S_(line, say, kidSay, o) {
         o = o || {};
         var node = {}, edge = {}, notes = {}, hc = [];
         for (var q = 0; q < n; q++) {
-          notes[q] = q === v0 ? '源点' : 'D=' + fmt(D[q]);
+          notes[q] = kid ? (q === v0 ? '起点' : D[q] === INF ? '还没找到路' : '距离 ' + D[q])
+            : q === v0 ? '源点' : 'D=' + fmt(D[q]);
           if (S[q]) node[q] = 'done';
           if (Path[q] >= 0 && eid[Path[q] + ',' + q] != null) edge[eid[Path[q] + ',' + q]] = S[q] ? 'tree' : 'hl';
         }
@@ -70,7 +72,7 @@
         (o.edges || []).forEach(function (k) { edge[k] = 'cur'; });
         (o.cols || []).forEach(function (c) { hc.push([1, c + 1], [2, c + 1]); });
         if (o.cur != null) hc.push([0, o.cur + 1]);
-        steps.push({ line: line, say: say, main: { type: 'graph', g: G, node: node, edge: edge, notes: notes },
+        steps.push({ line: line, say: say, kidSay: kidSay, main: { type: 'graph', g: G, node: node, edge: edge, notes: notes },
           panels: {
             tb: { head: ['v'].concat(N.map(function (x, q) { return q + '（' + x + '）'; })),
               rows: [['S'].concat(S.map(function (x) { return x ? 'true' : 'false'; })), ['D'].concat(D.map(fmt)), ['Path'].concat(Path.map(String))], hlCells: hc },
@@ -78,18 +80,21 @@
           } });
       }
       function pathOf(t) { var ch = [], c = t; while (c !== -1) { ch.push(N[c]); c = Path[c]; } return '(' + ch.reverse().join(', ') + ')'; }
-      S_(12, '初始化：S={' + N[v0] + '}；D[v] = ' + N[v0] + ' 到 v 的弧上的权值（没有弧记 ∞），有弧的 Path[v]=' + v0 + '，其余为 −1；D[' + v0 + ']=0。', {});
+      S_(12, '初始化：S={' + N[v0] + '}；D[v] = ' + N[v0] + ' 到 v 的弧上的权值（没有弧记 ∞），有弧的 Path[v]=' + v0 + '，其余为 −1；D[' + v0 + ']=0。',
+        '从 ' + N[v0] + ' 出发，先看看沿着一条路能走到哪些地方。');
       for (i = 1; i < n; i++) {
         vi = i;
         var v = -1, min = INF;
         for (w = 0; w < n; w++) if (!S[w] && D[w] < min) { v = w; min = D[w]; }
         if (v < 0) {
           vv = '';
-          S_(19, '剩下的顶点 D 都是 ∞：从 ' + N[v0] + ' 到不了它们，后面不会再有新的最短路径，结束。', {});
+          S_(19, '剩下的顶点 D 都是 ∞：从 ' + N[v0] + ' 到不了它们，后面不会再有新的最短路径，结束。',
+            '从 ' + N[v0] + ' 出发，剩下的地点都到不了。');
           break;
         }
         vv = N[v];
         S_(19, '第 ' + i + ' 次：在 V−S 中选 D 最小的顶点 v=' + N[v] + '（D=' + D[v] + '），' + N[v0] + ' 到 ' + N[v] + ' 的最短路径确定为 ' + pathOf(v) + '，长度 ' + D[v] + '。',
+          '剩下的地点里，' + N[v] + ' 最近。到这里的最短距离是 ' + D[v] + '。',
           { cur: v, cols: [v], edges: Path[v] >= 0 && eid[Path[v] + ',' + v] != null ? [eid[Path[v] + ',' + v]] : [] });
         S[v] = true; order.push(N[v]);
         var changed = [], used = [];
@@ -101,12 +106,14 @@
         }
         var cols = []; for (w = 0; w < n; w++) if (Path[w] === v && !S[w] && used.indexOf(eid[v + ',' + w]) >= 0) cols.push(w);
         S_(changed.length ? 25 : 21, N[v] + ' 加入 S。' + (changed.length ? '以 ' + N[v] + ' 为中转，更新 ' + changed.join('；') + '（Path 改为 ' + G.idx[N[v]] + '）。' : '经过 ' + N[v] + ' 中转都不会更短，D 不变。'),
+          '试试经过 ' + N[v] + '。' + (changed.length ? '找到近路了！看看图上哪些距离变短了。' : '这样走并不会更近。'),
           { cur: v, cols: cols, edges: used });
       }
       vi = vv = '';
       var lines = [];
       for (w = 0; w < n; w++) if (w !== v0) lines.push(N[w] + '：' + (D[w] === INF ? '∞（不可达）' : D[w] + ' ' + pathOf(w)));
-      S_(28, '求解结束。' + lines.join('；') + '。主循环 n−1 次、每次 O(n)，时间复杂度 O(n²)。', {});
+      S_(28, '求解结束。' + lines.join('；') + '。主循环 n−1 次、每次 O(n)，时间复杂度 O(n²)。',
+        '找完了！蓝色的线标出了从起点出发的最短路线。');
       return { steps: steps, result: { D: D.map(function (d) { return d === INF ? null : d; }), path: Path.slice(), order: order } };
     }
   };

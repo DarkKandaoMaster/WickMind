@@ -134,7 +134,7 @@ def scene_out(pack: Pack, tb: Textbook, unit, lesson, profile: Profile, sc: Scen
 
 def materials_out(pack: Pack, tb: Textbook, lesson, profile: Profile, a) -> dict:
     """学习资料面板：panel（文案）+ materials（讲义 / 课件 / 习题三张卡，ready = 有预生成文件、点开即得；
-    没有的点开现做）+ videos（本课知识点 ∩ 视频 topics、本学段可见、文件在的）+ expected_seconds（现做大约要多久）。"""
+    没有的可请求现做）+ videos（本课知识点 ∩ 视频 topics、本学段可见、文件在的）+ expected_seconds（现做大约要多久）。"""
     from ..agent.generators.material import KINDS
     from ..config import get_settings
 
@@ -150,8 +150,8 @@ def materials_out(pack: Pack, tb: Textbook, lesson, profile: Profile, a) -> dict
             "kind": kind, "label": t.get("label") or fmt_name, "sub": t.get("sub") or "", "format": fmt, "format_name": fmt_name,
             "ready": it is not None, "title": (it or {}).get("title"), "pages": (it or {}).get("pages"),
             "count": (it or {}).get("count"),
-            "size_bytes": it["path"].stat().st_size if it else None,
-            "url": activities.material_url(pack, tb.id, lesson.id, kind) if it else None,
+            "size_bytes": (it or {}).get("size_bytes"),
+            "url": activities.material_url(pack, tb.id, lesson.id, kind, it["version"]) if it else None,
         })
     topic_ids = [t for t in lesson.topics if pack.has_topic(profile.id, t)]
     videos = [{
@@ -268,17 +268,19 @@ def get_asset(pack_id: str, path: str):
 
 
 @router.get("/pack/{pack_id}/material/{textbook_id}/{lesson_id}/{kind}")
-def get_material(pack_id: str, textbook_id: str, lesson_id: str, kind: str, inline: bool = False):
+def get_material(pack_id: str, textbook_id: str, lesson_id: str, kind: str, inline: bool = False, v: str | None = None):
     """预生成学习资料下载（文件名 = materials.json 里的 filename，缺省课名 + 资料名）。"""
     pack = _pack_or_404(pack_id)
     it = pack.lesson_materials(textbook_id, lesson_id).get(kind)
     if it is None:
         raise HTTPException(404, "这一课还没有这份资料")
+    if v is not None and v != it["version"]:
+        raise HTTPException(404, "这份资料已更新，请重新打开预览")
     p = it["path"]
     fmt = p.suffix.lstrip(".")
     name = str(it.get("filename") or f"{lesson_id}-{kind}.{fmt}")
     return FileResponse(p, media_type=_DOC_TYPES.get(fmt), filename=name,
-                        content_disposition_type="inline" if inline else "attachment", headers=_CACHE)
+                        content_disposition_type="inline" if inline else "attachment", headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/pack/{pack_id}/voice/{sha1}.mp3")

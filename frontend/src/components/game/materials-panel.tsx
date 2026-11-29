@@ -60,14 +60,17 @@ export function MaterialsPanel({
   onOpened: (art: Artifact) => void;
 }) {
   const panel = activity.panel ?? {};
-  const cards = useMemo(() => activity.materials ?? [], [activity.materials]);
+  const [availability, setAvailability] = useState<Partial<Record<MaterialKind, boolean>>>({});
+  const cards = useMemo(() => (activity.materials ?? []).map((c) => ({
+    ...c, ready: availability[c.kind] ?? c.ready,
+  })), [activity.materials, availability]);
   const videos = useMemo(() => activity.videos ?? [], [activity.videos]);
   const make = panel.make ?? {};
   const expected = activity.expected_seconds || 30;
   const label = (k: MaterialKind) => cards.find((c) => c.kind === k)?.label || k;
 
   const [sel, setSel] = useState<Sel>(null);
-  const [arts, setArts] = useState<Partial<Record<MaterialKind, Artifact>>>({});
+  const [preview, setPreview] = useState<Artifact | null>(null);
   const [loading, setLoading] = useState<MaterialKind | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lives, setLives] = useState<LiveItem[]>([]);
@@ -75,22 +78,27 @@ export function MaterialsPanel({
 
   const open = useCallback(
     (kind: MaterialKind) => {
+      if (!sessionId || loading) return;
       setSel({ type: "file", kind });
       setError(null);
-      if (arts[kind] || !sessionId) return;
+      setPreview(null);
       setLoading(kind);
       gameApi
         .activity({ session_id: sessionId, activity_id: activity.id, textbook_id: textbookId, lesson_id: lessonId, material: kind })
         .then((r) => {
-          if (r.artifact) {
-            setArts((a) => ({ ...a, [kind]: r.artifact! }));
+          if (r.fallback?.reason === "material_unavailable") {
+            setAvailability((a) => ({ ...a, [kind]: false }));
+            setError(`这份资料暂时不可用，可以点「${make.label || "让小灯现做一份"}」。`);
+          } else if (r.artifact) {
+            setAvailability((a) => ({ ...a, [kind]: true }));
+            setPreview(r.artifact);
             onOpened(r.artifact);
-          } else setError("这份资料还没准备好，让小灯现做一份吧");
+          } else setError("这份资料没能打开，请再试一次。");
         })
         .catch((e: Error) => setError(e.message))
         .finally(() => setLoading(null));
     },
-    [arts, sessionId, activity.id, textbookId, lessonId, onOpened],
+    [sessionId, loading, activity.id, textbookId, lessonId, make.label, onOpened],
   );
 
   const makeLive = useCallback(
@@ -118,21 +126,31 @@ export function MaterialsPanel({
     [sessionId, busy, activity.id, textbookId, lessonId, onOpened],
   );
 
-  // 第一次打开：自动选第一份有预生成文件的
+  // 首次打开自动选一份。面板常驻，重新打开时向后端确认所选预生成资料的版本。
   const inited = useRef(false);
+  const wasActive = useRef(false);
   useEffect(() => {
-    if (inited.current || !sessionId) return;
+    if (!active) {
+      wasActive.current = false;
+      return;
+    }
+    if (!sessionId || wasActive.current) return;
+    wasActive.current = true;
+    if (inited.current) {
+      if (sel?.type === "file") open(sel.kind);
+      return;
+    }
     inited.current = true;
     const first = cards.find((c) => c.ready);
     if (first) open(first.kind);
     else if (videos[0]) setSel({ type: "video", id: videos[0].id });
-  }, [sessionId, cards, videos, open]);
+  }, [active, sessionId, cards, videos, open, sel]);
 
   const clickCard = (c: MaterialCard) => (c.ready ? open(c.kind) : makeLive(c.kind));
 
   const live = sel?.type === "live" ? lives.find((l) => l.id === sel.id) : null;
   const video = sel?.type === "video" ? videos.find((v) => v.id === sel.id) : null;
-  const fileArt = sel?.type === "file" ? arts[sel.kind] : null;
+  const fileArt = sel?.type === "file" ? preview : null;
 
   return (
     <div className={cn("gm", teen ? "teen" : "kid")}>
@@ -146,7 +164,7 @@ export function MaterialsPanel({
               role="listitem"
               className={cn("gm-card", c.kind, sel?.type === "file" && sel.kind === c.kind && "on", !c.ready && "todo")}
               onClick={() => clickCard(c)}
-              disabled={!c.ready && busy}
+              disabled={c.ready ? loading !== null : busy}
             >
               <span className="gm-ic">
                 <EntryIcon name={KIND_ICON[c.kind]} teen={teen} />
@@ -251,18 +269,21 @@ export function MaterialsPanel({
 }
 
 function ArtView({ art, teen, liveSeconds }: { art: Artifact; teen: boolean; liveSeconds?: number }) {
-  const d = (art.data ?? {}) as MaterialData & { prebuilt?: boolean; kind?: string };
+  const d = (art.data ?? {}) as MaterialData & { prebuilt?: boolean; live?: boolean };
   const word = FORMAT_WORD[d.format] ?? d.format;
   return (
     <div className="gm-art">
       <header className="gm-art-h">
         <div className="gm-badges">
           <span className={cn("gm-fmt", d.format)}>{d.format_name || word}</span>
-          {liveSeconds != null ? (
-            <span className="gm-badge live">{teen ? `大模型现场生成 · 用时 ${liveSeconds} 秒` : `小灯刚刚现做的 · 用了 ${liveSeconds} 秒`}</span>
-          ) : (
+          {d.prebuilt ? (
             <span className="gm-badge">{teen ? "预先生成 · 已审校" : "提前备好 · 点开就有"}</span>
-          )}
+          ) : d.live ? (
+            <span className="gm-badge live">
+              {teen ? "大模型现场生成" : "小灯刚刚现做的"}
+              {liveSeconds != null && ` · ${teen ? "用时" : "用了"} ${liveSeconds} 秒`}
+            </span>
+          ) : null}
         </div>
         <h3>{art.title}</h3>
         {d.subtitle && <p>{d.subtitle}</p>}

@@ -147,6 +147,8 @@
     border-radius: var(--g-radius); box-shadow: 0 4px 0 var(--g-shadow), 0 9px 22px var(--g-shadow);
   }
   :root[data-style="teen"] body { backdrop-filter: blur(14px); }
+  :root[data-style="kid"] :is(#codebox, #side, #bottom, .hd .meta, #tree .aidx, #tree .aptr, #tree .alab) { display: none; }
+  :root[data-style="kid"] .stage.has-side { grid-template-columns: minmax(0, 1fr); }
   :root[data-style="teen"] .bar {
     background: linear-gradient(transparent, var(--g-well) 25%);
   }

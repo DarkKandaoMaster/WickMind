@@ -305,7 +305,7 @@ export interface ActivityResult {
   kind?: string;
   artifact: Artifact | null;
   reused?: boolean;
-  /** 没有预制内容：把 ask（为 null 时前端自己拼一句）发到小灯对话里现做 */
+  /** no_prebuilt 可转到对话；material_unavailable 提示用户从资料面板发起现做 */
   fallback?: { reason: string; ask: string | null } | null;
   lesson?: LessonState | null;
   progress?: SceneProgress | null;

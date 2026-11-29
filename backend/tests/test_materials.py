@@ -147,7 +147,7 @@ def test_scene_api_lists_materials_and_videos(mat_client):
     assert m["entry"]["type"] == "dock" and m["core"] is False and m["instant"] is True
     cards = {x["kind"]: x for x in m["materials"]}
     assert cards["handout"]["ready"] and cards["slides"]["ready"] and not cards["exercises"]["ready"]
-    assert cards["exercises"]["label"] == "练习单" and cards["handout"]["url"].endswith(f"/material/{TB}/{LESSON}/handout")
+    assert cards["exercises"]["label"] == "练习单" and f"/material/{TB}/{LESSON}/handout?v=" in cards["handout"]["url"]
     assert m["videos"][0]["url"] == "/api/pack/mini-k12/asset/videos/v1.mp4" and m["videos"][0]["poster_url"].endswith("v1.jpg")
     assert m["expected_seconds"] > 0 and m["panel"]["make"]["label"] == "让小灯现场生成"
     # 视频支持 Range（拖进度条）
@@ -162,7 +162,8 @@ def test_prebuilt_material_opens_instantly_and_downloads(mat_client, fake_llm):
     r = _open(c, sid, material="handout").json()
     a = r["artifact"]
     assert a["kind"] == "material" and a["meta"]["generator"] == "prebuilt-material" and a["meta"]["activity_id"] == "material"
-    assert a["data"]["url"] == f"/api/pack/mini-k12/material/{TB}/{LESSON}/handout" and a["data"]["format"] == "docx"
+    assert a["data"]["url"] == f"/api/pack/mini-k12/material/{TB}/{LESSON}/handout?v={a['meta']['material_version']}"
+    assert a["data"]["format"] == "docx"
     assert a["data"]["sections"][0]["heading"] == "什么是算法" and a["data"]["size_bytes"] > 1000
     assert "material" in r["progress"]["done"] and r["progress"]["passed"] is False   # 打开即算，但不是 core
     assert fake_llm == []
@@ -181,32 +182,111 @@ def test_prebuilt_material_opens_instantly_and_downloads(mat_client, fake_llm):
     assert _open(c, sid, material="poster").status_code == 422
 
 
-def test_live_material_and_fallback(mat_client, monkeypatch):
-    c, base = mat_client
-    sid = _junior(c)
-    # 一份预生成都没有、也没点名：fallback
-    r = _open(c, sid).json()
-    assert r["artifact"] is None and r["fallback"]["reason"] == "no_prebuilt"
+def test_missing_prebuilt_material_does_not_generate(mat_client, monkeypatch):
     from app.agent.generators import material
 
-    seen = {}
+    c, base = mat_client
+    folder = _prebuilt(base)
+    sid = _junior(c)
+    assert _open(c, sid, material="handout").json()["artifact"]["data"]["prebuilt"] is True
 
-    async def fake_outline(self, args, ctx, topic, kind, format_name):
-        seen.update(args=args, topic=topic.id, profile=ctx.profile.id)
-        return dict(CFG)
+    async def must_not_generate(*args, **kwargs):
+        pytest.fail("打开预生成资料不应调生成器")
 
-    monkeypatch.setattr(material.MaterialGenerator, "_outline", fake_outline)
+    monkeypatch.setattr(material.MaterialGenerator, "run", must_not_generate)
+    file = folder / loader.MATERIAL_FILES["handout"]
+    file.rename(folder / "暂存讲义.docx")
+    for kw in ({"material": "handout"}, {}):
+        response = _open(c, sid, **kw)
+        assert response.status_code == 200
+        r = response.json()
+        assert r["artifact"] is None and r["message_id"] is None and not r["reused"]
+        assert r["fallback"] == {"reason": "material_unavailable", "ask": None}
+    scene = c.get(f"/api/pack/mini-k12/textbooks/{TB}/lessons/{LESSON}/scene?profile_id=k2").json()
+    cards = next(a for a in scene["activities"] if a["kind"] == "material")["materials"]
+    assert not cards[0]["ready"] and cards[0]["url"] is None
+
+
+def test_prebuilt_material_update_refreshes_outline_and_attachment(mat_client):
+    c, base = mat_client
+    folder = _prebuilt(base)
+    sid = _junior(c)
+    old = _open(c, sid, material="handout").json()["artifact"]
+    manifest = folder / "materials.json"
+    meta = json.loads(manifest.read_text(encoding="utf-8"))
+    meta["items"]["handout"]["sections"][0]["heading"] = "算法与排序新大纲"
+    manifest.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    edited = _open(c, sid, material="handout").json()["artifact"]
+    assert edited["data"]["url"] != old["data"]["url"]
+    assert edited["data"]["sections"][0]["heading"] == "算法与排序新大纲"
+
+    file = folder / loader.MATERIAL_FILES["handout"]
+    material_design.build("handout", {**CFG, "title": "新版讲义"}, file)
+    r = _open(c, sid, material="handout").json()
+    new = r["artifact"]
+    assert not r["reused"] and new["id"] != edited["id"] and new["data"]["url"] != edited["data"]["url"]
+    assert new["data"]["sections"][0]["heading"] == "算法与排序新大纲"
+    assert c.get(old["data"]["url"]).status_code == c.get(edited["data"]["url"]).status_code == 404
+    download = c.get(new["data"]["url"])
+    assert download.status_code == 200 and download.content == file.read_bytes()
+    assert _open(c, sid, material="handout").json()["artifact"]["id"] == new["id"]
+
+
+def test_live_outline_covers_all_lesson_topics(mat_client, monkeypatch):
+    c, base = mat_client
+    sid = _junior(c)
+    from app.agent.generators import material
+
+    calls = []
+
+    async def fake_text(**kwargs):
+        calls.append(kwargs["input"])
+        return json.dumps(CFG, ensure_ascii=False)
+
+    monkeypatch.setattr(material.llm, "generate_text", fake_text)
     monkeypatch.setattr(material, "MEDIA_DIR", base.parent / "media")
     r = _open(c, sid, material="slides", live=True).json()
     a = r["artifact"]
     assert a["meta"]["live"] is True and a["meta"]["material"] == "slides" and a["data"]["format"] == "pptx"
+    assert a["data"]["live"] is True
     assert a["data"]["url"].startswith("/api/media/") and a["data"]["pages"] == 4   # 封面 + 2 节 + 结束页
-    assert seen["topic"] == TOPIC and seen["profile"] == "k2"
-    assert seen["args"]["_look"]["style"] == "teen" and "2.1 算法与排序" in seen["args"]["_lesson"]
-    assert seen["args"]["_look"]["cover"] and seen["args"]["_lesson_key"] == f"{TB}/{LESSON}"
     # 现做的不复用：再做一次是新的
     a2 = _open(c, sid, material="slides", live=True).json()["artifact"]
     assert a2["id"] != a["id"]
+    assert _open(c, sid, material="handout", live=True).json()["artifact"]["data"]["format"] == "docx"
+    assert len(calls) == 3
+    for prompt in calls:
+        assert "解决问题的明确步骤" in prompt and "把数据按顺序排好" in prompt
+        assert "2.1 算法与排序" in prompt and "教材第 21 页起" in prompt
+
+
+def test_live_exercises_distributes_questions_and_fills_each_topic_gap(mat_client, monkeypatch):
+    from app.agent.generators import material
+
+    c, base = mat_client
+    sid = _junior(c)
+    calls = []
+
+    async def fake_text(**kwargs):
+        prompt = kwargs["input"]
+        calls.append(prompt)
+        is_sorting = "把数据按顺序排好" in prompt
+        name, need = ("排序", 4) if is_sorting else ("算法", 5)
+        assert prompt.startswith(f"请补 {need} 道习题。")
+        if is_sorting:
+            assert "冒泡排序比较次数" in prompt
+        else:
+            assert "解决问题的明确步骤" in prompt
+        return json.dumps({"items": [{"question": f"{name}补题{i}", "answer": "答案"} for i in range(need)]})
+
+    monkeypatch.setattr(material.llm, "generate_text", fake_text)
+    monkeypatch.setattr(material, "MEDIA_DIR", base.parent / "media")
+    a = _open(c, sid, material="exercises", live=True).json()["artifact"]
+    assert len(calls) == 2 and a["meta"]["count"] == 10 and a["meta"]["bank_count"] == 1
+    questions = a["data"]["sections"][0]["bullets"]
+    assert sum("算法补题" in q for q in questions) == 5
+    assert sum("排序补题" in q for q in questions) == 4
+    assert sum("冒泡排序比较次数" in q for q in questions) == 1
 
 
 # ---------------------------------------------------------------- 排版

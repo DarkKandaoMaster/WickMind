@@ -301,10 +301,12 @@ class MaterialGenerator(Generator):
         topic = topic or ctx.topic
         if topic is not None:
             topic_id = topic.id
+        topics = [ctx.pack.topic(t) for t in dict.fromkeys(args.get("_topic_ids") or [])]
+        topics = [t for t in topics if t is not None] or [topic]
         if kind == "exercises":
-            cfg = await self._exercises(args, ctx, topic, format_name)
+            cfg = await self._exercises(args, ctx, topics, format_name)
         else:
-            cfg = await self._outline(args, ctx, topic, kind, format_name)
+            cfg = await self._outline(args, ctx, topics, kind, format_name)
 
         artifact_id = uuid.uuid4().hex[:12]
         look = dict(args.get("_look") or {})   # 场景课现做时 activity.py 给：画风 / 封面插画 / 教材位置
@@ -401,23 +403,34 @@ class MaterialGenerator(Generator):
         )
 
     # ------------------------------------------------------------ 讲义 / 课件
-    async def _outline(self, args: dict, ctx: GenContext, topic, kind: str, format_name: str) -> dict:
+    async def _outline(self, args: dict, ctx: GenContext, topics, kind: str, format_name: str) -> dict:
         n = max(5, min(12, int(args.get("count") or args.get("sections") or DEFAULT_SECTIONS)))
         what = "讲义" if kind == "handout" else "课件提纲"
         title = str(args.get("title") or "").strip()
         brief = f"请写{what}{('「' + title + '」') if title else ''}，共 {n} 个{'小节' if kind == 'handout' else '页面'}左右。"
-        brief += "\n\n" + self._topic_block(ctx, topic) + self._focus(args) + self._sources(ctx, topic)
+        if len(topics) > 1:
+            brief += "请覆盖下面列出的全部知识点。"
+        brief += self._focus(args)
+        for topic in topics:
+            brief += "\n\n" + self._topic_block(ctx, topic) + self._sources(ctx, topic)
         raw = await self._call(self._instructions(ctx, kind, format_name, n), brief)
         return parse_config(raw)
 
     # ------------------------------------------------------------ 习题集
-    async def _exercises(self, args: dict, ctx: GenContext, topic, format_name: str) -> dict:
-        n = max(1, min(MAX_EXERCISES, int(args.get("count") or DEFAULT_EXERCISES)))
-        items = bank_exercises(ctx.pack.dir, topic.id if topic else None, n, profile_id=ctx.profile.id,
-                               lesson=args.get("_lesson_key"))
-        need = n - len(items)
-        model_cfg: dict = {"title": "", "subtitle": "", "items": []}
-        if need > 0:
+    async def _exercises(self, args: dict, ctx: GenContext, topics, format_name: str) -> dict:
+        n = max(len(topics), min(MAX_EXERCISES, int(args.get("count") or DEFAULT_EXERCISES)))
+        per_topic, extra = divmod(n, len(topics))
+        bank_items, model_items = [], []
+        model_title, subtitle = "", ""
+        error = None
+        for i, topic in enumerate(topics):
+            target = per_topic + (i < extra)
+            items = bank_exercises(ctx.pack.dir, topic.id if topic else None, target, profile_id=ctx.profile.id,
+                                   lesson=args.get("_lesson_key"))
+            bank_items.extend(items)
+            need = target - len(items)
+            if need <= 0:
+                continue
             brief = f"请补 {need} 道习题。\n\n" + self._topic_block(ctx, topic) + self._focus(args)
             if items:
                 brief += "\n\n## 已有题目（题库里抽的，不要重复）\n" + "\n".join(
@@ -427,17 +440,21 @@ class MaterialGenerator(Generator):
             try:
                 raw = await self._call(self._instructions(ctx, "exercises", format_name, need), brief)
                 model_cfg = parse_exercises(raw)
-                model_cfg["items"] = model_cfg["items"][:need]
-            except Exception:
-                if not items:
-                    raise
-                log.warning("模型补题失败，习题集只用题库的 %d 道", len(items), exc_info=True)
-        all_items = sorted(items + model_cfg["items"], key=lambda x: x["difficulty"])  # 稳定排序：同难度题库题在前
+                model_items.extend(model_cfg["items"][:need])
+                model_title = model_title or model_cfg["title"]
+                subtitle = subtitle or model_cfg["subtitle"]
+            except Exception as exc:
+                error = exc
+                log.warning("知识点 %s 模型补题失败", topic.id if topic else None, exc_info=True)
+        all_items = sorted(bank_items + model_items, key=lambda x: x["difficulty"])  # 稳定排序：同难度题库题在前
         if not all_items:
+            if error is not None:
+                raise error
             raise ValueError("习题集没有题目")
+        topic = topics[0]
         num = ""
         if topic is not None:
             num = (ctx.pack.topic_ref(ctx.profile.id, topic.id) or {}).get("number") or topic.number
         default_title = f"{num} {topic.title} 习题".strip() if topic is not None else "习题集"
-        title = str(args.get("title") or "").strip() or model_cfg["title"] or default_title
-        return {"title": title, "subtitle": model_cfg["subtitle"], "items": all_items}
+        title = str(args.get("title") or "").strip() or model_title or default_title
+        return {"title": title, "subtitle": subtitle, "items": all_items}
