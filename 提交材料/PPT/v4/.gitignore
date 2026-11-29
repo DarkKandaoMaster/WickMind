@@ -10,3 +10,4 @@ shots/
 build/_render/
 build/_cache/
 *.pptx
+build/_render_pptx/
