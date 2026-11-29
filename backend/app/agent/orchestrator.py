@@ -333,13 +333,14 @@ def _direct_demo(pack: Pack, profile: Profile, state: dict | None, summary_mode:
     return gen, spec
 
 
-def prebuilt_artifact(pack: Pack, spec: dict, topic_id: str | None) -> Artifact:
+def prebuilt_artifact(pack: Pack, spec: dict, topic_id: str | None, style: str | None = None) -> Artifact:
     """预制动画（packs/<pack>/prebuilt/<相对路径>）→ html 产物。文件不在 / 读不了抛异常（由调用方降级成文字讲解）。
-    预制文件里只写 `<!--WM_PLAYER-->` 占位，这里把共享播放器 WMPlayer 内联进去（自动讲解、控件条、字幕、朗读、完成事件）。"""
-    from .generators.player import inject_player
+    预制文件里只写 `<!--WM_PLAYER-->` 占位，这里把共享播放器 WMPlayer 内联进去（自动讲解、控件条、字幕、朗读、完成事件）。
+    style = 观看学段的游戏画风（kid / teen，profile.scene_style 或场景的 style）：改写 `<html data-style>`，不给就用文件里的缺省。"""
+    from .generators.player import inject_player, with_scene_style
 
     path = pack.prebuilt_path(spec["prebuilt"])
-    html = inject_player(path.read_text(encoding="utf-8"))
+    html = with_scene_style(inject_player(path.read_text(encoding="utf-8")), style)
     title = spec.get("title") or (pack.topic(topic_id).title if topic_id and pack.topic(topic_id) else path.stem)
     return Artifact(
         kind="html", title=title, html=html,
@@ -802,7 +803,7 @@ async def respond(
         )
         try:
             if gen is None:
-                art = prebuilt_artifact(pack, spec, session.topic_id)
+                art = prebuilt_artifact(pack, spec, session.topic_id, getattr(profile, "scene_style", None))
             else:
                 art = await gen.run(
                     {"topic_id": session.topic_id, "algo": spec["algo"], "params": spec["params"], "title": spec.get("title")},

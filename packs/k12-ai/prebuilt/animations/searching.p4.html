@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-style="teen">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,6 +9,22 @@
 :root{--panel:#FFFFFF;--bg:#F4F6F9;--ink:#16213B;--ink-2:#5A6478;--line:#D9DEE7;--line-soft:#EEF1F5;--btn-line:#C7CED9;--chip:#F0F3F8;--track:#E6EAF1;--amber:#D9962B;--amber-soft:#FBEFD6;--amber-deep:#7A4F0A;
 --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:ui-monospace,Consolas,"Cascadia Mono",monospace}
 *{box-sizing:border-box}
+/* ---- 游戏风（K12，施工-游戏 §4.1）：<html data-style="kid|teen">。文件里的值是缺省，出产物时 prebuilt_artifact() 按观看学段改写。
+   kid = 童趣（奶油卡片、白粗边、3D 按钮、太阳黄）；teen = 成熟（深色玻璃、琥珀）。配色与 generators/base.py 的 SCENE_COLORS、
+   games/*.html 一致；下面的 token 名与上面方格纸同名，画面脚本照旧 getComputedStyle 读。--on-amber = 琥珀底上的字。 */
+:root[data-style="kid"]{--panel:#FFFFFF;--bg:#FFF1D6;--ink:#2B2340;--ink-2:#5F5070;--line:#E6CB9C;--line-soft:#F3E4C8;--btn-line:#C4AC86;--chip:#FFEAC8;--track:#A6DAFF;--amber:#FFC93C;--amber-soft:#FFEFB8;--amber-deep:#A45F00;--on-amber:#3C290B;--hue:#1F84D6;--hue-soft:#DDF0FF;
+--g-sky:#4FB3FF;--g-land:#B36BFF;--g-paper:#FFF8EA;--g-rim:#FFFFFF;--g-well:#FFEAC8;--g-shadow:#38285838;--g-glint:#FFFFFF9E;--g-grid:#B78E4C29;--g-radius:26px;--g-frame:5px;
+--sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif}
+:root[data-style="teen"]{color-scheme:dark;--panel:#1B2C3E;--bg:#0E1B28;--ink:#F3F6FB;--ink-2:#B4C6D8;--line:#46607C;--line-soft:#2A3E54;--btn-line:#7189A3;--chip:#223447;--track:#35506D;--amber:#FFC778;--amber-soft:#3D3223;--amber-deep:#FFD392;--on-amber:#1E160E;--hue:#8FCBF5;--hue-soft:#1E3449;
+--g-sky:#263E59;--g-land:#101720;--g-paper:#142230ED;--g-rim:#4B6680;--g-well:#0D1925;--g-shadow:#0006;--g-glint:#B6DFFF20;--g-grid:#B6DFFF16;--g-radius:18px;--g-frame:1px;
+--sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif}
+:root[data-style]{background:radial-gradient(ellipse at 8% 0%,var(--g-glint),transparent 45%),linear-gradient(125deg,var(--g-sky),var(--g-land));-webkit-font-smoothing:antialiased}
+[data-style] body{margin:6px;height:calc(100% - 12px);padding:12px clamp(10px,2vw,18px) 0;gap:10px;overflow-y:auto;background:var(--g-paper);border:var(--g-frame) solid var(--g-rim);border-radius:var(--g-radius);box-shadow:0 4px 0 var(--g-shadow),0 9px 22px var(--g-shadow)}
+[data-style="teen"] body{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+[data-style] #stage{border-radius:calc(var(--g-radius) - 8px);border:1px solid var(--line);background:radial-gradient(circle,var(--g-grid) 1px,transparent 1.7px) 0 0/16px 16px,var(--g-well)}
+[data-style="kid"] #stage{border-width:2px;background:radial-gradient(circle,var(--g-grid) 1.1px,transparent 2px) 0 0/16px 16px,linear-gradient(160deg,var(--g-paper),var(--g-well))}
+[data-style] #stage svg{inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
+[data-style="kid"] svg text:not([font-weight]){font-weight:600}
 html,body{height:100%;margin:0}
 body{background:var(--panel);color:var(--ink);font-family:var(--sans);display:flex;flex-direction:column;gap:6px;padding:8px 8px 0;overflow-x:hidden}
 #cap{flex:none}
@@ -17,6 +33,8 @@ body{background:var(--panel);color:var(--ink);font-family:var(--sans);display:fl
 #bar{flex:none}
 .tgt{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2);white-space:nowrap}
 .tgt input{width:96px;accent-color:var(--ink);height:32px;margin:0}
+[data-style] .tgt input{accent-color:var(--amber)}
+[data-style="kid"] .tgt{font-weight:800}
 .tgt output{font:700 14px var(--mono);color:var(--ink);min-width:20px}
 svg text{font-family:var(--sans)}
 svg .mono{font-family:var(--mono)}
@@ -41,6 +59,7 @@ function el(tag,a,p){var e=document.createElementNS(NS,tag);for(var k in a)e.set
 function tx(p,x,y,s,a){var t=el('text',Object.assign({x:x,y:y},a||{}),p);t.textContent=s;return t}
 function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
 var C={panel:cssv('--panel'),bg:cssv('--bg'),ink:cssv('--ink'),ink2:cssv('--ink-2'),line:cssv('--line'),soft:cssv('--line-soft'),faint:cssv('--btn-line'),chip:cssv('--chip'),amber:cssv('--amber'),deep:cssv('--amber-deep')};
+C.onAmber=cssv('--on-amber')||C.ink;C.hue=cssv('--hue')||C.ink;   // 游戏风：琥珀底上的深字、顺序查找的计数条
 var lerp=WM.lerp;
 function post(m){try{if(window.parent!==window)window.parent.postMessage(m,'*')}catch(e){}}
 
@@ -79,15 +98,15 @@ function build(){
   tx(svg,22,330,'比较次数',{fs:13,fill:C.ink2});
   tx(svg,22,361,'顺序',{fs:14,fill:C.ink2});tx(svg,22,393,'二分',{fs:14,fill:C.ink2});
   el('rect',{x:62,y:348,width:480,height:18,rx:9,fill:C.bg},svg);el('rect',{x:62,y:380,width:480,height:18,rx:9,fill:C.bg},svg);
-  R.barA=el('rect',{x:62,y:348,width:0,height:18,rx:9,fill:C.ink},svg);
+  R.barA=el('rect',{x:62,y:348,width:0,height:18,rx:9,fill:C.hue},svg);
   R.barB=el('rect',{x:62,y:380,width:0,height:18,rx:9,fill:C.deep},svg);
   R.numA=tx(svg,70,362,'0',{fs:14,fw:700,fill:C.ink,class:'mono'});
   R.numB=tx(svg,70,394,'0',{fs:14,fw:700,fill:C.ink,class:'mono'});
   tx(svg,618,330,N+' 个数：顺序最多 '+N+' 次，二分最多 '+Math.floor(Math.log2(N)+1)+' 次',{ta:'end',fs:12.5,fill:C.ink2});
 }
 // 格子颜色：[底, 描边, 字]
-function seqCol(s,i){if(i===s.af)return [C.ink,C.ink,C.panel];if(i===s.ac)return [C.amber,C.amber,C.ink];if(i<s.ag)return [C.bg,C.bg,C.faint];return [C.panel,C.line,C.ink]}
-function binCol(s,i){if(i===s.bf)return [C.ink,C.ink,C.panel];if(i===s.mid)return [C.amber,C.amber,C.ink];if(i<s.lo||i>s.hi)return [C.bg,C.bg,C.faint];return [C.chip,C.line,C.ink]}
+function seqCol(s,i){if(i===s.af)return [C.ink,C.ink,C.panel];if(i===s.ac)return [C.amber,C.amber,C.onAmber];if(i<s.ag)return [C.bg,C.bg,C.faint];return [C.panel,C.line,C.ink]}
+function binCol(s,i){if(i===s.bf)return [C.ink,C.ink,C.panel];if(i===s.mid)return [C.amber,C.amber,C.onAmber];if(i<s.lo||i>s.hi)return [C.bg,C.bg,C.faint];return [C.chip,C.line,C.ink]}
 function paintCell(c,ca,cb,t){
   var f=t>=1?cb:ca.map(function(x,k){return x===cb[k]?x:WM.mix(x,cb[k],t)});
   c.r.setAttribute('fill',f[0]);c.r.setAttribute('stroke',f[1]);c.t.setAttribute('fill',t<0.5?ca[2]:cb[2]);

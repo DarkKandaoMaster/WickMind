@@ -8,6 +8,9 @@
  * 进度（"3 / 28" + 细进度条，可点击跳转）/ 倍速（0.75× 1× 1.25× 1.5× 循环切换），可以再挂页面自己的按钮。
  * 字幕在舞台上方（captionHost），换句时旧句淡出、新句淡入（约 180 ms），字幕永远是当前这一拍的旁白；
  * 字幕区至少占 2 行高（CSS 变量 --wm-cap-min 可改），超过 72 / 120 字自动缩字号，最多显示约 3 行、再长在框内滚动。
+ * 画风：页面 <html> 上有 data-style="kid"（小学童趣：白底气泡字幕、3D 按压按钮、太阳黄主按钮、珊瑚色步数胶囊）或
+ * "teen"（初高中：深色玻璃、琥珀主按钮）时，字幕区与控件条换游戏风（K12 预制动画用，见 player.with_scene_style）；
+ * 没有 data-style（algoviz / stage / 兜底动画）保持方格纸样式不变。颜色仍取页面的 --ink / --panel / --amber 等 token。
  *
  * ======================================================================== 二、接口
  * var player = WMPlayer.create({
@@ -391,7 +394,41 @@
     '.wm-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:inherit;background:var(--wm-amber);transition:width .25s ease}',
     '.wm-count{font-family:var(--wm-mono);font-size:12.5px;color:var(--wm-ink-2);min-width:52px;text-align:right;white-space:nowrap}',
     '@media (max-width:480px){.wm-prog{order:10;flex-basis:100%}}',
-    '@media (prefers-reduced-motion: reduce){.wm-caption>.wm-cap-line,.wm-fill{transition:none}}'
+    '@media (prefers-reduced-motion: reduce){.wm-caption>.wm-cap-line,.wm-fill{transition:none}}',
+    // 游戏风（K12 预制动画在 <html data-style="kid|teen"> 下用；algoviz / stage / 兜底动画没有 data-style，不受影响）。
+    // 颜色仍从页面 token 取（--ink / --panel / --amber …，页面按画风定义），这里只补形状与少量画风专属色。
+    ':root[data-style]{--wm-cap-min:2}',
+    '[data-style] .wm-caption{min-height:calc(var(--wm-cap-min,2) * 1.6em + 22px);padding:9px 14px 9px 40px;border-radius:16px;background:var(--wm-panel)}',
+    // 字幕前的小灯：琥珀水滴 + 两个眼点（纯 CSS）
+    '[data-style] .wm-caption::before{content:"";position:absolute;left:14px;top:calc(9px + .8em - 7px);width:17px;height:17px;border-radius:50% 0 50% 50%;transform:rotate(-45deg);background:var(--wm-amber)}',
+    '[data-style] .wm-caption::after{content:"";position:absolute;left:18px;top:calc(9px + .8em);width:3px;height:3.5px;border-radius:50%;background:var(--on-amber,#3C290B);box-shadow:6px 0 0 var(--on-amber,#3C290B)}',
+    '[data-style] .wm-bar{gap:8px;padding:10px 0 12px;background:transparent;border-top:0}',
+    '[data-style] .wm-btn{font-family:inherit}',
+    '[data-style] .wm-prog{gap:10px}',
+    '[data-style="kid"] .wm-caption{font-size:calc(18px * var(--wm-k,1));font-weight:800;box-shadow:0 3px 0 var(--wm-line),inset 0 0 0 2px var(--wm-line-soft)}',
+    '[data-style="kid"] .wm-bar{position:sticky;background:linear-gradient(transparent,var(--g-paper,#FFF8EA) 30%)}',
+    '[data-style="kid"] .wm-btn{height:40px;min-width:40px;padding:0 14px;border:0;border-radius:14px;background:#fff;color:var(--wm-ink);font-size:14px;font-weight:800;',
+    'box-shadow:inset 0 0 0 2px var(--wm-line-soft),0 4px 0 var(--wm-line);transition:transform .1s,box-shadow .1s,filter .15s}',
+    '[data-style="kid"] .wm-btn.wm-icon{width:40px;padding:0}',
+    '[data-style="kid"] .wm-btn svg{width:18px;height:18px;stroke-width:2.6}',
+    '[data-style="kid"] .wm-btn:hover{background:#fff;filter:brightness(1.03)}',
+    '[data-style="kid"] .wm-btn:enabled:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px var(--wm-line-soft),0 1px 0 var(--wm-line)}',
+    '[data-style="kid"] .wm-btn:disabled{box-shadow:inset 0 0 0 2px var(--wm-line-soft);opacity:.5}',
+    '[data-style="kid"] .wm-btn.wm-main{min-width:96px;background:linear-gradient(#FFE272,var(--wm-amber) 70%);color:var(--on-amber,#3C290B);font-weight:900;box-shadow:0 4px 0 #E9A100}',
+    '[data-style="kid"] .wm-btn.wm-main:enabled:active{box-shadow:0 1px 0 #E9A100}',
+    '[data-style="kid"] .wm-track{height:12px;background:var(--wm-chip);box-shadow:inset 0 2px 0 rgba(0,0,0,.06)}',
+    '[data-style="kid"] .wm-fill{background:linear-gradient(90deg,#FFC93C,#FF9F43)}',
+    '[data-style="kid"] .wm-count{min-width:0;padding:5px 11px;border-radius:999px;background:#FF7A6B;color:#3B2035;font-weight:800;font-size:13px;box-shadow:0 3px 0 #D65A4C}',
+    '[data-style="teen"] .wm-caption{font-weight:500;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--wm-line-soft)}',
+    '[data-style="teen"] .wm-caption::before{box-shadow:0 0 12px var(--wm-amber)}',
+    '[data-style="teen"] .wm-btn{height:36px;min-width:36px;padding:0 12px;border-radius:10px;border:1px solid var(--wm-line);background:rgba(255,255,255,.06);color:var(--wm-ink);font-size:13px;font-weight:600}',
+    '[data-style="teen"] .wm-btn.wm-icon{width:36px;padding:0}',
+    '[data-style="teen"] .wm-btn:hover{background:rgba(255,255,255,.13)}',
+    '[data-style="teen"] .wm-btn.wm-main{min-width:88px;border-color:transparent;background:var(--wm-amber);color:var(--on-amber,#1E160E);font-weight:700;box-shadow:0 0 14px rgba(255,199,120,.35)}',
+    '[data-style="teen"] .wm-btn.wm-main:hover{background:#FFD392}',
+    '[data-style="teen"] .wm-track{height:6px;background:rgba(255,255,255,.12)}',
+    '[data-style="teen"] .wm-fill{box-shadow:0 0 10px var(--wm-amber)}',
+    '[data-style="teen"] .wm-count{color:var(--wm-ink-2)}'
   ].join('\n');
   function injectCss() {
     if (document.getElementById('wm-player-css')) return;

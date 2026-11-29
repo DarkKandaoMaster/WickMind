@@ -169,6 +169,13 @@ def test_k12_prebuilt_animations_use_player():
         assert html.count('data-wm-player="1"') == 1 and PLACEHOLDER not in html
         assert html.index("window.WMPlayer = W") < html.rindex("WM.create(")   # 播放器在页面脚本之前
         assert "src=" not in html and "https://" not in html
+        # 游戏风：文件里带缺省画风，出产物时按观看学段改写 <html data-style>；没有画风（大学）原样
+        from app.agent.generators.player import with_scene_style
+        assert re.search(r'<html[^>]*data-style="(kid|teen)"', src) and ':root[data-style="teen"]' in src, f.name
+        for st in ("kid", "teen"):
+            out = with_scene_style(html, st)
+            assert re.search(r"<html[^>]*>", out).group(0).count("data-style") == 1 and f'data-style="{st}"' in out
+        assert with_scene_style(html, None) == html
 
 
 def test_animation_finished_completes_demo_step(anon_client, fake_llm):

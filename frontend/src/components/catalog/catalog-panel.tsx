@@ -16,7 +16,9 @@ import { cn } from "@/lib/utils";
 
 type Step = 1 | 2 | 3;
 
-export function CatalogPanel({ mode, onClose }: { mode: "popover" | "first"; onClose: () => void }) {
+/** 面板的选择状态与动作（方格纸面板与游戏风面板 components/game/catalog-host.tsx 共用）：
+ *  正在看的学段 → 版本分组 → 册；点册 = 换学段 + 教材并关面板；`pickDefault` = 先用 catalog 的默认学段与教材。 */
+export function useCatalogPicker(onClose: () => void) {
   const catalog = useCatalog((s) => s.catalog) ?? FALLBACK_CATALOG;
   const fallback = useCatalog((s) => s.fallback);
   const currentStage = useLearning((s) => s.stageId);
@@ -29,14 +31,13 @@ export function CatalogPanel({ mode, onClose }: { mode: "popover" | "first"; onC
   const [series, setSeries] = useState<string | null>(null);
   // 默认选中：当前教材所在的版本 → 第一组
   const group = groups.find((g) => g.short === series) ?? groups.find((g) => g.items.some((t) => t.id === currentTb)) ?? groups[0] ?? null;
-  const [step, setStep] = useState<Step>(1);
 
-  const pickStage = (id: string) => {
+  /** 换正在看的学段；返回该学段的版本组数（手机分步用） */
+  const pickStage = (id: string): number => {
     setStageId(id);
     setSeries(null);
     const st = catalog.stages.find((s) => s.id === id);
-    const n = seriesGroups(st?.textbooks ?? []).length;
-    setStep(n > 1 ? 2 : 3);
+    return seriesGroups(st?.textbooks ?? []).length;
   };
 
   const commit = (tb: CatalogTextbook | null) => {
@@ -45,8 +46,27 @@ export function CatalogPanel({ mode, onClose }: { mode: "popover" | "first"; onC
     onClose();
   };
 
+  const defaultStage = catalog.stages.find((s) => s.id === catalog.default.stage) ?? null;
+  const pickDefault = () => {
+    if (!defaultStage) return;
+    void setStage(defaultStage.id, catalog.default.textbook || null);
+    onClose();
+  };
+
+  return { catalog, fallback, currentStage, currentTb, stage, groups, group, setSeries, pickStage, commit, defaultStage, pickDefault };
+}
+
+export function CatalogPanel({ mode, onClose }: { mode: "popover" | "first"; onClose: () => void }) {
+  const { catalog, fallback, currentStage, currentTb, stage, groups, group, setSeries, pickStage: pick, commit, defaultStage, pickDefault } =
+    useCatalogPicker(onClose);
+  const [step, setStep] = useState<Step>(1);
+
+  const pickStage = (id: string) => {
+    const n = pick(id);
+    setStep(n > 1 ? 2 : 3);
+  };
+
   const first = mode === "first";
-  const defaultStage = catalog.stages.find((s) => s.id === catalog.default.stage);
   const stepTitle = step === 1 ? "选学段" : step === 2 ? `${stage?.name ?? ""} · 选版本` : `${stage?.name ?? ""}${group ? ` · ${group.short}` : ""} · 选册`;
 
   return (
@@ -183,10 +203,7 @@ export function CatalogPanel({ mode, onClose }: { mode: "popover" | "first"; onC
           <button
             type="button"
             className="btn btn-sm"
-            onClick={() => {
-              void setStage(defaultStage.id, catalog.default.textbook || null);
-              onClose();
-            }}
+            onClick={pickDefault}
           >
             先用默认（{defaultStage.name}）
           </button>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-style="kid">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -9,6 +9,22 @@
 :root{--panel:#FFFFFF;--bg:#F4F6F9;--ink:#16213B;--ink-2:#5A6478;--line:#D9DEE7;--line-soft:#EEF1F5;--btn-line:#C7CED9;--chip:#F0F3F8;--track:#E6EAF1;--amber:#D9962B;--amber-soft:#FBEFD6;--amber-deep:#7A4F0A;
 --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:ui-monospace,Consolas,"Cascadia Mono",monospace}
 *{box-sizing:border-box}
+/* ---- 游戏风（K12，施工-游戏 §4.1）：<html data-style="kid|teen">。文件里的值是缺省，出产物时 prebuilt_artifact() 按观看学段改写。
+   kid = 童趣（奶油卡片、白粗边、3D 按钮、太阳黄）；teen = 成熟（深色玻璃、琥珀）。配色与 generators/base.py 的 SCENE_COLORS、
+   games/*.html 一致；下面的 token 名与上面方格纸同名，画面脚本照旧 getComputedStyle 读。--on-amber = 琥珀底上的字。 */
+:root[data-style="kid"]{--panel:#FFFFFF;--bg:#FFF1D6;--ink:#2B2340;--ink-2:#5F5070;--line:#E6CB9C;--line-soft:#F3E4C8;--btn-line:#C4AC86;--chip:#FFEAC8;--track:#A6DAFF;--amber:#FFC93C;--amber-soft:#FFEFB8;--amber-deep:#A45F00;--on-amber:#3C290B;--hue:#1F84D6;--hue-soft:#DDF0FF;
+--g-sky:#4FB3FF;--g-land:#B36BFF;--g-paper:#FFF8EA;--g-rim:#FFFFFF;--g-well:#FFEAC8;--g-shadow:#38285838;--g-glint:#FFFFFF9E;--g-grid:#B78E4C29;--g-radius:26px;--g-frame:5px;
+--sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif}
+:root[data-style="teen"]{color-scheme:dark;--panel:#1B2C3E;--bg:#0E1B28;--ink:#F3F6FB;--ink-2:#B4C6D8;--line:#46607C;--line-soft:#2A3E54;--btn-line:#7189A3;--chip:#223447;--track:#35506D;--amber:#FFC778;--amber-soft:#3D3223;--amber-deep:#FFD392;--on-amber:#1E160E;--hue:#8FCBF5;--hue-soft:#1E3449;
+--g-sky:#263E59;--g-land:#101720;--g-paper:#142230ED;--g-rim:#4B6680;--g-well:#0D1925;--g-shadow:#0006;--g-glint:#B6DFFF20;--g-grid:#B6DFFF16;--g-radius:18px;--g-frame:1px;
+--sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif}
+:root[data-style]{background:radial-gradient(ellipse at 8% 0%,var(--g-glint),transparent 45%),linear-gradient(125deg,var(--g-sky),var(--g-land));-webkit-font-smoothing:antialiased}
+[data-style] body{margin:6px;height:calc(100% - 12px);padding:12px clamp(10px,2vw,18px) 0;gap:10px;overflow-y:auto;background:var(--g-paper);border:var(--g-frame) solid var(--g-rim);border-radius:var(--g-radius);box-shadow:0 4px 0 var(--g-shadow),0 9px 22px var(--g-shadow)}
+[data-style="teen"] body{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+[data-style] #stage{border-radius:calc(var(--g-radius) - 8px);border:1px solid var(--line);background:radial-gradient(circle,var(--g-grid) 1px,transparent 1.7px) 0 0/16px 16px,var(--g-well)}
+[data-style="kid"] #stage{border-width:2px;background:radial-gradient(circle,var(--g-grid) 1.1px,transparent 2px) 0 0/16px 16px,linear-gradient(160deg,var(--g-paper),var(--g-well))}
+[data-style] #stage svg{inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
+[data-style="kid"] svg text:not([font-weight]){font-weight:600}
 html,body{height:100%;margin:0}
 body{background:var(--panel);color:var(--ink);font-family:var(--sans);display:flex;flex-direction:column;gap:6px;padding:8px 8px 0;overflow-x:hidden}
 #cap{flex:none}
@@ -39,7 +55,8 @@ function tx(p,x,y,s,a){var t=el('text',Object.assign({x:x,y:y},a||{}),p);t.textC
 function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
 var V={panel:cssv('--panel'),bg:cssv('--bg'),ink:cssv('--ink'),ink2:cssv('--ink-2'),line:cssv('--line'),soft:cssv('--line-soft'),faint:cssv('--btn-line'),chip:cssv('--chip'),amber:cssv('--amber'),amberSoft:cssv('--amber-soft'),deep:cssv('--amber-deep')};
 // 擅长 = 墨色，不擅长 / 拿不准 = 琥珀浅底 + 深字（红绿只留给练习结算）
-var C={ink:V.ink,ink2:V.ink2,line:V.line,page:V.bg,paper:V.panel,fur:V.chip,ear:V.faint,pri:V.ink,glow:V.amber,ok:V.ink,bad:V.deep,badSoft:V.amberSoft,plate:V.ink};
+var HUE=cssv('--hue')||V.ink;   // 游戏风：擅长的一侧用彩色（方格纸里就是墨色）
+var C={ink:V.ink,ink2:V.ink2,line:V.line,page:V.bg,paper:V.panel,fur:V.chip,ear:V.faint,pri:HUE,glow:V.amber,ok:HUE,bad:V.deep,badSoft:V.amberSoft,plate:V.ink};
 var lerp=WM.lerp;
 function K2(x){return Object.assign({stroke:C.ink,sw:2.5},x)}
 function op(e,v){e.setAttribute('opacity',v)}

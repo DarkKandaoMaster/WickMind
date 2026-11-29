@@ -9,7 +9,7 @@
 | `searching.p4.html` | p4 | searching | 15 个有序数，顺序查找和二分查找（lo / mid / hi）一轮一拍同步比较；7 拍约 65 s，控件条上的滑块或点数字换目标 |
 | `ai-can-cannot.p2.html` | p2 | ai-can-cannot | 四幕：看 1000 张照片 → 认车牌 / 猫 → 刺猬与“墙上画的猫”拿不准 → 三句话总结；12 拍约 90 s |
 
-四段都是方格纸配色；2026-11-10 改到共享播放器 WMPlayer 上（打开自动讲、一拍一句旁白），截图在 `docs/决赛/截图-比赛版/预制动画-<名>.png`，旧版留底在仓库根 `_待删除/prebuilt-旧版/`。
+2026-11-29 改成游戏风两套画风（`<html data-style="kid|teen">`，文件里写的是缺省，出产物时 `prebuilt_artifact()` 按观看学段的 `scene_style` 改写——同一段动画 p2 看是 kid、p3 / p4 看是 teen），旧版是方格纸配色；2026-11-10 改到共享播放器 WMPlayer 上（打开自动讲、一拍一句旁白），截图在 `docs/决赛/截图-比赛版/预制动画-<名>.png`，旧版留底在仓库根 `_待删除/prebuilt-旧版/`。
 
 ## 契约（和 `backend/app/agent/templates/generators/animation.md` 的新规范一致）
 
@@ -18,6 +18,7 @@
 - 讲解拆成"拍"：每拍 = 一句旁白（字幕 + 朗读，适合朗读、一句一个意思）+ 若干关键帧（状态 → 状态的补间，`WMPlayer.tween`）；`render(i, {animate:false})` 同步画出第 i 拍结束时的静态快照（上一步 / 跳转 / `#step=N` 截图都走这条），`animate` 时从上一拍补间过来。拍长交给播放器（读完旁白 + 动作做完）。不写开始 / 单步按钮、不写自己的字幕区和计时器。
 - `WM.create({… doneEvent:'animation_finished', donePayload:{topicId}, widget:'animation', onStep})`：播完最后一拍播放器发一次 `WIDGET_EVENT animation_finished`；每拍 `WIDGET_PROGRESS`（"3 / 22"）由播放器发，页面自己在 `onStep` 里发 `WIDGET_STATE {summary, detail}`。页面自己的控件（打乱、目标滑块）经 `extraControls` 挂到控件条末尾。
 - 文末保留 `SET_WIDGET_STATE / HIGHLIGHT_ELEMENT` 监听器（searching 的 `target` 可被设置）。
+- 游戏风：`:root[data-style="kid"]` / `[data-style="teen"]` 重定义下面这些同名 token（另加 `--on-amber` 琥珀底上的字、`--hue / --hue-soft` 第二种彩色、`--g-*` 页面底与卡片框），body 是带白边（kid）/ 玻璃（teen）的卡片、舞台是点阵底的内框；WMPlayer 的字幕与控件条在 data-style 下自带游戏风。四个文件里这一段 CSS 是同一份，改要一起改。
 - 配色：`:root` 里写方格纸 token（名字与 `frontend/src/app/globals.css` 一致：`--panel --bg --ink --ink-2 --line --line-soft --btn-line --chip --track --amber --amber-soft --amber-deep`），CSS 用 `var(--…)`，SVG 里的颜色由脚本 `getComputedStyle` 读这些变量（补间里要用 hex 做 `WMPlayer.mix`）。墨色 = 正文 / 已完成，琥珀是唯一彩色（当前 / 正在比较），琥珀浅底 + 深字 = 二分的 mid、猜错、“不擅长 / 拿不准”；**不用红绿**。字体只用系统黑体栈 + 等宽。
 - 首屏按 600 × 520 设计：字幕 2 行 + 舞台 + 控件条都能看全。
 
