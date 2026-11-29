@@ -253,12 +253,6 @@ def _replies(text: str, tools: set[str] | None = None):
     if has_material and re.search(r"讲义|(?<!练)习题|PPT|ppt|课件|试卷|作业题|带答案", text):
         return _material_reply(text, tid, title)
     if re.search(r"故事|绘本", text):
-        if not _is_ds():
-            # 离线：猜到的知识点没有预生成绘本时，换成本学段有绘本的第一个知识点（大纲顺序），免得出占位绘本
-            have = _story_topics()
-            if have and tid not in have:
-                tid = have[0]
-                title = _title(tid)
         return "create_storybook", f"好，我给你讲一个关于「{title}」的小故事，在工作区里一页一页翻：", {
             "topic": title, "topic_id": tid, "request": text, "title": f"{_short(title)}的故事"}
     if re.search(r"演示|动画", text):
@@ -276,16 +270,6 @@ def _replies(text: str, tools: set[str] | None = None):
     if re.search(r"讲义|(?<!练)习题|PPT|ppt|课件|试卷|作业题", text):
         return _material_reply(text, tid, title)
     return None
-
-
-def _story_topics() -> list[str]:
-    """本学段有预生成绘本的知识点（stories/<topic>.<profile>.*），按大纲顺序。"""
-    pk, prof = _pack(), CUR_PROFILE.get()
-    root = pk.dir / "stories"
-    if not prof or not root.is_dir():
-        return []
-    have = {d.name.split(".", 1)[0] for d in root.iterdir() if d.is_dir() and f".{prof}." in d.name}
-    return [t.id for _ch, t in pk.topics_for(prof) if t.id in have]
 
 
 def _material_reply(text: str, tid: str, title: str):
@@ -1016,8 +1000,7 @@ async def _no_tts(text, profile):
 
 storybook._write_story = _offline_story
 
-# 离线时"讲个故事"：本知识点有预生成绘本（packs/<pack>/stories/<topic>.<profile>.<教材>-<课>/）就直接用它
-# （本学段的优先，再取别的学段），没有才走上面的离线占位绘本。
+# 离线时"讲个故事"：取本学段、本知识点的预生成绘本，没有就走离线占位绘本。
 _real_storybook_run = storybook.StorybookGenerator.run
 
 
@@ -1027,8 +1010,8 @@ def _prebaked_story(pk: Pack, profile, topic_id: str):
     root = pk.dir / "stories"
     if not topic_id or not root.is_dir():
         return None
-    names = sorted(d.name for d in root.iterdir() if d.is_dir() and d.name.startswith(topic_id + "."))
-    names.sort(key=lambda n: 0 if n.startswith(f"{topic_id}.{profile.id}.") else 1)
+    prefix = f"{topic_id}.{profile.id}."
+    names = sorted(d.name for d in root.iterdir() if d.is_dir() and d.name.startswith(prefix))
     for name in names:
         art = _activity.story_artifact(pk, profile, name, topic_id)
         if art is not None:

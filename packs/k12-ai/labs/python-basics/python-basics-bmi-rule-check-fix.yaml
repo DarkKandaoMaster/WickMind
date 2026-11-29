@@ -13,8 +13,10 @@ goal: |
 
   输出：一行，先输出保留 1 位小数的 BMI，再输出等级，中间用一个空格分开。例如，输入 1.60 56，输出 21.9 正常。
 starter: |
+  from decimal import Decimal
+
   def bmi_level(bmi):
-      if bmi < 18.5:
+      if bmi < Decimal('18.5'):
           return '偏瘦'
       if bmi <= 24:
           return '正常'
@@ -23,13 +25,15 @@ starter: |
       return '肥胖'
 
   height_text, weight_text = input().split()
-  height = float(height_text)
-  weight = float(weight_text)
+  height = Decimal(height_text)
+  weight = Decimal(weight_text)
   bmi = weight / height
   print(f'{bmi:.1f}', bmi_level(bmi))
 solution: |
+  from decimal import Decimal
+
   def bmi_level(bmi):
-      if bmi < 18.5:
+      if bmi < Decimal('18.5'):
           return '偏瘦'
       if bmi < 24:
           return '正常'
@@ -38,8 +42,8 @@ solution: |
       return '肥胖'
 
   height_text, weight_text = input().split()
-  height = float(height_text)
-  weight = float(weight_text)
+  height = Decimal(height_text)
+  weight = Decimal(weight_text)
   bmi = weight / (height * height)
   print(f'{bmi:.1f}', bmi_level(bmi))
 tests:
@@ -55,7 +59,7 @@ tests:
     17.0 偏瘦
 - name: 刚好达到超重起点
   stdin: |
-    1.50 54
+    1.55 57.66
   expected: |
     24.0 超重
 - name: 刚好达到肥胖起点
@@ -73,5 +77,5 @@ tests:
 compare: trim
 hints:
 - 先用身高 1.60 米、体重 56 千克手算一次，检查程序用的除数和公式是否一致。
-- 身高 1.50 米、体重 54 千克时，BMI 恰好是 24。按题面的规则，它应该落在哪一档？
+- 身高 1.55 米、体重 57.66 千克时，BMI 恰好是 24。按题面的规则，它应该落在哪一档？
 time_limit_ms: 1000

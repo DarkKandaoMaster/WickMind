@@ -29,8 +29,10 @@ NEXT="$ROOT/frontend/node_modules/.bin/next"
 
 listening() { lsof -nP -iTCP:"$1" -sTCP:LISTEN -t 2>/dev/null | head -1; }
 
-health_ok() {
-  curl -fsS --noproxy '*' --max-time 2 "http://127.0.0.1:$BP/api/health" 2>/dev/null | grep -q '"ok":true'
+mock_health_ok() {
+  local response
+  response=$(curl -fsS --noproxy '*' --max-time 2 "http://127.0.0.1:$BP/api/health" 2>/dev/null) || return 1
+  [[ "$response" == *'"ok":true'* && "$response" == *'"mock":true'* ]]
 }
 
 do_stop() {
@@ -56,12 +58,18 @@ do_stop() {
 }
 
 do_status() {
-  local b f
+  local b f mock=0
   b=$(listening "$BP"); f=$(listening "$FP")
-  if health_ok; then echo "后端 :$BP 在跑（pid ${b}）$(curl -s --noproxy '*' "http://127.0.0.1:$BP/api/health")"; else echo "后端 :$BP 没在跑"; fi
+  if mock_health_ok; then
+    mock=1; echo "离线后端 :$BP 在跑（pid ${b}）"
+  elif [[ -n "$b" ]]; then
+    echo "后端端口 :$BP 已被占用（pid ${b}）"
+  else
+    echo "后端 :$BP 没在跑"
+  fi
   if [[ -n "$f" ]]; then echo "前端 :$FP 在跑（pid ${f}）→ http://localhost:$FP/login"; else echo "前端 :$FP 没在跑"; fi
   echo "日志：$STATE/"
-  [[ -n "$b" && -n "$f" ]]
+  [[ "$mock" == 1 && -n "$f" ]]
 }
 
 print_info() {
@@ -113,6 +121,7 @@ for u in t["units"]:
 
 do_start() {
   local reset=0 open=0 dowarm=1
+  local b f p pid
   for a in "$@"; do
     case "$a" in
       --reset) reset=1 ;;
@@ -121,12 +130,14 @@ do_start() {
       *) echo "未知参数：$a" >&2; exit 2 ;;
     esac
   done
-  if health_ok && [[ -n "$(listening "$FP")" ]]; then
+  if [[ -s "$STATE/pids.txt" ]] && read -r b f < "$STATE/pids.txt" &&
+    [[ -n "$b" && "$b" == "$(listening "$BP")" && -n "$(listening "$FP")" ]] && mock_health_ok; then
     echo "已经在跑了。"; print_info; exit 0
   fi
   for p in "$BP" "$FP"; do
-    if [[ -n "$(listening "$p")" ]]; then
-      echo "端口 $p 已被别的进程占用（pid $(listening "$p")）；先 stop，或用 WM_DEMO_BACKEND_PORT / WM_DEMO_FRONTEND_PORT 换端口" >&2
+    pid=$(listening "$p")
+    if [[ -n "$pid" ]]; then
+      echo "端口 $p 已被占用（pid $pid）。换端口示例：WM_DEMO_BACKEND_PORT=8071 WM_DEMO_FRONTEND_PORT=3071 bash tools/demo-offline.sh start" >&2
       exit 1
     fi
   done
@@ -167,7 +178,8 @@ PY
   local i ok=0
   for ((i = 0; i < 90; i++)); do
     if ! kill -0 "$b" 2>/dev/null || ! kill -0 "$f" 2>/dev/null; then break; fi
-    if health_ok && [[ $(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' --max-time 60 "http://localhost:$FP/login") == 200 ]]; then
+    if [[ "$b" == "$(listening "$BP")" ]] && mock_health_ok &&
+      [[ $(curl -s --noproxy '*' -o /dev/null -w '%{http_code}' --max-time 60 "http://localhost:$FP/login") == 200 ]]; then
       ok=1; break
     fi
     sleep 1
