@@ -1,0 +1,19 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 1 4.3 大数据典型应用 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 这次该看什么数据
+  intro: 研究站收到几项任务。把每个要做的决定，连到最能支持它的那组数据。
+  praise:
+  - 配对正确，你找到了每项决定需要的依据。
+  - 同样是推荐，选路线要看路况，选商品要看购买偏好。
+  hints:
+  - 先问清要决定的是时间、地点，还是商品种类。
+  - 预测用户何时再买，要看购买间隔；判断仓库是否该下单，要看库存。
+  pairs:
+  - {left: 为司机推荐行驶路线, right: 目的地与沿途实时路况}
+  - {left: 调整路口红绿灯配时, right: 路口各方向的车流情况}
+  - {left: 挑选用户可能喜欢的商品, right: 购买记录反映的商品偏好}
+  - {left: 决定何时向用户推荐牙膏, right: 上次购买时间与平均购买间隔}
+  - {left: 判断是否触发自动补货, right: 当前库存量与补货阈值}
+  - {left: 安排包裹配送路线, right: 仓库、配送员与收货地点的位置}

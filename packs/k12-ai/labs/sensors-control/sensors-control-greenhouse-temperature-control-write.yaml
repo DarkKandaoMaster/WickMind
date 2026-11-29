@@ -1,0 +1,96 @@
+id: sensors-control-greenhouse-temperature-control-write
+topic: sensors-control
+title: 智能大棚温控
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  请帮种植员写一个大棚温控程序，根据传感器送来的每次温度读数，向设备发出指令。温度高于40℃时降温，低于18℃时加温，其余情况保持。每个读数单独判断，连续发出相同指令也要逐次计数。
+
+  输入：每行一个温度读数（单位为℃，可为整数或小数，不带单位），最后一行是小写的 end。
+
+  输出：按读入顺序，每个读数输出一行指令：降温、加温或保持。最后一行依次输出降温次数和加温次数，两个整数用一个空格分隔。若第一行就是 end，只输出 0 0。
+
+  例如：依次读到 41.5、25、16、42、end 时，前四行依次输出降温、保持、加温、降温，最后一行输出 2 1。
+starter: |
+  reading = input()
+  # TODO：准备两个计数器。只要读到的不是 end，就判断温度、输出指令并计数，再读下一行。
+  # TODO：最后按降温、加温的顺序输出次数。
+solution: |
+  cooling_count = 0
+  heating_count = 0
+  reading = input()
+  while reading != 'end':
+      temperature = float(reading)
+      if temperature > 40:
+          print('降温')
+          cooling_count += 1
+      elif temperature < 18:
+          print('加温')
+          heating_count += 1
+      else:
+          print('保持')
+      reading = input()
+  print(cooling_count, heating_count)
+tests:
+- name: 三种指令交替出现
+  stdin: |
+    41.5
+    25
+    16
+    42
+    end
+  expected: |
+    降温
+    保持
+    加温
+    降温
+    2 1
+- name: 连续低温逐次计数
+  stdin: |
+    17.8
+    17.6
+    16
+    end
+  expected: |
+    加温
+    加温
+    加温
+    0 3
+- name: 温度一直适宜
+  stdin: |
+    20
+    28.5
+    35
+    end
+  expected: |
+    保持
+    保持
+    保持
+    0 0
+- name: 等于和刚刚越过阈值
+  stdin: |
+    40
+    40.1
+    18
+    17.9
+    end
+  hidden: true
+  expected: |
+    保持
+    降温
+    保持
+    加温
+    1 1
+- name: 没有温度读数
+  stdin: |
+    end
+  hidden: true
+  expected: |
+    0 0
+compare: trim
+hints:
+- 先看读到的是不是 end，确认是温度后再用 float 转成数。
+- 恰好18℃或40℃都要输出“保持”，这时两个计数器都不用改。
+time_limit_ms: 1000

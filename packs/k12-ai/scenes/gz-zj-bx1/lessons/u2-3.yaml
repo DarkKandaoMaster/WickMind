@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 19:56）：浙教版 必修 1 2.3 用算法解决问题的过程
+# 场景：校园运动工作室里，两名同学用鞋印、日历页和筹码模拟计步领奖，把每天的领奖规则拆成可执行的步骤。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u2-3.webp
+style: teen
+intro: 桌上的鞋印代表步数，筹码代表奖金。先看玻璃展示板，想想为什么走了同样多的步数，领到的奖金却可能不同。
+why_hint: 点我可以直接语音提问，比如：为什么计算今天的奖金时，还要知道之前连续成功领奖了几天？
+summary: 你学会了从领奖规则中提取数据和目标，把计算分解成可以逐日执行的步骤，再用流程图或伪代码准确描述算法。
+sticker: {id: rule-modeler, title: 规则建模师}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 3.8, y: 34.2, w: 23.2, h: 24.3, skin: glass, label: 原理板, sub: 把领奖规则变成算法}
+  cards:
+  - title: 只记步数够吗
+    text: 计步器要求用户次日点击领奖，才领得到前一天的奖金。要算出多天的总奖金，每天的记录就要把**当天步数**和**这笔奖金是否领到**配成一组。
+  - title: 把问题说清楚
+    text: 输入是统计天数和按日期排列的各组记录，输出是**实领奖金总和**。不必保留行走路线，但处理记录时要记住连续成功领奖的天数，因为它决定奖金是否翻倍。
+  - title: 先算基础奖金
+    text: 不足1000步没有奖金；满1000步得0.3金，之后每再走满2000步增加0.1金，**最高3金**。例如走4500步，超过起点的3500步只够增加一次，基础奖金是0.4金。
+  - title: 再算实际入账
+    text: 总奖金和连续天数从0开始。按日期逐条处理：没领就把连续天数清零，不入账；领到就先把连续天数加1。更新后若**达到4天或更多**，按基础奖金的2倍入账，否则按原额入账。
+  - title: 动手试试
+    text: 假设每天都走4500步，前4笔奖金都领到了，第5笔没领，第6笔又领到了。画出**流程图**，再沿着分支走一遍：哪一笔入账0.8金？第6笔还能翻倍吗？
+- id: play
+  kind: play
+  core: true
+  game: gz-zj-bx1-u2-3
+  entry: {type: object, x: 77.5, y: 51.7, w: 17.3, h: 16.3, skin: screen, label: 排流程, sub: 还原奖金结算流程}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 检验模型与算法}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

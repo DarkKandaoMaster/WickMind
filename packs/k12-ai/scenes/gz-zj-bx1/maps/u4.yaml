@@ -1,0 +1,9 @@
+# scenegen 生成（tools/scenegen/images.py）：浙教版 必修 1 第四章 数据处理与应用 闯关地图
+image: img/map-u4.webp
+style: teen
+intro: 欢迎来到数据之城！跟小灯整理表格、汇聚数据，让公交准时到站吧！
+levels:
+- {lesson: u4-1, x: 21.7, y: 73.4}
+- {lesson: u4-2, x: 56.6, y: 60.6}
+- {lesson: u4-3, x: 81.9, y: 42.8}
+chest: {x: 92.0, y: 37.0}

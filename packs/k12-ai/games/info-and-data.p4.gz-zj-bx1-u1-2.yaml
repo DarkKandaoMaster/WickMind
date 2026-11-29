@@ -1,0 +1,23 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 1 1.2 数据、信息与知识 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 圆桌设计笔记
+  intro: 把笔记卡拖进对应的栏里。看每张卡强调的是符号记录、记录的含义，还是可以用来解决问题的方法。
+  praise:
+  - 你分清了纸上写着什么，以及它在这里表示什么。
+  - 你还找出了换一张圆桌也能用的方法。
+  hints:
+  - 如果遮住栏目名就不确定数字指什么，栏目名提供的就是解释数据的语境。
+  - 再想想，哪张卡讲的方法换个半径也适用？
+  baskets:
+  - {id: record, label: 数据：符号记录}
+  - {id: meaning, label: 信息：语境中的含义}
+  - {id: method, label: 知识：可运用的方法}
+  cards:
+  - {text: 纸角上孤立的一串数字：3.14, basket: record}
+  - {text: 活动手册里的3.14表示活动日期是3月14日。, basket: meaning}
+  - {text: 要估算圆形桌面面积，可以把半径的平方乘以3.14。, basket: method}
+  - {text: 草稿里单独记下的符号：r, basket: record}
+  - {text: 这张设计稿里的r指桌面的半径。, basket: meaning}
+  - {text: 要量圆桌半径，可以从桌面圆心量到边缘。, basket: method}

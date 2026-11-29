@@ -1,0 +1,9 @@
+# scenegen 生成（tools/scenegen/images.py）：浙教版 必修 1 第二章 算法与问题解决 闯关地图
+image: img/map-u2.webp
+style: teen
+intro: 欢迎来到算法群岛！跟小灯画路线、选岔路、走循环，让灯塔重新发光！
+levels:
+- {lesson: u2-1, x: 33.6, y: 67.6}
+- {lesson: u2-2, x: 56.1, y: 51.2}
+- {lesson: u2-3, x: 77.9, y: 39.5}
+chest: {x: 87.0, y: 29.0}

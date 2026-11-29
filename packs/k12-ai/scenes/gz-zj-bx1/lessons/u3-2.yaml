@@ -1,0 +1,40 @@
+# scenegen 生成（tools/scenegen，2026-11-29 19:56）：浙教版 必修 1 3.2 Python语言程序设计
+# 场景：创客教室中央，两名学生用模型车和感应门模拟区间测速，准备把超速判定规则写成 Python 程序。
+# 构图 t-board-monitor；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u3-2.webp
+style: teen
+intro: 模型车驶过了第二道门。只知道它跑完全程用了多少秒，程序能判断它是否超速吗？先去黑板看看。
+why_hint: 点我可以直接语音提问，比如：为什么输入的是秒，算车速时却要乘以3600？
+summary: 你学会了用变量保存输入，用表达式计算平均车速，再用条件分支输出判断结果。
+sticker: {id: speed-check, title: 测速程序员}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 1.6, y: 27.2, w: 28.8, h: 27.1, skin: chalk, label: 原理板, sub: 从用时到车速}
+  cards:
+  - title: 该比较哪个量
+    text: 模型中的两道门代表相距25千米的监测点。限速是每小时100千米，记录的却是用时。要判断是否超速，得先算出这段路的**平均车速**。
+  - title: 把输入变成整数
+    text: 即使键入800，input() 返回的也是**字符串**。用 t = int(input()) 把输入转成整数，赋给变量 t。本题只输入大于0的整秒数。
+    say: 键入800时，程序接到的是字符串。先把它转成整数，再用变量保存，才能用它计算车速。
+  - title: 让单位对得上
+    text: 先把用时从**秒换成小时**：800秒除以3600，就是以小时计的用时。再用25千米除以这个用时，得到平均车速每小时112.5千米。
+  - title: 让程序选一条路
+    text: 用 **if** 判断车速是否小于或等于限速。条件成立时输出“正常”；否则进入 **else** 分支，输出“超速”。两个分支的输出语句都要**缩进**。
+  - title: 动手试试
+    text: 把输入改为900秒，先预测输出，再运行程序。如果这时显示“超速”，检查条件：你是不是把**小于等于**写成了小于？
+- id: play
+  kind: play
+  core: true
+  game: gz-zj-bx1-u3-2
+  entry: {type: object, x: 73.2, y: 36.8, w: 18.0, h: 14.4, skin: screen, label: 判一判, sub: 给测速记录分类}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 40.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 57.0, y: 21.0, icon: question, label: 测一测, sub: 输入运算与分支}

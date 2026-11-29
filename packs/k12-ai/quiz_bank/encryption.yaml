@@ -16,7 +16,7 @@ items:
     type: choice
     difficulty: 2
     tags: [simulate]
-    question: 把每个字母向右移3位，BOX 会变成什么？
+    question: 字母按 A 到 Z 排好，移过 Z 就回到 A 接着数。把 BOX 每个字母向右移3位，会变成什么？
     options: [ERA, ERZ, YLU]
     answer: 0
     explanation: B 向右移3位到 E，O 向右移3位到 R。X 再往右数3位是 Y、Z、A，所以结果是 ERA。
@@ -37,7 +37,7 @@ items:
     type: fill
     difficulty: 2
     tags: [simulate]
-    question: 方格有4行。奇数列下移2行后，原在第4行第1列的字到了第几行？
+    question: 方格有4行。奇数列的字下移2行，移过第4行就回到第1行接着数。原在第4行第1列的字到了第几行？
     answers: ['2', 二, 两, 第二行, 第2行]
     normalize: number
     explanation: 第1列是奇数列，要移动。从第4行下移一步回到第1行，再下移一步到第2行。
@@ -398,5 +398,67 @@ items:
     answer: 2
     explanation: 大素数相乘容易，而从乘积求出素因子很难，这是 RSA 安全性的重要基础。高效分解会削弱这一基础。
     profiles: [p4]
+    source: 自编
+  - id: sg-encryption-p4-11
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 小雨把 NOTE 加密成 PQVG。请把例子中的各项与对应的术语连起来。
+    pairs: [[NOTE, 明文], [PQVG, 密文], [本次选定的移位量 2, 密钥], [按给定移位量将每个字母循环后移的规则, 加密算法]]
+    explanation: 算法规定怎样变换，密钥指定这次移动几位。NOTE 是变换前的信息，PQVG 是变换后的结果。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u3-2]
+    source: 自编
+  - id: sg-encryption-p4-12
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 社团每次发英文通知前，都随机从 1～25 中选一个凯撒移位量。为什么这样仍难以保密？
+    options: [同一明文换一个移位量，得到的密文仍然相同, 对每份通知，最多试遍 25 个移位量就会列出包含明文的候选结果, 只要数出密文的字母个数，就能确定这次的移位量]
+    answer: 1
+    explanation: 每次重选密钥，并不会增加单份通知的候选密钥数。把密文分别移回 1～25 位，再结合语意判断即可。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u3-2]
+    source: 自编
+  - id: sg-encryption-p4-13
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 用逆序法加密整段文字后，其中每个字符出现的次数都与加密前相同。
+    answer: true
+    explanation: 逆序法是换位密码，只改变字符的位置，不增加、删除或替换字符。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u3-2]
+    source: 自编
+  - id: sg-encryption-p4-14
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 一段密文是 1101，使用的异或密钥是 1010。解密后，明文的四个二进制位中有几个 1？
+    answers: ['3', 三]
+    normalize: number
+    explanation: 解密时让密文与同一密钥逐位异或：从左到右，相同、不同、不同、不同，得到 0111，其中有 3 个 1。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u3-2]
+    source: 自编
+  - id: sg-encryption-p4-15
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 小周要用非对称加密给小陈发保密留言。小陈尚未生成密钥对，请按先后顺序排列。
+    steps: [小陈生成自己的公钥和私钥, 小周取得公钥，并确认它属于小陈, 小周用这把公钥加密留言，把密文发给小陈, 小陈用自己的私钥解密，读出留言]
+    explanation: 发送方用接收方的公钥加密，接收方用配对的私钥解密；小陈不需要把私钥交给小周。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u3-2]
+    source: 自编
+  - id: sg-encryption-p4-16
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 老师给未加密的成绩单添加数字签名后，即使把文件公开发布，没有老师私钥的人也读不到成绩。
+    answer: false
+    explanation: 数字签名用于验证来源和检查内容是否被篡改，并不隐藏正文。要让未获授权的人读不到成绩，应对文件内容加密。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u3-2]
     source: 自编
   # --- scenegen p4 结束 ---

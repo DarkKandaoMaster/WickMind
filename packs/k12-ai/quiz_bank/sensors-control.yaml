@@ -92,9 +92,9 @@ items:
     type: fill
     difficulty: 2
     tags: [concept]
-    question: 机器执行后再感知，一圈圈重复，叫作什么控制？
+    question: 机器做完后再测一测结果，根据结果调整下一步，叫作什么控制？
     answers: [闭环, 闭环控制]
-    explanation: 执行后不是结束：机器还会感知新的情况，再决定下一步怎么做。
+    explanation: 做完不是结束：机器还会测一测动作有没有达到目标，再用测到的结果调整下一步。
     profiles: [p2]
     source: 自编
   # --- scenegen p2 结束 ---
@@ -417,5 +417,67 @@ items:
     answer: false
     explanation: 转向指令只表明系统给出了什么动作，并不说明决策依据。输入直接映射到输出不等于决策过程容易解释。
     profiles: [p4]
+    source: 自编
+  - id: sg-sensors-control-p4-23
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 旅客刷身份证时，读写器已正确读出身份信息，但系统查不到该旅客本次列车的购票记录。闸机未开，应怎样解释？
+    options: [读出了身份信息，就说明旅客已通过购票验证, 身份信息采集成功，但验证结果不满足放行条件, 闸机没有打开，说明读写器未收到身份证的应答]
+    answer: 1
+    explanation: 读出身份信息属于采集，判断能否放行属于决策。闸机是否打开取决于验证结果，而不只取决于能否读到身份证。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u2-4]
+    source: 自编
+  - id: sg-sensors-control-p4-24
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 向 micro:bit 吹热风后，temperature() 的读数升高。这个读数表示芯片当前的温度，不一定等于吹来气流的温度。
+    answer: true
+    explanation: 热风会使芯片升温，但板载传感器检测的是芯片温度，不能把它的读数直接当作气流温度。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u2-4]
+    source: 自编
+  - id: sg-sensors-control-p4-25
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为每项自动控制任务选择能提供所需信息的传感器。
+    pairs: [[根据环境明暗调节屏幕背光, 光线传感器], [通话时根据手机是否贴近耳朵调暗屏幕, 距离传感器], [根据手机的横放或竖放切换画面方向, 重力传感器], [根据磁性保护盖是否合上锁定屏幕, 霍尔传感器]]
+    explanation: 选择传感器要看系统需要感知什么，而不是只看最终动作。即使都是调暗屏幕，检测环境明暗和检测手机是否贴近耳朵也需要不同的输入。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u2-4]
+    source: 自编
+  - id: sg-sensors-control-p4-26
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 商店用 RFID 读写器识别一件带无源电子标签的衣服。将一次读取过程按先后排序。
+    steps: [读写器发出射频读取信号, 标签从信号中获得能量，芯片被激活, 标签向读写器发回含有标识信息的应答, 读写器对标识信息进行解码并传给信息系统]
+    explanation: 无源标签没有自带电源，要先从读写器发出的电磁波中获得能量才能应答。读写器收到应答后才能解码。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u2-4]
+    source: 自编
+  - id: sg-sensors-control-p4-27
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 手环已经用加速度传感器计步。若还想利用加速度数据监测睡眠状况，就必须换用另一种传感器。
+    answer: false
+    explanation: 同一种传感器的数据可以有不同用途。采用相应的算法，手环也可以利用加速度数据监测睡眠状况。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u2-4]
+    source: 自编
+  - id: sg-sensors-control-p4-28
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: micro:bit 每隔 200 毫秒输出一次温度，从第 1 次输出到第 6 次输出，共经过多少毫秒？
+    answers: ['1000', 1000毫秒, 1000 毫秒, 一千, 一千毫秒]
+    normalize: number
+    explanation: 第 1 次输出是计时起点，到第 6 次输出经过了 6－1＝5 个间隔，共 5×200＝1000 毫秒。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u2-4]
     source: 自编
   # --- scenegen p4 结束 ---

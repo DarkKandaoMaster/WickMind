@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 19:56）：浙教版 必修 1 4.2 大数据处理
+# 场景：数据工作室中央，学生把代表词语的彩色词片分给同伴，再按颜色汇总回来，用桌面模型模拟多台计算机协作统计词频。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u4-2.webp
+style: teen
+intro: 桌边的同学每人只拿到一盘词片，怎样才能找出所有词片里出现最多的词？先看玻璃原理板，再到平板上还原统计过程。
+why_hint: 点我可以直接语音提问，比如：为什么每组只报自己出现最多的词，可能会漏掉全场第一名？
+summary: 你学会了用分治思想统计海量文本的词频：各节点处理自己的分片，把同一个词的次数加起来，再比较总次数。
+sticker: {id: word-count-planner, title: 词频调度员}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 2.7, y: 33.5, w: 22.0, h: 28.3, skin: glass, label: 原理板, sub: 分开数如何合起来}
+  cards:
+  - title: 一年的微博怎么数
+    text: 要找出过去一年微博中出现次数最多的100个词，一台计算机可能忙不过来。可以把微博分成若干份，让多台计算机分别处理，再合并结果。这就是**分治**。
+  - title: 先说清数什么
+    text: 逐字计数得到的是字频，不是词频。**分词**先确定词的边界，例如把“处理数据”切成“处理”和“数据”。各节点要用相同的分词规则，统计口径才一致。
+  - title: 同一个词要碰头
+    text: 用MapReduce统计词频时，**映射**阶段每遇到一个词，就输出这个词和计数1。系统把相同词的记录送到一起，**归纳**阶段再把这些计数相加，得到每个词的总次数。
+  - title: 分片不是副本
+    text: '**分片**是把任务拆开，各算一部分。**副本**是把同一份数据存在不同节点，发生故障时可用来恢复计算。不能把同一分片的备用结果再加一遍，否则词频会被算高。'
+  - title: 谁是全场第一
+    text: 试算：甲组有“城市”3次、“数据”2次；乙组有“交通”3次、“数据”2次。只报各组第一会漏掉哪个词？把同词次数相加，再用**柱形图**比较三个词的总次数。
+- id: play
+  kind: play
+  core: true
+  game: gz-zj-bx1-u4-2
+  entry: {type: object, x: 81.5, y: 48.6, w: 13.6, h: 13.3, skin: screen, label: 排流程, sub: 还原词频统计}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 76.0, y: 24.0, icon: question, label: 测一测, sub: 分片与词频统计}

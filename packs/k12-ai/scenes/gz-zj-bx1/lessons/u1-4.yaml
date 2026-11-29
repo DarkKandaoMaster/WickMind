@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 19:56）：浙教版 必修 1 1.4 数据管理与安全
+# 场景：在校园影像工作室里，两名学生正整理摄影展的照片，并把存有备份的移动硬盘放进保护盒。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u1-4.webp
+style: teen
+intro: 桌上的照片就要送展了，怎样让同伴找得到原片，也不怕有人误删？先到玻璃展示板前，看看这批照片该怎么管。
+why_hint: 点我可以直接语音提问，比如：照片已经加密了，为什么还要备份？
+summary: 你学会了用文件夹分类整理资料，理解了数据库共享记录的好处，也能区分备份、加密和校验各自解决的问题。
+sticker: {id: data-curator, title: 数据保管员}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 3.9, y: 34.0, w: 23.8, h: 24.9, skin: glass, label: 原理板, sub: 管好摄影展资料}
+  cards:
+  - title: 原片在哪儿？
+    text: 同伴想找运动会的原片，却翻出一堆送展稿。**数据管理**不只是把资料存下来，还要让资料便于处理和使用。计算机数据管理经历了人工管理、文件管理和数据库管理三个阶段。
+  - title: 给文件留条路
+    text: 在摄影展文件夹中建一个运动会文件夹，再分出原片和送展稿，这就是**树形目录**。文件夹说明文件归在哪一类，**扩展名**则提示文件类型，例如 .jpg 通常表示 JPEG 图像。
+  - title: 改名要改几处？
+    text: 报名表和展签清单各存一份作品名，一处改名，另一处可能还是旧名。用**数据库**集中管理作品记录，让报名和制作展签时共享同一条记录，就能减少重复存储和更新不一致的问题。
+  - title: 照片怕什么？
+    text: 原片被误删，可从**备份**恢复。不想让无权查看的人读出照片内容，可用密钥**加密**。想检查传输中照片有无损坏，可用同一算法计算收发两端的**校验值**，值不同就说明数据不同。
+  - title: 送展前做个判断
+    text: 想请智能助手润色作品简介，报名表里还有作者的电话。助手需要的是简介，不是联系方式。按**最小必要**原则，只提交待润色的文字，不粘贴整张报名表。
+- id: play
+  kind: play
+  core: true
+  game: gz-zj-bx1-u1-4
+  entry: {type: object, x: 78.0, y: 49.2, w: 16.3, h: 13.1, skin: screen, label: 配一配, sub: 送展前的检查}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: question, label: 测一测, sub: 管理与安全自查}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

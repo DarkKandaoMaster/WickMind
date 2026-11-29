@@ -1,0 +1,24 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 2 2.4 传感与控制 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 一次浇水的闭环
+  intro: 从土壤偏干时的第一次测量开始，把步骤排到水泵停止为止。
+  praise:
+  - 你把开泵的指令和水泵的动作分清了。
+  - 浇水后的新读数参与了停泵决定，反馈这一步也接上了。
+  hints:
+  - 先找出开泵前依据的是哪一次测量。
+  - 要按湿度停泵，控制器还需要知道浇水后土壤有多湿。
+  steps:
+  - {id: sense, text: 探头测量偏干土壤的湿度，把读数送给控制器}
+  - {id: decide, text: 控制器判断读数低于下限，发出开泵指令}
+  - {id: water, text: 水泵开始供水，土壤湿度逐渐上升}
+  - {id: feedback, text: 探头持续回传湿度，新的读数达到上限}
+  - {id: stop, text: 控制器根据新读数发出停泵指令，水泵停止供水}
+  start:
+  - water
+  - sense
+  - stop
+  - decide
+  - feedback

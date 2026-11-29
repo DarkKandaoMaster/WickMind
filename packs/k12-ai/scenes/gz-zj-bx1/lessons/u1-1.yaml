@@ -1,0 +1,40 @@
+# scenegen 生成（tools/scenegen，2026-11-29 19:56）：浙教版 必修 1 1.1 感知数据
+# 场景：在一间记录工具工作室里，学生举起相机为一根结绳拍照，把古人留下的数据保存为一幅新的图像。
+# 构图 t-glass-tablet；热区校验 未通过：空旷的气泡位不够，用了看图判定不空旷的候选点
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u1-1.webp
+style: teen
+intro: 同学正给一根结绳拍照。绳结和刚拍的照片，为什么都算数据？先去玻璃展示板看看。
+why_hint: 点我可以直接语音提问，比如：如果不知道打结的人用了什么规则，还能读懂绳结吗？
+summary: 从绳结、照片到天体位置记录，你学会了辨认不同形式的数据，也能说明人们怎样用数据安排生活、寻找科学线索。
+sticker: {id: data-observer, title: 数据观察员}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 3.7, y: 35.5, w: 24.5, h: 22.6, skin: glass, label: 原理板, sub: 从一根结绳说起}
+  cards:
+  - title: 绳结能说什么？
+    text: 一根绳上有大结，也有小结。你能看出结的大小，却未必知道它记了什么。如果约定“大事大结，小事小结”，结的大小就有了**含义**。
+    visual: {kind: image, src: img/u1-1-c1.webp}
+  - title: 换种方式留下记录
+    text: 结绳可以记事，相机可以留下某一刻的景象，留声机可以录下声音。**数据**是记录下来的事实，不限于数字；计算机处理的也是数据。
+  - title: 时间写在哪一栏？
+    text: 车票上的一个时刻，是出发时间还是到达时间？要看它写在哪一栏。时刻是数据，而结合栏目读出的“我该什么时候出发”，就是数据在这个**语境**下传达的信息。
+  - title: 偏差也是线索
+    text: 天文学家把天王星的**观测位置**与**计算位置**相比较，发现它的轨道总是偏离预测。他们根据这些偏差推算出另一颗星体的位置，为发现海王星提供了线索。
+  - title: 动手试试
+    text: 选一张成长照片，和同伴分别说说：只看画面，能看出什么？如果想知道“拍照时我几岁”，还需要哪些记录？
+- id: play
+  kind: play
+  core: true
+  game: gz-zj-bx1-u1-1
+  entry: {type: object, x: 69.7, y: 53.0, w: 18.1, h: 17.3, skin: screen, label: 连一连, sub: 哪份记录能作答}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 读懂身边的数据}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

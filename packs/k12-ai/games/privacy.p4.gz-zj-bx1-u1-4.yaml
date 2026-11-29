@@ -1,0 +1,19 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 1 1.4 数据管理与安全 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 摄影展交接
+  intro: 摄影展要交接了。把每个待解决的问题，连到最直接的处理办法上。
+  praise:
+  - 你为每个问题都找到了对应的办法。
+  - 备份能帮人找回原片，校验能帮人发现传输差错，这两项工作不能互相替代。
+  hints:
+  - 先想目标：是要找得到、能恢复，还是不让别人读出内容？
+  - 如果担心两张清单改得不一致，想想怎样让它们引用同一条记录。
+  pairs:
+  - {left: 按活动找到原片, right: 按活动和用途分层建文件夹}
+  - {left: 避免作品名在两份清单中不一致, right: 共享数据库中的作品记录}
+  - {left: 误删后还能恢复照片, right: 事先另存一份备份}
+  - {left: 不让旁人读出文件内容, right: 用密钥加密文件}
+  - {left: 检查照片传输时有无损坏, right: 比对发送前后的校验值}
+  - {left: 润色简介时不泄露作者电话, right: 只提交需要润色的文字}

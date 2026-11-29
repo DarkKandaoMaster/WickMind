@@ -1,0 +1,121 @@
+id: python-basics-answer-sheet-mark-complete
+topic: python-basics
+title: 答题卡填涂识别
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮阅卷老师判断答题卡上的一个选项框是否已填涂。
+  每个像素的灰度为 0.299R + 0.587G + 0.114B。灰度小于 132 才算黑色像素，比较前不四舍五入。黑色像素不少于总数的 64% 时，判为“已填涂”。例如，框内有黑、红、白三个像素时，按公式黑色和红色像素的灰度都小于 132，因此计数为 2，判为“已填涂”。
+
+  输入：第一行是像素总数 n（1～25）。接下来 n 行，每行是一个像素的 R G B，用空格分隔，均为 0～255 的整数。
+
+  输出：第一行输出黑色像素个数（整数）；第二行输出“已填涂”或“未填涂”，不带引号。
+starter: |
+  pixel_count = int(input())
+  black_count = 0
+  for pixel_index in range(pixel_count):
+      red, green, blue = input().split()
+      red = int(red)
+      green = int(green)
+      blue = int(blue)
+      # TODO：算出灰度的 1000 倍，存入 gray_scaled
+      gray_scaled = 0
+      # TODO：如果灰度小于 132，就把黑色像素个数加一
+      pass
+  print(black_count)
+  # TODO：判断黑色像素是否至少占 64%，把判断结果存入 filled
+  filled = False
+  if filled:
+      print('已填涂')
+  else:
+      print('未填涂')
+solution: |
+  pixel_count = int(input())
+  black_count = 0
+  for pixel_index in range(pixel_count):
+      red, green, blue = input().split()
+      red = int(red)
+      green = int(green)
+      blue = int(blue)
+      gray_scaled = 299 * red + 587 * green + 114 * blue
+      if gray_scaled < 132000:
+          black_count += 1
+  print(black_count)
+  filled = black_count * 100 >= pixel_count * 64
+  if filled:
+      print('已填涂')
+  else:
+      print('未填涂')
+tests:
+- name: 黑红白三个像素
+  stdin: |
+    3
+    0 0 0
+    255 0 0
+    255 255 255
+  expected: |
+    2
+    已填涂
+- name: 彩色像素中只有一半算黑
+  stdin: |
+    2
+    0 255 0
+    0 0 255
+  expected: |
+    1
+    未填涂
+- name: 灰度略低于分界值
+  stdin: |
+    1
+    132 132 131
+  expected: |
+    1
+    已填涂
+- name: 灰度恰好等于分界值
+  stdin: |
+    2
+    132 132 132
+    131 131 131
+  hidden: true
+  expected: |
+    1
+    未填涂
+- name: 十六个黑点恰占百分之六十四
+  stdin: |
+    25
+    0 0 0
+    0 0 0
+    0 0 0
+    0 0 0
+    0 0 0
+    0 0 0
+    0 0 0
+    0 0 0
+    0 0 0
+    0 0 0
+    0 0 0
+    0 0 0
+    0 0 0
+    0 0 0
+    0 0 0
+    0 0 0
+    255 255 255
+    255 255 255
+    255 255 255
+    255 255 255
+    255 255 255
+    255 255 255
+    255 255 255
+    255 255 255
+    255 255 255
+  hidden: true
+  expected: |
+    16
+    已填涂
+compare: trim
+hints:
+- 把灰度公式两边都乘以 1000，三个权重就变成了整数。比较时也要把 132 乘以 1000。
+- 判断占比不用做除法：比较“黑色像素个数乘 100”和“总数乘 64”，两者相等也算已填涂。
+time_limit_ms: 1000

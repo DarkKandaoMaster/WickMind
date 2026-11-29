@@ -1,0 +1,8 @@
+# scenegen 生成（tools/scenegen/images.py）：浙教版 必修 2 第三章 信息系统安全 闯关地图
+image: img/map-u3.webp
+style: teen
+intro: 欢迎来到守密岛！跟小灯闯过双子城门，一起点亮守护灯塔吧！
+levels:
+- {lesson: u3-1, x: 36.0, y: 73.0}
+- {lesson: u3-2, x: 67.0, y: 55.0}
+chest: {x: 78.0, y: 44.0}

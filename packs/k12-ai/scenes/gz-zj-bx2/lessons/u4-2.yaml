@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 20:04）：浙教版 必修 2 4.2 搭建信息系统
+# 场景：创客教室里，两名学生正在连接温度传感器和蜂鸣器，为室内环境实时监测系统搭建采集与报警终端。
+# 构图 t-board-monitor；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u4-2.webp
+style: teen
+intro: 桌上的温度传感器和蜂鸣器之间，为什么还需要一台服务器？先看看黑板，跟着一次测温找出答案。
+why_hint: 点我可以直接语音提问，比如：如果蜂鸣器没有响，怎样判断是温度正常，还是终端没收到服务器的回复？
+summary: 你理清了室内环境监测系统的搭建过程，能说明温度怎样被采集、上传、存储和呈现，也知道终端怎样根据服务器的判断报警。
+sticker: {id: sensor-station, title: 监测站搭建员}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 1.5, y: 28.0, w: 28.0, h: 28.5, skin: chalk, label: 原理板, sub: 追踪一次测温}
+  cards:
+  - title: 谁决定要不要响？
+    text: 温度传感器负责测温，蜂鸣器负责发声。在教材的系统里，**服务器**才负责判断温度是否越界。要让蜂鸣器在异常时响起来，读数得先传出去，判断结果还得传回来。
+  - title: 先接好智能终端
+    text: 在 micro:bit 扩展板上，温度传感器的信号线接 Pin0，蜂鸣器的控制线接 Pin8。按教材的串口配置，**物联网模块的发送端接主板的接收端** Pin1，模块的接收端接主板的发送端 Pin2。
+  - title: 让读数找到服务器
+    text: 终端通过物联网模块接入无线网络，把**传感器编号和温度值**用 HTTP 请求提交到服务器的 /input 接口。例如，编号 1 的传感器上传 22.5 摄氏度；服务器根据编号查找对应的报警上下限。
+  - title: 记录和设置分开存
+    text: 数据量不大时，普通电脑就能运行 Flask 服务，用 SQLite 存储数据。**传感器表**保存编号、名称和报警上下限；**记录表**保存每次上传的编号、读数和时间。两张表靠传感器编号对应起来。
+  - title: 动手试试
+    text: 假设一次读数恰好等于上限，另一次高于上限。前一次正常，服务器返回 1；后一次越界，返回 0，终端应让蜂鸣器报警。再打开浏览器，用**历史折线图**对照这两次读数。
+- id: play
+  kind: play
+  core: true
+  game: gz-zj-bx2-u4-2
+  entry: {type: object, x: 74.8, y: 39.5, w: 19.7, h: 14.7, skin: screen, label: 排流程, sub: 从测温到报警}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 40.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 57.0, y: 21.0, icon: question, label: 测一测, sub: 监测系统自检}

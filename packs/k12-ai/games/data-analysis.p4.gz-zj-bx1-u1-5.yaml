@@ -1,0 +1,23 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 1 1.5 数据与大数据 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 交通研判台
+  intro: 交通研究站收到几项任务。把比较地点的任务交给柱形图，把观察时间变化的交给折线图；如果想凭图断定原因，就送去补充证据。
+  praise:
+  - 你为地点比较和时间变化选对了图表。
+  - 遇到追问原因的任务，你也没有让图表替证据说话。
+  hints:
+  - 先看想比较的是不同地点，还是同一地点的连续时段。
+  - 如果任务要求断定原因，仅凭次数的高低或变化还不够。
+  baskets:
+  - {id: bar, label: 柱形图比地点}
+  - {id: line, label: 折线图看趋势}
+  - {id: cause, label: 因果判断待补证}
+  cards:
+  - {text: 比较同一早高峰各路口的骑行终点次数, basket: bar}
+  - {text: 观察同一路口每天的骑行终点次数怎样变化, basket: line}
+  - {text: 仅凭某路口骑行终点多，断定原因是缺公交站, basket: cause}
+  - {text: 比较同一天各街区的骑行出发次数, basket: bar}
+  - {text: 追踪同一街区从早到晚逐小时的骑行出发次数, basket: line}
+  - {text: 仅凭增设公交站后骑行次数下降，断定是新站所致, basket: cause}

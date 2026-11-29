@@ -1,0 +1,26 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 2 4.1 搭建信息系统的前期准备 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 监测方案归档
+  intro: 平板里有一组监测项目笔记。请按每条笔记解决的问题，把它拖到对应的工作阶段。
+  praise:
+  - 你把用户想要的结果和实现它的办法分清了。
+  - 从判断设备够不够用，到定下温度记录的字段，每条笔记都有了合适的位置。
+  hints:
+  - 用户希望看到什么，是需求；现有条件能不能做到，要靠可行性分析。
+  - 概要设计关注模块及其关系，详细设计才确定具体字段和页面布局。
+  baskets:
+  - {id: needs, label: 需求分析}
+  - {id: feasibility, label: 可行性分析}
+  - {id: outline, label: 概要设计}
+  - {id: detail, label: 详细设计}
+  cards:
+  - {text: 与用户确认：温度超过临界值时需要报警, basket: needs}
+  - {text: 估算购置传感器的费用，核对预算, basket: feasibility}
+  - {text: 将系统划分为采集、存储、显示等模块, basket: outline}
+  - {text: 画出主界面，定下历史数据列表的位置, basket: detail}
+  - {text: 询问用户能接受页面多久刷新一次, basket: needs}
+  - {text: 评估闲置电脑能否满足存储要求, basket: feasibility}
+  - {text: 选定数据库管理系统, basket: outline}
+  - {text: 为温度记录表定义字段及其数据类型, basket: detail}

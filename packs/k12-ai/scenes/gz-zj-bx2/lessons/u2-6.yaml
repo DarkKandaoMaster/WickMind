@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 20:04）：浙教版 必修 2 2.6 网络应用软件开发
+# 场景：在网络应用工作室中央，两名学生用不同颜色的空白对话片演示一次网页聊天，一片代表用户的提问，另一片代表服务器送回的答复。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u2-6.webp
+style: teen
+intro: 工作台上，蓝色对话片是你的提问，橙色的是机器人的回复。先看玻璃展示板，弄清楚从点击提交到看到回复，中间发生了什么。
+why_hint: 点我可以直接语音提问，比如：我在浏览器里提交一句话，服务器怎么知道该运行哪个函数？
+summary: 你学会了按输入和输出规划网页聊天功能，也理清了表单提交话语、服务器调用函数处理、浏览器显示回复的过程。
+sticker: {id: chat-app-builder, title: 对话开发者}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 3.8, y: 32.7, w: 23.2, h: 27.3, skin: glass, label: 原理板, sub: 追踪一句提问}
+  cards:
+  - title: 一句话怎样变成一问一答
+    text: 你在网页里输入“你好”，按下提交。设计这个功能时，先写清楚：**输入**是用户的话语，**处理**是根据话语生成回应，**输出**是网页上显示的回复。
+  - title: 为什么选浏览器
+    text: 如果采用客户端与服务器架构，用户要安装专门的客户端。这个聊天室采用**浏览器与服务器架构**：用户用浏览器就能聊天，开发者主要在服务器端更新应用。
+  - title: 让网址找到函数
+    text: 用 Flask 开发时，先导入框架，创建应用实例，再编写**路由和视图函数**，最后启动应用。路由把网址路径与函数关联起来。例如，访问首页时，可以让 Flask 调用名为 index 的函数。
+  - title: 回复从哪里来
+    text: '**表单**把用户的话语提交给服务器。视图函数取出话语，调用机器人的 respond 接口取得回复，再把回复交给**网页模板**。浏览器显示返回的网页，这一轮对话才完成。'
+  - title: 动手试试
+    text: 要让聊天记录按发言顺序显示，试着把刚才的一问一答写成**两条记录**。每条都填上序号、发言者和内容。对照教材中的数据库设计，谁的发言者字段应填 1，谁的应填 0？
+- id: play
+  kind: play
+  core: true
+  game: gz-zj-bx2-u2-6
+  entry: {type: object, x: 75.4, y: 51.0, w: 15.8, h: 14.6, skin: screen, label: 排流程, sub: 还原对话过程}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 76.0, y: 24.0, icon: question, label: 测一测, sub: 网络应用开发}

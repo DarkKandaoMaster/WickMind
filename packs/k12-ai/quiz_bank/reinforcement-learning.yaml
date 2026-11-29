@@ -260,7 +260,7 @@ items:
     type: truefalse
     difficulty: 2
     tags: [concept]
-    statement: 棋类程序采用 ε-贪心策略。进入随机探索时，它一定不会选中当前 Q 值最高的合法走法。
+    statement: 棋类程序采用 ε-贪心策略，探索时从全部合法走法中等概率随机选一步。进入随机探索时，它一定不会选中当前 Q 值最高的合法走法。
     answer: false
     explanation: 探索时是从全部合法走法中随机选择，当前 Q 值最高的走法也在其中。
     profiles: [p4]

@@ -632,4 +632,66 @@ items:
     explanation: 先检查4，保留[5,6,7,8]；再检查6，保留[7,8]。接着检查7，最后检查8并命中，共检查4个中间值。
     profiles: [p4]
     source: 自编
+  - id: sg-what-is-algorithm-p4-11
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 新生报到示意图既不用来做算术，也不是计算机程序。为什么仍可把它看作算法？
+    options: [它列出了报到涉及的地点，列出地点就等于给出了算法, 它给出了完成报到的明确步骤，新生可以照着执行, 它采用了图形，只要把信息画成图就构成算法]
+    answer: 1
+    explanation: 广义的算法是解决问题或完成任务的一系列明确步骤。任务不一定是数值计算，执行者也可以是人。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-1]
+    source: 自编
+  - id: sg-what-is-algorithm-p4-12
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 若控制器的水量传感器只能报告水量是否达到50升，且没有其他水量数据，它仍能报告当前的精确水量。
+    answer: false
+    explanation: 例如，30升和40升得到的都是“未达到”这一信号，控制器无法据此区分两者。要求它报告精确水量不符合可行性。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-1]
+    source: 自编
+  - id: sg-what-is-algorithm-p4-13
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 用流程图描述洗衣机的水量检测任务。请将图中的内容与表示它的符号配对。
+    pairs: [[读入传感器测得的水量, 输入／输出框], [计算目标水量与实测水量的差值, 处理框], [水量是否已达到50升？, 判断框], [标明从当前操作到下一操作的方向, 带箭头的流程线]]
+    explanation: 读数是输入，求差是运算，“是否达到”是判断；操作之间的执行方向由流程线表示。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-1]
+    source: 自编
+  - id: sg-what-is-algorithm-p4-14
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一个算法专门计算并输出100与200的中点。若这两个数已写在步骤中，执行时就不必再从外部输入数据。
+    answer: true
+    explanation: 所需数据已固定，可以直接参与运算。没有外部输入不等于没有输出，这个算法会输出中点150。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-1]
+    source: 自编
+  - id: sg-what-is-algorithm-p4-15
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 四次漂洗的用水量分别为a、b、c、d。请排列步骤，求出并报告每次漂洗的平均用水量。
+    steps: [读入四次漂洗的用水量a、b、c、d, 将a、b、c、d相加，把总用水量记作s, 用s除以4，把平均用水量记作v, 输出v]
+    explanation: 求平均值要用到总用水量s，所以必须先取得四次读数并求和，再计算并输出平均值。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-1]
+    source: 自编
+  - id: sg-what-is-algorithm-p4-16
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 用辗转相除法求42和30的最大公约数：每次用除数和非零余数接着算。从42除以30开始，第几次除法的余数为0？
+    answers: ['3', ３, 三]
+    normalize: number
+    explanation: 42除以30余12，30除以12余6，12除以6余0。因此第3次除法的余数为0。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-1]
+    source: 自编
   # --- scenegen p4 结束 ---

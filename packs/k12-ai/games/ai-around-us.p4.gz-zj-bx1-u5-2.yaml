@@ -1,0 +1,23 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 1 5.2 人工智能的应用 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 应用线索分拣台
+  intro: 同一个系统可以从不同角度观察。把每张卡片拖到对应的篮子，看这句话强调的是领域专长、能力迁移，还是人机分工。
+  praise:
+  - 你分清了机器擅长的任务和能迁移的方法。
+  - 你也找到了协作中的关键：机器提供支持，人作出判断。
+  hints:
+  - 先看有没有把一种方法带到新领域，而不只是完成原来的任务。
+  - 如果句子分别说了人做什么、机器做什么，就留意它们的分工。
+  baskets:
+  - {id: domain, label: 领域专长}
+  - {id: transfer, label: 能力迁移}
+  - {id: team, label: 人机分工}
+  cards:
+  - {text: “深蓝”搜索棋局，选择下一步棋, basket: domain}
+  - {text: 医生操纵手柄，机械臂执行精细动作, basket: team}
+  - {text: 把围棋系统使用的学习算法用于数据中心制冷控制, basket: transfer}
+  - {text: 导航系统根据车辆轨迹预测通行时间, basket: domain}
+  - {text: 将竞赛问答中的检索能力用于筛选医学资料, basket: transfer}
+  - {text: 系统列出备选治疗方案，医生判断是否采用, basket: team}

@@ -1,0 +1,19 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 2 4.2 搭建信息系统 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 还原一次高温报警
+  intro: 终端已经联网，这次室温超过了报警上限。把步骤排好，追踪读数怎样换来一声报警。
+  praise:
+  - 你把测温读数送到了服务器，也把判断结果送回了终端。
+  - 现在你能指出，是服务器判断越界，是终端控制蜂鸣器发声。
+  hints:
+  - 服务器要先收到编号和读数，才能为这次测量留下记录。
+  - 蜂鸣器在终端上，所以服务器作出判断后，还要把结果传回来。
+  steps:
+  - {id: sample, text: 终端读取温度传感器的数值}
+  - {id: submit, text: 终端提交传感器编号和读数}
+  - {id: log, text: 服务器把编号、读数和上传时间写入记录表}
+  - {id: compare, text: 服务器查出该传感器的上下限，判断读数高于上限}
+  - {id: reply, text: 服务器向终端返回异常标志 0}
+  - {id: alarm, text: 终端收到异常标志，控制蜂鸣器发声}

@@ -1,0 +1,42 @@
+# scenegen 生成（tools/scenegen，2026-11-29 19:56）：浙教版 必修 1 3.1 用计算机编程解决问题的一般过程
+# 场景：绘图工作室中央，一支绘图笔沿着等长的边走回起点，学生俯身观察它怎样转弯、画出正六边形。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u3-1.webp
+style: teen
+intro: 绘图笔快回到起点了。它怎么知道在哪儿转弯，又该转多少度？先去看看玻璃原理板。
+why_hint: 点我可以直接语音提问，比如：画正六边形时，为什么画笔向左转的是60度，而不是120度？
+summary: 你学会了从正多边形的特点建立模型，设计算法，把算法写成程序，再运行程序、检查并修正错误。
+sticker: {id: polygon-designer, title: 多边形绘图师}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 3.8, y: 38.8, w: 26.3, h: 24.3, skin: glass, label: 原理板, sub: 从图形到程序}
+  cards:
+  - title: 画笔需要知道什么
+    text: 给画笔一句“画个正六边形”，它还缺少具体步骤。看一看相邻的两条边：画笔每次都要先**前进相同的距离**，再**转过相同的角度**。换一种正多边形，这个规律还成立。
+    visual: {kind: image, src: img/u3-1-c1.webp}
+  - title: 建模：该转多少度
+    text: 用 n 表示边数，a 表示边长。每个内角 d＝(n−2)×180°÷n。画笔是从原来的前进方向向左转，所以**转角**是 180°−d。正六边形的内角是120°，画笔只需左转60°。
+    say: 建模时，要区分内角和转角。以正六边形为例，相邻两条边的夹角是120度。画笔沿着上一条边向前走，到顶点时，只需向左转60度就对准下一条边。
+  - title: 设计算法：重复哪几步
+    text: 先输入边数和边长，再算出内角。接下来，把“前进一条边的长度，再向左转过相应角度”作为一组动作，**重复执行**，次数等于边数。这套明确的绘图步骤就是算法。
+  - title: 把算法写成程序
+    text: '算法说明怎么画，**程序**用计算机能执行的语言表达算法。在 Python 中，for i in range(n): 表示重复 n 次。把 t.forward(a) 和 t.left(180 - d) 都缩进在循环里，每画完一条边就转一次。'
+    say: 算法说明怎么画，程序用计算机能执行的语言表达算法。编写绘图程序时，要把前进和左转都放进循环。否则，画笔可能走了好几段才转一次弯。
+  - title: 动手试试：检查转角
+    text: 输入边数6，预期看到一个正六边形。如果画笔绕着三角形走了两圈，程序虽然能运行，结果却不对。检查是不是把内角120°当成了转角；改为左转60°，再运行一次，看看图形是否符合预期。
+- id: play
+  kind: play
+  core: true
+  game: gz-zj-bx1-u3-1
+  entry: {type: object, x: 74.7, y: 49.8, w: 17.0, h: 13.7, skin: screen, label: 排流程, sub: 还原绘图过程}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 76.0, y: 24.0, icon: question, label: 测一测, sub: 绘图流程五问}

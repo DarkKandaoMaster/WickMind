@@ -1,0 +1,128 @@
+id: iot-indoor-sensor-monitor-complete
+topic: iot
+title: 室内环境报警台
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  帮教室管理员监测室内环境：传感器采集读数，经网络上报到云端，你的程序负责报警和汇总。例如温度范围为18到28时，读数28不报警，30才报警。
+
+  输入：第一行是传感器数n（1≤n≤10）。接下来n行，每行是“编号 名称 报警下限 报警上限”。编号为不重复的正整数，名称不含空格。下一行是记录数m（0≤m≤30），随后m行，每行是“编号 数值 时间”，编号均已登记，时间格式为HH:MM。上下限和数值均为非负数，下限不大于上限，各字段用单个空格分隔。
+
+  输出：按上报顺序，遇到低于下限或高于上限的读数就输出一行“报警 编号 名称 时间 数值”，数值保留1位小数。无报警则不输出报警行。最后按编号从小到大，每个传感器输出一行“编号 记录条数 平均值”，统计包括报警在内的全部记录；平均值保留1位小数，无记录时写0.0。各字段用单个空格分隔。
+starter: |
+  sensor_count = int(input())
+  sensors = {}
+  counts = {}
+  totals = {}
+  for index in range(sensor_count):
+      code, name, low, high = input().split()
+      number = int(code)
+      sensors[number] = [name, float(low), float(high)]
+      counts[number] = 0
+      totals[number] = 0.0
+  record_count = int(input())
+  for index in range(record_count):
+      code, reading, time = input().split()
+      number = int(code)
+      value = float(reading)
+      name, low, high = sensors[number]
+      # TODO：读数超出这个传感器的范围时，输出报警行
+      pass
+      # TODO：把这条记录计入对应传感器的条数和总值
+      pass
+  for number in sorted(sensors):
+      average = 0.0
+      if counts[number] > 0:
+          # TODO：用这个传感器的总值和记录条数算出平均值
+          pass
+      print(number, counts[number], f"{average:.1f}")
+solution: |
+  sensor_count = int(input())
+  sensors = {}
+  counts = {}
+  totals = {}
+  for index in range(sensor_count):
+      code, name, low, high = input().split()
+      number = int(code)
+      sensors[number] = [name, float(low), float(high)]
+      counts[number] = 0
+      totals[number] = 0.0
+  record_count = int(input())
+  for index in range(record_count):
+      code, reading, time = input().split()
+      number = int(code)
+      value = float(reading)
+      name, low, high = sensors[number]
+      if value < low or value > high:
+          print('报警', number, name, time, f"{value:.1f}")
+      counts[number] += 1
+      totals[number] += value
+  for number in sorted(sensors):
+      average = 0.0
+      if counts[number] > 0:
+          average = totals[number] / counts[number]
+      print(number, counts[number], f"{average:.1f}")
+tests:
+- name: 教室温湿度交替上报
+  stdin: |
+    2
+    2 湿度 40 70
+    1 温度 18 28
+    4
+    1 28 09:00
+    2 38 09:01
+    1 30 09:02
+    2 50 09:03
+  expected: |
+    报警 2 湿度 09:01 38.0
+    报警 1 温度 09:02 30.0
+    1 2 29.0
+    2 2 44.0
+- name: 读数正好等于上下限
+  stdin: |
+    1
+    3 温度 16.5 25.5
+    2
+    3 16.5 10:00
+    3 25.5 10:01
+  expected: |
+    3 2 21.0
+- name: 部分设备没有上报
+  stdin: |
+    2
+    10 光照 20 80
+    2 湿度 35 65
+    1
+    10 90.6 12:00
+  expected: |
+    报警 10 光照 12:00 90.6
+    2 0 0.0
+    10 1 90.6
+- name: 整段时间没有记录
+  stdin: |
+    1
+    5 温度 18 26
+    0
+  hidden: true
+  expected: |
+    5 0 0.0
+- name: 上下限相同且平均值需取舍
+  stdin: |
+    1
+    7 湿度 40 40
+    3
+    7 39.6 08:10
+    7 40 08:11
+    7 41.4 08:12
+  hidden: true
+  expected: |
+    报警 7 湿度 08:10 39.6
+    报警 7 湿度 08:12 41.4
+    7 3 40.3
+compare: trim
+hints:
+- 用当前记录的编号找到对应的上下限。等于边界仍在范围内，不用报警。
+- 报警只影响是否输出报警行，不影响计数和求和。最后只给有记录的传感器做除法。
+time_limit_ms: 1000

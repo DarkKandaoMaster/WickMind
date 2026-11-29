@@ -1,0 +1,78 @@
+id: binary-pixel-base-converter-write
+topic: binary
+title: 像素亮度对照表
+mode: write
+lang: py
+profiles:
+- p4
+goal: |
+  请帮美术社把像素亮度整理成一张对照表，让同学们看出不同进制的写法可以表示同一个亮度。例如，二进制的 1010、十进制的 10 和十六进制的 A 都对应同一行：1010 10 A。
+
+  输入：第一行是记录数 n（1～10）。接下来 n 行，每行写一个亮度数码串和它的进制，用一个空格分开。进制是 2、10 或 16，亮度值为 0～255。数码串不带前缀，可以有前导零，十六进制字母可以大写或小写。
+
+  输出：按输入顺序，每条记录输出一行，依次写出亮度的二进制、十进制、十六进制表示，用一个空格分开。各列都不带前缀和多余的前导零，十六进制字母用大写。亮度为零时输出 0 0 0。
+starter: |
+  count = int(input())
+  for record in range(count):
+      digits, base = input().split()
+      # TODO：按给定进制读懂这个数，再按要求打印它的三种写法
+solution: |
+  count = int(input())
+  for record in range(count):
+      digits, base = input().split()
+      brightness = int(digits, int(base))
+      print(f"{brightness:b}", brightness, f"{brightness:X}")
+tests:
+- name: 三种写法同一亮度
+  stdin: |
+    3
+    1010 2
+    10 10
+    A 16
+  expected: |
+    1010 10 A
+    1010 10 A
+    1010 10 A
+- name: 相同数码不同进制
+  stdin: |
+    3
+    10 2
+    10 10
+    10 16
+  expected: |
+    10 2 2
+    1010 10 A
+    10000 16 10
+- name: 混合亮度保持顺序
+  stdin: |
+    3
+    2f 16
+    10001 2
+    31 10
+  expected: |
+    101111 47 2F
+    10001 17 11
+    11111 31 1F
+- name: 带前导零的零亮度
+  stdin: |
+    1
+    0000 2
+  hidden: true
+  expected: |
+    0 0 0
+- name: 最高亮度与大小写混写
+  stdin: |
+    3
+    00fF 16
+    00255 10
+    11111111 2
+  hidden: true
+  expected: |
+    11111111 255 FF
+    11111111 255 FF
+    11111111 255 FF
+compare: trim
+hints:
+- 先把数码串当作文字保留。int() 可以接收两个参数：第一个是数码串，第二个是用整数表示的进制。
+- 把同一个整数放进格式化字符串时，冒号后写 b 会得到二进制写法，写 X 会得到大写十六进制写法。
+time_limit_ms: 1000

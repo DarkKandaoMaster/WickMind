@@ -173,7 +173,7 @@ units:
         title: "人工智能的产生与发展"
         page: 162
         pages: [162, 171]
-        topics: [what-is-ai, ai-history]
+        topics: [what-is-ai, ai-history, turing-test]
         sections:
           - {number: "5.1.1", title: "人工智能的概念", page: 162}
           - {number: "5.1.2", title: "人工智能的发展历程", page: 163}

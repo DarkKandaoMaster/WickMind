@@ -1,0 +1,26 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 2 3.2 信息系统安全与防护 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 报名系统防护台
+  intro: 把每张措施卡拖到它直接解决的问题下面。留意核验身份和分配权限的区别。
+  praise:
+  - 你分清了核验登录者和限制查看范围这两件事。
+  - 你还找出了哪些措施保护已有数据，哪些措施从一开始就减少了个人信息的收集和提供。
+  hints:
+  - 看这项措施改变了什么：是别人能否读懂文件，还是某个账号能否打开文件？
+  - 如果一项资料根本用不到，就不必先收集再保护。
+  baskets:
+  - {id: cipher, label: 让副本难以读懂}
+  - {id: identity, label: 核验登录者身份}
+  - {id: access, label: 限制账号权限}
+  - {id: minimum, label: 只提供必要信息}
+  cards:
+  - {text: 用会话密钥加密传送中的报名表, basket: cipher}
+  - {text: 登录时核对用户口令, basket: identity}
+  - {text: 只允许负责老师下载全班名单, basket: access}
+  - {text: 报名不需要身份证号，就删去这个填写项, basket: minimum}
+  - {text: 将报名表的备份加密后存入云盘, basket: cipher}
+  - {text: 核对口令后再验证用户持有的硬件密钥, basket: identity}
+  - {text: 活动结束后收回负责人账号的名单读取权限, basket: access}
+  - {text: 请人工智能工具润色人数统计时不附个人名单, basket: minimum}

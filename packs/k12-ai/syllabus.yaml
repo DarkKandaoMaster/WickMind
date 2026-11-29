@@ -51,7 +51,7 @@
       title: 信息与数据
       summary: 数据是记录下来的事实，信息是数据的含义；计算机处理的是数据。
       depth: {p1: 体验, p2: 认识, p3: 认识, p4: 原理}
-      labs: [info-and-data-file-size-display-complete]
+      labs: [info-and-data-file-size-display-complete, info-and-data-media-storage-complete]
     - id: pixels
       title: 图片是由数字组成的
       summary: 像素、颜色的数字表示（RGB），计算机"看"到的是一张数字表格。
@@ -64,7 +64,7 @@
       profiles: [p2, p3, p4]
       depth: {p2: 体验, p3: 原理, p4: 原理}
       prerequisites: [info-and-data]
-      labs: [binary-display-complete, binary-even-parity-check-write]
+      labs: [binary-display-complete, binary-decode-web-colors-complete, binary-even-parity-check-write, binary-pixel-base-converter-write]
     - id: encryption
       title: 加密与解密
       summary: 明文、密文与密钥；凯撒密码等移位加密；简单密码为什么容易被破解，现代加密怎样保护信息安全。
@@ -94,13 +94,13 @@
       title: 什么是算法
       summary: 解决问题的明确步骤；生活中的算法（食谱、路线）；算法要有穷、确定、可行。
       depth: {p1: 体验, p2: 认识, p3: 认识, p4: 原理}
-      labs: [what-is-algorithm-height-champion-complete, what-is-algorithm-ribbon-gcd-steps-write]
+      labs: [what-is-algorithm-height-champion-complete, what-is-algorithm-ribbon-gcd-steps-write, what-is-algorithm-enumerate-banknote-exchanges-write]
     - id: computational-thinking
       title: 计算思维与问题分解
       summary: 把大问题拆成小问题、找出关键要素与规律、按步骤解决；分组分工与模块化也是分解。
       depth: {p1: 体验, p2: 体验, p3: 应用, p4: 应用}
       prerequisites: [what-is-algorithm]
-      labs: [computational-thinking-count-stair-routes-write]
+      labs: [computational-thinking-daily-step-rewards-complete, computational-thinking-count-stair-routes-write]
     - id: control-flow
       title: 顺序、分支与循环
       summary: 三种基本结构；用流程图描述；条件判断与重复执行。
@@ -133,7 +133,7 @@
       profiles: [p3, p4]
       depth: {p3: 应用, p4: 应用}
       prerequisites: [control-flow]
-      labs: [python-basics-club-signup-count-complete, python-basics-bmi-rule-check-fix, python-basics-number-guess-judge-write]
+      labs: [python-basics-club-signup-count-complete, python-basics-answer-sheet-mark-complete, python-basics-sensor-request-log-complete, python-basics-bmi-rule-check-fix, python-basics-number-guess-judge-write]
     - id: complexity
       title: 算法效率
       summary: 用操作次数衡量快慢；O(n)、O(n²)、O(log n) 的直观含义。
@@ -333,14 +333,14 @@
       profiles: [p2, p3, p4]
       depth: {p2: 体验, p3: 原理, p4: 原理}
       prerequisites: [control-flow]
-      labs: [sensors-control-classroom-environment-report-complete, sensors-control-thermostat-control-complete, sensors-control-streetlight-threshold-control-fix]
+      labs: [sensors-control-classroom-environment-report-complete, sensors-control-thermostat-control-complete, sensors-control-streetlight-threshold-control-fix, sensors-control-greenhouse-temperature-control-write]
     - id: iot
       title: 物联网
       summary: 感知层、网络层、应用层；传感器采集数据、协议传上云、按数据反馈控制；智能家居、智慧农业里的物联网。
       profiles: [p3, p4]
       depth: {p3: 应用, p4: 原理}
       prerequisites: [sensors-control]
-      labs: [iot-greenhouse-temperature-alarm-complete, iot-soil-moisture-report-write]
+      labs: [iot-greenhouse-temperature-alarm-complete, iot-indoor-sensor-monitor-complete, iot-soil-moisture-report-write]
 
 - id: genai
   title: 生成式人工智能

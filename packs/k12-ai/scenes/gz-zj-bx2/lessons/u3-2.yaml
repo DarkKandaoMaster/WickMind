@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 20:04）：浙教版 必修 2 3.2 信息系统安全与防护
+# 场景：校园信息安全工作室里，两名同学用带锁的盒子模拟传递班级报名表，讨论怎样让信息只被该看的人看到。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u3-2.webp
+style: teen
+intro: 桌上这份报名表要交给负责老师。如果有人在传送途中拿到一份副本，怎样让他读不懂？先去玻璃展示板看看。
+why_hint: 点我可以直接语音提问，比如：为什么有了登录口令，还要限制谁能查看报名表？
+summary: 你用字母移位解释了加密与解密，也学会了区分核验身份和授予权限，为报名表选择合适的保护措施。
+sticker: {id: privacy-guardian, title: 隐私守护者}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 3.8, y: 36.0, w: 24.2, h: 23.3, skin: glass, label: 原理板, sub: 报名表怎样保密}
+  cards:
+  - title: 拿到就能读吗
+    text: 想象有人在报名表传送途中复制了文件。未经加密的原始内容叫**明文**。发送前，可以用算法和密钥把明文变为**密文**；接收者再用相应的密钥解密，还原内容。
+  - title: 让字母移三位
+    text: 把英文字母首尾相接。用凯撒密码加密时，每个字母向后移3位，原来的 zoo 就成了 crr。这里的**密钥**是3。解密时反向移3位即可。不算原地不动，只有25种移法，逐一尝试并不难。
+  - title: 密钥怎样交接
+    text: '**对称加密**用同一把密钥加密和解密，速度快，难点是怎样安全地共享密钥。**非对称密码**使用成对的公钥和私钥。安全网页连接可用非对称算法协商会话密钥，再用对称加密传送报名表。'
+  - title: 登录不等于获准查看
+    text: 口令用来核验身份，不是查看所有文件的通行证。**身份认证**回答“你是谁”，**访问控制**回答“你能做什么”。学生和负责老师都能登录，但可以只让负责老师查看全班报名表。
+  - title: 动手试试
+    text: 假设只需统计各活动的报名人数。先按**最小必要**原则想一想：报名时需要收集身份证号码吗？如果请人工智能工具润色统计说明，试着只提供人数，不把同学的个人资料一并发出。
+- id: play
+  kind: play
+  core: true
+  game: gz-zj-bx2-u3-2
+  entry: {type: object, x: 70.6, y: 50.4, w: 13.8, h: 11.9, skin: screen, label: 做决策, sub: 为报名表选防护}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: question, label: 测一测, sub: 加密与权限辨析}

@@ -730,4 +730,55 @@ items:
     explanation: 0.79低于门槛，不通过；0.80恰好达到门槛，0.86高于门槛，后两次均通过，共2次。
     profiles: [p4]
     source: 自编
+  - id: sg-ai-around-us-p4-32
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 商家用已有规则测试智能客服。哪项结果最能说明它不仅会搜索现成答案，还能把学到的规则用于新任务？
+    options: [在更长的问答列表中搜到与顾客提问完全相同的问题, 运用从售后问答中学到的判断方法，解决另一领域中结构相似的新问题, 把同一份售后问答列表中的答案更快地显示出来]
+    answer: 1
+    explanation: 关键是能否把一个领域学到的方法迁移到另一个领域。搜索范围扩大或搜索速度提高，都不能单独说明系统会举一反三。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-2]
+    source: 自编
+  - id: sg-ai-around-us-p4-33
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 能准确识别车牌的系统，即使在交通领域表现很好，也不能仅凭这一点断定它能判断景点是否拥堵。
+    answer: true
+    explanation: 车牌识别判断图像中的车牌内容，景点拥堵预测则需要分析人群流动等信息。同属交通相关应用，不代表两项任务可以直接由同一个模型完成。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-2]
+    source: 自编
+  - id: sg-ai-around-us-p4-34
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把路口摄像系统的每条输出与它完成的视觉任务配对。
+    pairs: [[“画面里有两辆自行车、一辆三轮车”, 非机动车检测与分类], [“镜头拍到的是这辆车的尾部”, 车头车尾判断], [“已从昨天的录像中找到要查的那辆车”, 车辆检索]]
+    explanation: 第一条给出车辆的类别和数量，第二条判断镜头拍到的部位，第三条则是从已有记录中寻找目标车辆。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-2]
+    source: 自编
+  - id: sg-ai-around-us-p4-35
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 智能家居用模型根据室内温度和以往的调温记录选择空调温度。把一次自动调温的过程排序。
+    steps: [温度传感器取得当前室温, 将测得的室温和以往的调温记录输入模型, 根据模型选出的目标温度发出调温指令, 空调按指令调整设定温度]
+    explanation: 传感器先感知环境，模型再利用当前数据和历史记录作出决策，最后由空调执行指令。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-2]
+    source: 自编
+  - id: sg-ai-around-us-p4-36
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 智能客服提出处理建议后，只要允许人工客服查看建议，即使人工客服不能修改或停止执行，也算由人掌握最终决定权。
+    answer: false
+    explanation: 能查看建议不等于能决定是否执行。要由人掌握最终决定权，人工客服应能根据实际情况采纳、修改或否决建议。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-2]
+    source: 自编
   # --- scenegen p4 结束 ---

@@ -1,0 +1,103 @@
+id: info-and-data-media-storage-complete
+topic: info-and-data
+title: 校园展素材清单
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮校园展管理员计算每条素材未经压缩时占用的存储空间。只算内容，不算文件头。文字按本题规则存储：汉字占2字节，ASCII字符占1字节。音频和图像先算总位数，再按8位换1字节；1 KB按1024字节计算。
+
+  输入：首行是记录数n（1～10），接下来每行一条记录，各项用一个空格分隔，格式如下：
+  text 文字（非空，只含汉字、英文字母或数字）
+  audio 采样频率 量化位数 声道数 秒数（采样频率指每个声道每秒的采样次数，量化位数指每次采样占的位数）
+  image 宽 高 每像素位数（宽、高以像素计）
+  参数均为正整数，保证总位数能被8整除。
+
+  输出：按输入顺序每条记录输出一行：整数字节数和保留2位小数的KB值，以一个空格分隔，不写单位。例如，text 校园AI、audio 8000 16 1 2、image 32 16 8应分别输出6 0.01、32000 31.25、512 0.50。
+starter: |
+  record_count = int(input())
+  for record in range(record_count):
+      fields = input().split()
+      if fields[0] == 'text':
+          byte_count = 0
+          for character in fields[1]:
+              # TODO：判断这个字符是不是ASCII字符，加上它占的字节数
+              pass
+      elif fields[0] == 'audio':
+          frequency, sample_bits, channels, seconds = map(int, fields[1:])
+          # TODO：算出所有声道在这段时间内共占多少字节
+          byte_count = 0
+      else:
+          width, height, pixel_bits = map(int, fields[1:])
+          # TODO：算出整张图像的所有像素共占多少字节
+          byte_count = 0
+      print(byte_count, f'{byte_count / 1024:.2f}')
+solution: |
+  record_count = int(input())
+  for record in range(record_count):
+      fields = input().split()
+      if fields[0] == 'text':
+          byte_count = 0
+          for character in fields[1]:
+              if character.isascii():
+                  byte_count += 1
+              else:
+                  byte_count += 2
+      elif fields[0] == 'audio':
+          frequency, sample_bits, channels, seconds = map(int, fields[1:])
+          byte_count = frequency * sample_bits * channels * seconds // 8
+      else:
+          width, height, pixel_bits = map(int, fields[1:])
+          byte_count = width * height * pixel_bits // 8
+      print(byte_count, f'{byte_count / 1024:.2f}')
+tests:
+- name: 校园展三类素材
+  stdin: |
+    3
+    text 校园AI
+    audio 8000 16 1 2
+    image 32 16 8
+  expected: |
+    6 0.01
+    32000 31.25
+    512 0.50
+- name: 双声道多秒录音
+  stdin: |
+    1
+    audio 4000 8 2 3
+  expected: |
+    24000 23.44
+- name: 相同尺寸不同像素位数
+  stdin: |
+    2
+    image 16 16 1
+    image 16 16 24
+  expected: |
+    32 0.03
+    768 0.75
+- name: 短文本按条计数
+  stdin: |
+    3
+    text A
+    text 星光
+    text AI2026
+  hidden: true
+  expected: |
+    1 0.00
+    4 0.00
+    6 0.01
+- name: 恰好一千零二十四字节
+  stdin: |
+    2
+    image 32 32 8
+    audio 1024 8 1 1
+  hidden: true
+  expected: |
+    1024 1.00
+    1024 1.00
+compare: trim
+hints:
+- 可以用 character.isascii() 判断一个字符是不是ASCII字符。
+- 先数一共有多少次采样或多少个像素，再乘上每次采样或每个像素占的位数。
+time_limit_ms: 1000

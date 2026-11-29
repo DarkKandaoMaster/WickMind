@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 19:56）：浙教版 必修 1 1.2 数据、信息与知识
+# 场景：在校园设计工作室里，学生用报着日期的活动手册和等待裁布的圆桌，引出同一串数字在不同语境中的含义。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u1-2.webp
+style: teen
+intro: 活动手册和圆桌的设计笔记里都写着3.14，它们说的是同一件事吗？先去玻璃展示板看看。
+why_hint: 点我可以直接语音提问，比如：知道3.14是圆周率的近似值，和会用它估算桌面面积，有什么区别？
+summary: 你学会了区分记录下来的数据、数据在语境中表达的信息，以及经过分析和验证、能用来推理和行动的知识。
+sticker: {id: context-reader, title: 语境解读者}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 4.2, y: 33.5, w: 24.0, h: 27.4, skin: glass, label: 原理板, sub: 读懂同一个数}
+  cards:
+  - title: 只看3.14，够吗？
+    text: 纸角上只剩下3.14。你能断定它是日期吗？这串符号是**数据**，但还缺少解释它的线索。数据不限于数字，文字、图像和音频也都可以是计算机处理的数据。
+  - title: 把数字放回原处
+    text: 把3.14放回活动手册的日期栏，它表示3月14日；放回设计笔记的圆周率一栏，它表示圆周率的近似值。数据没变，**语境**变了，读出的**信息**也就不同。
+  - title: 消息也要看来源
+    text: 同一场球赛的结果能通过直播或交谈传给许多人，体现了信息的**载体依附性**和**共享性**。但消息能被加工，也有真伪；转述的人多，不等于比分就是真的。
+  - title: 从读懂到会用
+    text: 知道3.14在笔记里指什么，还不能直接算出圆桌面积。掌握了圆面积与半径的关系，就知道要先量半径，再用半径的平方乘圆周率来估算面积。这是在运用**知识**。
+  - title: 动手试试
+    text: 同一份海浪预报，出海的渔民和内陆居民会同样看重吗？试着说出谁需要据此做决定，以及什么时候收到才有用。综合情境和已有知识作出恰当判断，体现的是**智慧**。
+- id: play
+  kind: play
+  core: true
+  game: gz-zj-bx1-u1-2
+  entry: {type: object, x: 78.6, y: 46.4, w: 14.3, h: 12.4, skin: screen, label: 辨一辨, sub: 给记录加上语境}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 辨析数据与知识}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

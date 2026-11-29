@@ -447,4 +447,126 @@ items:
     explanation: 9次回答最多区分2⁹＝512种情况，不足以覆盖1000个数。每次把剩余候选数尽量平分，10次可区分最多2¹⁰＝1024种情况，因此最少需要准备10次。
     profiles: [p4]
     source: 自编
+  - id: sg-info-and-data-p4-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 按“大事大结，小事小结，一事一结”的约定，两根绳的结数相同，其中一根的大结更多。能判断什么？
+    options: [这根绳记录的事件总数更多, 这根绳记录的大事更多, 这根绳记录的事件发生得更早]
+    answer: 1
+    explanation: 结的个数记录事件总数，结的大小区分大事和小事。大结更多说明记录的大事更多，不能据此判断事件发生的早晚。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-1]
+    source: 自编
+  - id: sg-info-and-data-p4-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 乘客改用电子车票后，虽然不再拿着纸票，车次和发车时间仍然是记录此次出行的数据。
+    answer: true
+    explanation: 从纸票改为电子票，改变的是数据的载体，车次和发车时间仍被记录下来。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-1]
+    source: 自编
+  - id: sg-info-and-data-p4-13
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为每个任务选出最适合查看的数据。
+    pairs: [[出发前认一认景点入口周围的建筑, 景点入口的全景图], [查看一只股票当天何时由涨转跌, 当日股价走势图], [比较春运期间各城市间的客流方向, 春运客流迁徙图], [核对结账时每件商品的售价, 本次购物清单]]
+    explanation: 全景图展示周围环境，走势图呈现价格变化，迁徙图显示客流方向，购物清单则保留逐项交易记录。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-1]
+    source: 自编
+  - id: sg-info-and-data-p4-14
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 天文学家怎样利用轨道数据推算海王星的位置？按推理的先后顺序排列。
+    steps: [根据万有引力定律计算天王星的预期轨道, 对照观测记录，发现实际轨道持续偏离预期轨道, 提出偏差可能来自一颗未知星体的引力, 依据轨道偏差推算这颗未知星体的位置]
+    explanation: 先有预期轨道，才能从观测记录中识别偏差。偏差既为提出未知星体的假设提供了依据，也为推算其位置提供了线索。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-1]
+    source: 自编
+  - id: sg-info-and-data-p4-15
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 乘客用网约车应用查看车费并完成支付时，只使用了已有数据，没有产生新的数据。
+    answer: false
+    explanation: 查看车费是在使用数据，完成支付还会产生一条新的支付记录。人的行为既可以使用数据，也可以产生数据。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-1]
+    source: 自编
+  - id: sg-info-and-data-p4-16
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 合作社播种前先汇总顾客订购的品种和数量，再据此安排种植面积。教材把这种模式称为“____式种植”。
+    answers: [订单]
+    explanation: 订单式种植用已有订单反映的需求指导生产，减少先种出来再找买家的盲目性。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-1]
+    source: 自编
+  - id: sg-info-and-data-p4-17
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 小林把校歌录音拖进播放器，听出了歌曲表达的欢迎之意。下列说法正确的是哪一项？
+    options: [播放器处理的是录音数据，小林从歌声中获得了信息, 录音要先转成文字，才能成为播放器可处理的数据, 小林听懂歌词后，录音文件才成为数据]
+    answer: 0
+    explanation: 音频也是计算机程序可以处理的数据；小林理解的欢迎之意，是这些数据在情境中表达的信息。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-2]
+    source: 自编
+  - id: sg-info-and-data-p4-18
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 纸质节目单被雨水打湿，字迹无法辨认，但同学仍能从内容相同的电子版获知演出顺序。
+    answer: true
+    explanation: 同一信息可以依附于不同载体。纸上的字迹损毁，不会使电子版中的演出顺序随之消失。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-2]
+    source: 自编
+  - id: sg-info-and-data-p4-19
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 末班车开走后，发车提醒对想赶这班车的小林已失去作用。这主要体现了信息的哪一特征？（填三个字）
+    answers: [时效性]
+    explanation: 提醒的内容没有变，但能利用它赶车的时机已经过去，这体现了信息的时效性。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-2]
+    source: 自编
+  - id: sg-info-and-data-p4-20
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 将校园接力赛中的情形与它最直接体现的信息特征配对。
+    pairs: [[全班都得知赛果，报信的同学仍然知道赛果, 共享性], [有人把第二名改写成第一名后发布赛报, 真伪性], [裁判将各棒用时汇总成全程用时, 可加工处理性], [各棒用时对安排棒次的教练比对路过的观众更有用, 价值的相对性]]
+    explanation: 他人获知信息不会使原有接收者失去它；改写名次涉及内容真假，汇总用时体现加工，而用途不同会使同一信息的价值不同。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-2]
+    source: 自编
+  - id: sg-info-and-data-p4-21
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 两名同学读到完全相同的球赛复盘材料，就一定会从中总结出相同的战术经验。
+    answer: false
+    explanation: 形成知识不只是接收信息，还需要结合已有经验进行分析和判断。两人的经验和理解不同，总结出的战术经验也可能不同。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-2]
+    source: 自编
+  - id: sg-info-and-data-p4-22
+    type: order
+    difficulty: 3
+    tags: [concept]
+    prompt: 食堂想缩短排队时间。请按“数据→信息→知识→智慧”，排列下列做法。
+    steps: [在表中记下每日各时刻的排队人数, 读表得知本周一中午十二点有四十人在排队, 比较多周记录并经试行验证，发现错峰用餐能缩短等待时间, 预计下周校运会将改变就餐高峰，综合赛程和错峰经验安排供餐]
+    explanation: 人数记录是数据，读出特定时刻的队伍状况便获得了信息。经验证的规律属于知识，结合新情境作出前瞻性安排则体现了智慧。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-2]
+    source: 自编
   # --- scenegen p4 结束 ---

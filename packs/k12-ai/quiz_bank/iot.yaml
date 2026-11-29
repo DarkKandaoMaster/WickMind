@@ -197,4 +197,66 @@ items:
     explanation: 显示空位只需要读取相应信息；修改座位状态或更新固件都超出了显示屏的任务范围。
     profiles: [p4]
     source: 自编
+  - id: sg-iot-p4-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 搭建测温终端时，micro:bit 的串口配置为 tx=pin2、rx=pin1。IoT 模块的两根信号线应怎样连接？
+    options: [TX 接 Pin2，RX 接 Pin1, TX 接 Pin1，RX 接 Pin2, TX 接 Pin0，RX 接 Pin2]
+    answer: 1
+    explanation: 发送端要接对方的接收端，因此模块的 TX 接主板的 Pin1（rx），模块的 RX 接主板的 Pin2（tx）。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u4-2]
+    source: 自编
+  - id: sg-iot-p4-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 测温终端用 USB 线把读数交给客户端，再由客户端通过 Wi-Fi 上传服务器，这也是物联网系统可采用的传输方式。
+    answer: true
+    explanation: 同一条数据传输路径可以分段使用不同的连接方式，并不要求从传感器到服务器的每一段都采用无线连接。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u4-2]
+    source: 自编
+  - id: sg-iot-p4-13
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 在室内环境监测系统中，将各部件与它承担的任务配对。
+    pairs: [[温度传感器, 将室温转换为可采集的信号], [IoT 模块, 让终端接入无线网络], [服务器, 保存历史读数并响应查询], [蜂鸣器, 发出声音提醒现场人员]]
+    explanation: 温度传感器负责感知，IoT 模块负责联网，服务器提供数据服务，蜂鸣器则执行声音提示。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u4-2]
+    source: 自编
+  - id: sg-iot-p4-14
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 客户端以 HTTP POST 提交一条 JSON 格式的湿度记录。按从取得读数到存入数据库的顺序排列。
+    steps: [客户端取得湿度传感器的编号和本次读数, 客户端将编号和读数组成 JSON 数据, 客户端发送包含这份数据的 HTTP 请求, 服务器解析请求中的 JSON 数据，取出编号和读数, 服务器将编号、读数和上传时间写入数据库]
+    explanation: JSON 规定数据怎样表示，HTTP 用来传送数据。服务器收到并解析数据后，才能将本次记录写入数据库。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u4-2]
+    source: 自编
+  - id: sg-iot-p4-15
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 两间教室的温度传感器在同一时刻都上报了 22.5℃。服务器只保存温度和时间，也能据此区分哪条记录来自哪间教室。
+    answer: false
+    explanation: 两条记录的温度和时间完全相同，这两个字段不能区分来源。每条记录还应保存传感器编号，以便对应到安装该传感器的教室。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u4-2]
+    source: 自编
+  - id: sg-iot-p4-16
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 温度正常范围为 18～28℃（含两端）。终端依次上报 18、29、28、17℃，服务器对异常读数返回 0。共返回几次 0？
+    answers: ['2', ２, 二, 两, 2次, 两次]
+    normalize: number
+    explanation: 18℃在范围内，29℃超出上限，28℃在范围内，17℃低于下限。四次返回值依次为 1、0、1、0，共有两次为 0。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u4-2]
+    source: 自编
   # --- scenegen p4 结束 ---

@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 1 2.1 算法的概念及描述 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 车位算法配对
+  intro: 把每个算法特征，连到这次车位探测中最能说明它的一条证据。
+  praise:
+  - 配对正确，你分清了设备收到的数据和发出的结果。
+  - 你还区分了三件事：规则没有歧义，操作做得到，本次处理会结束。
+  hints:
+  - 先找输入和输出：哪个是设备刚读到的，哪个是它报告的？
+  - 再分别问：指令清楚吗，设备做得到吗，这一次会结束吗？
+  pairs:
+  - {left: 输入, right: 传感器送来当前车位的状态值}
+  - {left: 输出, right: 区域控制器收到“空车位”或“非空车位”的报告}
+  - {left: 确定性, right: 读到 1 亮绿灯，读到 0 亮红灯，颜色选择没有歧义}
+  - {left: 可行性, right: 设备能够读取数值、比较、设灯并发送报告}
+  - {left: 有穷性, right: 无论读到哪种状态，发出报告后本次处理都结束}

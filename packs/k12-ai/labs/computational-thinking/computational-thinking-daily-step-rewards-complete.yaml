@@ -1,0 +1,105 @@
+id: computational-thinking-daily-step-rewards-complete
+topic: computational-thinking
+title: 动动有奖
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮学校运动社团根据每天的步数，算出同学每天和整个活动期间的奖金。
+  把任务拆成“算一天”和“算总额”：每天不足 1000 步奖 0 金；满 1000 步先奖 0.3 金，剩下的步数每满 2000 步再加 0.1 金，单日最多奖 3.0 金。各天独立计算。例如，3 天分别走了 800、1000、5200 步，每天的奖金分别是 0.0、0.3、0.5 金，总奖金是 0.8 金。请补全计算单日奖金的函数。
+
+  输入：第一行是天数 n（1≤n≤30）。接下来 n 行按日期顺序各写一个非负整数，表示当天的步数。
+
+  输出：前 n 行按输入顺序各输出一天的奖金，第 n+1 行输出总奖金。所有金额保留 1 位小数，不写单位。
+starter: |
+  def daily_reward(steps):
+      # TODO：按当天的步数算奖金，别忘了单日上限；用几个 0.1 金表示结果
+      return 0
+
+  days = int(input())
+  total_units = 0
+  for day in range(days):
+      steps = int(input())
+      reward_units = daily_reward(steps)
+      total_units += reward_units
+      print(f"{reward_units / 10:.1f}")
+  print(f"{total_units / 10:.1f}")
+solution: |
+  def daily_reward(steps):
+      if steps < 1000:
+          return 0
+      reward_units = 3 + (steps - 1000) // 2000
+      if reward_units > 30:
+          reward_units = 30
+      return reward_units
+
+  days = int(input())
+  total_units = 0
+  for day in range(days):
+      steps = int(input())
+      reward_units = daily_reward(steps)
+      total_units += reward_units
+      print(f"{reward_units / 10:.1f}")
+  print(f"{total_units / 10:.1f}")
+tests:
+- name: 三天的典型记录
+  stdin: |
+    3
+    800
+    1000
+    5200
+  expected: |
+    0.0
+    0.3
+    0.5
+    0.8
+- name: 第一档加奖前后
+  stdin: |
+    3
+    2000
+    2999
+    3000
+  expected: |
+    0.3
+    0.3
+    0.4
+    1.0
+- name: 一天走过多个奖励档
+  stdin: |
+    1
+    9000
+  expected: |
+    0.7
+    0.7
+- name: 刚好封顶和超出上限
+  stdin: |
+    3
+    54999
+    55000
+    59000
+  hidden: true
+  expected: |
+    2.9
+    3.0
+    3.0
+    8.9
+- name: 零步与起奖门槛
+  stdin: |
+    4
+    0
+    999
+    1000
+    1
+  hidden: true
+  expected: |
+    0.0
+    0.0
+    0.3
+    0.0
+    0.3
+compare: trim
+hints:
+- 函数用 0.1 金作单位，所以基础奖金是 3 个单位，上限是 30 个单位。主程序会把单位数换算成金。
+- 先判断有没有走满 1000 步。达标后，扣掉已经领过基础奖金的 1000 步，再用整除数一数剩下的步数里有几组完整的 2000 步。
+time_limit_ms: 1000

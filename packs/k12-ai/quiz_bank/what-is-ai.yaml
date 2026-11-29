@@ -620,4 +620,66 @@ items:
     explanation: 这一目标称为通用人工智能（AGI），强调跨领域的学习和推理能力。
     profiles: [p4]
     source: 自编
+  - id: sg-what-is-ai-p4-17
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 有人说：“围棋程序没有人的大脑，所以它下棋不算人工智能。”哪项回应最准确？
+    options: [要看程序是否逐步重现了人脑思考棋局的过程, 程序以计算机为载体，能分析局面并选择落子，这体现了人工智能, 要看程序是否赢棋，只有获胜的那一方才表现出了智能]
+    answer: 1
+    explanation: 人工智能可以用机器模拟、延伸人的判断和决策能力，不要求机器具有生物大脑，也不以一局输赢为判据。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-1]
+    source: 自编
+  - id: sg-what-is-ai-p4-18
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 1955年的研讨会申请书提出让机器模拟人类智能。哪项研究目标最直接地体现了其中的“概念抽象”能力？
+    options: [把一段文字逐字复制到指定位置, 按输入顺序保存多幅三角形图像, 从形状各异的三角形中概括出它们共有的特征]
+    answer: 2
+    explanation: 概念抽象重在从不同实例中提取共同特征。复制文字或保存图像保留了具体内容，却不要求概括。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-1]
+    source: 自编
+  - id: sg-what-is-ai-p4-19
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 化学专家系统用人工编写的知识进行推理，即使没有从样本中学习，也可以体现人工智能。
+    answer: true
+    explanation: 从数据中学习不是实现人工智能的唯一途径。专家系统可以利用已有知识进行推理，模拟专家判断分子结构的过程。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-1]
+    source: 自编
+  - id: sg-what-is-ai-p4-20
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 人工智能以计算机为载体，因此研究机器如何理解语言不属于人工智能的研究范围。
+    answer: false
+    explanation: 计算机是实现智能的载体，不是研究内容的界限。语言理解本身就是一种智能能力，研究它可以结合语言学与计算机科学。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-1]
+    source: 自编
+  - id: sg-what-is-ai-p4-21
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 棋谱中记录了程序作出一次落子决定的过程。把每条记录与它在决策中的作用配对。
+    pairs: [[对手刚把白子落在右下角, 获得当前局面信息], [若黑子走甲处，比走乙处更可能获胜, 评估候选走法], [程序将黑子落在甲处, 执行选定的行动]]
+    explanation: 对手的落子改变了局面；程序根据新局面比较不同走法的可能结果，再执行选中的走法。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-1]
+    source: 自编
+  - id: sg-what-is-ai-p4-22
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 围棋程序不看人类棋谱，而用自我对弈的胜负反馈改进走法。请从第一局开始排列过程。
+    steps: [按当前策略与自己下一局棋, 得到这一局的胜负结果, 利用该结果调整策略, 在下一局中尝试调整后的策略]
+    explanation: 强化学习的关键是先尝试，再根据结果反馈调整策略。下一局对新策略的尝试又会产生新的反馈。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-1]
+    source: 自编
   # --- scenegen p4 结束 ---

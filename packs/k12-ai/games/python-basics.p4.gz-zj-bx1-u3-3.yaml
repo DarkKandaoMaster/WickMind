@@ -1,0 +1,22 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 1 3.3 简单算法及其程序实现 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 填涂复核台
+  intro: 每张卡代表一个信息点。黑色像素占比达到百分之六十四就算已填涂，请把卡片拖到对应的篮子里。
+  praise:
+  - 你比较的是黑色像素所占的比例，而不只是黑色像素的个数。
+  - 刚好达到百分之六十四的卡片，你也判对了。
+  hints:
+  - 把像素总数乘以百分之六十四，就得到判定门槛。
+  - 黑色像素数正好等于门槛，也算已填涂。
+  baskets:
+  - {id: filled, label: 已填涂}
+  - {id: unfilled, label: 未填涂}
+  cards:
+  - {text: 共 300 个，黑色 191 个, basket: unfilled}
+  - {text: 共 5 个，黑色 4 个, basket: filled}
+  - {text: 共 300 个，黑色 192 个, basket: filled}
+  - {text: 共 5 个，黑色 2 个, basket: unfilled}
+  - {text: 共 300 个，黑色 193 个, basket: filled}
+  - {text: 共 5 个，黑色 3 个, basket: unfilled}

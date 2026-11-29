@@ -1,0 +1,9 @@
+# scenegen 生成（tools/scenegen/images.py）：浙教版 必修 1 第五章 人工智能及应用 闯关地图
+image: img/map-u5.webp
+style: teen
+intro: 欢迎搭上智能天轨！跟小灯探访AI的过去，体验它的本领，再来权衡它的影响吧！
+levels:
+- {lesson: u5-1, x: 29.9, y: 76.0}
+- {lesson: u5-2, x: 54.9, y: 55.3}
+- {lesson: u5-3, x: 79.8, y: 41.8}
+chest: {x: 89.2, y: 34.7}

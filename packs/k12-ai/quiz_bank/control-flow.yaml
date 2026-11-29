@@ -482,7 +482,7 @@ items:
     type: truefalse
     difficulty: 1
     tags: [concept]
-    statement: 从3月起，把前两个月的兔子总对数相加，就得到本月总对数。
+    statement: 按课上兔子繁殖的规则，从3月起，把前两个月的兔子总对数相加，就得到本月总对数。
     answer: true
     explanation: 例如3月有2对、4月有3对，相加就是5月的5对。往后每个月也按这个规律计算。
     profiles: [p2]
@@ -822,5 +822,67 @@ items:
     answer: 2
     explanation: 第 1 轮记录 8；第 2 轮的 5 低于 8，继续训练。第 3 轮的 5 等于上一轮的 5，满足“不低于”的条件，因此停止。
     profiles: [p4]
+    source: 自编
+  - id: sg-control-flow-p4-11
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 收银程序应在每次扫码后显示包含本件商品价格的总金额。若把“显示总金额”移到“累加本件价格”之前，会怎样？
+    options: [本次显示的总金额还没计入本件价格, 本件价格会被累加两次, 本件价格不会计入最终的结算金额]
+    answer: 0
+    explanation: 顺序结构按步骤的先后次序执行。显示时还没累加本件价格，但显示之后仍会执行累加。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-2]
+    source: 自编
+  - id: sg-control-flow-p4-12
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 判断一元二次方程是否有实数根时，可以把“根据系数给结果变量赋值”这一步细化为分支结构。
+    answer: true
+    explanation: 判断 b²−4ac 是否大于或等于 0，两条分支分别给结果变量赋值，之后可以共用同一个输出步骤。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-2]
+    source: 自编
+  - id: sg-control-flow-p4-13
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 大棚温度超过 40℃ 时降温，低于 18℃ 时加热。把每种读数与本轮应执行的操作连起来。
+    pairs: [[17℃, 启动加热系统], [40℃, 两种系统都不启动], [41℃, 启动降温系统]]
+    explanation: 17℃ 低于下限，41℃ 超过上限。40℃ 恰好等于上限，不满足“超过 40℃”的条件。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-2]
+    source: 自编
+  - id: sg-control-flow-p4-14
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 电饭煲先判断“当前温度是否低于 103℃”，若是才继续高热烧饭。即使初次测得 103℃，也会执行一次高热烧饭。
+    answer: false
+    explanation: 这种循环先判断条件，再决定是否执行循环体。初次测得 103℃ 时条件就不满足，高热烧饭一次也不执行。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-2]
+    source: 自编
+  - id: sg-control-flow-p4-15
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 收银系统已将总金额置为 0。顾客只买一件商品，请把从扫码到输出清单的步骤按执行顺序排列。
+    steps: [扫描条形码，输入商品编码, 按编码查出商品名称和价格, 将查到的价格计入总金额，并显示更新后的金额, 检测到结算键已按下，退出循环, 输出含总金额的结算清单]
+    explanation: 先有编码才能查价，先查价才能累加。处理完商品后，结算键决定是否退出循环并输出清单。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-2]
+    source: 自编
+  - id: sg-control-flow-p4-16
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 电饭煲每次测温后判断是否低于 103℃：低于则加热后重新测温，否则退出。依次测得 99、101、103℃，共判断了几次？
+    answers: ['3', 三, 3次, 三次]
+    normalize: number
+    explanation: 前两次判断分别测得 99℃ 和 101℃，都进入循环体；第三次测得 103℃，判断后退出。因此加热两次，但判断了三次。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-2]
     source: 自编
   # --- scenegen p4 结束 ---

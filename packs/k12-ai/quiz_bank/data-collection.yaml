@@ -285,4 +285,66 @@ items:
     explanation: 分歧提示标注标准可能不一致，需要先核查标签质量。增加样本或改变划分比例都不能直接纠正已有的错标。
     profiles: [p4]
     source: 自编
+  - id: sg-data-collection-p4-10
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 气象部门已开放逐小时气温数据接口。若要每天自动取得指定站点的数据，哪种方案最直接？
+    options: [让爬虫逐页查找天气新闻中的气温, 按 API 规则提交站点和时间，读取返回值, 每天派人到指定站点抄录温度计读数]
+    answer: 1
+    explanation: 开放接口已提供所需的站点观测数据，按规则调用即可，不必从新闻中查找或重新测量。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-3]
+    source: 自编
+  - id: sg-data-collection-p4-11
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 同一条车辆通行记录被误存了两次。清洗时只保留其中一条，比把两条都计入车流量更符合实际。
+    answer: true
+    explanation: 一次通行被记录两次，不代表有两辆车通过。去掉误存的副本可避免重复计数。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-3]
+    source: 自编
+  - id: sg-data-collection-p4-12
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为每项采集任务选择能直接取得所需数据的工具。
+    pairs: [[记录野生动物在不同时刻的位置, 佩戴式 GPS 追踪设备], [记录车辆经过道路检测点的情况, 埋设在路面的地感线圈], [批量收集多个网页上含指定关键词的报道, 按规则访问网页的网络爬虫]]
+    explanation: GPS 提供位置数据，地感线圈感应车辆通行，网络爬虫则从已有网页中抓取内容。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-3]
+    source: 自编
+  - id: sg-data-collection-p4-13
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 麦克风已将鸟鸣转换为连续变化的电信号。请按数字化的先后顺序排列下列操作。
+    steps: [每隔相同的时间取一个信号样值, 按幅度区间把各样值归入有限个等级, 把每个等级表示为约定的二进制代码]
+    explanation: 采样确定在哪些时刻取值，量化把样值归入离散等级，编码再用二进制表示各等级。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-3]
+    source: 自编
+  - id: sg-data-collection-p4-14
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 某温度传感器的读数始终比实际值高 2 ℃。只要缩短采样间隔，就能消除这 2 ℃ 的偏差。
+    answer: false
+    explanation: 缩短间隔能取得更密集的读数，但每次读数仍偏高 2 ℃。偏差来自设备的测量，而不是采样次数不足。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-3]
+    source: 自编
+  - id: sg-data-collection-p4-15
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 湿度传感器原来每秒采集 2 个样本，现改为每秒 5 个。连续采集 1 分钟，比原来多得多少个样本？
+    answers: ['180']
+    normalize: number
+    explanation: 1 分钟是 60 秒。原来采集 2×60＝120 个，现在采集 5×60＝300 个，多得 300－120＝180 个。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-3]
+    source: 自编
   # --- scenegen p4 结束 ---

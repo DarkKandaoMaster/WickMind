@@ -1,0 +1,23 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 1 2.2 算法的控制结构 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 辨认控制结构
+  intro: 只看每张卡描述的那段流程，把它拖到对应的控制结构里。
+  praise:
+  - 你分清了做完一步接下一步，和判断之后只选一条路。
+  - 你还认出了往回走的流程，那正是循环和分支的关键区别。
+  hints:
+  - 看到判断时别急着选分支，先看选中的路会不会让同一段操作再次执行。
+  - 一张卡只描述局部步骤，不必给整个系统归类。
+  baskets:
+  - {id: order, label: 顺序结构}
+  - {id: choice, label: 分支结构}
+  - {id: repeat, label: 循环结构}
+  cards:
+  - {text: 查出当前商品价格，将价格计入总额，再显示总额。, basket: order}
+  - {text: 温度低于最低温度就启动加热器，否则跳过加热。, basket: choice}
+  - {text: 只要继续工作，就再采集一次温度并完成本轮处理。, basket: repeat}
+  - {text: 选好乘车日期和车次，添加乘车人，提交订单，再支付。, basket: order}
+  - {text: 扫描并累计一件商品后，若未按结算键，就回去处理下一件。, basket: repeat}
+  - {text: 一元二次方程的判别式非负就报告有实数根，否则报告无实数根。, basket: choice}

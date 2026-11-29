@@ -1,0 +1,24 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 1 5.1 人工智能的产生与发展 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 重排研究站年表
+  intro: 研究站的事件卡打乱了。把它们从最早到最晚排好，注意提出学科名称和正式召开会议是两件事。
+  praise:
+  - 年表复原了，你分清了提出名称和学科诞生这两个节点。
+  - 从测试对话表现，到识别图像、选择棋步，每张卡都记录了不同的研究问题。
+  hints:
+  - 图灵提出文字对话测试时，人工智能还没有这个名称。
+  - 先有图像识别竞赛中的深度学习突破，后有围棋程序战胜李世石。
+  steps:
+  - {id: test, text: 图灵提出用文字对话测试机器}
+  - {id: proposal, text: 研讨会申请书提出“人工智能”一词}
+  - {id: conference, text: 达特茅斯会议召开，学科正式诞生}
+  - {id: vision, text: AlexNet赢得ImageNet图像识别竞赛}
+  - {id: go, text: AlphaGo在围棋比赛中战胜李世石}
+  start:
+  - go
+  - conference
+  - test
+  - vision
+  - proposal

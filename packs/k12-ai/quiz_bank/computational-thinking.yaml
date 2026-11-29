@@ -533,4 +533,179 @@ items:
     explanation: 移1个盘需1次，按“前一次数×2＋1”递推，移2、3、4个盘分别需3、7、15次。先用15次移开上面的4个盘，再移最大盘1次，共16次。
     profiles: [p4]
     source: 自编
+  - id: sg-computational-thinking-p4-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 要用同一套步骤画正五边形和正六边形。设边数为 n、边长为 a，哪种分解对两种图形都适用？
+    options: [按 a 确定转角，把“前进 a、左转该角度”重复 n 遍, 按 n 确定转角，把“前进 a、左转该角度”重复 n 遍, 按 n 确定转角，先连续前进 n 次，每次走 a，再集中转向]
+    answer: 1
+    explanation: 边长决定每次前进的距离，边数决定转角和重复次数。要把相邻两条边接成正确的角，画完一条边就要转向。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-1]
+    source: 自编
+  - id: sg-computational-thinking-p4-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 程序能正常运行，但画出的图形与预期不符，这仍是需要调试的情况。
+    answer: true
+    explanation: 能运行不等于结果正确。例如，转角算错时，计算机仍会执行转向命令，只是画不出预期的图形。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-1]
+    source: 自编
+  - id: sg-computational-thinking-p4-13
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 编程统计网页中的中文词频。把每项工作与它解决的问题连起来。
+    pairs: [[用“词语及其出现次数”表示统计结果, 用什么数据描述结果？], [约定每读到一个词，就给该词的出现次数加一, 按什么规则更新结果？], [把计数步骤写成计算机能执行的语句, 怎样把算法变成程序？], [用一段短文运行程序，与人工计数结果核对, 怎样检查程序输出是否符合预期？]]
+    explanation: 建模确定数据怎样表示，算法规定数据怎样处理。把步骤写成程序后，可以用已知结果的样例检验输出。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-1]
+    source: 自编
+  - id: sg-computational-thinking-p4-14
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 画笔沿正八边形的边前进，每画完一条边就左转一次。画完前三条边并完成相应转向后，画笔累计左转了多少度？
+    answers: ['135', 135度, 135°, 一百三十五, 一百三十五度]
+    normalize: number
+    explanation: 画完一圈的八次左转合计 360 度，每次左转 360÷8＝45 度。前三次累计左转 45＋45＋45＝135 度。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-1]
+    source: 自编
+  - id: sg-computational-thinking-p4-15
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 用文字写出了绘制正多边形的完整算法，就等于已经编写好了可以直接运行的 Python 程序。
+    answer: false
+    explanation: 文字算法说明了解题步骤，但要让计算机运行，还需用程序设计语言准确表达这些步骤。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-1]
+    source: 自编
+  - id: sg-computational-thinking-p4-16
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从分析绘图问题到检验程序，把下面四项工作按先后顺序排列。
+    steps: [从正多边形的特点推导边数与转角的关系, 利用这个关系写出计算转角、重复画边和转向的步骤, 将这些步骤用 Python 语句表示, 运行写好的程序，核对输出图形，发现偏差就修正]
+    explanation: 先建立转角模型，才能据此设计绘图算法；再把算法写成程序，通过运行和调试检验实现是否正确。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-1]
+    source: 自编
+  - id: sg-computational-thinking-p4-17
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: “动动有奖”已知本次领奖成功，也已算出基础奖金。要判断本次奖金是否翻倍，还需要确认什么？
+    options: [此前是否累计有三天领奖成功, 此前紧邻的三天是否每天都领奖成功, 此前紧邻的三天是否每天都走满一千步]
+    answer: 1
+    explanation: 翻倍取决于连续领奖记录，而不是累计领奖次数或步数。此前紧邻的三天都领奖成功，本次才是连续成功的第4天或更晚。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-3]
+    source: 自编
+  - id: sg-computational-thinking-p4-18
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 一个购物篮里有两盒鲜奶和一袋面包，统计商品关联次数时，这个篮子应给“鲜奶—面包”计两次。
+    answer: false
+    explanation: 关联次数统计的是两种商品共同出现在哪些购物篮中。同一个篮子只贡献一次，与篮内鲜奶的盒数无关。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-3]
+    source: 自编
+  - id: sg-computational-thinking-p4-19
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把“动动有奖”方案中的工作与它主要解决的问题连起来。
+    pairs: [[用步数和领奖标记表示一天的记录, 每天的输入是什么], [把各天实领奖金之和定为输出, 最终要求什么结果], [把结算一天拆成算基础奖金、确定实领额两项, 怎样细化处理任务]]
+    explanation: 建模时要明确已知数据和求解目标；设计算法时，再把从输入得到结果的过程拆成具体任务。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-3]
+    source: 自编
+  - id: sg-computational-thinking-p4-20
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从超市逐条销售记录出发，按数据处理的先后顺序排列步骤，找出共同出现次数最多的所有商品对。
+    steps: [按流水号归集记录，列出每个购物篮中不重复的货号, 从每个篮子的货号中列出所有不同商品的无序对, 汇总各篮子列出的商品对，统计每对出现的篮子数, 找出最大的篮子数，输出所有达到该数的商品对]
+    explanation: 先依据流水号还原购物篮，才能确定哪些商品共同出现。按商品对汇总后，要保留所有并列最多的结果。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-3]
+    source: 自编
+  - id: sg-computational-thinking-p4-21
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 合唱比赛的10个评分中，即使最高分有两个相同的分数，也只去掉其中一个作为最高分。
+    answer: true
+    explanation: 规则要求去掉一个最高分和一个最低分，而不是删除所有等于极值的评分；最后仍有8个评分参与平均。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u2-3]
+    source: 自编
+  - id: sg-computational-thinking-p4-22
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 用户说：“我想知道室内环境是否适宜。”要把这句话转化为功能需求，最应先向用户确认什么？
+    options: [用哪一种数据库保存监测记录, 要监测哪些指标，各指标怎样才算适宜, 用哪一种终端设备显示监测页面, 由哪位同学负责设计监测页面]
+    answer: 1
+    explanation: “适宜”还不能直接用来判断。先与用户确认关注的指标和判断标准，才能界定系统需要做什么。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u4-1]
+    source: 自编
+  - id: sg-computational-thinking-p4-23
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 分析教室环境监测方案时，即使现有设备能采集全部所需数据，小组仍需单独分析学校是否迫切需要这套系统。
+    answer: true
+    explanation: 设备能否采集数据回答的是技术问题；是否有必要马上搭建系统，回答的是需求是否迫切的问题。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u4-1]
+    source: 自编
+  - id: sg-computational-thinking-p4-24
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 小组把环境监测系统的详细设计划分为四项工作。请将规划任务与相应的设计内容连线。
+    pairs: [[规定怎样校验传入的湿度值, 输入设计], [确定每日报表列出哪些统计结果, 输出设计], [统一各页面的按钮位置和样式, 人机界面设计], [确定监测记录在数据库中的存储结构, 数据库设计]]
+    explanation: 输入设计关注数据如何正确进入系统，输出设计关注呈现什么结果；界面设计关注用户如何交互，数据库设计关注数据如何组织和存储。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u4-1]
+    source: 自编
+  - id: sg-computational-thinking-p4-25
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 概要设计中，只要列出了各模块的名称和功能，就完成了模块结构设计，不必说明模块间传递什么数据。
+    answer: false
+    explanation: 划分模块只是第一步。还要确定模块间的调用关系和接口，例如规定采集模块向报警判断模块提供哪些数据。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u4-1]
+    source: 自编
+  - id: sg-computational-thinking-p4-26
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 小组规划“温度超过用户设定的上限就发邮件”。上限已保存，请按数据依赖关系排列一次超温提醒的处理步骤。
+    steps: [采集当前温度, 将本次采集值与上限比较，得到是否超温的结果, 根据超温结果生成本次报警邮件, 向指定邮箱发送已生成的邮件]
+    explanation: 比较需要本次采集值，生成报警邮件需要超温判断结果，发送则需要已生成的邮件。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u4-1]
+    source: 自编
+  - id: sg-computational-thinking-p4-27
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 两间教室各需1套售价180元的采集设备，两室共用1台闲置电脑作服务器，无须另购。仅计上述设备，新增购置费是多少元？
+    answers: ['360', ３６０, 三百六十]
+    normalize: number
+    explanation: 先分开核算：两间教室的采集设备需2×180＝360元，共用的闲置电脑新增购置费为0元。合计360元。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u4-1]
+    source: 自编
   # --- scenegen p4 结束 ---

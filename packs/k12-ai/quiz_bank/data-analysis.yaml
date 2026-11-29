@@ -286,4 +286,252 @@ items:
     explanation: 两组均值都是6，甲的离均差平方和为4＋0＋4＝8，乙为1＋0＋1＝2。分别除以样本数减一，即除以2，得到4和1，甲的波动更大。
     profiles: [p4]
     source: 自编
+  - id: sg-data-analysis-p4-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 某校积累了数百万条格式相同的学籍记录，现有数据库能按时完成全部分析。下列判断最合理的是哪一项？
+    options: [只要记录达到百万条，就属于大数据, 不能仅凭条数认定为大数据，还要看处理需求是否超出传统工具的能力, 只要记录格式相同，分析就不可能发现有用规律]
+    answer: 1
+    explanation: 大数据之“大”不只指记录多。本例中的传统数据库仍能满足处理需求，不能仅凭条数作出判断。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-5]
+    source: 自编
+  - id: sg-data-analysis-p4-12
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 交通部门发现，许多乘客下地铁后都骑共享单车前往同一片住宅区。这一发现最直接支持哪项决策？
+    options: [缩短全市所有地铁线路的发车间隔, 减少住宅区的共享单车，因为骑车人数多说明车辆过剩, 核查地铁站与该住宅区之间是否需要增设接驳公交站点]
+    answer: 2
+    explanation: 集中的骑行起点和终点提示这两地之间可能存在接驳需求，可据此有针对性地评估公交站点布局。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-5]
+    source: 自编
+  - id: sg-data-analysis-p4-13
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 研究某市一年的共享单车骑行情况时，若只选取随机抽出的30天，即使纳入这30天的全部订单，也仍是抽样分析。
+    answer: true
+    explanation: 全样本要相对于研究范围来判断。研究范围是全年，选定日期内的订单再完整，也只覆盖了全年的一部分。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-5]
+    source: 自编
+  - id: sg-data-analysis-p4-14
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 分析全市一年的气温变化时，只要海量记录中有一条读数不准确，就不能用这批数据判断总体趋势。
+    answer: false
+    explanation: 大数据分析可以容纳一定的混杂性。个别读数有误，并不意味着整批记录无法反映总体趋势。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-5]
+    source: 自编
+  - id: sg-data-analysis-p4-15
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把每个场景与它最直接说明的结论连起来。
+    pairs: [[同一气象平台既分析温度数值，也分析卫星云图, 数据类型多], [为还原一次碰撞，整天的路口录像中只有几秒与事件有关, 针对该任务，数据的价值密度低], [企业设立专门岗位，把分析结果制成便于理解的图表, 大数据应用带来新的就业需求]]
+    explanation: 数值与图像的区别体现类型多样；关键片段占比小体现价值密度低；设置可视化岗位体现就业需求的变化。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-5]
+    source: 自编
+  - id: sg-data-analysis-p4-16
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 从已有的手机用户位置记录出发，将生成城市人流热力图并用于出行的步骤排序。
+    steps: [按位置将用户归入对应的地理区域, 统计每个区域内的用户数, 根据统计结果给各区域着色，显示人流疏密, 查看图中拥挤区域，选择出行路线]
+    explanation: 先按区域归类才能分别计数，再将数量差异映射为颜色差异。出行者由此可以直观看出哪里可能拥挤。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-5]
+    source: 自编
+  - id: sg-data-analysis-p4-17
+    type: choice
+    difficulty: 3
+    tags: [concept]
+    question: B列是各赛季场数，C、D列是篮板和助攻总数。从E2起计算两项场均值，哪个公式既能向右填充又能向下填充？
+    options: [=C2/B2, =C2/$B2, =$C2/$B2, =C2/$B$2]
+    answer: 1
+    explanation: 向右填充时，分子要从C列变为D列，分母仍取B列；向下填充时，两者的行号都要随赛季改变。因此只固定分母的列。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-1]
+    source: 自编
+  - id: sg-data-analysis-p4-18
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: A至D列依次为赛季、场数、三分命中率、罚球命中率。第1行为表头，第2至4行为数据。要按赛季比较两项命中率，应选哪些区域？
+    options: ['A1:D4', 'B1:D4', 'A1:A4和C1:D4', 'A1:A4和B1:C4']
+    answer: 2
+    explanation: A列提供赛季标签，C、D列提供要比较的两个数据系列。选取这两块不连续区域，既保留表头，又不会把场数画成第三个系列。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-1]
+    source: 自编
+  - id: sg-data-analysis-p4-19
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 某球员一场比赛的得分远高于平时。仅凭这一点，就应在计算场均得分前删除这条记录。
+    answer: false
+    explanation: 偏离一般水平的得分也可能是真实的突出表现，应先核对原始记录，不能仅凭数值异常就删除。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-1]
+    source: 自编
+  - id: sg-data-analysis-p4-20
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 两份参赛表都含“身高”列，一份用米、一份用厘米。要合并后比较身高，既要统一单位标注，也要将数值换算到同一单位。
+    answer: true
+    explanation: 同名字段的数值不一定能直接比较。例如1.75米与175厘米表示相同身高，只改单位标注而不换算数值会改变数据的含义。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-1]
+    source: 自编
+  - id: sg-data-analysis-p4-21
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: A2是球员姓名，B2是出场数，C2是赛季总得分。将Excel公式与它产生的结果连起来。
+    pairs: [[=A2&"的得分", 由姓名和“的得分”拼成的文本], [=C2>=100, 表示总得分是否达到100分的逻辑值], [=C2/B2, 场均得分（出场数不为零）]]
+    explanation: “&”连接文本，“>=”比较两个值并返回TRUE或FALSE，“/”用总得分除以出场数。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-1]
+    source: 自编
+  - id: sg-data-analysis-p4-22
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 已有各赛季命中率表。按“先选数据，再建图，最后核对”的要求，将Excel操作排序。
+    steps: [选中赛季和目标命中率所在区域，包含表头, 在“插入”选项卡中选择柱形图, 将鼠标移到要核对的柱形条上，查看数据卡, 将数据卡中的数值与原表对应赛季、对应指标的数值比较]
+    explanation: 所选区域决定图表展示哪些数据。生成图表后，逐项对照数据卡与原表，可以检查柱形条是否正确呈现了目标数据。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-1]
+    source: 自编
+  - id: sg-data-analysis-p4-23
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 100台计算机已分别统计完各自的词频，同时上传词频表时，主控机带宽不足。哪种做法最能缓解这一问题？
+    options: [把每张词频表拆成十份，仍同时发给主控机, 每十台先按词汇总，再将各组结果发给主控机, 把原始文本也发给主控机，由主控机重新统计]
+    answer: 1
+    explanation: 同一个词在组内的多条计数可先合为一条。主控机只需接收各组的汇总表，不必同时接收100台计算机各自的词频表。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-2]
+    source: 自编
+  - id: sg-data-analysis-p4-24
+    type: truefalse
+    difficulty: 3
+    tags: [concept]
+    statement: 要找全年微博中出现次数最多的词，只需让每个分片上报本片第一名及其次数，就一定能找出全年第一名。
+    answer: false
+    explanation: 同一个词可能在每个分片都排第二，而各片的第一名各不相同。合计全年次数时，这个从未排过分片第一的词反而可能最多。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-2]
+    source: 自编
+  - id: sg-data-analysis-p4-25
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为每项分析任务连上最合适的处理方式。
+    pairs: [[一次性统计已封存的全年微博中各词出现的次数, 批处理], [每当新微博到达，就更新大屏上的热词计数, 流计算], [把账号作为节点、关注关系作为边，分析账号间的连接路径, 图计算]]
+    explanation: 固定不变的数据适合批处理，持续到达且需要及时分析的数据适合流计算；以节点和边之间的关系为分析对象时，适合图计算。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-2]
+    source: 自编
+  - id: sg-data-analysis-p4-26
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 用MapReduce分析已分词的全年微博，最后用柱形图展示出现次数最多的十个词。请排列步骤。
+    steps: [将全年数据拆成分片，分发给各计算节点, 各节点并行处理自己的分片，输出各词在本片的计数, 将不同分片中同一个词的计数相加，得到全年总次数, 按总次数取前十个词，以柱高表示各词的总次数]
+    explanation: 先拆分任务并行计数，再按词归并。只有得到全局计数后，才能确定柱形图应展示哪些词。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-2]
+    source: 自编
+  - id: sg-data-analysis-p4-27
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 甲、乙、丙三个分片中“地铁”各出现8、5、7次。乙因故障重算，两次都报出5次。全年数据仅含这三片，“地铁”的柱高应是多少次？
+    answers: ['20', ２０, 二十]
+    normalize: number
+    explanation: 乙的两次结果来自同一分片，只取一次。先合计甲、乙得到8＋5＝13，再加上丙的7次，总计20次。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-2]
+    source: 自编
+  - id: sg-data-analysis-p4-28
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 即使最终只展示一张地铁线路客流柱形图，它背后的客流统计也可以由多台计算机分工完成。
+    answer: true
+    explanation: 可以让各节点分别统计所分到的记录，再按线路汇总客流量。最终图表的数量不决定参与计算的节点数量。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-2]
+    source: 自编
+  - id: sg-data-analysis-p4-29
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 交管部门想判断早高峰是否应延长某路口东西方向的绿灯时间。哪张图最能提供依据？
+    options: [该路口全天经过的车辆类型占比图, 该路口早高峰各方向车辆等候时间对比图, 该路口附近各停车场收费标准对比图]
+    answer: 1
+    explanation: 比较同一时段各方向的等候时间，能看出东西方向的等待是否相对较长，为调整绿灯配时提供依据。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-3]
+    source: 自编
+  - id: sg-data-analysis-p4-30
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 把多辆出租车的定位点按记录时间连成一条折线，不区分车辆，也能正确表示每辆车的行驶路线。
+    answer: false
+    explanation: 相邻时刻的定位点可能来自不同车辆，直接连线会画出车辆并未行驶的路段。应区分车辆，再按时间连接各自的定位点。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-3]
+    source: 自编
+  - id: sg-data-analysis-p4-31
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 为每项电商服务选择最直接支持该决策的数据。
+    pairs: [[决定首页向某用户推荐哪类商品, 该用户以往购买的商品类别], [判断某商品现在是否需要补货, 该商品的当前库存量与补货阈值], [为配送员规划送货路线, 仓库、配送员和收货点的位置]]
+    explanation: 个性化推荐关注用户偏好，补货判断关注库存是否降至阈值，配送路线规划关注地点之间的地理关系。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-3]
+    source: 自编
+  - id: sg-data-analysis-p4-32
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 智能网站想在用户可能需要再次购买牙膏前发出提醒。把利用购买记录确定提醒时机的步骤排序。
+    steps: [按日期列出该用户历次购买牙膏的记录, 求出相邻两次购买之间各隔了多少天, 用这些间隔的平均值估计下次购买日期, 在预计购买日期到来前推送提醒]
+    explanation: 先从连续的购买记录得到复购间隔，再把平均间隔加到最近一次购买日期上，就能估计下一次提醒的时机。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-3]
+    source: 自编
+  - id: sg-data-analysis-p4-33
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 某市场青菜连续五周的均价依次为3、4、5、5、4元/千克。价格比前一周严格上涨的最长连续周数是几？
+    answers: ['2', 二, 两]
+    normalize: number
+    explanation: 逐周比较，3到4、4到5连续上涨两次；5到5持平，中断连涨，之后5到4下降。因此最长连续上涨2周。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-3]
+    source: 自编
+  - id: sg-data-analysis-p4-34
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 要用柱形图比较载客与空载出租车的平均速度，仅按载客状态统计两组定位记录的条数还不够。
+    answer: true
+    explanation: 记录条数反映观测次数，不表示速度快慢。还需利用速度数据，分别算出两组的平均速度，再比较柱高。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u4-3]
+    source: 自编
   # --- scenegen p4 结束 ---

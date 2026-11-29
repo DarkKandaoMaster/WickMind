@@ -1,0 +1,19 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 1 4.2 大数据处理 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 词频调度台
+  intro: 一年的微博已经收齐。请排好步骤，让每台计算机只处理自己的分片，最后交出全年的高频词名单。
+  praise:
+  - 你让不同节点分担了逐词计数的工作。
+  - 先算出每个词的总次数，再选前100个，就不会因为只看局部排名而漏词。
+  hints:
+  - 先把完整的微博分给各节点，再从每条微博里切出词。
+  - 要得到某个词的总次数，先让这个词在各分片中的计数汇到一起。
+  steps:
+  - {id: split, text: 把微博按整条记录分片，分给各节点}
+  - {id: tokenize, text: 各节点按相同规则给本分片的微博分词}
+  - {id: map, text: 每读到一个词，输出这个词和计数1}
+  - {id: group, text: 按词分组，把同一个词的计数归到一起}
+  - {id: reduce, text: 把每组计数相加，得到每个词的总次数}
+  - {id: rank, text: 按总次数从多到少排列，取前100个词}

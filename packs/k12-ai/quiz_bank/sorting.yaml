@@ -202,10 +202,10 @@ items:
     type: choice
     difficulty: 1
     tags: [concept]
-    question: 给一万个数排序，冒泡比归并多比较几千万次。这说明什么？
+    question: 同一排6张数字卡，甲的方法比较了15次，乙的方法比较了9次，都排好了。这说明什么？
     options: [比较多才排得准, 算法不同，工作量可不同, 数越多，比较越少]
     answer: 1
-    explanation: 同样是把这些数排好，两种算法用的步骤不同，需要比较的次数也可能相差很大。
+    explanation: 两种方法都把卡片排好了，比较次数却不一样。排序方法不同，工作量也可能不同。
     profiles: [p2]
     lessons: [ys-xxkj-g5/u5-4]
     source: 自编

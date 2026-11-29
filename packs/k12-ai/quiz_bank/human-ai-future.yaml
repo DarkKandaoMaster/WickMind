@@ -471,4 +471,127 @@ items:
     explanation: 点击次数不等于学习效果。对齐关注系统追求的目标是否符合人真正看重的结果。
     profiles: [p4]
     source: 自编
+  - id: sg-human-ai-future-p4-27
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 出版社准备用 AI 给稿件提修改建议。要判断哪些编辑任务会改变，最有用的调查是哪一项？
+    options: [统计编辑的学历，按学历高低推算每个人受影响的程度, 记录校对、选题和作者沟通各占多少工时，分别试评 AI 的建议, 测量 AI 一小时能读多少字，与编辑的平均阅读速度比较, 统计其他出版社购买了多少 AI 工具，按采购数量估算变化]
+    answer: 1
+    explanation: 同一职业包含多种任务。分别考察 AI 在各项任务上的表现及其工时占比，比只看学历、阅读速度或工具数量更能判断工作内容会怎样改变。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-3]
+    source: 自编
+  - id: sg-human-ai-future-p4-28
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 某系统在给定文章中查找答案的比赛里超过人类平均水平，仅凭这个结果，还不能断定它能像编辑一样判断文章是否适合某类读者。
+    answer: true
+    explanation: 比赛测的是特定条件下的阅读任务，没有考查对读者需求和稿件价值的判断。不能把一项成绩推广到未经测试的任务。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-3]
+    source: 自编
+  - id: sg-human-ai-future-p4-29
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 工厂改用智能仓储后，哪些人可以怎样帮助员工适应变化？请将行动与其直接作用配对。
+    pairs: [[员工练习处理系统无法判断的异常订单, 提高个人承担新任务的能力], [企业为原分拣员安排带薪转岗培训, 让在岗员工有时间学习新岗位技能], [职业学校依据本地岗位变化调整课程, 让未来毕业生的技能更符合用工需求]]
+    explanation: 个人练习、企业转岗支持和学校调整培养方案作用于不同环节，共同帮助劳动者适应工作内容的变化。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-3]
+    source: 自编
+  - id: sg-human-ai-future-p4-30
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 小组要评估“用 AI 修改作文能否帮助学生学会修改”。请按证据从设计到使用的顺序排列。
+    steps: [把“学会修改”界定为不用 AI 也能发现并改正论证漏洞, 按这个标准设计难度相当的前测和后测任务, 让试用组和对照组都参加前后测，仅试用组在两次测验之间用 AI 练习, 比较两组独立修改能力的变化，据此提出是否继续试用的建议]
+    explanation: 先明确要培养的能力，才能设计测验并收集证据。考查撤去工具后的表现，有助于区分“作品改好了”和“学生学会了”。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-3]
+    source: 自编
+  - id: sg-human-ai-future-p4-31
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 学校试用 AI 推荐选修课，全校学生的平均满意度有所提高，这足以证明推荐结果没有对任何群体不利。
+    answer: false
+    explanation: 总体平均值可能掩盖群体差异。判断公平性，还需查看不同群体的推荐结果，听取受影响学生的反馈。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-3]
+    source: 自编
+  - id: sg-human-ai-future-p4-32
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: AI 工具频繁更新。小林每次试用后都反思自己在哪一步判断失误，再调整学习方法。这种审视并调节自身认知过程的能力称为什么？
+    answers: [元认知, 元认知能力]
+    explanation: 小林检查的不只是工具的输出，还有自己的判断过程，并据此改变学习策略，体现了元认知。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u5-3]
+    source: 自编
+  - id: sg-human-ai-future-p4-33
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 乡镇准备开设免费的 AI 技能课，但部分学员家中网络资费高、设备小屏难操作。哪项安排最能让这些学员实际参与？
+    options: [把直播改成全天可回看的高清视频, 在村内设免费学习点，提供大屏设备和操作指导, 增加进阶课程，让熟练学员学习更多工具, 向每户寄送课程表，提醒学员按时上线]
+    answer: 1
+    explanation: 课程免费不等于人人都能使用。就近提供网络、设备和指导，能同时降低接入成本和操作门槛，体现数字包容。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u1-4]
+    source: 自编
+  - id: sg-human-ai-future-p4-34
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 某县已实现网上办事，但仅凭这一项变化，还不能判定全县已进入信息社会高级阶段。
+    answer: true
+    explanation: 网上办事体现了在线政府的发展。判定整体发展阶段，还需综合考察信息经济、网络社会和数字生活等方面。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u1-4]
+    source: 自编
+  - id: sg-human-ai-future-p4-35
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 市政府试用 AI 辅助制定就业培训计划。请把每项做法与它最直接体现的在线政府特征配对。
+    pairs: [[结合岗位需求数据和实地调查，判断该增设哪门课, 科学决策], [公布最终开班名单及选课依据，供公众监督, 公开透明], [合并重复填报环节，缩短报名办理时间, 高效治理], [在线征集待业人员的建议，并逐条回应, 互动参与]]
+    explanation: 用证据判断、公开依据、缩短办理时间和双向交流，分别体现决策、监督、办事效率和公众参与四个侧面。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u1-4]
+    source: 自编
+  - id: sg-human-ai-future-p4-36
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 工人通过在线课程学习核查 AI 生成的排班表。请按每一步所需材料的先后关系，排列从个人学习到知识共享的过程。
+    steps: [对照真实班次核查样表，记录发现的问题, 根据问题记录写出核查清单初稿, 请同事用初稿核查另一张样表，标出遗漏项, 根据同事标出的遗漏项修订清单，公开供其他班组使用]
+    explanation: 问题记录是初稿的依据，试用初稿才能发现它遗漏了什么。个人经验经整理、共享和再次使用，可以产生新的知识。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u1-4]
+    source: 自编
+  - id: sg-human-ai-future-p4-37
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 某企业采用 AI 辅助生产后，产量增加了。即使没有资源消耗和环境影响方面的证据，也足以认定这种变化符合可持续发展要求。
+    answer: false
+    explanation: 产量增加只说明产出发生变化。可持续发展还要求兼顾资源和环境，不能让满足当代需求的方式损害后代满足需要的能力。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u1-4]
+    source: 自编
+  - id: sg-human-ai-future-p4-38
+    type: fill
+    difficulty: 3
+    tags: [concept, simulate]
+    question: 某地数字生活指数提高0.10，其余分项不变。数字生活在信息社会指数中的权重为30%，则信息社会指数提高多少？（填小数）
+    answers: ['0.03', '.03', '0.030']
+    normalize: number
+    explanation: 其余分项不变，它们对总指数变化的贡献均为0。数字生活分项带来的增量是0.10×0.30＝0.03。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u1-4]
+    source: 自编
   # --- scenegen p4 结束 ---

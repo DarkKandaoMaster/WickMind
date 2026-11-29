@@ -1,0 +1,11 @@
+# scenegen 生成（tools/scenegen/images.py）：浙教版 必修 1 第一章 数据与信息 闯关地图
+image: img/map-u1.webp
+style: teen
+intro: 欢迎来到数晶岛！跟着小灯收集数据碎片，拼出藏在湖底的知识地图吧！
+levels:
+- {lesson: u1-1, x: 19.5, y: 76.7}
+- {lesson: u1-2, x: 36.8, y: 61.6}
+- {lesson: u1-3, x: 51.4, y: 52.0}
+- {lesson: u1-4, x: 74.0, y: 39.9}
+- {lesson: u1-5, x: 86.9, y: 30.3}
+chest: {x: 94.0, y: 33.0}

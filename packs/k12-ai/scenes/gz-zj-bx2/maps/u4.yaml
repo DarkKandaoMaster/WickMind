@@ -1,0 +1,9 @@
+# scenegen 生成（tools/scenegen/images.py）：浙教版 必修 2 第四章 信息系统的搭建实例 闯关地图
+image: img/map-u4.webp
+style: teen
+intro: 欢迎来到智联网岛！跟小灯画好蓝图、搭起系统，再让它越跑越稳！
+levels:
+- {lesson: u4-1, x: 22.0, y: 76.0}
+- {lesson: u4-2, x: 47.0, y: 59.0}
+- {lesson: u4-3, x: 69.0, y: 46.0}
+chest: {x: 87.0, y: 31.0}

@@ -710,4 +710,126 @@ items:
     explanation: 说明用途让学生知情，保留刷卡通道让拒绝刷脸成为切实可行的选择，允许撤回则尊重学生之后改变决定。
     profiles: [p4]
     source: 自编
+  - id: sg-privacy-p4-17
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 邮件称“你的 AI 学习账号即将停用”，要求立即用附件登录。哪种做法最稳妥？
+    options: [先打开附件，只要页面有平台标志就登录, 不打开附件，从平时使用的官方入口核实账号状态, 先把附件转给同学，让同学试着登录]
+    answer: 1
+    explanation: 紧急措辞和页面标志都不能证明邮件来自平台。绕开可疑附件，从已知的官方入口核实，可以避免在假页面提交账号信息。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-4]
+    source: 自编
+  - id: sg-privacy-p4-18
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 把手机里的私人照片备份到电脑，可以减少手机丢失造成的数据损失，但不能阻止别人查看手机上的原照片。
+    answer: true
+    explanation: 备份留下的是可恢复的副本，不会改变手机上原照片的访问权限。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-4]
+    source: 自编
+  - id: sg-privacy-p4-19
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: AI 平台用加密连接接收日记，就意味着平台收到日记后也无法读取正文。
+    answer: false
+    explanation: 传输加密保护的是发送途中的数据。平台作为接收方仍可能读取正文，因此不能仅凭连接已加密就放心提交私人日记。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-4]
+    source: 自编
+  - id: sg-privacy-p4-20
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: 学校管理学生档案时，各项措施分别要解决哪个问题？
+    pairs: [[定期备份档案, 档案被误删后，怎样找回之前的版本？], [在异地部署可接替工作的系统, 本地机房因灾停用后，怎样继续提供查询服务？], [审计档案访问记录, 发现档案被异常查看后，怎样追查访问过它的账号？]]
+    explanation: 备份用于恢复数据，异地容灾系统可接替受灾系统继续服务，访问审计则有助于事后追查。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-4]
+    source: 自编
+  - id: sg-privacy-p4-21
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 老师要加密传送含学生手机号的名单。请按从准备发送到接收方读到名单的顺序排列。
+    steps: [老师用加密密钥把名单明文转为密文, 老师把生成的密文发送给接收方, 接收方用相应的解密密钥将收到的密文恢复为明文, 接收方阅读恢复出的名单]
+    explanation: 先加密再发送，传送的就不是可直接阅读的名单；接收方收到密文后，需用相应密钥解密才能阅读。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-4]
+    source: 自编
+  - id: sg-privacy-p4-22
+    type: fill
+    difficulty: 1
+    tags: [concept]
+    question: 下载个人学习报告后，小宁用相同算法计算校验值，与平台提供的原始校验值比对。这是在检查文件的什么性质？
+    answers: [完整性, 数据完整性, 文件完整性, 数据的完整性, 文件的完整性]
+    explanation: 比对校验值有助于发现下载的文件是否发生了变化，检查的是完整性，而不是文件内容是否保密。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u1-4]
+    source: 自编
+  - id: sg-privacy-p4-23
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 小禾只同意将作文交给 AI 平台做语法批改，平台现在想用原文训练模型。哪种做法尊重她原来的选择？
+    options: [沿用批改授权，因为两项任务用的是同一篇作文, 说明训练用途，让她另行决定是否同意, 先把作文用于训练，再通知她平台新增了功能]
+    answer: 1
+    explanation: 批改作文和训练模型是不同的用途。同意批改，不等于已经同意平台把作文用于训练。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u3-1]
+    source: 自编
+  - id: sg-privacy-p4-24
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 来电者准确说出我申请助学金的金额，这足以证明他是负责发放助学金的工作人员。
+    answer: false
+    explanation: 申请信息一旦泄露，冒充工作人员的人也可能知道金额。知道个人信息不能作为身份凭证。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u3-1]
+    source: 自编
+  - id: sg-privacy-p4-25
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 把同学的照片交给在线 AI 工具制作头像，即使不发布成品，也应先征得同学同意。
+    answer: true
+    explanation: 上传照片这一步就已经把同学的信息提供给了平台，与之后是否公开头像是两回事。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u3-1]
+    source: 自编
+  - id: sg-privacy-p4-26
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 保护个人信息需要多方参与。请把每种做法与教材所说的保护层面连起来。
+    pairs: [[制定个人信息保护法律, 国家立法], [多家平台共同订立并遵守用户数据使用公约, 行业自律], [参加抽奖前先判断是否有必要填写家庭住址, 个人信息安全意识]]
+    explanation: 区分这三个层面，要看是谁在行动：国家制定法律，行业成员共同约束自身行为，个人审慎决定是否提供资料。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u3-1]
+    source: 自编
+  - id: sg-privacy-p4-27
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 班群里有人请你转发一张带有儿童照片的寻人启事。请把核实消息、避免扩大伤害的做法排序。
+    steps: [暂缓转发，查看启事声称的事发地点和时间, 根据地点和时间查找当地警方的公开通报, 对照通报，确认该启事是盗用照片编造的, 把辟谣通报发给群友，请大家停止传播原图]
+    explanation: 先依据线索查找可靠来源，再根据核实结果提醒群友。分享辟谣通报不需要再次散布儿童照片。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u3-1]
+    source: 自编
+  - id: sg-privacy-p4-28
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 输入 AI 学习平台的资料中，哪一项泄露后最难靠更换来补救：昵称、指纹还是登录口令？
+    answers: [指纹, 指纹信息, 指纹数据]
+    explanation: 昵称和登录口令可以更换，指纹却是难以更换的生物识别特征，因此指纹信息需要格外保护。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u3-1]
+    source: 自编
   # --- scenegen p4 结束 ---

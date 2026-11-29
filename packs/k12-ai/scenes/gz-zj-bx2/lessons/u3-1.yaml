@@ -1,0 +1,39 @@
+# scenegen 生成（tools/scenegen，2026-11-29 20:04）：浙教版 必修 2 3.1 信息安全与保护
+# 场景：校园摄影工作室里，一名学生挑出要修的风景照，把同学的肖像留在相册里，用选照片的动作引出最小必要授权。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u3-1.webp
+style: teen
+intro: 只想修一张风景照，修图软件却想看整本相册，还要读通话记录。先去玻璃展示板看看，哪些信息是它真正需要的？
+why_hint: 点我可以直接语音提问，比如：想让人工智能帮我写活动通知，有必要把同学的报名表也发给它吗？
+summary: 你学会了按用途判断该提供哪些信息，也知道了向人工智能提问或在网上发布消息时，要保护自己和他人的隐私。
+sticker: {id: privacy-editor, title: 隐私把关人}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 3.2, y: 32.0, w: 22.7, h: 24.8, skin: glass, label: 展示板, sub: 一张照片够不够}
+  cards:
+  - title: 没写名字就安全吗？
+    text: 风景照里如果拍到了同学的脸，就不只记录了风景。能单独或结合其他线索认出一个人的信息，是**个人信息**。指纹、行踪轨迹等属于敏感个人信息，泄露后可能带来更大伤害。
+  - title: 按用途给权限
+    text: 《个人信息保护法》要求收集个人信息限于实现目的的**最小范围**。只修一张照片，能选单张就不开放整个相册；修图不需要通话记录，可以拒绝这项权限。
+  - title: 给人工智能什么材料
+    text: 请人工智能起草摄影展通知，告诉它展览时间和地点就够了。不要顺手粘贴整份报名表：同学的手机号与写通知无关，却会随提问一起提交。
+  - title: 发布前再问一句
+    text: 同学同意你拍照，不等于同意你把照片公开。发布前要**征得同意**。转发寻人消息也别只看照片和转发量，先核实来源；无法确认，就不要扩散。
+  - title: 动手试试
+    text: 在手机设置中找到一款已安装应用的**权限管理**，挑一项权限，试着说清它服务于哪个功能。如果你不用这个功能，可以考虑关闭相应权限，不用向同学展示自己的记录。
+- id: play
+  kind: play
+  core: true
+  game: gz-zj-bx2-u3-1
+  entry: {type: object, x: 77.0, y: 45.8, w: 13.2, h: 11.6, skin: screen, label: 做判断, sub: 给权限划边界}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: question, label: 测一测, sub: 隐私保护五问}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}

@@ -1,0 +1,26 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 2 2.6 网络应用软件开发 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/sequence.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: sequence
+config:
+  title: 追踪一次对话
+  intro: 从已经打开的聊天网页开始，把步骤卡按发生顺序排好，让用户看到这次提问的回复。
+  praise:
+  - 排对了，你把提问送到了生成回复的地方。
+  - 你还区分了服务器生成网页和浏览器显示网页这两个动作。
+  hints:
+  - 先想想，服务器什么时候才能收到用户刚刚输入的话？
+  - 模板要用到机器人的回复，所以生成回复的动作要排在模板处理之前。
+  steps:
+  - {id: enter, text: 用户在聊天表单中输入一句话}
+  - {id: submit, text: 浏览器把表单提交给服务器}
+  - {id: read, text: 对应的视图函数取出表单里的话语}
+  - {id: reply, text: 视图函数调用机器人接口取得回复}
+  - {id: render, text: 服务器用模板生成带有回复的网页并返回}
+  - {id: display, text: 浏览器显示网页，用户读到回复}
+  start:
+  - enter
+  - reply
+  - display
+  - submit
+  - render
+  - read

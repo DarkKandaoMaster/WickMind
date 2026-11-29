@@ -215,4 +215,179 @@ items:
     explanation: 点 2 到四个训练点的距离依次为 1、2、4、8，最近三点是 1、4、6。标签依次为 A、B、B，B 获两票，因此预测为 B。
     profiles: [p4]
     source: 自编
+  - id: sg-python-basics-p4-11
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 连续两次用 input() 读入 4 和 13，分别存入 a、b。哪条语句输出整数 17？
+    options: [print(a + b), print(int(a) + int(b)), print(int(a + b))]
+    answer: 1
+    explanation: input() 读入的是字符串。分别转成整数再相加得到 17；先拼接则得到字符串“413”，再转成整数也是 413。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-2]
+    source: 自编
+  - id: sg-python-basics-p4-12
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 执行 score = 8 后，再执行 Score = 10，此时 print(score) 会输出 10。
+    answer: false
+    explanation: Python 变量名区分大小写。Score 和 score 是两个不同的变量，score 的值仍是 8。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-2]
+    source: 自编
+  - id: sg-python-basics-p4-13
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: a、b 已分别存有两个不同的整数，c 尚未赋值。请排列语句，先交换 a、b 的值，再输出。
+    steps: [c = a, a = b, b = c, 'print(a, b)']
+    explanation: 先用 c 保存 a 的原值，才能在 a 被覆盖后把这个原值赋给 b。交换完成后再输出两个变量。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-2]
+    source: 自编
+  - id: sg-python-basics-p4-14
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 先执行 t = 26.0，再执行 t = "26.0"，第二次赋值后 t 保存的是字符串。
+    answer: true
+    explanation: 引号中的 26.0 是字符串。Python 允许同一个变量先后保存不同类型的值。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-2]
+    source: 自编
+  - id: sg-python-basics-p4-15
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 用 n = 347 表示图书编号。执行 print(n // 10 % 10) 会输出哪个数字？
+    answers: ['4']
+    normalize: number
+    explanation: // 和 % 优先级相同，从左向右计算：347 // 10 得到 34，34 % 10 得到 4，恰好是原编号的十位数字。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-2]
+    source: 自编
+  - id: sg-python-basics-p4-16
+    type: choice
+    difficulty: 1
+    tags: [concept]
+    question: 灰度值按公式 0.299R＋0.587G＋0.114B 计算。哪条 Python 语句能将灰度值存入 gray？
+    options: [gray=0.299*(R+G+B), gray=0.299*R+0.587*G+0.114*B, gray=0.299*R+0.114*G+0.587*B]
+    answer: 1
+    explanation: R、G、B 要分别乘以 0.299、0.587、0.114，再将三项相加并赋给 gray。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-3]
+    source: 自编
+  - id: sg-python-basics-p4-17
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 执行 if gray < 132 时，若 gray 恰好为 132，该像素会进入统计黑色像素的 if 分支。
+    answer: false
+    explanation: 132 不小于 132，条件不成立。按本课规则，该像素判为白色。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-3]
+    source: 自编
+  - id: sg-python-basics-p4-18
+    type: match
+    difficulty: 2
+    tags: [concept]
+    prompt: p_color 按顺序存放多个像素，每个像素用 [R, G, B] 表示。请将表达式与它取得的数据连线。
+    pairs: [['p_color[0]', 第一个像素的三个颜色分量], ['p_color[1][0]', 第二个像素的红色分量], ['p_color[0][1]', 第一个像素的绿色分量], ['p_color[1][2]', 第二个像素的蓝色分量]]
+    explanation: 第一层索引选择像素；第二层索引选择颜色分量，0、1、2 依次对应 R、G、B。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-3]
+    source: 自编
+  - id: sg-python-basics-p4-19
+    type: fill
+    difficulty: 2
+    tags: [simulate]
+    question: 灰度列表为 [131, 132, 88, 160, 0]。count 从 0 开始，遍历时每遇到一个小于 132 的值就加 1。最终 count 是多少？
+    answers: ['3', 三]
+    normalize: number
+    explanation: 依次检查五个值，只有 131、88、0 满足条件。每步结束时 count 依次为 1、1、2、2、3。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-3]
+    source: 自编
+  - id: sg-python-basics-p4-20
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 一个信息点含 300 个像素。要用函数 bw_judge 判断它是否已填涂，请排列程序步骤。
+    steps: [将黑色像素计数 count 设为 0, '遍历全部像素：逐个调用 bw_judge(R, G, B)，每当返回“黑色”就将 count 加 1', 用最终的 count 判断黑色像素数是否不少于 300 × 0.64, 根据判断结果输出“已填涂”或“未填涂”]
+    explanation: 先初始化计数，再逐个判断像素并累计；统计结束后，用黑色像素总数判定整个信息点的填涂状态。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-3]
+    source: 自编
+  - id: sg-python-basics-p4-21
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: 对大于 1 的整数 x，若用 while 循环从 1 逐个查找除 x 本身外的所有正因子，只检查到 x 的一半也不会漏解。
+    answer: true
+    explanation: 若 i 是小于 x 的正因子，则 x 除以 i 的商是至少为 2 的整数，因此 i 不会大于 x 的一半。
+    profiles: [p4]
+    lessons: [gz-zj-bx1/u3-3]
+    source: 自编
+  - id: sg-python-basics-p4-22
+    type: choice
+    difficulty: 2
+    tags: [concept]
+    question: 学校要发布聊天机器人，希望学生不用安装专用程序，老师更新功能时也不用逐台操作。哪种方案最合适？
+    options: [采用 C/S 架构，把聊天功能装在每台学生机上, 采用 B/S 架构，让学生用浏览器访问，由老师在服务器端更新应用, 采用 C/S 架构，每次更新后让学生重新安装客户端]
+    answer: 1
+    explanation: B/S 架构以浏览器作为用户界面，应用主要集中在服务器端，因此既不需要安装专用客户端，也便于集中更新。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u2-6]
+    source: 自编
+  - id: sg-python-basics-p4-23
+    type: truefalse
+    difficulty: 1
+    tags: [concept]
+    statement: 规划聊天机器人时，应先明确用户会输入什么、希望得到什么回应，再选择开发工具和框架。
+    answer: true
+    explanation: 先分析应用要解决的问题及其输入、输出，才能据此确定架构并选择合适的开发工具和框架。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u2-6]
+    source: 自编
+  - id: sg-python-basics-p4-24
+    type: match
+    difficulty: 1
+    tags: [concept]
+    prompt: 把聊天机器人处理一次对话时用到的对象或代码，与它的作用连起来。
+    pairs: [[网页表单, 收集用户输入并提交给服务器], [form.name.data, 读取该表单中 name 字段的值（作为表达式时）], [k.respond(name), 根据用户的话语生成回复], [render_template(...), 将回复等数据填入模板，生成返回给浏览器的页面]]
+    explanation: 表单负责提交输入；服务器读取字段值，调用 respond 得到回复，再用模板生成页面。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u2-6]
+    source: 自编
+  - id: sg-python-basics-p4-25
+    type: order
+    difficulty: 2
+    tags: [concept]
+    prompt: 要用 Flask 编写并运行一个显示欢迎语的网页应用，请按先后顺序排列操作。
+    steps: [用 from flask import Flask 导入 Flask 类, 用 app = Flask(__name__) 创建应用实例, 用 @app.route('/') 绑定返回欢迎语的视图函数, 直接执行脚本，在主程序中调用 app.run() 启动应用]
+    explanation: 创建实例需要先导入 Flask 类；有了实例才能用它注册路由，启动后应用即可处理访问请求。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u2-6]
+    source: 自编
+  - id: sg-python-basics-p4-26
+    type: fill
+    difficulty: 2
+    tags: [concept]
+    question: 函数 usr() 上方写着 @app.route('/chat/')。要触发该函数，浏览器应访问的路径是什么？
+    answers: [/chat/]
+    explanation: 访问路径由路由中指定的字符串决定，不由函数名决定，因此路径是 /chat/。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u2-6]
+    source: 自编
+  - id: sg-python-basics-p4-27
+    type: truefalse
+    difficulty: 2
+    tags: [concept]
+    statement: '若 app.run() 只写在 if __name__ == ''__main__'': 的代码块中，其他脚本导入该模块时也会自动启动开发服务器。'
+    answer: false
+    explanation: 模块被导入时，__name__ 不是 '__main__'，因此不会执行该代码块中的 app.run()。
+    profiles: [p4]
+    lessons: [gz-zj-bx2/u2-6]
+    source: 自编
   # --- scenegen p4 结束 ---

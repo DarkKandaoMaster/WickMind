@@ -1,0 +1,25 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 1 4.1 常用表格数据的处理 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/classify.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: classify
+config:
+  title: 赛季表初审
+  intro: 把每条核查发现拖到对应的问题类别。先判断问题是什么，再决定怎么改。
+  praise:
+  - 你分清了缺少记录值和已有记录重复这两种情况。
+  - 你也注意到了，日期写法不同和日期本身不成立，需要不同的处理。
+  hints:
+  - 先看该填的值是否缺失，再看同一条记录是否出现多次。
+  - 如果只是写法不同，统一格式就行；如果月份根本不存在，换写法也解决不了。
+  baskets:
+  - {id: missing, label: 数据缺失}
+  - {id: duplicate, label: 数据重复}
+  - {id: logic, label: 逻辑错误}
+  - {id: format, label: 格式不一致}
+  cards:
+  - {text: 某赛季的场数一栏留空, basket: missing}
+  - {text: 两份来源表用短横线和斜线分别表示同一日期, basket: format}
+  - {text: 同一球员同一场比赛的完整记录被导入两次, basket: duplicate}
+  - {text: 生日的月份被写成13月, basket: logic}
+  - {text: 某赛季的篮板总数漏填, basket: missing}
+  - {text: 合并赛季表时，同一条赛季汇总记录被保留了两份, basket: duplicate}
+  - {text: 同一命中率在一张表中用小数显示，在另一张表中用百分数显示, basket: format}

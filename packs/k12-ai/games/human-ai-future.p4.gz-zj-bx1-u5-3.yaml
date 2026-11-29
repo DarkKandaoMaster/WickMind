@@ -1,0 +1,18 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 1 5.3 人工智能对社会的影响 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 超市规则配对
+  intro: 你来评审这家超市。把每条设计要求连到能落实它的做法上。
+  praise:
+  - 你把看懂账单和提出异议分清了。
+  - 这些规则让顾客不只结算得快，也能在算错时找到人。
+  hints:
+  - 能看见扣款依据，和能要求重新核对，是两件不同的事。
+  - 再想想，少收信息是在保护什么，比较不同群体的错扣情况又是在检查什么。
+  pairs:
+  - {left: 结果透明, right: 逐项列出识别到的商品和扣款金额}
+  - {left: 允许申诉, right: 顾客可以针对错算的商品申请复核}
+  - {left: 最小必要, right: 不收集结算用不到的个人信息}
+  - {left: 检查公平性, right: 比较不同顾客群体被错扣款的比例}
+  - {left: 避免盲信系统, right: 工作人员改账前核对实物，而不只看系统建议}

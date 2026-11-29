@@ -129,7 +129,7 @@ units:
         title: "信息安全与保护"
         page: 100
         pages: [100, 109]
-        topics: [privacy, encryption]
+        topics: [privacy]
         sections:
           - {number: "3.1.1", title: "个人信息及其保护", page: 101}
           - {number: "3.1.2", title: "信息社会责任", page: 105}
@@ -138,7 +138,7 @@ units:
         title: "信息系统安全与防护"
         page: 110
         pages: [110, 128]
-        topics: [privacy]
+        topics: [encryption, privacy]
         sections:
           - {number: "3.2.1", title: "数据加密与安全", page: 110}
           - {number: "3.2.2", title: "身份认证与安全", page: 116}
@@ -154,7 +154,7 @@ units:
         title: "搭建信息系统的前期准备"
         page: 132
         pages: [132, 137]
-        topics: []
+        topics: [computational-thinking, iot]
         sections:
           - {number: "4.1.1", title: "需求分析", page: 132}
           - {number: "4.1.2", title: "可行性分析", page: 134}
@@ -166,7 +166,7 @@ units:
         title: "搭建信息系统"
         page: 138
         pages: [138, 147]
-        topics: []
+        topics: [iot, sensors-control]
         sections:
           - {number: "4.2.1", title: "硬件搭建", page: 138}
           - {number: "4.2.2", title: "软件开发", page: 140}

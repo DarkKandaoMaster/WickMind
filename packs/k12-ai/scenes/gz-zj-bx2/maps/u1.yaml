@@ -1,0 +1,10 @@
+# scenegen 生成（tools/scenegen/images.py）：浙教版 必修 2 第一章 信息系统概述 闯关地图
+image: img/map-u1.webp
+style: teen
+intro: 欢迎来到流光城！跟小灯沿着数据之河闯关，看看城市怎样运转吧！
+levels:
+- {lesson: u1-1, x: 19.5, y: 80.2}
+- {lesson: u1-2, x: 42.6, y: 59.1}
+- {lesson: u1-3, x: 69.3, y: 47.6}
+- {lesson: u1-4, x: 87.5, y: 31.0}
+chest: {x: 94.0, y: 38.0}

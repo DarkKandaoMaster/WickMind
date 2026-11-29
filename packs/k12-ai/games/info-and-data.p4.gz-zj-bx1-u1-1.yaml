@@ -1,0 +1,17 @@
+# scenegen 生成（tools/scenegen/games.py）：浙教版 必修 1 1.1 感知数据 的「玩一玩」
+# 模板 backend/app/agent/templates/generators/games/pair-match.html（配置说明见模板顶部）；无头 Chrome 自动通关：3 星
+template: pair-match
+config:
+  title: 用记录找答案
+  intro: 每份记录都能帮你回答一个问题。把记录和它能回答的问题连起来。
+  praise:
+  - 你找到了回答问题所需的记录。
+  - 从结绳到天体观测，你不只认出了数据，还读出了它的用处。
+  hints:
+  - 先想回答问题要看什么。比如要判断天体有没有偏离预测，只看观测位置够吗？
+  pairs:
+  - {left: 按大事大结、小事小结留下的结绳, right: 哪些结记的是大事？}
+  - {left: 购物清单上的商品与价格, right: 这次买的商品各是多少钱？}
+  - {left: 电子地图里的街口全景, right: 目的地附近的街口是什么样？}
+  - {left: 根据春运客流制作的迁徙图, right: 春运旅客从哪里流向哪里？}
+  - {left: 天王星的观测位置和计算位置, right: 天体的实际轨道与预测相符吗？}

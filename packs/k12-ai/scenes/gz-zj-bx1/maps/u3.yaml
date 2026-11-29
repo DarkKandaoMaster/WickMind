@@ -1,0 +1,9 @@
+# scenegen 生成（tools/scenegen/images.py）：浙教版 必修 1 第三章 算法的程序实现 闯关地图
+image: img/map-u3.webp
+style: teen
+intro: 欢迎来到算法群岛！跟小灯一起拆解难题、编写程序，让停转的齿轮动起来吧！
+levels:
+- {lesson: u3-1, x: 25.0, y: 76.0}
+- {lesson: u3-2, x: 52.0, y: 59.0}
+- {lesson: u3-3, x: 79.0, y: 46.0}
+chest: {x: 89.0, y: 35.0}

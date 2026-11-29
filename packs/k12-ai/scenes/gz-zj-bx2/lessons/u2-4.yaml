@@ -1,0 +1,40 @@
+# scenegen 生成（tools/scenegen，2026-11-29 20:04）：浙教版 必修 2 2.4 传感与控制
+# 场景：温室实验站里，学生观察滴水后逐渐变湿的土壤，探究灌溉系统怎样根据湿度读数决定何时停水。
+# 构图 t-glass-tablet；热区校验 通过
+# 要手改就删掉第一行的 scenegen 标记（之后流水线不再覆盖这个文件）。
+image: img/u2-4.webp
+style: teen
+intro: 看，滴水管下的土已经湿了一圈。系统怎么知道该继续浇还是停下来？先去玻璃原理板，找出谁在测量，谁在做决定。
+why_hint: 点我可以直接语音提问，比如：如果探头只记录湿度，不参与决定什么时候停水，这还算闭环控制吗？
+summary: 你学会了沿着湿度读数追踪控制过程，也能判断浇水后的测量结果有没有参与下一次决策。
+sticker: {id: loop-designer, title: 闭环设计师}
+activities:
+- id: learn
+  kind: notes
+  core: true
+  entry: {type: object, x: 3.4, y: 28.5, w: 24.9, h: 27.2, skin: glass, label: 原理板, sub: 水泵为何停下}
+  cards:
+  - title: 谁知道土湿了？
+    text: 土壤由干变湿，水泵却不能自己判断该不该停。插在土里的**湿度传感器**把湿度变化转换成电信号，系统由此获得湿度读数。
+    visual: {kind: image, src: img/u2-4-c1.webp}
+  - title: 读数怎样变成动作？
+    text: 湿度是**连续量**，水泵的开或关是**开关量**。控制器把湿度读数与预设阈值比较：低于下限就开泵，达到上限就停泵，两者之间保持原状态。水泵负责执行指令。
+  - title: 关键在于再测一次
+    text: 开泵后，水进入土壤。探头再次测量，**新的湿度读数**返回控制器，影响它下一次的开关决定。这就是**闭环控制**。如果只按固定时长浇水，不根据湿度调整，就是开环控制。
+  - title: 联网后谁做决定？
+    text: 在联网温室中，探头采集湿度属于**感知层**，无线网络传送读数属于**网络层**，温室管理应用查看湿度记录属于**应用层**。开关泵的判断也可以在温室本地完成。
+  - title: 动手试试
+    text: 设想探头仍把读数传到管理应用，水泵却只按定时器启停。试着指出：数据传到了哪里？哪一段联系断开，使湿度读数不再构成**控制反馈**？
+- id: play
+  kind: play
+  core: true
+  game: gz-zj-bx2-u2-4
+  entry: {type: object, x: 76.4, y: 39.6, w: 14.6, h: 11.5, skin: screen, label: 排流程, sub: 还原灌溉闭环}
+- id: code
+  kind: code
+  entry: {type: bubble, x: 36.0, y: 22.0, icon: code, label: 写代码, sub: Python · 自动判题}
+- id: quiz
+  kind: quiz
+  core: true
+  count: 5
+  entry: {type: bubble, x: 55.0, y: 22.0, icon: question, label: 测一测, sub: 辨认感知与反馈}

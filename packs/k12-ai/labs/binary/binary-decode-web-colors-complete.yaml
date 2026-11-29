@@ -1,0 +1,78 @@
+id: binary-decode-web-colors-complete
+topic: binary
+title: 解读网页颜色码
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  帮校刊编辑把网页颜色码换成调色板需要的红、绿、蓝三个十进制数值。颜色码的格式是 #RRGGBB，井号后每两位表示一种颜色的强度。请按位权换算：左边一位的权是 16，右边一位的权是 1，字母 A～F 依次表示 10～15。例如，#1E90FF 的红色分量是 1×16+14=30，整行应输出 30 144 255。
+
+  输入：第一行是颜色码个数（1～10 的整数）。接下来每行一个颜色码，均由 # 和六个十六进制字符组成，字母只用大写。
+
+  输出：按输入顺序，每个颜色码输出一行，依次写出红、绿、蓝三个十进制整数，用一个空格分隔。
+starter: |
+  def decode_pair(pair):
+      digits = '0123456789ABCDEF'
+      high = digits.index(pair[0])
+      low = digits.index(pair[1])
+      # TODO：把左右两位的值按各自的位权合起来
+      return 0
+
+  count = int(input())
+  for color_number in range(count):
+      color = input()
+      print(decode_pair(color[1:3]), decode_pair(color[3:5]), decode_pair(color[5:7]))
+solution: |
+  def decode_pair(pair):
+      digits = '0123456789ABCDEF'
+      high = digits.index(pair[0])
+      low = digits.index(pair[1])
+      return high * 16 + low
+
+  count = int(input())
+  for color_number in range(count):
+      color = input()
+      print(decode_pair(color[1:3]), decode_pair(color[3:5]), decode_pair(color[5:7]))
+tests:
+- name: 校刊示例色
+  stdin: |
+    1
+    #1E90FF
+  expected: |
+    30 144 255
+- name: 纯红与纯蓝的分量顺序
+  stdin: |
+    2
+    #FF0000
+    #0000FF
+  expected: |
+    255 0 0
+    0 0 255
+- name: 只含数字的颜色码
+  stdin: |
+    1
+    #123456
+  expected: |
+    18 52 86
+- name: 全黑与全白的边界
+  stdin: |
+    2
+    #000000
+    #FFFFFF
+  hidden: true
+  expected: |
+    0 0 0
+    255 255 255
+- name: 同一字母出现在不同数位
+  stdin: |
+    1
+    #0AA0AA
+  hidden: true
+  expected: |
+    10 160 170
+compare: trim
+hints:
+- digits 里的字符从 0 开始编号，所以 A 的位置是 10，F 的位置是 15。
+- 比较 0A 和 A0：前者表示 10 个一，后者表示 10 个十六。
+time_limit_ms: 1000

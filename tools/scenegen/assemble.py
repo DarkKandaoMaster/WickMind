@@ -54,7 +54,9 @@ def scene_yaml(tb, lesson, pd: dict, img: dict) -> tuple[dict, list[str]]:
         if e["type"] == "object":
             entry = Flow(type="object", x=e["x"], y=e["y"], w=e["w"], h=e["h"], skin=e["skin"], label=a["label"], sub=a["sub"])
         else:
-            entry = Flow(type="bubble", x=e["x"], y=e["y"], icon=ICON[kind], label=a["label"], sub=a["sub"])
+            # 写代码入口一律用统一文案（策划自拟的文案可能和实际出的编程题对不上）
+            label, sub = (CODE_LABEL, CODE_SUB) if kind == "code" else (a["label"], a["sub"])
+            entry = Flow(type="bubble", x=e["x"], y=e["y"], icon=ICON[kind], label=label, sub=sub)
         act: dict = {"id": aid, "kind": kind}
         if topic != first:
             act["topic"] = topic
@@ -113,7 +115,16 @@ def scene_yaml(tb, lesson, pd: dict, img: dict) -> tuple[dict, list[str]]:
     return data, notes
 
 
-CODE_LABEL, CODE_SUB = "写代码", "Python · 自动判题"
+def _code_text() -> tuple[str, str]:
+    """"写代码"入口的统一文案：取通用场景 scenes/_defaults.yaml（teen）里 code 活动的 label / sub，全站一处来源。"""
+    import yaml
+
+    d = yaml.safe_load((PACK_DIR / "scenes" / "_defaults.yaml").read_text(encoding="utf-8"))
+    e = next(a["entry"] for a in d["teen"]["activities"] if a.get("kind") == "code")
+    return e["label"], e["sub"]
+
+
+CODE_LABEL, CODE_SUB = _code_text()
 
 
 def code_activity(pd: dict, img: dict, entries: dict, acts: list[dict], first: str) -> tuple[dict | None, str | None]:

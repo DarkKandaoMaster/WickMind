@@ -1,0 +1,114 @@
+id: python-basics-sensor-request-log-complete
+topic: python-basics
+title: 温室传感器上报
+mode: complete
+lang: py
+profiles:
+- p4
+goal: |
+  请帮温室管理员从请求地址中找出每个传感器最后一次有效上报的读数。只有路径为 /input 且同时带有 id 和 val 的请求才有效。例如，先收到 /input?id=1&val=22.5，再收到 /input?val=23&id=1，最后只保留编号 1 的读数 23.0。
+
+  输入：第一行是请求数 n（1～20），接下来 n 行按时间先后各写一个地址，不含空格。地址由路径和可选的“?参数串”组成。参数串由一项或多项“名称=值”用 & 连接，名称不重复，顺序不限。id 若出现一定是正整数，val 若出现一定是非负整数或一位小数，其他参数忽略。
+
+  输出：每遇到一条无效请求，单独输出一行 error，不改动已有读数。处理完后按编号数值从小到大，每行输出编号和最后保留的读数，中间用一个空格，读数保留 1 位小数。没有有效请求时不输出汇总行。
+starter: |
+  def read_params(address_parts):
+      params = {}
+      if len(address_parts) == 2:
+          for item in address_parts[1].split('&'):
+              name, value = item.split('=')
+              # TODO：把这个参数的名称和对应的值存进字典
+              pass
+      return params
+
+  count = int(input())
+  latest = {}
+  for index in range(count):
+      address_parts = input().split('?')
+      params = read_params(address_parts)
+      # TODO：判断路径是否正确，并检查两个需要的参数是否都在
+      valid = False
+      if valid:
+          sensor_id = int(params['id'])
+          # TODO：用本次读数更新这个编号的记录
+          pass
+      else:
+          print('error')
+  for sensor_id in sorted(latest):
+      print(sensor_id, f"{latest[sensor_id]:.1f}")
+solution: |
+  def read_params(address_parts):
+      params = {}
+      if len(address_parts) == 2:
+          for item in address_parts[1].split('&'):
+              name, value = item.split('=')
+              params[name] = value
+      return params
+
+  count = int(input())
+  latest = {}
+  for index in range(count):
+      address_parts = input().split('?')
+      params = read_params(address_parts)
+      valid = address_parts[0] == '/input' and 'id' in params and 'val' in params
+      if valid:
+          sensor_id = int(params['id'])
+          latest[sensor_id] = float(params['val'])
+      else:
+          print('error')
+  for sensor_id in sorted(latest):
+      print(sensor_id, f"{latest[sensor_id]:.1f}")
+tests:
+- name: 换序上报并更新
+  stdin: |
+    2
+    /input?id=1&val=22.5
+    /input?val=23&id=1
+  expected: |
+    1 23.0
+- name: 路径不对或缺少参数
+  stdin: |
+    4
+    /input?id=3&val=16
+    /input-old?id=3&val=99
+    /input?id=3
+    /input?val=10
+  expected: |
+    error
+    error
+    error
+    3 16.0
+- name: 忽略其他参数并按编号排序
+  stdin: |
+    2
+    /input?room=east&id=10&val=8.5
+    /input?val=9&room=west&id=2
+  expected: |
+    2 9.0
+    10 8.5
+- name: 所有请求都无效
+  stdin: |
+    3
+    /input
+    /status
+    /input?room=north
+  hidden: true
+  expected: |
+    error
+    error
+    error
+- name: 读数更新为零
+  stdin: |
+    3
+    /input?id=4&val=5.1
+    /input?id=1&val=6
+    /input?val=0&id=4
+  hidden: true
+  expected: |
+    1 6.0
+    4 0.0
+compare: trim
+hints:
+- 不要按参数出现的位置找编号和读数，要看等号左边的名称。
+- 把整数编号当作字典的键，同一编号再次上报时，直接换成新读数就行。
+time_limit_ms: 1000
