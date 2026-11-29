@@ -198,7 +198,7 @@ function BrandPanel({ busy }: { busy: boolean }) {
         <Mascot size={34} onDark state={busy ? "thinking" : "idle"} />
         <div className="flex min-w-0 flex-col leading-tight">
           <span className="text-[16px] font-bold">WickMind · 小灯</span>
-          <span className="truncate text-[12px] text-on-ink-2">K12 到大学的 AI 学习助教</span>
+          <span className="truncate text-[12px] text-on-ink-2">小学到高中的 AI 学习助教</span>
         </div>
       </div>
 
@@ -218,7 +218,7 @@ function BrandPanel({ busy }: { busy: boolean }) {
             <h2 className="fs-36 m-0 font-bold">
               WickMind <span className="text-amber">·</span> 小灯
             </h2>
-            <p className="fs-20 m-0 font-medium text-white">K12 到大学的 AI 学习助教</p>
+            <p className="fs-20 m-0 font-medium text-white">小学到高中的 AI 学习助教</p>
             <p className="fs-14 m-0 max-w-[420px] text-on-ink-2">
               选好学段和教材，按课学习：随时问小灯，让它做动画、讲故事、出练习、带你写代码，回答都标出教材出处，学到哪儿一目了然。
             </p>

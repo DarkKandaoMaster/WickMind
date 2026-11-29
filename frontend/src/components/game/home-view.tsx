@@ -115,8 +115,8 @@ export function GameHome({ gameStyle }: { gameStyle: SceneStyle }) {
       cont && !cont.allDone
         ? `${hi}今天接着闯「${cont.unit.title}」吧，下一关是${cont.lesson.number}「${cont.lesson.title}」。`
         : cont
-          ? `${hi}这本书的关卡你都闯过啦！去地图上挑一关再玩玩，或者按住黄色按钮问我。`
-          : `${hi}想学什么，就按住黄色按钮问我。`;
+          ? `${hi}这本书的关卡你都闯过啦！去地图上挑一关再玩玩。有问题按住黄色按钮说，或者直接打字问我。`
+          : `${hi}想学什么，按住黄色按钮说，或者直接打字问我。`;
     setCaption(text);
     void say(text, { profileId });
   }, [textbook, cont, name, profileId]);

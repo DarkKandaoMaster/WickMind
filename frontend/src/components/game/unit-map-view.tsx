@@ -22,6 +22,7 @@ import { Hud, Ribbon, RoundButton, StarPill } from "./hud";
 import { BackIcon, HomeIcon, NextIcon } from "./icons";
 import { LevelMap, type LevelView } from "./level-map";
 import { CallSheet, LampGuide, freeCallSession, useLampCall } from "./lamp-guide";
+import { AskScreen, useAskLamp } from "./ask-screen";
 import { cn } from "@/lib/utils";
 
 const mapCache = new Map<string, UnitMap | null>();
@@ -147,6 +148,9 @@ export function UnitMapView({ gameStyle }: { gameStyle: SceneStyle }) {
   }, [caption]);
 
   const { call, start, close, blocked } = useLampCall(freeCallSession);
+  // 打字问小灯：和通话同一个按学段复用的自由提问会话（同首页）
+  const askLamp = useAskLamp(freeCallSession);
+  const examples = useLearning((s) => s.profile?.examples);
 
   const goUnit = (id: string) => {
     setMenu(false);
@@ -239,7 +243,9 @@ export function UnitMapView({ gameStyle }: { gameStyle: SceneStyle }) {
           if (blocked) speak(blocked);
           else void start().then((err) => err && speak(err));
         }}
+        onType={askLamp.ask}
       />
+      <AskScreen ctl={askLamp} teen={teen} suggestions={examples?.slice(0, 4)} />
       <CallSheet call={call} onClose={close} />
       {menu && <div className={cn("g-mask")} style={{ background: "transparent", backdropFilter: "none", zIndex: 15 }} onClick={() => setMenu(false)} />}
     </GameRoot>

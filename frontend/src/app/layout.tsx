@@ -5,7 +5,7 @@ import "./game.css";
 
 export const metadata: Metadata = {
   title: "WickMind · 小灯",
-  description: "WickMind · 小灯：从小学到大学、按你的教材上课的 AI 学习助教——对话问答、动画演示、绘本、练习、编程与讲义，回答标注教材出处。",
+  description: "WickMind · 小灯：从小学到高中、按你的教材上课的 AI 学习助教——对话问答、动画演示、绘本、练习、编程与讲义，回答标注教材出处。",
 };
 
 export const viewport: Viewport = {
