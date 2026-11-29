@@ -1,0 +1,96 @@
+# K12 教学微视频清单（tools/k12video/scripts/build_index.py 生成，勿手改；源头是 tools/k12video/videos.yaml）。
+# mp4 不进 git（部署单独同步），封面 jpg 入 git。topics = syllabus 知识点 id，profiles = 适用学段。
+videos:
+- id: what-is-ai-p1
+  title: 什么是人工智能
+  summary: 智能音箱怎么听得懂"放一首儿歌"？小灯带小朋友认识会"听、看、判断"的机器，知道机器是看了很多例子才学会的。
+  topics:
+  - what-is-ai
+  - ai-around-us
+  profiles:
+  - p1
+  - p2
+  file: what-is-ai-p1.mp4
+  poster: what-is-ai-p1.jpg
+  duration_s: 84.7
+- id: sorting-p2
+  title: 冒泡排序：大的往后冒
+  summary: 小动物举着 5、2、4、1 排队拍照，跟小灯一步步做冒泡排序：两两比较、前面大就交换，看最大的数怎样"冒"到最后。
+  topics:
+  - sorting
+  profiles:
+  - p2
+  file: sorting-p2.mp4
+  poster: sorting-p2.jpg
+  duration_s: 95.4
+- id: pixels-p1
+  title: 图片里的小格子：像素
+  summary: 把照片放大再放大，会看到一个个小方格——像素。小灯用一张黑白笑脸演示：涂黑记 1、留白记 0，图片就变成了一串数字。
+  topics:
+  - pixels
+  profiles:
+  - p1
+  - p2
+  file: pixels-p1.mp4
+  poster: pixels-p1.jpg
+  duration_s: 79.7
+- id: searching-p2
+  title: 猜数游戏：二分查找
+  summary: 松鼠想了 1～100 中的一个数，只说"大了""小了"。比一比一个一个猜和每次猜中间，看二分查找怎样一次砍掉一半、最多 7 次猜中。
+  topics:
+  - searching
+  profiles:
+  - p2
+  file: searching-p2.mp4
+  poster: searching-p2.jpg
+  duration_s: 96.6
+- id: classify-p3
+  title: 机器怎么学会分类：k 近邻
+  summary: 智能秤怎么分清苹果和橘子？把水果变成特征坐标上的点，用"看最近的 3 个邻居、少数服从多数"判断新水果，理解机器学习"从带答案的数据里找规律"。
+  topics:
+  - how-machines-learn
+  - features
+  - knn
+  - classification-regression
+  profiles:
+  - p3
+  - p4
+  file: classify-p3.mp4
+  poster: classify-p3.jpg
+  duration_s: 100.3
+- id: decision-tree-p3
+  title: 决策树：先问哪个问题
+  summary: 用 8 天的天气记录预测游客来不来：比较"先问天气"和"先问风"哪个分得更干净，一步步长出一棵决策树，再用它做预测，顺带认识过拟合。
+  topics:
+  - decision-tree
+  profiles:
+  - p3
+  - p4
+  file: decision-tree-p3.mp4
+  poster: decision-tree-p3.jpg
+  duration_s: 103.1
+- id: neuron-p4
+  title: 人工神经元：加权求和再激活
+  summary: 从大脑神经细胞讲到人工神经元：用"周末去不去爬山"的例子算一遍加权求和、偏置和阶跃激活，理解训练就是调整权重和偏置。
+  topics:
+  - neuron
+  - perceptron
+  - neural-network
+  profiles:
+  - p4
+  file: neuron-p4.mp4
+  poster: neuron-p4.jpg
+  duration_s: 115.1
+- id: llm-p4
+  title: 大模型怎样一个字一个字地说话
+  summary: 大模型的核心是"根据前文预测下一个词元"：看它给候选字打分、接龙式自回归生成，再了解词元、训练、注意力，以及为什么会有幻觉。
+  topics:
+  - llm
+  - tokenization
+  - attention
+  profiles:
+  - p3
+  - p4
+  file: llm-p4.mp4
+  poster: llm-p4.jpg
+  duration_s: 95.8

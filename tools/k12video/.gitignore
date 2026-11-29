@@ -1,0 +1,10 @@
+node_modules/
+out/
+抽帧/
+# 字体（Noto Sans SC 可变字体约 17 MB，OFL）：见 README「准备」从本机复制
+public/fonts/
+# 旁白 mp3 与课程包插画副本：由 scripts/tts.py、scripts/sync_assets.py 生成
+public/audio/
+public/img/
+scripts/raw/
+scripts/__pycache__/

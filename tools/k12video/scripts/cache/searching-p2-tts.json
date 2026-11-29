@@ -1,0 +1,58 @@
+{
+ "s1": {
+  "sig": "4a1565e45b1392d86ffc3343841a524b4c358941",
+  "seconds": 8.581,
+  "chars": 30
+ },
+ "s2": {
+  "sig": "37b8133dcd324f0221624e950fcbd06dda6f9667",
+  "seconds": 8.922,
+  "chars": 29
+ },
+ "s3": {
+  "sig": "f304be698ca1be5dad6365037931efced4428b93",
+  "seconds": 9.259,
+  "chars": 32
+ },
+ "s4": {
+  "sig": "99f2b504ba986167a7261bf1510cabcc02d8d76f",
+  "seconds": 5.478,
+  "chars": 20
+ },
+ "s5": {
+  "sig": "a038127411b109061b4e47b26bc3698d6eb40cfd",
+  "seconds": 9.577,
+  "chars": 29
+ },
+ "s6": {
+  "sig": "4292ba57b9f9e55ae407fa66301769a35be26750",
+  "seconds": 9.875,
+  "chars": 31
+ },
+ "s7": {
+  "sig": "85a57da584cb1ecee8e0e1a1d43c4158e9029ab1",
+  "seconds": 6.585,
+  "chars": 18
+ },
+ "s8": {
+  "sig": "a89a8cb9a98db50692d7c9149d3984cedf768b8d",
+  "seconds": 5.511,
+  "chars": 19
+ },
+ "s9": {
+  "sig": "e97adf53be73bd2e74a8f5ffd4791259f3a5983e",
+  "tempo": 1.0,
+  "seconds": 10.393,
+  "chars": 37
+ },
+ "s10": {
+  "sig": "833ce0ebbd16220f448bcfa3d152ee78f85b915c",
+  "seconds": 5.499,
+  "chars": 22
+ },
+ "s11": {
+  "sig": "f314aa309e11d24d001ff9228502e9570be58d07",
+  "seconds": 6.3,
+  "chars": 22
+ }
+}
