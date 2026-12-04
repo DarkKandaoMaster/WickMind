@@ -1,7 +1,8 @@
 """WickMind 决赛答辩 PPT v6（学术汇报版）构建脚本。
 
 依据：提交材料/PPT/v6/spec.md；备注：提交材料/PPT/决赛讲稿-专业版-v3.md（## 01～## 12）。
-用法（仓库根目录）：python 提交材料/PPT/v6/build/build_v6.py [--theme light|dark] [--no-render]
+用法（仓库根目录）：python 提交材料/PPT/v6/build/build_v6.py [--theme light|dark] [--variant text|pic] [--no-render]
+--variant pic = 图文版（截图做主角，页 02～08、11 换版式）→ v6/WickMind-决赛答辩PPT-v6-图文.pptx，渲染图 _render_pic/。
 产出：light（默认）→ v6/WickMind-决赛答辩PPT-v6.pptx，渲染图 v6/build/_render/；
       dark → v6/WickMind-决赛答辩PPT-v6-深色.pptx，渲染图 v6/build/_render_dark/（page-XX.png 与 montage.png）。
 两版版式、文字、字号完全相同，只换内容页配色（THEMES）；封面与结尾都用赛事浅色底图，配色不变。
@@ -207,30 +208,74 @@ def crop_size(path, crop):
         return (x1 - x0) * im.width, (y1 - y0) * im.height
 
 
-def shot(slide, path, x, y, w=None, h=None, crop=None, dpi=220):
-    """按归一化坐标裁切，保持比例；只给 w 或 h，另一边按比例算。返回 (x, y, w, h)。"""
-    cw, ch = crop_size(path, crop)
-    if w is None:
-        w = h * cw / ch
-    elif h is None:
-        h = w * ch / cw
-    else:
-        assert abs(w / h - cw / ch) < 0.01, ("比例不符", path)
+def load(path, crop=None):
+    """读图并按归一化坐标裁切，返回 RGB 的 PIL 图。"""
     with Image.open(path) as im:
         im = im.convert("RGB")
         if crop:
             x0, y0, x1, y1 = crop
             im = im.crop((round(x0 * im.width), round(y0 * im.height), round(x1 * im.width), round(y1 * im.height)))
-        tw = int(w * dpi)
-        if im.width > tw:
-            im = im.resize((tw, round(im.height * tw / im.width)), Image.Resampling.LANCZOS)
-        buf = BytesIO()
-        im.save(buf, "PNG", optimize=True)
+        return im
+
+
+def place(slide, im, x, y, w=None, h=None, dpi=220):
+    """把 PIL 图按原比例放到页面上（只给 w 或 h），加细边框。返回 (x, y, w, h)。"""
+    if w is None:
+        w = h * im.width / im.height
+    elif h is None:
+        h = w * im.height / im.width
+    else:
+        assert abs(w / h - im.width / im.height) < 0.01, "比例不符"
+    tw = int(w * dpi)
+    if im.width > tw:
+        im = im.resize((tw, round(im.height * tw / im.width)), Image.Resampling.LANCZOS)
+    buf = BytesIO()
+    im.save(buf, "PNG", optimize=True)
     buf.seek(0)
     pic = slide.shapes.add_picture(buf, Inches(x), Inches(y), Inches(w), Inches(h))
     pic.line.color.rgb = rgb(BORDER)
     pic.line.width = Pt(1)
     return x, y, w, h
+
+
+def shot(slide, path, x, y, w=None, h=None, crop=None, dpi=220):
+    """按归一化坐标裁切，保持比例；只给 w 或 h，另一边按比例算。返回 (x, y, w, h)。"""
+    return place(slide, load(path, crop), x, y, w, h, dpi)
+
+
+def side_by_side(parts, gap_px=12):
+    """多张图等高左右拼成一张（中间留白缝）。parts = [(path, crop), ...]"""
+    ims = [load(p, c) for p, c in parts]
+    hh = min(i.height for i in ims)
+    ims = [i.resize((round(i.width * hh / i.height), hh), Image.Resampling.LANCZOS) for i in ims]
+    out = Image.new("RGB", (sum(i.width for i in ims) + gap_px * (len(ims) - 1), hh), "#" + hexof(BG))
+    x = 0
+    for i in ims:
+        out.paste(i, (x, 0))
+        x += i.width + gap_px
+    return out
+
+
+def rich(slide, x, y, w, h, runs, align="l", anchor="m", sf=SAFETY):
+    """一行多段不同字号 / 颜色的文字：runs = [(text, size, bold, color), ...]。"""
+    need = sum(width_in(t, sz, b) for t, sz, b, _ in runs) * sf
+    assert need <= w + 1e-6, f"框宽不足：{runs} 需 {need:.2f} in，框 {w:.2f} in"
+    assert max(sz for _, sz, _, _ in runs) * 1.25 / 72 <= h + 0.02, ("框高不足", runs)
+    for _, sz, _, _ in runs:
+        assert sz >= 20, runs
+    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.auto_size = MSO_AUTO_SIZE.NONE
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    tf.vertical_anchor = {"t": MSO_ANCHOR.TOP, "m": MSO_ANCHOR.MIDDLE, "b": MSO_ANCHOR.BOTTOM}[anchor]
+    p = tf.paragraphs[0]
+    p.alignment = {"l": PP_ALIGN.LEFT, "c": PP_ALIGN.CENTER, "r": PP_ALIGN.RIGHT}[align]
+    for t, sz, b, col in runs:
+        r = p.add_run()
+        r.text = t
+        set_font(r, sz, b, col)
+    return tb
 
 
 def picture(slide, path, x, y, w=None, h=None):
@@ -630,6 +675,224 @@ def page11(s):
     flow(s, top + ch + fg, fh, items, gap=0.75, box_w=2.35)
 
 
+
+# ---------------------------------------------------------------- 图文版（--variant pic）：截图做主角，文字放一侧，正文 ≥ 24 pt
+SCENE_P, SCENE_H = S4 / "03-场景课-小学.png", S4 / "04-场景课-高中.png"
+
+
+def _cols_with_shots(s, cols, ims, title_size, top_pad=0.0):
+    """三列：上方截图（同高，按最宽的一张定高）+ 序号 + 小标题 + 一行。"""
+    gx = 0.3
+    cw = (CW - 2 * gx) / 3
+    ih = min(cw / max(i.width / i.height for i in ims), 2.2)
+    hn, g0, g1, ht, g2, hl = 1.08, 0.3, 0.12, 0.62, 0.22, 0.5
+    H = ih + g0 + hn + g1 + ht + g2 + hl
+    top = CY - H / 2 + top_pad
+    for i, ((num, title, desc), im) in enumerate(zip(cols, ims)):
+        x = M + i * (cw + gx)
+        iw = ih * im.width / im.height
+        place(s, im, x + (cw - iw) / 2, top, h=ih)
+        y = top + ih + g0
+        tx, tw = x - gx / 2, cw + gx      # 文字框伸进列缝（居中排，列间无竖线）
+        text(s, tx, y, tw, hn, num, 60, bold=True, color=BLUE, align="c")
+        text(s, tx, y + hn + g1, tw, ht, title, title_size, bold=True, align="c")
+        text(s, tx, y + hn + g1 + ht + g2, tw, hl, desc, 24, color=GRAY, align="c")
+
+
+def pic02(s):
+    cols = [("01", "学段跨度大", "小学重体验，高中重原理"),
+            ("02", "教材版本多", "4 个学段，25 本教材"),
+            ("03", "缺乏学习引导", "通用对话门槛高")]
+    ims = [side_by_side([(SCENE_P, (.02, 0, .58, 1)), (SCENE_H, (.02, 0, .58, 1))]),
+           load(G / "动画与面板/07-面板-kid-换学段教材-1366.png", (.157, .435, .665, .909)),
+           load(G / "打字问小灯/02-小学-问小灯回答.png", (.15, .04, .83, .58))]
+    _cols_with_shots(s, cols, ims, 32)
+
+
+def pic03(s):
+    H = 5.3
+    top = CY - H / 2
+    fh, fg = 0.5, 0.18
+    iw = CW * 0.67
+    im = load(S4 / "02-闯关地图-小学.png")
+    ih = min(iw * im.height / im.width, H - fh - fg)
+    iw = ih * im.width / im.height
+    steps = ("选择学段", "选择教材", "单元地图", "课时场景", "课内提问")
+    runs = []
+    for i, t in enumerate(steps):
+        runs.append((t, 24, True, NAVY))
+        if i < len(steps) - 1:
+            runs.append(("  →  ", 24, True, BLUE))
+    rich(s, M, top, CW, fh, runs, align="l")
+    place(s, im, M, top + fh + fg, h=ih)
+    rx = M + iw + 0.5
+    rw = SW - M - rx
+    metrics = [("7", "本教材"), ("40", "张单元地图"), ("138", "节场景课")]
+    by = top + fh + fg
+    rh = ih / 3
+    for i, (num, unit) in enumerate(metrics):
+        ry = by + i * rh
+        blk = 0.96 + 0.46
+        y0 = ry + (rh - blk) / 2
+        text(s, rx, y0, rw, 0.96, num, 54, bold=True, color=BLUE, align="c")
+        text(s, rx, y0 + 0.96, rw, 0.46, unit, 24, color=NAVY, align="c")
+
+
+def pic04(s):
+    gx = 0.45
+    iw = (CW - gx) / 2
+    crops = [(SCENE_P, (.10, 0, .94, 1), "小学：冒泡排序"), (SCENE_H, (.09, 0, .93, 1), "高中：决策树")]
+    ims = [load(p, c) for p, c, _ in crops]
+    cap_g, cap_h, mg, mh = 0.06, 0.36, 0.3, 0.72
+    ih = max(i.height / i.width for i in ims) * iw
+    if ih + cap_g + cap_h + mg + mh > 5.05:
+        ih = 5.05 - (cap_g + cap_h + mg + mh)
+    iw = min(ih * i.width / i.height for i in ims)
+    H = ih + cap_g + cap_h + mg + mh
+    top = CY - H / 2
+    x0 = M + (CW - (2 * iw + gx)) / 2
+    for k, (im, (_, _, cap)) in enumerate(zip(ims, crops)):
+        x = x0 + k * (iw + gx)
+        place(s, im, x, top, w=iw)
+        text(s, x, top + ih + cap_g, iw, cap_h, cap, 18, color=GRAY, align="c", caption=True)
+    y = top + ih + cap_g + cap_h + mg
+    bx, bw = x0 - gx / 2, iw + gx          # 指标文字框以各自截图为中心，左右各伸半个列缝
+    rich(s, bx, y, bw, mh, [("知识点  ", 24, False, NAVY), ("9 / 28 / 47 / 54", 36, True, BLUE)], align="c")
+    rich(s, bx + iw + gx, y, bw, mh,
+         [("回答上限  ", 24, False, NAVY), ("200 → 1200", 36, True, BLUE), (" 字", 24, False, NAVY)], align="c")
+
+
+def pic05(s):
+    items = [("场景入口", "讲解、动画、活动"), ("语音引导", "配音与字幕"), ("完成激励", "完成活动，点亮关卡")]
+    tw = max(max(width_in(t, 28, True), width_in(d, 24)) for t, d in items) * SAFETY
+    rw = tw + 0.62
+    iw = CW - rw - 0.45
+    path = S4 / "03-场景课-小学.png"
+    im = load(path)
+    ih = iw * im.height / im.width
+    top = CY - ih / 2
+    place(s, im, M, top, w=iw)
+    for n, (fx, fy) in enumerate([(0.12, 0.165), (0.447, 0.80), (0.953, 0.135)], 1):
+        badge_num(s, M + fx * iw, top + fy * ih, n)
+    rx = SW - M - rw
+    ih_item = 1.1
+    gap = (ih - 3 * ih_item) / 2
+    for i, (t, d) in enumerate(items):
+        y = top + i * (ih_item + gap)
+        badge_num(s, rx + 0.25, y + 0.28, i + 1, ring=BG)
+        text(s, rx + 0.62, y, rw - 0.62, 0.56, t, 28, bold=True)
+        text(s, rx + 0.62, y + 0.6, rw - 0.62, 0.5, d, 24, color=GRAY)
+
+
+def pic06(s):
+    cells = [("对话问答", G / "打字问小灯/02-小学-问小灯回答.png", (.15, .04, .83, .58)),
+             ("讲解动画", S4 / "08-看动画-小学新版.png", (.04, .02, .96, .89)),
+             ("绘本", S4 / "09-听故事.png", (.18, .188, .82, .794)),
+             ("练习", S4 / "10-考考你-完整题面.png", (.02, .02, .98, .83)),
+             ("编程", G / "写代码/高中-决策树-3-提交通过.png", (.126, .346, .716, .904)),
+             ("学习资料", G / "学习资料/02-小学高年级-资料面板-讲义预览.png", (.16, .055, .83, .75))]
+    gx, gy = 0.25, 0.3
+    cw = (CW - 2 * gx) / 3
+    nh, g1 = 0.55, 0.1
+    ims = [load(p, c) for _, p, c in cells]
+    ih = min(cw / max(i.width / i.height for i in ims), (5.3 - gy) / 2 - (g1 + nh))
+    rowh = ih + g1 + nh
+    top = CY - (2 * rowh + gy) / 2
+    for k, ((name, _, _), im) in enumerate(zip(cells, ims)):
+        r, col = divmod(k, 3)
+        x = M + col * (cw + gx)
+        y = top + r * (rowh + gy)
+        iw = ih * im.width / im.height
+        place(s, im, x + (cw - iw) / 2, y, h=ih)
+        text(s, x, y + ih + g1, cw, nh, name, 26, bold=True, align="c")
+
+
+def pic07(s):
+    H = 5.3
+    top = CY - H / 2
+    im = load(S4 / "13-实时通话.png", (.26, .105, .76, .90))
+    cite = "浙教版 选必 4 · 2.4 决策树 · 第 58 页"
+    bw = width_in(cite, 24, True) * 1.15 + 0.5     # LibreOffice 中英混排会多出空隙，余量放大
+    iw = min(CW - bw - 0.45, CW * 0.42)
+    ih = iw * im.height / im.width
+    if ih > H:
+        ih = H
+        iw = ih * im.width / im.height
+    place(s, im, M, CY - ih / 2, w=iw)
+    rx = SW - M - bw
+    # 竖排流程
+    steps = ("提问", "课时上下文", "召回与重排序", "阈值判定", "回答附出处")
+    fw = max(width_in(t, 24, True) for t in steps) * SAFETY + 0.5
+    fbh, fag = 0.56, 0.26
+    bh = 1.2
+    fh = len(steps) * fbh + (len(steps) - 1) * fag
+    gap = H - fh - bh
+    y = top
+    for i, t in enumerate(steps):
+        rect(s, rx, y, fw, fbh, fill=LIGHT, line=BORDER, paras=[P(t, 24, True)])
+        if i < len(steps) - 1:
+            line(s, rx + fw / 2, y + fbh + 0.03, rx + fw / 2, y + fbh + fag - 0.03)
+        y += fbh + fag
+    # 流程右侧：2.4 s 指标
+    mx = rx + fw + 0.45
+    mw = SW - M - mx
+    my = top + fh / 2 - (1.08 + 0.5) / 2 - 0.3
+    text(s, mx, my, mw, 1.08, "2.4 s", 60, bold=True, color=BLUE, align="c")
+    text(s, mx, my + 1.08, mw, 0.5, "通话接通（实测）", 24, color=NAVY, align="c")
+    # 出处框 + 小灯
+    by = top + fh + gap
+    rect(s, rx, by, bw, bh, fill=LIGHT, line=BORDER,
+         paras=[P("出处", 20, False, GRAY), P(cite, 24, True, NAVY)], align="l", pad=0.25, space=6, sf=1.15)
+    mascot = 0.9
+    picture(s, ASSETS / "mascot_listening.png", rx + bw - 1.15, by - mascot + 0.1, w=mascot)
+
+
+def pic08(s):
+    formula = "m ← m + α · (x − m)"
+    rw = width_in(formula, 36) * 1.06 + 0.05
+    iw = CW - rw - 0.5
+    im = load(S4 / "06-知识星图.png", (.28, .12, .99, .92))
+    ih = iw * im.height / im.width
+    if ih > 5.3:
+        ih = 5.3
+        iw = ih * im.width / im.height
+        rw = CW - iw - 0.5
+    place(s, im, M, CY - ih / 2, w=iw)
+    rx = SW - M - rw
+    rh = 0.5
+    alpha = [("本课练习", "α 0.8"), ("练习 · 编程", "α 0.5"), ("小游戏 · 动画", "α ≤ 0.2")]
+    rec = [("属于当前教材", "+2"), ("薄弱点的先修", "+1.5"), ("已部分学习", "+1")]
+    fh, g1, gmid, th, g2 = 0.72, 0.12, 0.45, 0.56, 0.1
+    H = fh + g1 + 3 * rh + gmid + th + g2 + 3 * rh
+    y = CY - H / 2
+    text(s, rx, y, rw, fh, formula, 36, color=NAVY, sf=1.06)
+    y += fh + g1
+
+    def rows(y, data):
+        for j, (k, v) in enumerate(data):
+            if j:
+                hline(s, rx, y, rw)
+            text(s, rx, y, rw * 0.62, rh, k, 24, color=NAVY)
+            text(s, rx + rw * 0.62, y, rw * 0.38, rh, v, 24, bold=True, color=BLUE, align="r")
+            y += rh
+        return y
+
+    y = rows(y, alpha)
+    hline(s, rx, y + gmid / 2, rw, color=BLUE, weight=1.5)
+    y += gmid
+    text(s, rx, y, rw, th, "推荐下一关", 28, bold=True)
+    y += th + g2
+    rows(y, rec)
+
+
+def pic11(s):
+    cols = [("01", "教材主线", "按教材组织课时"), ("02", "可溯源答疑", "回答附教材出处"), ("03", "课前生成与审核", "课上直接可用")]
+    ims = [load(S4 / "05-过关-小学.png", (.14, .21, .86, .78)),
+           load(S4 / "13-实时通话.png", (.35, .14, .64, .62)),
+           load(S4 / "20-游戏-排序交换.png", (.20, .17, .80, .78))]
+    _cols_with_shots(s, cols, ims, 30)
+
+
 PAGES = [
     (page01, None, None),
     (page02, "01 问题背景", "人工智能通识课教学面临三方面挑战"),
@@ -661,12 +924,19 @@ def speech_sections():
     return out
 
 
-def set_theme(name):
-    global OUT, RENDER
+PIC = {2: pic02, 3: pic03, 4: pic04, 5: pic05, 6: pic06, 7: pic07, 8: pic08, 11: pic11}
+VARIANT = "text"
+
+
+def set_theme(name, variant="text"):
+    """name：配色（light / dark）；variant：text = v6 原版，pic = 图文版（截图做主角）。"""
+    global OUT, RENDER, VARIANT
     C.clear()
     C.update(THEMES[name])
-    OUT = V6 / ("WickMind-决赛答辩PPT-v6.pptx" if name == "light" else "WickMind-决赛答辩PPT-v6-深色.pptx")
-    RENDER = HERE / ("_render" if name == "light" else "_render_dark")
+    VARIANT = variant
+    suffix = ("-图文" if variant == "pic" else "") + ("-深色" if name == "dark" else "")
+    OUT = V6 / f"WickMind-决赛答辩PPT-v6{suffix}.pptx"
+    RENDER = HERE / ("_render" + ("_pic" if variant == "pic" else "") + ("_dark" if name == "dark" else ""))
 
 
 def build():
@@ -675,6 +945,8 @@ def build():
     blank = prs.slide_layouts[6]
     notes = speech_sections()
     for n, (fn, label, title) in enumerate(PAGES, 1):
+        if VARIANT == "pic":
+            fn = PIC.get(n, fn)
         s = prs.slides.add_slide(blank)
         if label:
             white_bg(s)
@@ -730,9 +1002,10 @@ def render():
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--theme", choices=sorted(THEMES), default="light")
+    ap.add_argument("--variant", choices=("text", "pic"), default="text")
     ap.add_argument("--no-render", action="store_true")
     a = ap.parse_args()
-    set_theme(a.theme)
+    set_theme(a.theme, a.variant)
     build()
     if not a.no_render:
         render()
