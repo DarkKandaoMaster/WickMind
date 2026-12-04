@@ -1,6 +1,6 @@
 """WickMind 决赛答辩 PPT v6（学术汇报版）构建脚本。
 
-依据：提交材料/PPT/v6/spec.md；备注：提交材料/PPT/决赛讲稿-专业版-v3.md（## 01～## 12）。
+依据：提交材料/PPT/v6/spec.md；备注：提交材料/PPT/决赛讲稿-专业版-v4.md（## 01～## 12）。
 用法（仓库根目录）：python 提交材料/PPT/v6/build/build_v6.py [--theme light|dark] [--variant text|pic] [--no-render]
 --variant pic = 图文版（截图做主角，页 02～08、11 换版式）→ v6/WickMind-决赛答辩PPT-v6-图文.pptx，渲染图 _render_pic/。
 产出：light（默认）→ v6/WickMind-决赛答辩PPT-v6.pptx，渲染图 v6/build/_render/；
@@ -37,7 +37,7 @@ ROOT = PPT.parents[1]
 ASSETS = PPT / "v4" / "assets"
 S4 = PPT / "v4" / "shots"
 G = ROOT / "docs" / "决赛" / "截图-游戏版"
-SPEECH = PPT / "决赛讲稿-专业版-v3.md"
+SPEECH = PPT / "决赛讲稿-专业版-v4.md"
 OUT = V6 / "WickMind-决赛答辩PPT-v6.pptx"
 RENDER = HERE / "_render"
 FONTS = PPT / "v4" / "build" / "_fonts"
@@ -64,6 +64,7 @@ NAVY, GRAY, BLUE, LIGHT, BORDER, BG = "text", "text2", "accent", "panel", "borde
 WHITE = "FFFFFF"                              # 蓝底编号圆里的白字 / 白圈，两版相同
 COVER_BLUE, COVER_NAVY = "1F5FD1", "0F2747"   # 封面、结尾在赛事浅色底图上，固定用浅色版的颜色
 SAFETY = 1.10                # 量字余量
+SOURCE_NOTE = "依据：信息科技课标 · AI 通识教育指南（2025）· 25 本教材"   # 第 4 页依据行
 
 
 # ---------------------------------------------------------------- 量字
@@ -283,7 +284,7 @@ def picture(slide, path, x, y, w=None, h=None):
                                     Inches(w) if w else None, Inches(h) if h else None)
 
 
-def flow(slide, y, h, items, gap, x0=M, total=CW, box_w=None, pad=0.12):
+def flow(slide, y, h, items, gap, x0=M, total=CW, box_w=None, pad=0.12, arrows=True):
     """横向流程：items = [[(text,size,bold,color), ...], ...]；框宽按文字量分配（或固定 box_w），整体在 total 内居中。"""
     n = len(items)
     if box_w is None:
@@ -299,7 +300,7 @@ def flow(slide, y, h, items, gap, x0=M, total=CW, box_w=None, pad=0.12):
     for i, paras in enumerate(items):
         rect(slide, x, y, widths[i], h, fill=LIGHT, line=BORDER, paras=paras, pad=pad, space=4)
         boxes.append((x, widths[i]))
-        if i < n - 1:
+        if arrows and i < n - 1:
             line(slide, x + widths[i] + 0.08, y + h / 2, x + widths[i] + gap - 0.08, y + h / 2)
         x += widths[i] + gap
     return boxes
@@ -386,14 +387,14 @@ def page03(s):
     text(s, M, y + h + cap_g, w, cap_h, "一个关卡 = 一节课", 18, color=GRAY, align="c", caption=True)
     rx = M + w + 0.7
     rw = SW - M - rx
-    metrics = [("7", "本教材"), ("40", "张单元地图"), ("138", "节场景课")]
+    metrics = [("7/25", "本教材"), ("40", "张单元地图"), ("138", "节场景课")]
     rh = (ih + cap_g + cap_h) / 3
     for i, (num, unit) in enumerate(metrics):
         ry = iy + i * rh
         if i:
             hline(s, rx, ry, rw)
-        text(s, rx, ry, 1.75, rh, num, 60, bold=True, color=BLUE, align="r")
-        text(s, rx + 1.95, ry + 0.1, rw - 1.95, rh - 0.1, unit, 24, color=NAVY)
+        text(s, rx, ry, 2.25, rh, num, 60, bold=True, color=BLUE, align="r")
+        text(s, rx + 2.45, ry + 0.1, rw - 2.45, rh - 0.1, unit, 24, color=NAVY)
 
 
 def _cell(cell, s, size, bold, color, fill, top_line, bottom_line, align="c"):
@@ -440,7 +441,7 @@ def page04(s):
     # 右侧两张图
     gap_lr = 0.4
     iw = CW - tw - gap_lr
-    crops = [(S4 / "03-场景课-小学.png", (.10, 0, .94, 1), "小学：冒泡排序"),
+    crops = [(S4 / "03-场景课-小学.png", (.10, 0, .94, 1), "五年级：冒泡排序"),
              (S4 / "04-场景课-高中.png", (.09, 0, .93, 1), "高中：决策树")]
     cap_h, cap_g, mid = 0.32, 0.05, 0.22
     ihs = [iw * crop_size(p, c)[1] / crop_size(p, c)[0] for p, c, _ in crops]
@@ -454,7 +455,10 @@ def page04(s):
         widths = [w + extra / 4 for w in widths]
         tw = sum(widths)
     top = CY - H / 2
-    gf = s.shapes.add_table(len(rows), 4, Inches(M), Inches(CY - th / 2), Inches(tw), Inches(th))
+    sg, sh_ = 0.16, 0.36                  # 表格下方"依据"一行
+    ty = CY - (th + sg + sh_) / 2
+    gf = s.shapes.add_table(len(rows), 4, Inches(M), Inches(ty), Inches(tw), Inches(th))
+    text(s, M, ty + th + sg, tw, sh_, SOURCE_NOTE, 18, color=GRAY, caption=True)
     tbl = gf.table
     tblPr = gf._element.graphic.graphicData.tbl.tblPr
     tblPr.set("firstRow", "0")
@@ -493,7 +497,7 @@ def page05(s):
     shot(s, path, M, top, w=iw)
     for n, (fx, fy) in enumerate([(0.12, 0.165), (0.447, 0.80), (0.953, 0.135)], 1):
         badge_num(s, M + fx * iw, top + fy * ih, n)
-    items = [("场景入口", "讲解、动画、活动"), ("语音引导", "配音与字幕"), ("完成激励", "完成活动，点亮关卡")]
+    items = [("场景入口", "讲解、动画、活动"), ("语音引导", "配音与字幕"), ("完成激励", "核心活动通关得星")]
     rx = M + iw + 0.6
     rw = SW - M - rx
     ih_item = 1.05
@@ -507,11 +511,11 @@ def page05(s):
 
 def page06(s):
     cells = [("对话问答", "课内随时提问", G / "打字问小灯/02-小学-问小灯回答.png", (.15, .04, .83, .58)),
-             ("讲解动画", "算法逐步计算生成", S4 / "08-看动画-小学新版.png", (.04, .02, .96, .89)),
+             ("讲解动画", "关键过程逐步演示", S4 / "08-看动画-小学新版.png", (.04, .02, .96, .89)),
              ("绘本", "配图与朗读", S4 / "09-听故事.png", (.18, .188, .82, .794)),
-             ("练习", "即时反馈", S4 / "10-考考你-完整题面.png", (.02, .02, .98, .83)),
+             ("游戏化练习", "星级与连击", S4 / "10-考考你-完整题面.png", (.02, .02, .98, .83)),
              ("编程", "服务端沙箱判题", G / "写代码/高中-决策树-3-提交通过.png", (.126, .346, .716, .904)),
-             ("学习资料", "讲义、习题、课件", G / "学习资料/02-小学高年级-资料面板-讲义预览.png", (.16, .055, .83, .75))]
+             ("学习资料", "Word、PPT、视频", G / "学习资料/02-小学高年级-资料面板-讲义预览.png", (.16, .055, .83, .75))]
     gx, gy = 0.35, 0.32
     cw = (CW - 2 * gx) / 3
     nh, dh, g1 = 0.52, 0.42, 0.1
@@ -529,59 +533,34 @@ def page06(s):
         text(s, x, y + ih + g1 + nh, cw, dh, desc, 20, color=GRAY, align="c")
 
 
+CALL = (S4 / "13-实时通话.png", (.363, .503, .637, .751))   # 通话卡片：回答正文下半段 + 两行出处
+CITE = "浙教版 选必 4 · 2.4 决策树 · 第 58 页"
+STEPS7 = ("提问", "课时上下文", "召回与重排序", "阈值 ≥ 0.6", "回答附出处")
+METRIC7 = ("1.2～2.5 s", "首字返回（10 问实测）")
+
+
 def page07(s):
     H = 5.25
     top = CY - H / 2
     fh, fg = 0.8, 0.42
-    items = [[P(t, 24, True)] for t in ("提问", "课时上下文", "召回与重排序", "阈值判定", "回答附出处")]
-    flow(s, top, fh, items, gap=0.6)
+    flow(s, top, fh, [[P(t, 24, True)] for t in STEPS7], gap=0.45)
     ly = top + fh + fg
     lh = H - fh - fg
-    path, crop = S4 / "13-实时通话.png", (.26, .105, .76, .90)
-    ih = lh * 0.82
-    x, y, w, h = shot(s, path, M, ly + (lh - ih) / 2, h=ih, crop=crop)
-    rx = M + w + 0.5
-    rw = SW - M - rx
-    cite = "浙教版 选必 4 · 2.4 决策树 · 第 58 页"
-    bh, mg, mh, mascot = 1.45, 0.5, 1.08, 0.9
-    G_ = mascot - 0.1 + bh + mg + mh
-    by = ly + (lh - G_) / 2 + mascot - 0.1
-    rect(s, rx, by, rw, bh, fill=LIGHT, line=BORDER,
-         paras=[P("出处", 20, False, GRAY), P(cite, 28, True, NAVY)], align="l", pad=0.32, space=6)
-    picture(s, ASSETS / "mascot_listening.png", rx + rw - 1.25, by - mascot + 0.1, w=mascot)
-    my = by + bh + mg
-    text(s, rx, my, 2.3, mh, "2.4 s", 60, bold=True, color=BLUE, align="l")
-    text(s, rx + 2.4, my + 0.14, rw - 2.4, mh - 0.14, "通话接通（实测）", 24, color=NAVY)
-
-
-def page08(s):
-    gap = 0.45
-    bws = [6.6, CW - gap - 6.6]
-    bh = 4.3
-    top = CY - bh / 2
-    blocks = [
-        ("掌握度更新", "m ← m + α · (x − m)", [("本课练习", "α 0.8"), ("练习 · 编程", "α 0.5"), ("小游戏 · 动画", "α ≤ 0.2")]),
-        ("推荐下一关", None, [("属于当前教材", "+2"), ("薄弱点的先修", "+1.5"), ("已部分学习", "+1")]),
-    ]
-    for i, (title, formula, rows) in enumerate(blocks):
-        bw = bws[i]
-        x = M + (0 if i == 0 else bws[0] + gap)
-        rect(s, x, top, bw, bh, fill=LIGHT, line=BORDER)
-        th, fh, rh, g1, g2 = 0.58, 0.85, 0.6, 0.3, 0.3
-        H = th + g1 + (fh + g2 if formula else 0) + rh * len(rows)
-        y = top + (bh - H) / 2
-        ix, iw = x + 0.4, bw - 0.8
-        text(s, ix, y, iw, th, title, 28, bold=True)
-        y += th + g1
-        if formula:
-            text(s, ix, y, iw, fh, formula, 40, color=NAVY, sf=1.06)
-            y += fh + g2
-        for j, (k, v) in enumerate(rows):
-            if j:
-                hline(s, ix, y, iw)
-            text(s, ix, y, iw * 0.62, rh, k, 24, color=NAVY)
-            text(s, ix + iw * 0.62, y, iw * 0.38, rh, v, 24, bold=True, color=BLUE, align="r")
-            y += rh
+    bw, bh, gap, mascot = width_in(CITE, 28, True) * 1.12 + 0.64, 1.1, 0.28, 0.9   # LibreOffice 中英混排偏宽，多留余量
+    im = load(*CALL)
+    ih = lh - gap - bh
+    x, y, iw, _ = place(s, im, M, ly, h=ih)
+    # 截图右侧：首字时延
+    mx = M + iw + 0.5
+    mw = SW - M - mx
+    my = ly + (ih - 1.08 - 0.5) / 2
+    text(s, mx, my, mw, 1.08, METRIC7[0], 60, bold=True, color=BLUE, align="c")
+    text(s, mx, my + 1.08, mw, 0.5, METRIC7[1], 24, color=NAVY, align="c")
+    # 下方：出处框 + 小灯
+    by = ly + ih + gap
+    rect(s, M, by, bw, bh, fill=LIGHT, line=BORDER,
+         paras=[P("出处", 20, False, GRAY), P(CITE, 28, True, NAVY)], align="l", pad=0.32, space=6, sf=1.12)
+    picture(s, ASSETS / "mascot_listening.png", M + bw + 0.25, by + bh - mascot, w=mascot)
 
 
 def page09(s):
@@ -615,9 +594,13 @@ def page09(s):
     # 工具层
     label(y, h1, "工具层")
     tg = 0.25
-    tw = (cwid - 3 * tg) / 4
-    for i, t in enumerate(("内容生成器", "教材检索", "代码判题", "语音")):
-        rect(s, cx + i * (tw + tg), y, tw, h1, line=BORDER, paras=[P(t, 24)])
+    tools = ("预制内容 · 生成器", "教材检索", "代码判题", "语音")
+    tws = [width_in(tools[0], 24) * SAFETY + 0.3]
+    tws += [(cwid - 3 * tg - tws[0]) / 3] * 3
+    tx = cx
+    for t, w_ in zip(tools, tws):
+        rect(s, tx, y, w_, h1, line=BORDER, paras=[P(t, 24)])
+        tx += w_ + tg
     layers.append((y, h1))
     y += h1 + ag
     # 内容层
@@ -630,7 +613,7 @@ def page09(s):
     (y1, hh1), (y2, hh2), (y3, hh3), (y4, hh4) = layers
     line(s, orch_cx, y1 + hh1 + 0.04, orch_cx, y2 - 0.04)
     line(s, orch_cx, y2 + hh2 + 0.04, orch_cx, y3 - 0.04)
-    mid = cx + 1.5 * tw + tg          # 教材检索 框中线
+    mid = cx + tws[0] + tg + tws[1] / 2          # 教材检索 框中线
     line(s, mid, y4 - 0.04, mid, y3 + hh3 + 0.04)
 
 
@@ -641,7 +624,7 @@ def page10(s):
     items = [[P(a, 28, True), P(b, 20, False, GRAY)] for a, b in
              (("策划", "规则校验"), ("插画", "热区核对"), ("题库", "另一模型独立作答"), ("小游戏", "自动通关测试"),
               ("配音", "转写比对原文"))]
-    flow(s, top, fh, items, gap=0.42, pad=0.08)
+    flow(s, top, fh, items, gap=0.42, pad=0.08, arrows=False)
     y = top + fh + g1
     text(s, M, y, CW, nh, "机器审核 + 人工抽检", 20, color=GRAY, align="r")
     y += nh + g2
@@ -652,11 +635,11 @@ def page10(s):
         text(s, x, y, cw, mh, n, 54, bold=True, color=BLUE, align="c")
         text(s, x, y + mh, cw, uh, u, 20, color=NAVY, align="c")
     y += mh + uh + g3
-    rect(s, M, y, CW, bh, fill=LIGHT, line=BORDER, paras=[P("课上：预制内容直接读取，问答与通话实时调用模型", 24)])
+    rect(s, M, y, CW, bh, fill=LIGHT, line=BORDER, paras=[P("课上：预制内容直读；问答、通话、现做资料调模型", 24)])
 
 
 def page11(s):
-    cols = [("01", "教材主线", "按教材组织课时"), ("02", "可溯源答疑", "回答附教材出处"), ("03", "课前生成与审核", "课上直接可用")]
+    cols = [("01", "教材即关卡", "目录映射为闯关"), ("02", "可溯源答疑", "回答附教材出处"), ("03", "课前生成与审核", "课上直接可用")]
     cw = CW / 3
     hn, g1, ht, g2, hl = 1.08, 0.2, 0.6, 0.25, 0.5
     fg, fh = 0.75, 0.8
@@ -727,7 +710,7 @@ def pic03(s):
     place(s, im, M, top + fh + fg, h=ih)
     rx = M + iw + 0.5
     rw = SW - M - rx
-    metrics = [("7", "本教材"), ("40", "张单元地图"), ("138", "节场景课")]
+    metrics = [("7/25", "本教材"), ("40", "张单元地图"), ("138", "节场景课")]
     by = top + fh + fg
     rh = ih / 3
     for i, (num, unit) in enumerate(metrics):
@@ -741,14 +724,15 @@ def pic03(s):
 def pic04(s):
     gx = 0.45
     iw = (CW - gx) / 2
-    crops = [(SCENE_P, (.10, 0, .94, 1), "小学：冒泡排序"), (SCENE_H, (.09, 0, .93, 1), "高中：决策树")]
+    crops = [(SCENE_P, (.10, 0, .94, 1), "五年级：冒泡排序"), (SCENE_H, (.09, 0, .93, 1), "高中：决策树")]
     ims = [load(p, c) for p, c, _ in crops]
-    cap_g, cap_h, mg, mh = 0.06, 0.36, 0.3, 0.72
+    cap_g, cap_h, mg, mh, sg, sh_ = 0.06, 0.36, 0.22, 0.72, 0.06, 0.36
+    rest = cap_g + cap_h + mg + mh + sg + sh_
     ih = max(i.height / i.width for i in ims) * iw
-    if ih + cap_g + cap_h + mg + mh > 5.05:
-        ih = 5.05 - (cap_g + cap_h + mg + mh)
+    if ih + rest > 5.3:
+        ih = 5.3 - rest
     iw = min(ih * i.width / i.height for i in ims)
-    H = ih + cap_g + cap_h + mg + mh
+    H = ih + rest
     top = CY - H / 2
     x0 = M + (CW - (2 * iw + gx)) / 2
     for k, (im, (_, _, cap)) in enumerate(zip(ims, crops)):
@@ -760,10 +744,11 @@ def pic04(s):
     rich(s, bx, y, bw, mh, [("知识点  ", 24, False, NAVY), ("9 / 28 / 47 / 54", 36, True, BLUE)], align="c")
     rich(s, bx + iw + gx, y, bw, mh,
          [("回答上限  ", 24, False, NAVY), ("200 → 1200", 36, True, BLUE), (" 字", 24, False, NAVY)], align="c")
+    text(s, M, y + mh + sg, CW, sh_, SOURCE_NOTE, 18, color=GRAY, align="c", caption=True)
 
 
 def pic05(s):
-    items = [("场景入口", "讲解、动画、活动"), ("语音引导", "配音与字幕"), ("完成激励", "完成活动，点亮关卡")]
+    items = [("场景入口", "讲解、动画、活动"), ("语音引导", "配音与字幕"), ("完成激励", "核心活动通关得星")]
     tw = max(max(width_in(t, 28, True), width_in(d, 24)) for t, d in items) * SAFETY
     rw = tw + 0.62
     iw = CW - rw - 0.45
@@ -788,7 +773,7 @@ def pic06(s):
     cells = [("对话问答", G / "打字问小灯/02-小学-问小灯回答.png", (.15, .04, .83, .58)),
              ("讲解动画", S4 / "08-看动画-小学新版.png", (.04, .02, .96, .89)),
              ("绘本", S4 / "09-听故事.png", (.18, .188, .82, .794)),
-             ("练习", S4 / "10-考考你-完整题面.png", (.02, .02, .98, .83)),
+             ("游戏化练习", S4 / "10-考考你-完整题面.png", (.02, .02, .98, .83)),
              ("编程", G / "写代码/高中-决策树-3-提交通过.png", (.126, .346, .716, .904)),
              ("学习资料", G / "学习资料/02-小学高年级-资料面板-讲义预览.png", (.16, .055, .83, .75))]
     gx, gy = 0.25, 0.3
@@ -809,45 +794,40 @@ def pic06(s):
 
 def pic07(s):
     H = 5.3
-    top = CY - H / 2
-    im = load(S4 / "13-实时通话.png", (.26, .105, .76, .90))
-    cite = "浙教版 选必 4 · 2.4 决策树 · 第 58 页"
-    bw = width_in(cite, 24, True) * 1.15 + 0.5     # LibreOffice 中英混排会多出空隙，余量放大
-    iw = min(CW - bw - 0.45, CW * 0.42)
+    im = load(*CALL)
+    bw, bh, gap, mascot = width_in(CITE, 24, True) * 1.15 + 0.5, 1.2, 0.3, 0.9
+    colx = M + bw + 0.2 + mascot + 0.3          # 右栏（流程 + 指标）起点
+    cw_ = SW - M - colx
+    iw = colx - 0.5 - M
     ih = iw * im.height / im.width
-    if ih > H:
-        ih = H
+    if ih + gap + bh > H:
+        ih = H - gap - bh
         iw = ih * im.width / im.height
-    place(s, im, M, CY - ih / 2, w=iw)
-    rx = SW - M - bw
-    # 竖排流程
-    steps = ("提问", "课时上下文", "召回与重排序", "阈值判定", "回答附出处")
-    fw = max(width_in(t, 24, True) for t in steps) * SAFETY + 0.5
-    fbh, fag = 0.56, 0.26
-    bh = 1.2
-    fh = len(steps) * fbh + (len(steps) - 1) * fag
-    gap = H - fh - bh
-    y = top
-    for i, t in enumerate(steps):
-        rect(s, rx, y, fw, fbh, fill=LIGHT, line=BORDER, paras=[P(t, 24, True)])
-        if i < len(steps) - 1:
-            line(s, rx + fw / 2, y + fbh + 0.03, rx + fw / 2, y + fbh + fag - 0.03)
+    ltop = CY - (ih + gap + bh) / 2
+    place(s, im, M, ltop, w=iw)
+    by = ltop + ih + gap
+    rect(s, M, by, bw, bh, fill=LIGHT, line=BORDER,
+         paras=[P("出处", 20, False, GRAY), P(CITE, 24, True, NAVY)], align="l", pad=0.25, space=6, sf=1.15)
+    picture(s, ASSETS / "mascot_listening.png", M + bw + 0.2, by + bh - mascot, w=mascot)
+    # 右栏：首字时延（在上，文字框向左伸到截图右缘外 0.05 in）+ 竖排流程
+    fbh, fag, mg = 0.5, 0.22, 0.4
+    fw = max(width_in(t, 24, True) for t in STEPS7) * SAFETY + 0.5
+    Hr = 0.96 + 0.5 + mg + len(STEPS7) * fbh + (len(STEPS7) - 1) * fag
+    y = CY - Hr / 2
+    tx = colx - 0.45
+    text(s, tx, y, SW - M - tx, 0.96, METRIC7[0], 54, bold=True, color=BLUE, align="c")
+    text(s, tx, y + 0.96, SW - M - tx, 0.5, METRIC7[1], 24, color=NAVY, align="c")
+    y += 0.96 + 0.5 + mg
+    fx = tx + (SW - M - tx - fw) / 2
+    for i, t in enumerate(STEPS7):
+        rect(s, fx, y, fw, fbh, fill=LIGHT, line=BORDER, paras=[P(t, 24, True)])
+        if i < len(STEPS7) - 1:
+            line(s, fx + fw / 2, y + fbh + 0.03, fx + fw / 2, y + fbh + fag - 0.03)
         y += fbh + fag
-    # 流程右侧：2.4 s 指标
-    mx = rx + fw + 0.45
-    mw = SW - M - mx
-    my = top + fh / 2 - (1.08 + 0.5) / 2 - 0.3
-    text(s, mx, my, mw, 1.08, "2.4 s", 60, bold=True, color=BLUE, align="c")
-    text(s, mx, my + 1.08, mw, 0.5, "通话接通（实测）", 24, color=NAVY, align="c")
-    # 出处框 + 小灯
-    by = top + fh + gap
-    rect(s, rx, by, bw, bh, fill=LIGHT, line=BORDER,
-         paras=[P("出处", 20, False, GRAY), P(cite, 24, True, NAVY)], align="l", pad=0.25, space=6, sf=1.15)
-    mascot = 0.9
-    picture(s, ASSETS / "mascot_listening.png", rx + bw - 1.15, by - mascot + 0.1, w=mascot)
 
 
 def pic08(s):
+    """三版共用：左知识星图截图，右公式与规则。"""
     formula = "m ← m + α · (x − m)"
     rw = width_in(formula, 36) * 1.06 + 0.05
     iw = CW - rw - 0.5
@@ -859,11 +839,11 @@ def pic08(s):
         rw = CW - iw - 0.5
     place(s, im, M, CY - ih / 2, w=iw)
     rx = SW - M - rw
-    rh = 0.5
-    alpha = [("本课练习", "α 0.8"), ("练习 · 编程", "α 0.5"), ("小游戏 · 动画", "α ≤ 0.2")]
-    rec = [("属于当前教材", "+2"), ("薄弱点的先修", "+1.5"), ("已部分学习", "+1")]
-    fh, g1, gmid, th, g2 = 0.72, 0.12, 0.45, 0.56, 0.1
-    H = fh + g1 + 3 * rh + gmid + th + g2 + 3 * rh
+    rh, split = 0.46, 0.5
+    alpha = [("本课练习", "α 0.8"), ("练习 · 编程", "α 0.5"), ("小游戏 · 动画", "α ≤ 0.2，只升")]
+    rec = [("属于当前教材", "+2"), ("薄弱点的先修", "+1.5"), ("已部分学习", "+1"), ("兴趣偏好", "+0.5")]
+    fh, g1, gmid, th, g2 = 0.72, 0.1, 0.42, 0.56, 0.08
+    H = fh + g1 + len(alpha) * rh + gmid + th + g2 + len(rec) * rh
     y = CY - H / 2
     text(s, rx, y, rw, fh, formula, 36, color=NAVY, sf=1.06)
     y += fh + g1
@@ -872,8 +852,8 @@ def pic08(s):
         for j, (k, v) in enumerate(data):
             if j:
                 hline(s, rx, y, rw)
-            text(s, rx, y, rw * 0.62, rh, k, 24, color=NAVY)
-            text(s, rx + rw * 0.62, y, rw * 0.38, rh, v, 24, bold=True, color=BLUE, align="r")
+            text(s, rx, y, rw * split, rh, k, 24, color=NAVY)
+            text(s, rx + rw * split, y, rw * (1 - split), rh, v, 24, bold=True, color=BLUE, align="r")
             y += rh
         return y
 
@@ -886,7 +866,7 @@ def pic08(s):
 
 
 def pic11(s):
-    cols = [("01", "教材主线", "按教材组织课时"), ("02", "可溯源答疑", "回答附教材出处"), ("03", "课前生成与审核", "课上直接可用")]
+    cols = [("01", "教材即关卡", "目录映射为闯关"), ("02", "可溯源答疑", "回答附教材出处"), ("03", "课前生成与审核", "课上直接可用")]
     ims = [load(S4 / "05-过关-小学.png", (.14, .21, .86, .78)),
            load(S4 / "13-实时通话.png", (.35, .14, .64, .62)),
            load(S4 / "20-游戏-排序交换.png", (.20, .17, .80, .78))]
@@ -897,11 +877,11 @@ PAGES = [
     (page01, None, None),
     (page02, "01 问题背景", "人工智能通识课教学面临三方面挑战"),
     (page03, "02 解决方案", "以教材为主线组织教学"),
-    (page04, "02 解决方案", "统一课时结构，按学段参数化内容"),
+    (page04, "02 解决方案", "同一框架，按学段配置"),
     (page05, "02 解决方案", "场景课：入口、引导与激励"),
-    (page06, "02 解决方案", "同一知识点，六种模态协同"),
+    (page06, "02 解决方案", "六种模态，按学段组合"),
     (page07, "03 关键技术", "检索增强答疑：回答附教材出处"),
-    (page08, "03 关键技术", "以知识点为粒度建模掌握度"),
+    (pic08, "03 关键技术", "掌握度与推荐"),
     (page09, "03 关键技术", "编排器按教学步骤调度工具"),
     (page10, "03 关键技术", "课前生成、多重校验、课上按需调用"),
     (page11, "04 创新总结", "创新点"),
@@ -924,7 +904,7 @@ def speech_sections():
     return out
 
 
-PIC = {2: pic02, 3: pic03, 4: pic04, 5: pic05, 6: pic06, 7: pic07, 8: pic08, 11: pic11}
+PIC = {2: pic02, 3: pic03, 4: pic04, 5: pic05, 6: pic06, 7: pic07, 11: pic11}   # 第 8 页三版共用 pic08
 VARIANT = "text"
 
 
