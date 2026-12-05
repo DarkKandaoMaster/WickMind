@@ -7,8 +7,10 @@
 //       不会有缝；记下每段回答（item_id）开始播放的时刻，插话时算出"已经播了多少毫秒"。
 // 打断：上游 VAD 报 speech_started（学生开口）→ 立刻停掉本地所有排队的音频 + 告诉后端
 //       {type: "interrupt", item_id, audio_end_ms}，后端发 response.cancel / conversation.item.truncate（文档的打断流程）。
+// 演示：小灯调 show_demo 时后端发 artifact {artifact}（课程包现成演示），快照的 artifact 换成它（新的替换旧的），
+//       artifactKey 每次 +1（同一个演示再放一次也从头播）；学生点"收起演示" → dismissArtifact()。
 
-import type { Citation } from "@/lib/api";
+import type { Artifact, Citation } from "@/lib/api";
 
 export const REALTIME_RATE = 24000;
 const FRAME_SAMPLES = 2400; // 100 ms
@@ -34,6 +36,10 @@ export interface CallSnapshot {
   notice: string | null;
   endMessage: string | null;
   saved: number;
+  /** 小灯在通话里放的演示（当前显示的那个）；null = 没有 / 已收起 */
+  artifact: Artifact | null;
+  /** 每收到一次 artifact 事件 +1：渲染时当 key，同一个演示再放也重新从头播 */
+  artifactKey: number;
 }
 
 // 采集 worklet：设备采样率 → 24 kHz Int16，攒满 100 ms 发给主线程（转移 ArrayBuffer，不拷贝）
@@ -128,6 +134,8 @@ export class RealtimeCall {
     notice: null,
     endMessage: null,
     saved: 0,
+    artifact: null,
+    artifactKey: 0,
   };
 
   constructor(private sessionId: string) {}
@@ -232,6 +240,11 @@ export class RealtimeCall {
     this.set({ muted });
     this.stream?.getAudioTracks().forEach((t) => (t.enabled = !muted));
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ type: "mute", muted }));
+  }
+
+  /** 收起通话里的演示（只是不显示，通话照常） */
+  dismissArtifact() {
+    if (this.snap.artifact) this.set({ artifact: null });
   }
 
   /** 学生点"打断"：停掉本地播放并让后端取消 / 截断当前回答 */
@@ -412,6 +425,13 @@ export class RealtimeCall {
       case "citation":
         if (ev.citation) this.pendingCitations.push(ev.citation as Citation);
         break;
+      case "artifact": {
+        const a = ev.artifact as Artifact | undefined;
+        if (a && typeof a === "object" && typeof a.id === "string" && a.kind === "html" && a.html) {
+          this.set({ artifact: a, artifactKey: this.snap.artifactKey + 1 });
+        }
+        break;
+      }
       case "notice":
         this.set({ notice: String(ev.text ?? "") });
         break;

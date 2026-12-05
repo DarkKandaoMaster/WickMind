@@ -1,4 +1,7 @@
-"""通话的会话指令、带进通话的文字历史、检索工具。
+"""通话的会话指令、带进通话的文字历史、检索工具与演示工具。
+
+演示工具 show_demo：参数 topic_id 的 enum = 本学段可见、syllabus 里配了现成演示的知识点（demo_topics）；
+放的是课程包默认演示（orchestrator.default_demo：预制动画 / 算法演示追踪器，不调模型）。本学段一个都没有就不注册。
 
 指令复用文字问答的提示词体系（orchestrator.build_system_prompt / build_lesson_prompt：课程包 prompts、profile 的
 persona / tone / depth / max_answer_chars、知识点清单、学习记录；上课会话带本节知识点与步骤、教材位置），
@@ -12,20 +15,26 @@ from dataclasses import dataclass, field
 from types import SimpleNamespace
 
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
-from ..agent import orchestrator, prompts
+from ..agent import generators, orchestrator, prompts
+from ..agent.generators.base import truncate
+from ..agent.generators.player import with_scene_style
 from ..config import get_settings
 from ..db.models import HIDDEN_MARKERS, ChatSession
 from ..learner import lesson as lessons
 from ..learner import service as learner
-from ..packs.loader import Pack, Profile
+from ..packs.loader import Pack, Profile, Topic
 from ..rag import retriever
 
 log = logging.getLogger("wickmind.realtime")
 
 SEARCH_TOOL = "search_course"
+DEMO_TOOL = "show_demo"
 REFERENCES_LIMIT = 3000      # 工具结果里参考资料的总长上限（字符），太长拖慢首字
 HISTORY_CHARS = 600          # 带进通话的每条历史消息截断长度
+DEMO_BRIEF_CHARS = 600       # show_demo 的工具结果里"画面内容"的长度上限
+DEMO_MISSING = "这个知识点没有现成的演示，用语言讲清楚，可以打个生活里的比方。"
 
 
 @dataclass
@@ -79,7 +88,7 @@ def build_instructions(db: Session, pack: Pack, profile: Profile, session: ChatS
     text += "\n\n" + prompts.build(
         "realtime",
         {"profile": profile, "voice_chars": voice_chars(profile), "has_search": True, "search_tool": SEARCH_TOOL,
-         "voice_style": voice_style},
+         "has_demo": bool(demo_topics(pack, profile)), "demo_tool": DEMO_TOOL, "voice_style": voice_style},
     )
     return text
 
@@ -117,6 +126,108 @@ def search_tool_spec(pack: Pack) -> dict:
             "required": ["query"],
         },
     }
+
+
+def demo_topics(pack: Pack, profile: Profile) -> list[Topic]:
+    """本学段可见、且 syllabus 里配了给本学段的现成演示（预制动画 / 算法演示追踪器）的知识点，按课程顺序。
+    学段不开 animation 模态时为空（通话里就不注册 show_demo）。"""
+    if "animation" not in profile.modalities:
+        return []
+    algo_ok = generators.get(orchestrator.DEMO_GENERATOR) is not None
+    out: list[Topic] = []
+    for _ch, t in pack.topics_for(profile.id):
+        spec = orchestrator.default_demo(pack, t.id, profile.id)
+        if spec is None or (not spec.get("prebuilt") and not algo_ok):
+            continue
+        out.append(t)
+    return out
+
+
+def demo_tool_spec(ctx: CallContext) -> dict | None:
+    """show_demo 工具定义；本学段一个带演示的知识点都没有时返回 None（不注册）。"""
+    topics = demo_topics(ctx.pack, ctx.profile)
+    if not topics:
+        return None
+    ids = [t.id for t in topics]
+    listing = "；".join(f"{t.id}：{t.title}" for t in topics)
+    desc = (
+        "在学生屏幕上放这门课现成的演示动画。讲到下面这些知识点的过程、步骤、原理时调用，"
+        "学生屏幕上会立刻放出对应的演示动画，你再照着画面讲。只能从下面的知识点里选（id：标题）："
+        f"{listing}。别的知识点没有演示，不要调用。"
+    )
+    if ctx.is_lesson and ctx.topic_id in ids:
+        desc += f"本节课的知识点是 {ctx.topic_id}。"
+    return {
+        "type": "function",
+        "name": DEMO_TOOL,
+        "description": desc,
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "topic_id": {"type": "string", "enum": ids, "description": "要演示的知识点 id"},
+            },
+            "required": ["topic_id"],
+        },
+    }
+
+
+def call_tools(ctx: CallContext) -> list[dict]:
+    """通话会话配置里的 tools：检索一定有；本学段有现成演示时再加 show_demo。"""
+    tools = [search_tool_spec(ctx.pack)]
+    try:
+        demo = demo_tool_spec(ctx)
+    except Exception:  # noqa: BLE001 —— 演示工具出问题不影响通话
+        log.warning("show_demo 工具定义失败", exc_info=True)
+        demo = None
+    if demo is not None:
+        tools.append(demo)
+    return tools
+
+
+@dataclass
+class DemoResult:
+    output: str                    # 给模型的 function_call_output
+    artifact: dict | None          # 完整产物 dict（存库用；发前端用 public_artifact）；None = 没有演示 / 失败
+
+
+async def build_demo(ctx: CallContext, topic_id: str) -> dict | None:
+    """按知识点取课程包默认演示（orchestrator.default_demo）→ 产物完整 dict；不调模型。
+    没有演示返回 None；生成失败抛异常（由调用方降级）。"""
+    pack, profile = ctx.pack, ctx.profile
+    if topic_id not in {t.id for t in demo_topics(pack, profile)}:
+        return None
+    spec = orchestrator.default_demo(pack, topic_id, profile.id)
+    if spec is None:
+        return None
+    style = getattr(profile, "scene_style", None)
+    if spec.get("prebuilt"):
+        art = await run_in_threadpool(orchestrator.prebuilt_artifact, pack, spec, topic_id, style)
+    else:
+        gen = generators.get(orchestrator.DEMO_GENERATOR)
+        if gen is None:
+            return None
+        gctx = generators.GenContext(pack=pack, profile=profile, topic=pack.topic(topic_id), references="",
+                                     session_id=ctx.session_id)
+        art = await gen.run(
+            {"topic_id": topic_id, "algo": spec["algo"], "params": spec["params"], "title": spec.get("title")}, gctx,
+        )
+        if art.html:
+            art.html = with_scene_style(art.html, style)
+        art.meta.setdefault("modality", gen.modality)
+    art.meta.setdefault("modality", "animation")
+    art.meta.setdefault("topic_id", topic_id)
+    art.meta["auto"] = True   # 课程包默认演示，不是模型现写的
+    art.meta["call"] = True   # 通话里放的（前端据此不在挂断后自动弹出）
+    return art.to_dict()
+
+
+def demo_output(artifact: dict) -> str:
+    title = artifact.get("title") or "演示"
+    brief = truncate(str((artifact.get("meta") or {}).get("brief") or ""), DEMO_BRIEF_CHARS)
+    return (
+        f"演示《{title}》已经在学生屏幕上自动播放。" + (f"画面内容：{brief}。" if brief else "")
+        + "照着画面给学生讲，不要说'我没法展示画面'，也不要把步骤念成清单。"
+    )
 
 
 @dataclass

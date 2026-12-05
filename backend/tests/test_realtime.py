@@ -1,7 +1,8 @@
 """实时语音通话（api/realtime.py + realtime/）：假上游，不连 OpenAI。
 
 覆盖：鉴权（未登录 / 别人的会话）、学段不开 voice 拒绝、上游连不上、事件转发、打断（truncate）、
-检索工具 → citation、转写按对话顺序落库（学生转写晚到也排在小灯回答前面）、通话指令（复用提示词 + 口语规则）。
+检索工具 → citation、转写按对话顺序落库（学生转写晚到也排在小灯回答前面）、通话指令（复用提示词 + 口语规则）、
+演示工具 show_demo（artifact 事件、挂到小灯消息落库、没有演示 / 失败退回语言讲解）。
 """
 
 from __future__ import annotations
@@ -354,3 +355,137 @@ def test_upstream_quota_close_during_configure(anon_client, fake_up):
         ev = ws.receive_json()
     assert ev["type"] == "error" and ev["fatal"] and ev["code"] == "upstream_quota"
     assert "额度" in ev["message"]
+
+
+# ---------------------------------------------------------------- 演示工具 show_demo
+def _demo_call(fake_up, rid: str, call_id: str, topic_id: str) -> None:
+    fake_up.push({"type": "response.created", "response": {"id": rid, "status": "in_progress"}})
+    fake_up.push({"type": "response.function_call_arguments.done", "response_id": rid, "call_id": call_id,
+                  "name": "show_demo", "arguments": json.dumps({"topic_id": topic_id})})
+    fake_up.push({"type": "response.done", "response": {"id": rid, "status": "completed", "output": [{"type": "function_call"}]}})
+
+
+def _outputs(fake_up) -> dict[str, str]:
+    return {e["item"]["call_id"]: e["item"]["output"] for e in fake_up.sent
+            if e["type"] == "conversation.item.create" and e["item"]["type"] == "function_call_output"}
+
+
+def test_demo_tool_spec_and_instructions():
+    from app.config import RealtimeConfig
+    from app.packs.loader import get_pack
+    from app.realtime import bridge, prompt as rtprompt
+
+    pack = get_pack("mini-k12")
+    k1 = pack.profile("k1")
+    ctx = rtprompt.CallContext(user_id="u", session_id="s", pack=pack, profile=k1, topic_id="sorting",
+                               textbook_id=None, lesson_id=None, instructions="x")
+    tools = bridge.session_update(RealtimeConfig(), ctx)["session"]["tools"]
+    assert [t["name"] for t in tools] == ["search_course", "show_demo"]
+    demo = tools[1]
+    assert demo["parameters"]["properties"]["topic_id"]["enum"] == ["sorting"]
+    assert "sorting：排序" in demo["description"] and "本节课的知识点是 sorting" in demo["description"]
+    # 学段不开 animation：一个带演示的知识点都没有 → 只给检索
+    no_anim = k1.model_copy(update={"modalities": [m for m in k1.modalities if m != "animation"]})
+    ctx2 = rtprompt.CallContext(user_id="u", session_id="s", pack=pack, profile=no_anim, topic_id=None,
+                                textbook_id=None, lesson_id=None)
+    assert [t["name"] for t in rtprompt.call_tools(ctx2)] == ["search_course"]
+    assert rtprompt.demo_topics(pack, no_anim) == []
+
+
+def test_demo_instructions_mention_tool(anon_client):
+    from app.db import base as dbbase
+    from app.db.models import ChatSession
+    from app.packs.loader import get_pack
+    from app.realtime import prompt as rtprompt
+
+    authutil.register_ok(anon_client, "rt_demo_inst", stage_id="primary")
+    s = anon_client.post("/api/sessions", json={}).json()
+    pack = get_pack("mini-k12")
+    with dbbase.get_session_factory()() as db:
+        text = rtprompt.build_instructions(db, pack, pack.profile("k1"), db.get(ChatSession, s["id"]))
+    assert "show_demo" in text and "你看屏幕上" in text
+
+
+def test_show_demo_emits_artifact_and_saves(anon_client, fake_up):
+    sid = _primary(anon_client, "rt_demo")
+    fake_up.replies = ["你好呀，我是小灯。", "你看屏幕上，相邻两个数在比大小。", "再看一遍。"]
+    with anon_client.websocket_connect(f"/api/realtime/ws?session_id={sid}") as ws:
+        _recv_until(ws, "response_done")
+        _demo_call(fake_up, "rd", "d1", "sorting")
+        art_ev, _ = _recv_until(ws, "artifact")
+        art = art_ev["artifact"]
+        assert art["title"] == "冒泡排序动画" and art["kind"] == "html" and art["html"]
+        assert art["meta"]["modality"] == "animation" and art["meta"]["call"] is True
+        _recv_until(ws, "assistant_transcript")
+        # 同一知识点再放：重发同一个产物，不重复落库
+        _demo_call(fake_up, "rd2", "d2", "sorting")
+        again, _ = _recv_until(ws, "artifact")
+        assert again["artifact"]["id"] == art["id"]
+        _recv_until(ws, "assistant_transcript")
+        ws.send_text(json.dumps({"type": "hangup"}))
+        _recv_until(ws, "ended")
+
+    outs = _outputs(fake_up)
+    assert "演示《冒泡排序动画》已经在学生屏幕上自动播放" in outs["d1"] and "d2" in outs
+    msgs = _db_messages(sid)
+    with_art = [m for m in msgs if m.artifacts]
+    assert len(with_art) == 1
+    m = with_art[0]
+    assert m.role == "assistant" and m.source == "realtime" and m.content == "你看屏幕上，相邻两个数在比大小。"
+    assert m.artifacts[0]["id"] == art["id"] and m.artifacts[0]["html"]
+    # 会话详情照常带出产物（公开版）
+    detail = anon_client.get(f"/api/sessions/{sid}").json()
+    assert any(a["id"] == art["id"] for dm in detail["messages"] for a in (dm.get("artifacts") or []))
+
+
+def test_show_demo_without_demo_falls_back_to_words(anon_client, fake_up):
+    sid = _primary(anon_client, "rt_nodemo")
+    fake_up.replies = ["你好呀。", "人工智能就是让机器变聪明。"]
+    with anon_client.websocket_connect(f"/api/realtime/ws?session_id={sid}") as ws:
+        _recv_until(ws, "response_done")
+        _demo_call(fake_up, "rd", "d1", "what-is-ai")   # 没配演示的知识点
+        _, seen = _recv_until(ws, "assistant_transcript")
+        assert all(e["type"] != "artifact" for e in seen)
+        ws.send_text(json.dumps({"type": "hangup"}))
+        ended, _ = _recv_until(ws, "ended")
+    assert ended["reason"] == "hangup"
+    from app.realtime import prompt as rtprompt
+
+    assert _outputs(fake_up)["d1"] == rtprompt.DEMO_MISSING
+    assert not any(m.artifacts for m in _db_messages(sid))
+
+
+def test_show_demo_failure_does_not_break_call(anon_client, fake_up, monkeypatch):
+    from app.realtime import prompt as rtprompt
+
+    async def boom(ctx, topic_id):
+        raise RuntimeError("读不了预制文件")
+
+    monkeypatch.setattr(rtprompt, "build_demo", boom)
+    sid = _primary(anon_client, "rt_demo_fail")
+    fake_up.replies = ["你好呀。", "我用话给你讲。"]
+    with anon_client.websocket_connect(f"/api/realtime/ws?session_id={sid}") as ws:
+        _recv_until(ws, "response_done")
+        _demo_call(fake_up, "rd", "d1", "sorting")
+        _recv_until(ws, "assistant_transcript")
+        ws.send_text(json.dumps({"type": "hangup"}))
+        ended, _ = _recv_until(ws, "ended")
+    assert ended["reason"] == "hangup"
+    assert _outputs(fake_up)["d1"] == rtprompt.DEMO_MISSING
+
+
+def test_show_demo_kept_when_reply_empty(anon_client, fake_up):
+    """放了演示、小灯那段没有文字（没落成消息）：挂断时单独补一条小灯消息带着演示。"""
+    sid = _primary(anon_client, "rt_demo_carry")
+    fake_up.replies = ["你好呀。", ""]
+    with anon_client.websocket_connect(f"/api/realtime/ws?session_id={sid}") as ws:
+        _recv_until(ws, "response_done")
+        _demo_call(fake_up, "rd", "d1", "sorting")
+        _recv_until(ws, "artifact")
+        _recv_until(ws, "assistant_transcript")
+        ws.send_text(json.dumps({"type": "hangup"}))
+        _recv_until(ws, "ended")
+    msgs = _db_messages(sid)
+    with_art = [m for m in msgs if m.artifacts]
+    assert len(with_art) == 1 and with_art[0].role == "assistant" and with_art[0].source == "realtime"
+    assert "冒泡排序动画" in with_art[0].content

@@ -194,7 +194,9 @@ function TopicView({ topicId }: { topicId: string }) {
     const fresh = artifacts.filter((a) => !seen.current!.has(a.id));
     if (!fresh.length) return;
     fresh.forEach((a) => seen.current!.add(a.id));
-    const a = fresh.at(-1)!;
+    // 通话里小灯放过的演示（meta.call）挂断后 reload 进来：通话里已经看过，不自动切过去
+    const a = fresh.filter((x) => !x.meta?.call).at(-1);
+    if (!a) return;
     const t = artifactTab(a);
     setTab(t);
     setSelected((s) => ({ ...s, [t]: a.id }));

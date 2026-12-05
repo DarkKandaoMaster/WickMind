@@ -692,7 +692,9 @@ button.g-ribbon { cursor: pointer; }
 .g-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
 
 /* 通话面板：CallOverlay 是 absolute inset-0 的方格纸面板，套一个奶油边框 */
-.g-call { position: relative; width: min(440px, 94vw); height: min(620px, 86dvh); border-radius: 28px; border: 8px solid #fff; overflow: hidden; background: #fff; box-shadow: 0 14px 0 rgba(0, 0, 0, 0.18), 0 30px 60px rgba(0, 0, 0, 0.3); animation: g-sheet-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.g-call { position: relative; width: min(440px, 94vw); height: min(620px, 86dvh); border-radius: 28px; border: 8px solid #fff; overflow: hidden; background: #fff; box-shadow: 0 14px 0 rgba(0, 0, 0, 0.18), 0 30px 60px rgba(0, 0, 0, 0.3); animation: g-sheet-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); transition: width 0.3s ease, height 0.3s ease; }
+/* 小灯在通话里放了演示：面板放大，演示在上、小灯在下 */
+.g-call.with-demo { width: min(960px, 94vw); height: min(720px, 90dvh); }
 .g-call > [role="dialog"] { border-radius: 20px; }
 
 /* 小提示条（屏幕上方居中） */
@@ -939,7 +941,7 @@ a.g-tile:active, button.g-tile:active { transform: translateY(3px); box-shadow: 
   .g-level .stars svg { width: 16px; height: 16px; }
   .g-level .go { font-size: 12px; padding: 4px 10px; }
   .g-mapchest { font-size: 12px; padding: 6px 10px; }
-  .g-call { width: 100vw; height: 100dvh; border-radius: 0; border: 0; }
+  .g-call, .g-call.with-demo { width: 100vw; height: 100dvh; border-radius: 0; border: 0; }
   .g-home-wrap { padding: 72px 14px 28px; gap: 16px; }
   .g-home-hero .g-lamp-body { width: 96px; height: 96px; }
   .g-home-hero .g-say { margin-bottom: 24px; }

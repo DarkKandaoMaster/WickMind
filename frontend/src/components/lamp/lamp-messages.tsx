@@ -7,7 +7,8 @@
 //   → 最新一条回复下方的动作胶囊（点了替学生发出对应的话）；
 // - note：前端插入的居中系统行（"练习完成 · 答对 x / y · 已记入学习记录"）。
 // - 通话转写（source = "realtime"）不当气泡显示：连续的一段折成一行居中的"语音通话 · 小灯说了 N 句"（foldRealtime，
-//   游戏版 ask-screen.tsx 共用）；只在渲染层折叠，store 里的 messages 不动。
+//   游戏版 ask-screen.tsx 共用）；只在渲染层折叠，store 里的 messages 不动。通话里小灯放过的演示（各消息的 artifacts）
+//   收在 call 条目的 artifacts 里，在那一行下面照普通产物引用列出，点了一样打开。
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -26,8 +27,10 @@ export interface LampAction {
   text?: string;
 }
 
-/** 渲染用的条目：普通消息，或一段连续的通话转写（ids = 其中各条消息 id，said = 小灯说了几句） */
-export type MessageItem = { kind: "msg"; m: Message } | { kind: "call"; id: string; ids: string[]; said: number };
+/** 渲染用的条目：普通消息，或一段连续的通话转写（ids = 其中各条消息 id，said = 小灯说了几句，artifacts = 通话里放过的演示） */
+export type MessageItem =
+  | { kind: "msg"; m: Message }
+  | { kind: "call"; id: string; ids: string[]; said: number; artifacts: Artifact[] };
 
 /** 把连续的 source = "realtime" 消息（user / assistant 都算）折成一条 call；中间隔着普通消息的各自一条 */
 export function foldRealtime(messages: Message[]): MessageItem[] {
@@ -35,11 +38,13 @@ export function foldRealtime(messages: Message[]): MessageItem[] {
   for (const m of messages) {
     if (m.source === "realtime" && m.role !== "note") {
       const prev = out.at(-1);
+      const arts = m.artifacts ?? [];
       if (prev?.kind === "call") {
         prev.ids.push(m.id);
         if (m.role === "assistant") prev.said++;
+        for (const a of arts) if (!prev.artifacts.some((x) => x.id === a.id)) prev.artifacts.push(a);
       } else {
-        out.push({ kind: "call", id: `call-${m.id}`, ids: [m.id], said: m.role === "assistant" ? 1 : 0 });
+        out.push({ kind: "call", id: `call-${m.id}`, ids: [m.id], said: m.role === "assistant" ? 1 : 0, artifacts: [...arts] });
       }
       continue;
     }
@@ -92,6 +97,9 @@ export function LampMessages({ messages, streamingId, status, actions, onAction,
                 <Phone className="size-3" aria-hidden />
                 {it.said > 0 ? `语音通话 · 小灯说了 ${it.said} 句` : "语音通话"}
               </div>
+              {it.artifacts.map((a) => (
+                <ArtifactRef key={a.id} a={a} onOpen={() => onOpenArtifact?.(a)} />
+              ))}
               {showActions && (
                 <div className="flex flex-wrap gap-1.5">
                   {actions!.map((a) => (
@@ -132,18 +140,7 @@ export function LampMessages({ messages, streamingId, status, actions, onAction,
               <Thinking />
             ) : null}
             {m.artifacts?.map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => onOpenArtifact?.(a)}
-                className="flex max-w-full cursor-pointer items-center gap-2 self-start rounded-md border border-line bg-bg px-3 py-2 text-left text-[13px] text-ink hover:border-btn-line"
-              >
-                <span className="shrink-0 text-ink-2">{MODALITY_META[modalityOf(a)].label}</span>
-                <span className="min-w-0 truncate font-medium">{a.title}</span>
-                <span className="shrink-0 text-ink-2" aria-hidden>
-                  ›
-                </span>
-              </button>
+              <ArtifactRef key={a.id} a={a} onOpen={() => onOpenArtifact?.(a)} />
             ))}
             {st && <LampStatus status={st} onRetry={onRetry} />}
             {m.summary && <SummaryLine summary={m.summary} />}
@@ -168,6 +165,23 @@ export function LampMessages({ messages, streamingId, status, actions, onAction,
       })}
       <div ref={endRef} />
     </div>
+  );
+}
+
+/** 产物引用："算法演示 · 标题 ›"，点了打开 */
+function ArtifactRef({ a, onOpen }: { a: Artifact; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex max-w-full cursor-pointer items-center gap-2 self-start rounded-md border border-line bg-bg px-3 py-2 text-left text-[13px] text-ink hover:border-btn-line"
+    >
+      <span className="shrink-0 text-ink-2">{MODALITY_META[modalityOf(a)].label}</span>
+      <span className="min-w-0 truncate font-medium">{a.title}</span>
+      <span className="shrink-0 text-ink-2" aria-hidden>
+        ›
+      </span>
+    </button>
   );
 }
 

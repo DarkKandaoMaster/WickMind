@@ -4,11 +4,15 @@
 // 通话层：小灯（听 listening / 想 thinking / 说 speaking 张嘴）+ 状态一行 + 小灯最近一句话的教材出处
 // + 时长 + 静音 / 打断 / 挂断。不显示实时字幕（12-05 拍板：转写和实际说的话有出入）。挂断后后端已把转写写进本会话，这里 reload 一下文字对话就接上了。
 // 通话逻辑在 lib/realtime.ts（RealtimeCall）；实例在点击时创建（iOS 只认手势里建的 AudioContext），由面板持有。
+// 小灯放了演示（snap.artifact）时改成"演示在上、小灯在下"：演示 iframe 占中间主要区域（右上角"收起演示"），
+// 其下一行是缩小的小灯 + 状态 + 出处。演示用不接 chat store 的 ArtifactFrame（不记学习事件、不写会话状态），
+// voice={false}：WIDGET_VISIBILITY 的 narration.voice 为假，播放器不请求朗读（小灯自己在说话），字幕照常、按读时自己推进。
 
 import { useEffect, useRef, useState } from "react";
-import { Hand, Mic, MicOff, Phone, PhoneOff } from "lucide-react";
+import { Hand, Mic, MicOff, Phone, PhoneOff, X } from "lucide-react";
 import { Mascot, type MascotState } from "@/components/mascot";
 import { Citations } from "@/components/chat/citations";
+import { ArtifactFrame } from "@/components/workspace/artifact-frame";
 import { RealtimeCall, callBlockedReason, type CallPhase, type CallSnapshot } from "@/lib/realtime";
 import { useChat } from "@/store/chat";
 import { cn } from "@/lib/utils";
@@ -56,7 +60,8 @@ export function CallButton({ blocked, disabled, onStart, onBlocked }: {
   );
 }
 
-function useSnapshot(call: RealtimeCall): CallSnapshot {
+/** 订阅通话快照（游戏版 CallSheet 也用它判断有没有演示） */
+export function useCallSnapshot(call: RealtimeCall): CallSnapshot {
   const [snap, setSnap] = useState<CallSnapshot>(call.snapshot);
   useEffect(() => call.subscribe(setSnap), [call]);
   return snap;
@@ -73,7 +78,7 @@ function useNow(active: boolean): number {
 }
 
 export function CallOverlay({ call, onClose, compact }: { call: RealtimeCall; onClose: () => void; compact?: boolean }) {
-  const snap = useSnapshot(call);
+  const snap = useCallSnapshot(call);
   const live = snap.phase !== "ended" && snap.phase !== "error";
   const now = useNow(live && !!snap.startedAt);
   const closing = useRef(false);
@@ -102,6 +107,7 @@ export function CallOverlay({ call, onClose, compact }: { call: RealtimeCall; on
   const left = snap.maxSeconds ? snap.maxSeconds - elapsed : Infinity;
   // 不显示双方转写（转写和实际说的 / 听到的会有出入）；只挂小灯最近一句话的教材出处
   const cited = snap.lines.findLast((l) => l.role !== "user" && !!l.citations?.length)?.citations;
+  const demo = snap.artifact;
 
   return (
     <div
@@ -119,18 +125,58 @@ export function CallOverlay({ call, onClose, compact }: { call: RealtimeCall; on
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-4 py-4">
-        <Mascot size={compact ? 84 : 132} state={meta.mascot} decorative={false} />
-        <p className={cn("m-0 text-center text-[14px]", snap.phase === "error" ? "text-bad" : "text-ink-2")} aria-live="polite">
-          {label}
-        </p>
-        {snap.notice && live && <p className="m-0 rounded-full bg-amber-soft px-3 py-0.5 text-[12px] text-ink">{snap.notice}</p>}
-        {!!cited?.length && (
-          <div className="max-w-full">
-            <Citations citations={cited} collapsible={false} />
+      {demo ? (
+        <>
+          <div className="relative min-h-0 flex-1 bg-bg">
+            <ArtifactFrame
+              key={snap.artifactKey}
+              artifact={demo}
+              headless
+              voice={false}
+              height="100%"
+              className="absolute inset-0 rounded-none border-0"
+            />
+            <button
+              type="button"
+              onClick={() => call.dismissArtifact()}
+              className="btn btn-sm absolute right-2 top-2 z-10 gap-1 bg-panel/90"
+              aria-label="收起演示"
+            >
+              <X className="size-3.5" aria-hidden />
+              收起演示
+            </button>
           </div>
-        )}
-      </div>
+          <div className="flex shrink-0 items-center gap-3 border-t border-line-soft px-4 py-2">
+            <Mascot size={44} state={meta.mascot} decorative={false} />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <p className={cn("m-0 truncate text-[13px]", snap.phase === "error" ? "text-bad" : "text-ink-2")} aria-live="polite">
+                {label}
+              </p>
+              {snap.notice && live && (
+                <p className="m-0 self-start rounded-full bg-amber-soft px-3 py-0.5 text-[12px] text-ink">{snap.notice}</p>
+              )}
+              {!!cited?.length && (
+                <div className="max-h-14 max-w-full overflow-y-auto">
+                  <Citations citations={cited} collapsible={false} />
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-4 py-4">
+          <Mascot size={compact ? 84 : 132} state={meta.mascot} decorative={false} />
+          <p className={cn("m-0 text-center text-[14px]", snap.phase === "error" ? "text-bad" : "text-ink-2")} aria-live="polite">
+            {label}
+          </p>
+          {snap.notice && live && <p className="m-0 rounded-full bg-amber-soft px-3 py-0.5 text-[12px] text-ink">{snap.notice}</p>}
+          {!!cited?.length && (
+            <div className="max-w-full">
+              <Citations citations={cited} collapsible={false} />
+            </div>
+          )}
+        </div>
+      )}
 
       <div className={cn("flex shrink-0 items-center justify-center gap-3 border-t border-line-soft px-4", compact ? "py-2.5" : "py-3.5")}>
         {live ? (

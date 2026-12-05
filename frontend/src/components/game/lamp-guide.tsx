@@ -7,10 +7,10 @@
 // - onType：气泡里多一行输入框（"打字问小灯…"，回车 / 发送钮发出，输入法组合中不发），发出 = 打开游戏版问小灯界面（ask-screen.tsx）；
 //   气泡收起时小灯旁边留一个"打字问"小胶囊（点了空着打开那个界面），任何时候都能打字问。
 // - useLampCall(sessionId)：通话实例在手势里创建（iOS 只认手势里建的 AudioContext），开始前停掉小灯旁白；
-//   CallSheet 把通话层套进游戏面板。
+//   CallSheet 把通话层套进游戏面板；小灯在通话里放了演示时面板放大（.g-call.with-demo），收起 / 没有演示时恢复原尺寸。
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { CallOverlay, useCallBlocked } from "@/components/lamp/call-overlay";
+import { CallOverlay, useCallBlocked, useCallSnapshot } from "@/components/lamp/call-overlay";
 import { RealtimeCall } from "@/lib/realtime";
 import { api } from "@/lib/api";
 import { useLearning } from "@/store/learning";
@@ -130,9 +130,14 @@ export function useLampCall(sessionId: string | null | (() => Promise<string | n
 
 export function CallSheet({ call, onClose }: { call: RealtimeCall | null; onClose: () => void }) {
   if (!call) return null;
+  return <CallSheetBody call={call} onClose={onClose} />;
+}
+
+function CallSheetBody({ call, onClose }: { call: RealtimeCall; onClose: () => void }) {
+  const hasDemo = !!useCallSnapshot(call).artifact;
   return (
     <div className="g-mask" onClick={(e) => e.target === e.currentTarget && call.hangup()}>
-      <div className="g-call">
+      <div className={cn("g-call", hasDemo && "with-demo")}>
         <CallOverlay call={call} onClose={onClose} />
       </div>
     </div>

@@ -20,12 +20,16 @@
   response_done {response_id, status}
   tool {name, status: start|done, hits?}                   检索中 / 检索完
   citation {citation}                                      出处（与文字问答的 citation 同结构），挂到下一段小灯回答
+  artifact {artifact}                                      小灯调 show_demo 放的现成演示（公开版产物，与文字问答的 artifact 同结构）；
+                                                           前端换下当前显示的演示（同一通话里同一知识点再放会重发同一个产物）
   error {code, message, fatal}
   ended {reason, message, saved}                           通话结束（之后后端关连接）
 
 转写落库：学生每句话（输入转写）与小灯每段回答（输出转写）按对话顺序写进该会话的 messages（source = "realtime"，
 学生的 voice = True，小灯的带检索出处）。上游事件顺序不保证"学生转写完成"早于"小灯回答"，所以按 conversation 里
 item 的先后排队（TranscriptLog），队头完成才写；队头卡住（转写失败 / 太慢）超时后用已有文字或跳过。
+通话里放的演示（完整产物）挂在它之后的那段小灯回答的 artifacts 上（和 citation 一样）；那段没落成消息（被打断、没有文字）
+就顺延到下一条小灯消息，挂断时还没挂上的单独补一条小灯消息（content = 演示标题）。
 """
 
 from __future__ import annotations
@@ -41,6 +45,7 @@ from typing import Any
 from starlette.concurrency import run_in_threadpool
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
+from ..agent.generators.base import public_artifact
 from ..config import RealtimeConfig
 from ..db import base as dbbase
 from ..db.models import ChatSession, Message, _now
@@ -90,6 +95,7 @@ class Entry:
     text: str = ""                 # 增量累计（完成时换成最终文本）
     done: bool = False
     citations: list[dict] = field(default_factory=list)
+    artifacts: list[dict] = field(default_factory=list)   # 通话里放的演示（完整产物 dict），只有小灯的段有
     interrupted: bool = False
     since: float = field(default_factory=time.monotonic)
 
@@ -104,12 +110,14 @@ class TranscriptLog:
         self.saved = 0
         self.user_turns = 0
         self.assistant_turns = 0
+        self.carry: list[dict] = []   # 挂在没落成消息的小灯段上的演示，顺延给下一条小灯消息
         self._lock = asyncio.Lock()
 
-    def add(self, role: str, item_id: str, citations: list[dict] | None = None) -> Entry:
+    def add(self, role: str, item_id: str, citations: list[dict] | None = None,
+            artifacts: list[dict] | None = None) -> Entry:
         e = self.by_id.get(item_id)
         if e is None:
-            e = Entry(role=role, item_id=item_id, citations=list(citations or []))
+            e = Entry(role=role, item_id=item_id, citations=list(citations or []), artifacts=list(artifacts or []))
             self.entries.append(e)
             self.by_id[item_id] = e
         return e
@@ -142,7 +150,17 @@ class TranscriptLog:
                 self.entries.pop(0)
                 self.by_id.pop(head.item_id, None)
                 if head.text.strip():
+                    if head.role == "assistant" and self.carry:
+                        head.artifacts = [*self.carry, *head.artifacts]
+                        self.carry = []
                     rows.append(head)
+                elif head.role == "assistant" and head.artifacts:
+                    self.carry.extend(head.artifacts)
+            if final and self.carry:
+                titles = "、".join(f"《{a.get('title') or '演示'}》" for a in self.carry)
+                rows.append(Entry(role="assistant", item_id="demo-carry", text=f"演示{titles}", done=True,
+                                  artifacts=self.carry))
+                self.carry = []
             if rows:
                 await run_in_threadpool(self._write, rows)
 
@@ -164,6 +182,7 @@ class TranscriptLog:
                 db.add(Message(
                     session_id=ctx.session_id, seq=nxt, role=e.role, content=text,
                     citations=(e.citations or None) if e.role == "assistant" else None,
+                    artifacts=(e.artifacts or None) if e.role == "assistant" else None,
                     voice=e.role == "user", source="realtime",
                 ))
                 nxt += 1
@@ -221,7 +240,7 @@ def session_update(cfg: RealtimeConfig, ctx: rtprompt.CallContext) -> dict:
         "instructions": ctx.instructions,
         "output_modalities": ["audio"],
         "audio": {"input": audio_in, "output": {"format": pcm, "voice": cfg.voice, "speed": cfg.speed}},
-        "tools": [rtprompt.search_tool_spec(ctx.pack)],
+        "tools": rtprompt.call_tools(ctx),
         "tool_choice": "auto",
         "max_output_tokens": cfg.max_output_tokens,
     }
@@ -247,6 +266,9 @@ class CallBridge:
         self.user_speaking = False
         self.muted = False
         self.pending_citations: list[dict] = []
+        self.pending_artifacts: list[dict] = []               # 放过、还没挂到小灯回答上的演示（完整产物）
+        self.demo_cache: dict[str, dict] = {}                 # topic_id → 本通话里已生成的演示（重复调用直接复用）
+        self.recorded_artifacts: set[str] = set()             # 已记进待落库的演示产物 id（重复放不重复落库）
         self.tool_tasks: dict[str, list[asyncio.Task]] = {}   # response_id → 检索任务
         self.assistant_items: set[str] = set()
         self._send_lock = asyncio.Lock()
@@ -348,6 +370,9 @@ class CallBridge:
 
     async def finish(self, reason: str) -> None:
         """落库剩下的转写、记一条学习事件、通知浏览器。上游与浏览器连接由调用方关。"""
+        if self.pending_artifacts:   # 放了演示、之后小灯没再开口：挂断时单独补一条
+            self.log.carry.extend(self.pending_artifacts)
+            self.pending_artifacts = []
         try:
             await self.log.flush(final=True)
         except Exception:  # noqa: BLE001
@@ -468,8 +493,9 @@ class CallBridge:
             item = ev.get("item") or {}
             if item.get("type") == "message" and item.get("role") == "assistant" and item.get("id"):
                 self.assistant_items.add(item["id"])
-                self.log.add("assistant", item["id"], self.pending_citations)
+                self.log.add("assistant", item["id"], self.pending_citations, self.pending_artifacts)
                 self.pending_citations = []
+                self.pending_artifacts = []
                 await self.emit({"type": "assistant_item", "item_id": item["id"], "response_id": ev.get("response_id")})
         elif t == "response.function_call_arguments.done":
             self._start_tool(ev)
@@ -526,6 +552,8 @@ class CallBridge:
         self.tool_tasks.setdefault(rid, []).append(task)
 
     async def _run_tool(self, call_id: str, name: str | None, args: dict) -> dict:
+        if name == rtprompt.DEMO_TOOL:
+            return await self._run_demo(call_id, args)
         if name != rtprompt.SEARCH_TOOL:
             return {"type": "function_call_output", "call_id": call_id, "output": "未知工具"}
         await self.emit({"type": "tool", "name": name, "status": "start"})
@@ -540,6 +568,26 @@ class CallBridge:
             except Exception:  # noqa: BLE001
                 log.warning("记兴趣失败", exc_info=True)
         return {"type": "function_call_output", "call_id": call_id, "output": res.output}
+
+    async def _run_demo(self, call_id: str, args: dict) -> dict:
+        """show_demo：取课程包现成演示 → 发 artifact 给前端 → 记进待落库；没有 / 失败就让小灯用语言讲，不影响通话。"""
+        topic_id = str(args.get("topic_id") or "").strip()
+        art = self.demo_cache.get(topic_id)
+        if art is None:
+            try:
+                art = await rtprompt.build_demo(self.ctx, topic_id)
+            except Exception:  # noqa: BLE001
+                log.warning("通话演示生成失败：%s", topic_id, exc_info=True)
+                art = None
+            if art is None:
+                log.warning("通话里没有可放的演示：%r", topic_id)
+                return {"type": "function_call_output", "call_id": call_id, "output": rtprompt.DEMO_MISSING}
+            self.demo_cache[topic_id] = art
+        await self.emit({"type": "artifact", "artifact": public_artifact(art)})
+        if art.get("id") not in self.recorded_artifacts:
+            self.recorded_artifacts.add(art.get("id"))
+            self.pending_artifacts.append(art)
+        return {"type": "function_call_output", "call_id": call_id, "output": rtprompt.demo_output(art)}
 
     def _record_interest(self, topic_id: str) -> None:
         from ..learner import service as learner

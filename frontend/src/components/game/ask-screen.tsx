@@ -234,7 +234,9 @@ export function AskScreen({ ctl, teen, title = "问小灯", tag, suggestions, em
     const fresh = artifacts.filter((a) => !seen.current!.has(a.id));
     if (!fresh.length) return;
     fresh.forEach((a) => seen.current!.add(a.id));
-    if (open) setArtId(fresh.at(-1)!.id);
+    // 通话里小灯放过的演示（meta.call）挂断后 reload 进来：学生在通话里已经看过，不自动弹出
+    const pop = fresh.filter((a) => !a.meta?.call);
+    if (open && pop.length) setArtId(pop.at(-1)!.id);
     // sessionId：换会话时与上面的重置同一轮跑，先按新会话的产物建好 seen（旧产物不自动打开）
   }, [artifacts, ready, open, sessionId]);
   const art = artifacts.find((a) => a.id === artId) ?? null;
@@ -393,6 +395,8 @@ export function AskScreen({ ctl, teen, title = "问小灯", tag, suggestions, em
                         <CallRow
                           key={it.id}
                           said={it.said}
+                          artifacts={it.artifacts}
+                          onOpenArtifact={(a) => setArtId(a.id)}
                           actions={!!actions?.length && !streamingId && !!lastAssistantId && it.ids.includes(lastAssistantId) ? actions : undefined}
                           onAction={(t) => void send(t)}
                         />
@@ -601,13 +605,27 @@ function MessageRow({
 }
 
 /** 一段通话：只留一行居中的记录，不显示转写文字 */
-function CallRow({ said, actions, onAction }: { said: number; actions?: LampAction[]; onAction: (text: string) => void }) {
+function CallRow({ said, artifacts, onOpenArtifact, actions, onAction }: {
+  said: number;
+  /** 通话里小灯放过的演示：照普通产物卡列在这一行下面 */
+  artifacts: Artifact[];
+  onOpenArtifact: (a: Artifact) => void;
+  actions?: LampAction[];
+  onAction: (text: string) => void;
+}) {
   return (
     <>
       <div className="g-ak-call">
         <PhoneIcon />
         <span>{said > 0 ? `语音通话 · 小灯说了 ${said} 句` : "语音通话"}</span>
       </div>
+      {artifacts.length > 0 && (
+        <LampRow>
+          {artifacts.map((a) => (
+            <ArtifactCard key={a.id} a={a} onOpen={() => onOpenArtifact(a)} />
+          ))}
+        </LampRow>
+      )}
       {actions && (
         <div className="g-ak-chips g-ak-call-chips">
           {actions.map((a) => (
