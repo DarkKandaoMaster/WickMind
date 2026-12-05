@@ -304,7 +304,7 @@ export function GameHome({ gameStyle }: { gameStyle: SceneStyle }) {
         <StarPill value={stars} />
       </Hud>
 
-      <AskScreen ctl={askLamp} teen={teen} suggestions={examples?.slice(0, 4)} />
+      <AskScreen ctl={askLamp} teen={teen} suggestions={examples?.slice(0, 4)} history />
       <CallSheet call={call} onClose={close} />
       {menu && <div className="g-mask" style={{ background: "transparent", backdropFilter: "none", zIndex: 15 }} onClick={() => setMenu(false)} />}
     </GameRoot>

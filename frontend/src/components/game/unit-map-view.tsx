@@ -245,7 +245,7 @@ export function UnitMapView({ gameStyle }: { gameStyle: SceneStyle }) {
         }}
         onType={askLamp.ask}
       />
-      <AskScreen ctl={askLamp} teen={teen} suggestions={examples?.slice(0, 4)} />
+      <AskScreen ctl={askLamp} teen={teen} suggestions={examples?.slice(0, 4)} history />
       <CallSheet call={call} onClose={close} />
       {menu && <div className={cn("g-mask")} style={{ background: "transparent", backdropFilter: "none", zIndex: 15 }} onClick={() => setMenu(false)} />}
     </GameRoot>

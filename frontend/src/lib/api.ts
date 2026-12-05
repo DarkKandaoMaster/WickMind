@@ -791,6 +791,20 @@ export const api = {
     http(`/api/pack/topics/${encodeURIComponent(topicId)}/notes${qs(scope(o))}`).then(json<TopicNotes>),
   getSession: (id: string) => http(`/api/sessions/${id}`).then(json<SessionDetail>),
   /**
+   * 会话列表（新到旧，游标分页）。kind = "free" 只要自由提问会话；profile_id 传了才按学段过滤；
+   * pack_id 缺省 = 当前上下文。自由会话要有真实用户消息（含通话转写）才在列表里。
+   */
+  listSessions: (o?: { kind?: "free"; pack_id?: string | null; profile_id?: string | null; limit?: number; cursor?: string | null }) =>
+    http(
+      `/api/sessions${qs({
+        pack_id: o?.pack_id ?? ctx.packId,
+        profile_id: o?.profile_id,
+        kind: o?.kind,
+        limit: o?.limit,
+        cursor: o?.cursor,
+      })}`,
+    ).then(json<{ items: SessionSummary[]; next_cursor: string | null }>),
+  /**
    * 带 topic_id = 上课会话：按 (user, pack, profile, topic) 幂等，已存在就直接返回它；
    * textbook_id / lesson_id 只做面包屑。没传的 pack / profile / textbook 取当前上下文。
    */

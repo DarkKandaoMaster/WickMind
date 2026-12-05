@@ -230,7 +230,7 @@ def test_call_flow_tool_citation_and_transcripts(anon_client, fake_up, monkeypat
     # 接口里带 source，挂断后文字对话接着用
     detail = anon_client.get(f"/api/sessions/{sid}").json()
     assert [m["source"] for m in detail["messages"]] == ["realtime"] * 3
-    assert detail["title"] == "什么是排序呀"
+    assert detail["title"] == "语音通话"
     with authutil.db() as db:
         kinds = {e.kind for e in db.query(LearnerEvent).filter(LearnerEvent.session_id == sid)}
     assert "voice_call" in kinds and "interest" in kinds

@@ -12,11 +12,14 @@
 //   → 小结掌握度 → "读给我听" + 出处（默认折叠，教材出处排第一）→ 自由提问的"去上这一课" → 最新一条回复下的动作胶囊。
 // - 输入：开了 voice 的学段有麦克风（识别结果填进输入框）；voice_first 学段默认"按住说话"（松开即发、回答自动朗读），可切键盘。
 //   生成中发送钮换成"停"。Esc / 遮罩空白处 / 右上角叉关闭（看产物时 Esc 先关产物）。
+// - 通话转写（source = "realtime"）不当气泡显示：连续的一段折成一行"语音通话 · 小灯说了 N 句"（lamp-messages.tsx 的 foldRealtime），
+//   只在渲染层折叠，store 里的 messages 不动。
+// - history（首页 / 地图）：头部"新对话 / 历史"，切换 = useAskLamp 的 switchTo / startNew（lamp-guide.tsx 的当前自由会话跟着换，通话也落在那里）。
 // - 样式在同目录 ask-screen.css（kid / teen 两套，跟着 .g-kid / .g-teen 根）；不用方格纸组件类。
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
-import type { Artifact, LessonHint, LessonSummary, Message } from "@/lib/api";
+import { api, type Artifact, type LessonHint, type LessonSummary, type Message, type SessionSummary } from "@/lib/api";
 import { MODALITY_META, modalityOf, type WorkspaceModality } from "@/lib/theme";
 import { TIMEOUT_SECONDS } from "@/lib/waiting";
 import { lessonHref } from "@/lib/lesson";
@@ -29,8 +32,9 @@ import { Markdown } from "@/components/chat/markdown";
 import { citationLines } from "@/components/chat/citations";
 import { ChatArtifactFrame, useKeptFrames } from "@/components/workspace/artifact-frame";
 import { appendTranscript, useMicBlocked, useTalkMode, useVoiceInput } from "@/components/lamp/voice-input";
-import type { LampAction } from "@/components/lamp/lamp-messages";
-import { CloseIcon, EntryIcon, KeyboardIcon, LampFigure, MicIcon, SendIcon, SpeakerIcon } from "./icons";
+import { foldRealtime, type LampAction } from "@/components/lamp/lamp-messages";
+import { CloseIcon, EntryIcon, HistoryIcon, KeyboardIcon, LampFigure, MicIcon, PhoneIcon, PlusIcon, SendIcon, SpeakerIcon } from "./icons";
+import { newFreeCallSession, setFreeCallSession } from "./lamp-guide";
 import { GameSheet } from "./sheet";
 import { cn } from "@/lib/utils";
 import "./ask-screen.css";
@@ -76,6 +80,10 @@ export interface AskController {
   /** 打开界面；带 text = 替学生发出这句话 */
   ask: (text?: string) => void;
   close: () => void;
+  /** 切到另一个自由会话（只在来源是函数时有效；小灯正在回答时不切） */
+  switchTo: (sid: string) => void;
+  /** 新开一个自由会话并切过去（同上） */
+  startNew: () => void;
 }
 
 /** 会话来源：会话 id（场景课的上课会话，可能还在建）或"取 / 建会话"的函数（首页、通用场景） */
@@ -119,7 +127,43 @@ export function useAskLamp(source: string | null | (() => Promise<string | null>
     useSpeech.getState().stop();
   }, []);
 
-  return { open, sessionId, error, draft, focusTick, ask, close };
+  const lazy = typeof source === "function";
+  const switchTo = useCallback(
+    (sid: string) => {
+      if (!lazy || useChat.getState().streamingId) return;
+      const my = ++seq.current;
+      useSpeech.getState().stop();
+      setError(null);
+      setFreeCallSession(sid);
+      setLazyId(sid);
+      void (async () => {
+        if (!(await ensureChatSession(sid)) && my === seq.current) setError("小灯没连上，等一下再试");
+      })();
+    },
+    [lazy],
+  );
+  const startNew = useCallback(() => {
+    if (!lazy || useChat.getState().streamingId) return;
+    // 当前会话还是空的：不再多建一个，焦点放进输入框就行
+    const chat = useChat.getState();
+    if (lazyId && chat.session?.id === lazyId && chat.messages.length === 0) {
+      setFocusTick((n) => n + 1);
+      return;
+    }
+    const my = ++seq.current;
+    useSpeech.getState().stop();
+    setError(null);
+    void (async () => {
+      const sid = await newFreeCallSession();
+      if (my !== seq.current) return;
+      if (!sid) return setError("小灯还没准备好，等一下再试");
+      setLazyId(sid);
+      setFocusTick((n) => n + 1);
+      if (!(await ensureChatSession(sid)) && my === seq.current) setError("小灯没连上，等一下再试");
+    })();
+  }, [lazy, lazyId]);
+
+  return { open, sessionId, error, draft, focusTick, ask, close, switchTo, startNew };
 }
 
 /** 模态 → 游戏入口图标（icons.tsx 的 EntryIcon 名字） */
@@ -144,9 +188,11 @@ interface AskScreenProps {
   /** 空状态小灯说的话 */
   emptyText?: string;
   actions?: LampAction[];
+  /** 头部显示"新对话 / 历史"（首页、地图这类用当前自由会话的入口） */
+  history?: boolean;
 }
 
-export function AskScreen({ ctl, teen, title = "问小灯", tag, suggestions, emptyText, actions }: AskScreenProps) {
+export function AskScreen({ ctl, teen, title = "问小灯", tag, suggestions, emptyText, actions, history }: AskScreenProps) {
   const { open, close, sessionId } = ctl;
   // 打开过一次才挂内容（输入区的语音状态轮询、产物 iframe 都不在首屏起来）；之后关上只是隐藏，产物进度保留
   const [mounted, setMounted] = useState(false);
@@ -158,6 +204,8 @@ export function AskScreen({ ctl, teen, title = "问小灯", tag, suggestions, em
   const ready = !!sessionId && session?.id === sessionId;
   const messages = useChat((s) => (ready ? s.messages : EMPTY));
   const streamingId = useChat((s) => (ready ? s.streamingId : null));
+  // 任何会话正在回答（切会话 / 新对话要等它答完）
+  const anyStreaming = useChat((s) => !!s.streamingId);
   const status = useChat((s) => (ready ? s.status : null));
   const chatError = useChat((s) => (ready ? s.error : null));
   const artifacts = useChat((s) => (ready ? s.artifacts : EMPTY_ART));
@@ -187,22 +235,47 @@ export function AskScreen({ ctl, teen, title = "问小灯", tag, suggestions, em
     if (!fresh.length) return;
     fresh.forEach((a) => seen.current!.add(a.id));
     if (open) setArtId(fresh.at(-1)!.id);
-  }, [artifacts, ready, open]);
+    // sessionId：换会话时与上面的重置同一轮跑，先按新会话的产物建好 seen（旧产物不自动打开）
+  }, [artifacts, ready, open, sessionId]);
   const art = artifacts.find((a) => a.id === artId) ?? null;
   const artOpen = open && !!art;
   const artIds = useMemo(() => artifacts.map((a) => a.id), [artifacts]);
   const kept = useKeptFrames(artOpen ? art.id : null, artIds);
 
-  // Esc：看产物时由产物面板自己关；否则关本界面
+  // ---------------- 历史对话：盖在消息区上的列表层，每次打开重新拉
+  const [hist, setHist] = useState<{ items: SessionSummary[] | null; error: string | null } | null>(null);
+  const histSeq = useRef(0);
+  const openHistory = useCallback(() => {
+    const my = ++histSeq.current;
+    setHist({ items: null, error: null });
+    const { packId, profileId } = useLearning.getState();
+    api
+      .listSessions({ kind: "free", pack_id: packId, profile_id: profileId, limit: 30 })
+      .then((r) => my === histSeq.current && setHist((h) => h && { items: r.items, error: null }))
+      .catch(() => my === histSeq.current && setHist((h) => h && { items: [], error: "没取到历史对话，等一下再试" }));
+  }, []);
+  const closeHistory = useCallback(() => {
+    histSeq.current++;
+    setHist(null);
+  }, []);
+  useEffect(() => {
+    if (!open) closeHistory();
+  }, [open, closeHistory]);
+
+  // Esc：看产物时由产物面板自己关；历史列表开着先关列表；否则关本界面
   useEffect(() => {
     if (!open || artOpen) return;
-    const onKey = (e: globalThis.KeyboardEvent) => e.key === "Escape" && close();
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (hist) closeHistory();
+      else close();
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, artOpen, close]);
+  }, [open, artOpen, close, hist, closeHistory]);
 
   // ---------------- 重试：停掉当前这轮，再发一次学生最后一句
-  const lastUser = [...messages].reverse().find((m) => m.role === "user")?.content ?? null;
+  const lastUser = [...messages].reverse().find((m) => m.role === "user" && m.source !== "realtime")?.content ?? null;
   const retry = useCallback(() => {
     if (!lastUser) return;
     stop();
@@ -230,6 +303,8 @@ export function AskScreen({ ctl, teen, title = "问小灯", tag, suggestions, em
   const mood = streamingId ? "think" : speaking ? "talk" : "idle";
   const moodText = streamingId ? (teen ? "正在思考…" : "小灯正在想…") : speaking ? (teen ? "正在朗读" : "小灯在读给你听") : teen ? "有问题直接问" : "有不懂的，随便问我！";
   const busyErr = ctl.error ?? (chatError ? "出错了，再试一次吧" : null);
+  const items = foldRealtime(messages);
+  const switchLocked = anyStreaming;
 
   return (
     <>
@@ -248,58 +323,111 @@ export function AskScreen({ ctl, teen, title = "问小灯", tag, suggestions, em
                 {moodText}
               </p>
             </div>
+            {history && (
+              <div className="g-ak-headbtns">
+                <button
+                  type="button"
+                  className="g-ak-hbtn"
+                  onClick={() => {
+                    closeHistory();
+                    ctl.startNew();
+                  }}
+                  disabled={switchLocked}
+                  aria-label="新对话"
+                  title={switchLocked ? "小灯回答完再开新对话" : "新对话"}
+                >
+                  <PlusIcon />
+                  <span>新对话</span>
+                </button>
+                <button
+                  type="button"
+                  className={cn("g-ak-hbtn", hist && "on")}
+                  onClick={() => (hist ? closeHistory() : openHistory())}
+                  aria-expanded={!!hist}
+                  aria-label="历史对话"
+                  title="历史对话"
+                >
+                  <HistoryIcon />
+                  <span>历史</span>
+                </button>
+              </div>
+            )}
             <button type="button" className="g-close g-ak-close" onClick={close} aria-label="关闭" title="关闭">
               <CloseIcon />
             </button>
           </header>
 
-          <div ref={scrollRef} className="g-ak-scroll">
-            {!ready ? (
-              ctl.error ? (
-                <p className="g-ak-empty">{ctl.error}</p>
+          <div className="g-ak-body">
+            <div ref={scrollRef} className="g-ak-scroll">
+              {!ready ? (
+                ctl.error ? (
+                  <p className="g-ak-empty">{ctl.error}</p>
+                ) : (
+                  <div className="g-ak-wait" role="status">
+                    <Dots />
+                    {teen ? "正在连接…" : "小灯马上就来…"}
+                  </div>
+                )
               ) : (
-                <div className="g-ak-wait" role="status">
-                  <Dots />
-                  {teen ? "正在连接…" : "小灯马上就来…"}
-                </div>
-              )
-            ) : (
-              <>
-                {!userAsked && (
-                  <div className="g-ak-hello">
-                    <LampRow>
-                      <div className="g-ak-bub lamp">{emptyText ?? (teen ? "有什么不懂的，直接问我。" : "嗨！有什么不懂的，打字或者说给我听吧！")}</div>
-                    </LampRow>
-                    {!!suggestions?.length && (
-                      <div className="g-ak-suggest">
-                        <span>可以这样问：</span>
-                        {suggestions.map((s) => (
-                          <button key={s} type="button" disabled={!!streamingId} onClick={() => void send(s)}>
-                            {s}
-                          </button>
-                        ))}
-                      </div>
+                <>
+                  {!userAsked && (
+                    <div className="g-ak-hello">
+                      <LampRow>
+                        <div className="g-ak-bub lamp">{emptyText ?? (teen ? "有什么不懂的，直接问我。" : "嗨！有什么不懂的，打字或者说给我听吧！")}</div>
+                      </LampRow>
+                      {!!suggestions?.length && (
+                        <div className="g-ak-suggest">
+                          <span>可以这样问：</span>
+                          {suggestions.map((s) => (
+                            <button key={s} type="button" disabled={!!streamingId} onClick={() => void send(s)}>
+                              {s}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  <div className="g-ak-list">
+                    {items.map((it) =>
+                      it.kind === "call" ? (
+                        <CallRow
+                          key={it.id}
+                          said={it.said}
+                          actions={!!actions?.length && !streamingId && !!lastAssistantId && it.ids.includes(lastAssistantId) ? actions : undefined}
+                          onAction={(t) => void send(t)}
+                        />
+                      ) : (
+                        <MessageRow
+                          key={it.m.id}
+                          m={it.m}
+                          streaming={it.m.id === streamingId}
+                          status={status?.messageId === it.m.id ? status : null}
+                          voice={voiceOn}
+                          profileId={profile?.id ?? null}
+                          actions={!!actions?.length && !streamingId && it.m.id === lastAssistantId && !!it.m.content ? actions : undefined}
+                          onAction={(t) => void send(t)}
+                          onOpenArtifact={(a) => setArtId(a.id)}
+                          onRetry={retry}
+                          onLeave={close}
+                        />
+                      ),
                     )}
                   </div>
-                )}
-                <div className="g-ak-list">
-                  {messages.map((m) => (
-                    <MessageRow
-                      key={m.id}
-                      m={m}
-                      streaming={m.id === streamingId}
-                      status={status?.messageId === m.id ? status : null}
-                      voice={voiceOn}
-                      profileId={profile?.id ?? null}
-                      actions={!!actions?.length && !streamingId && m.id === lastAssistantId && !!m.content ? actions : undefined}
-                      onAction={(t) => void send(t)}
-                      onOpenArtifact={(a) => setArtId(a.id)}
-                      onRetry={retry}
-                      onLeave={close}
-                    />
-                  ))}
-                </div>
-              </>
+                </>
+              )}
+            </div>
+            {history && hist && (
+              <HistoryLayer
+                items={hist.items}
+                error={hist.error}
+                current={sessionId}
+                locked={switchLocked}
+                onPick={(sid) => {
+                  closeHistory();
+                  if (sid !== sessionId) ctl.switchTo(sid);
+                }}
+                onClose={closeHistory}
+              />
             )}
           </div>
 
@@ -426,8 +554,8 @@ function MessageRow({
     return (
       <div className="g-ak-row me">
         <div className="g-ak-bub me">
-          {(m.source === "realtime" || m.voice) && (
-            <span className="g-ak-via" title={m.source === "realtime" ? "通话里说的" : "语音提问"}>
+          {m.voice && (
+            <span className="g-ak-via" title="语音提问">
               <MicIcon />
             </span>
           )}
@@ -469,6 +597,88 @@ function MessageRow({
         </div>
       )}
     </LampRow>
+  );
+}
+
+/** 一段通话：只留一行居中的记录，不显示转写文字 */
+function CallRow({ said, actions, onAction }: { said: number; actions?: LampAction[]; onAction: (text: string) => void }) {
+  return (
+    <>
+      <div className="g-ak-call">
+        <PhoneIcon />
+        <span>{said > 0 ? `语音通话 · 小灯说了 ${said} 句` : "语音通话"}</span>
+      </div>
+      {actions && (
+        <div className="g-ak-chips g-ak-call-chips">
+          {actions.map((a) => (
+            <button key={a.label} type="button" onClick={() => onAction(a.text ?? a.label)}>
+              {a.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** 今天 HH:mm，否则 M-D */
+function shortTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const now = new Date();
+  const today = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  return today ? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : `${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+function HistoryLayer({
+  items,
+  error,
+  current,
+  locked,
+  onPick,
+  onClose,
+}: {
+  items: SessionSummary[] | null;
+  error: string | null;
+  current: string | null;
+  locked: boolean;
+  onPick: (sid: string) => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="g-ak-hist" role="region" aria-label="历史对话">
+      <div className="g-ak-hist-head">
+        <b>历史对话</b>
+        <button type="button" onClick={onClose}>
+          收起
+        </button>
+      </div>
+      <div className="g-ak-hist-list">
+        {items === null ? (
+          <div className="g-ak-wait" role="status">
+            <Dots />
+          </div>
+        ) : error ? (
+          <p className="g-ak-hist-empty">{error}</p>
+        ) : items.length === 0 ? (
+          <p className="g-ak-hist-empty">还没有聊过的对话。</p>
+        ) : (
+          items.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              className={cn("g-ak-hist-item", s.id === current && "on")}
+              disabled={locked && s.id !== current}
+              aria-current={s.id === current ? "true" : undefined}
+              onClick={() => onPick(s.id)}
+            >
+              <span className="t">{s.title?.trim() || "新对话"}</span>
+              <span className="d">{shortTime(s.updated_at)}</span>
+            </button>
+          ))
+        )}
+      </div>
+    </div>
   );
 }
 

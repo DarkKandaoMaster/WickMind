@@ -6,6 +6,8 @@
 //   → 生成中的一行状态 → 小结的掌握度行 → 操作行（开了 voice 的学段有"读给我听"；出处默认折叠成"出处 3 ›"，点开逐行列出，教材出处排第一）
 //   → 最新一条回复下方的动作胶囊（点了替学生发出对应的话）；
 // - note：前端插入的居中系统行（"练习完成 · 答对 x / y · 已记入学习记录"）。
+// - 通话转写（source = "realtime"）不当气泡显示：连续的一段折成一行居中的"语音通话 · 小灯说了 N 句"（foldRealtime，
+//   游戏版 ask-screen.tsx 共用）；只在渲染层折叠，store 里的 messages 不动。
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -22,6 +24,28 @@ export interface LampAction {
   label: string;
   /** 点了替学生发出的话（缺省 = label） */
   text?: string;
+}
+
+/** 渲染用的条目：普通消息，或一段连续的通话转写（ids = 其中各条消息 id，said = 小灯说了几句） */
+export type MessageItem = { kind: "msg"; m: Message } | { kind: "call"; id: string; ids: string[]; said: number };
+
+/** 把连续的 source = "realtime" 消息（user / assistant 都算）折成一条 call；中间隔着普通消息的各自一条 */
+export function foldRealtime(messages: Message[]): MessageItem[] {
+  const out: MessageItem[] = [];
+  for (const m of messages) {
+    if (m.source === "realtime" && m.role !== "note") {
+      const prev = out.at(-1);
+      if (prev?.kind === "call") {
+        prev.ids.push(m.id);
+        if (m.role === "assistant") prev.said++;
+      } else {
+        out.push({ kind: "call", id: `call-${m.id}`, ids: [m.id], said: m.role === "assistant" ? 1 : 0 });
+      }
+      continue;
+    }
+    out.push({ kind: "msg", m });
+  }
+  return out;
 }
 
 interface Props {
@@ -59,7 +83,28 @@ export function LampMessages({ messages, streamingId, status, actions, onAction,
 
   return (
     <div className="flex flex-col gap-3.5">
-      {messages.map((m) => {
+      {foldRealtime(messages).map((it) => {
+        if (it.kind === "call") {
+          const showActions = !!actions?.length && !streamingId && !!lastAssistantId && it.ids.includes(lastAssistantId);
+          return (
+            <div key={it.id} className="flex flex-col gap-2">
+              <div className="inline-flex items-center gap-1.5 self-center rounded-full bg-chip px-3 py-1 text-[12px] text-ink-2">
+                <Phone className="size-3" aria-hidden />
+                {it.said > 0 ? `语音通话 · 小灯说了 ${it.said} 句` : "语音通话"}
+              </div>
+              {showActions && (
+                <div className="flex flex-wrap gap-1.5">
+                  {actions!.map((a) => (
+                    <button key={a.label} type="button" className="pill" onClick={() => onAction?.(a.text ?? a.label)}>
+                      {a.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        }
+        const m = it.m;
         if (m.role === "note") {
           return (
             <div key={m.id} className="self-center rounded-full bg-chip px-3 py-1 text-[12px] text-ink-2">
@@ -70,7 +115,6 @@ export function LampMessages({ messages, streamingId, status, actions, onAction,
         if (m.role === "user") {
           return (
             <div key={m.id} className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-[10px_10px_2px_10px] bg-chip px-3.5 py-2.5">
-              {m.source === "realtime" && <Phone className="mr-1.5 inline size-3 -translate-y-px text-ink-2" aria-label="通话里说的" />}
               {m.content}
             </div>
           );

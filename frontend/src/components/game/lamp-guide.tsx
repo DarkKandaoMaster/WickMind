@@ -2,7 +2,7 @@
 
 // 场景里的小灯（施工-游戏 §1"小灯"）：站在左下角（地图上在右下角），旁边是字幕气泡。
 // - 说话时张嘴（lib/voice.ts 的 talking），cheer 计数变了就跳两下；
-// - 气泡里："按住问小灯"（按下即接通实时语音通话，components/lamp/call-overlay.tsx）+ 重听；点小灯本身也是通话；
+// - 气泡里："和小灯通话"（teen"语音通话"，点一下接通实时语音通话，components/lamp/call-overlay.tsx）+ 重听；点小灯本身也是通话；
 //   不能通话（非 https 等）时点小灯改说 why_hint，并把原因写在气泡里。
 // - onType：气泡里多一行输入框（"打字问小灯…"，回车 / 发送钮发出，输入法组合中不发），发出 = 打开游戏版问小灯界面（ask-screen.tsx）；
 //   气泡收起时小灯旁边留一个"打字问"小胶囊（点了空着打开那个界面），任何时候都能打字问。
@@ -14,25 +14,84 @@ import { CallOverlay, useCallBlocked } from "@/components/lamp/call-overlay";
 import { RealtimeCall } from "@/lib/realtime";
 import { api } from "@/lib/api";
 import { useLearning } from "@/store/learning";
+import { useAuth } from "@/store/auth";
 import { stopVoice, useVoice } from "@/lib/voice";
 import { useSpeech } from "@/lib/speech";
-import { KeyboardIcon, LampFigure, MicIcon, SendIcon, SpeakerIcon } from "./icons";
+import { KeyboardIcon, LampFigure, PhoneIcon, SendIcon, SpeakerIcon } from "./icons";
 import { cn } from "@/lib/utils";
 import "./ask-screen.css";
 
+// 首页 / 地图的"当前自由会话"：按 (账号, pack, profile) 记一个，模块变量 + localStorage（刷新后还能接着聊）。
+// 通话（useLampCall(freeCallSession)）与打字（useAskLamp(freeCallSession)）都落在它里面；历史 / 新对话用下面两个函数切换。
 let freeSession: { key: string; id: string } | null = null;
+let freePending: { key: string; p: Promise<string | null> } | null = null;
 
-/** 地图 / 首页上的通话：没有上课会话，按当前学段开（并复用）一个自由提问会话，通话转写落在它里面 */
-export async function freeCallSession(): Promise<string | null> {
+function freeScope() {
   const { packId, profileId, textbookId } = useLearning.getState();
-  const key = `${packId ?? ""}/${profileId ?? ""}`;
-  if (freeSession?.key === key) return freeSession.id;
+  const uid = useAuth.getState().user?.id ?? "";
+  return { packId, profileId, textbookId, uid, key: `${uid}/${packId ?? ""}/${profileId ?? ""}` };
+}
+const storeKey = (key: string) => `wm-free-session:${key}`;
+function readStored(key: string): string | null {
+  try {
+    return window.localStorage.getItem(storeKey(key));
+  } catch {
+    return null;
+  }
+}
+function writeStored(key: string, id: string) {
+  try {
+    window.localStorage.setItem(storeKey(key), id);
+  } catch {
+    /* 本机存储不可用：只记在模块变量里 */
+  }
+}
+
+/** 把 id 设为当前学段的"当前自由会话"（模块变量 + localStorage） */
+export function setFreeCallSession(id: string) {
+  const { key, uid } = freeScope();
+  freeSession = { key, id };
+  freePending = null;
+  if (uid) writeStored(key, id);
+}
+
+/** 新建一个自由会话并设为当前；失败返回 null */
+export async function newFreeCallSession(): Promise<string | null> {
+  const { packId, profileId, textbookId } = freeScope();
   try {
     const s = await api.createSession({ pack_id: packId, profile_id: profileId, textbook_id: textbookId });
-    freeSession = { key, id: s.id };
+    setFreeCallSession(s.id);
     return s.id;
   } catch {
     return null;
+  }
+}
+
+/** 地图 / 首页上的通话与问小灯：没有上课会话，按当前学段取（上次的，本机记着）或新开一个自由提问会话 */
+export async function freeCallSession(): Promise<string | null> {
+  const { key, uid, packId, profileId } = freeScope();
+  if (freeSession?.key === key) return freeSession.id;
+  if (freePending?.key === key) return freePending.p;
+  const p = (async () => {
+    const stored = uid ? readStored(key) : null;
+    if (stored) {
+      try {
+        const s = await api.getSession(stored);
+        if (!s.topic_id && s.pack_id === packId && s.profile_id === profileId) {
+          if (freeScope().key === key) freeSession = { key, id: stored };
+          return stored;
+        }
+      } catch {
+        /* 删了 / 不是这个账号的：下面新建 */
+      }
+    }
+    return newFreeCallSession();
+  })();
+  freePending = { key, p };
+  try {
+    return await p;
+  } finally {
+    if (freePending?.p === p) freePending = null;
   }
 }
 
@@ -89,7 +148,7 @@ interface LampGuideProps {
   onCaptionClose?: () => void;
   /** 点小灯本身 */
   onLampClick?: () => void;
-  /** "按住问小灯"（缺省不显示） */
+  /** "和小灯通话"：点了接通实时语音通话（缺省不显示） */
   onAsk?: () => void;
   /** 重听这句 */
   onReplay?: () => void;
@@ -154,17 +213,9 @@ export function LampGuide({ teen, right, caption, onCaptionClose, onLampClick, o
           {(onAsk || onReplay || extra) && (
             <div className="acts">
               {onAsk && (
-                <button
-                  type="button"
-                  className="g-ask"
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    onAsk();
-                  }}
-                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onAsk()}
-                >
-                  <MicIcon />
-                  {teen ? "按住提问" : "按住问小灯"}
+                <button type="button" className="g-ask" onClick={onAsk}>
+                  <PhoneIcon />
+                  {teen ? "语音通话" : "和小灯通话"}
                 </button>
               )}
               {onReplay && (

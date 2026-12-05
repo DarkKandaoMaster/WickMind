@@ -299,6 +299,8 @@ def _decode_cursor(cursor: str) -> tuple[datetime, str]:
 def list_sessions(
     limit: int = Query(30),
     cursor: str | None = Query(None),
+    kind: str | None = Query(None),
+    profile_id: str | None = Query(None),
     db: Session = Depends(get_db),
     pack: Pack = Depends(_pack),
     uid: str = Depends(current_user_id),
@@ -306,6 +308,7 @@ def list_sessions(
     """游标分页（updated_at DESC, id DESC）。
 
     自由提问：只有开场、没有真正用户消息的不进列表；上课会话：开过场（有任何消息）就进列表。
+    可选过滤：`kind=free` 只要自由提问会话（topic_id 为空）；`profile_id` 传了才按学段过滤。
     """
     limit = max(1, min(limit, 100))
     has_user_msg = (
@@ -320,6 +323,10 @@ def list_sessions(
         learner.owner(ChatSession.user_id, uid),
         or_(has_user_msg, and_(ChatSession.topic_id.is_not(None), has_any_msg)),
     )
+    if (kind or "").strip() == "free":
+        stmt = stmt.where(ChatSession.topic_id.is_(None))
+    if (profile_id or "").strip():
+        stmt = stmt.where(ChatSession.profile_id == profile_id.strip())
     if cursor:
         c_at, c_id = _decode_cursor(cursor)
         stmt = stmt.where(

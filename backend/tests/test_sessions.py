@@ -86,6 +86,29 @@ def test_kickoff_only_session_hidden(client, fake_llm):
     assert [it["id"] for it in client.get("/api/sessions").json()["items"]] == [s["id"]]
 
 
+def test_sessions_filter_free_and_profile(client):
+    """kind=free 只列自由提问会话；profile_id 传了才按学段过滤。"""
+    pack_id = _pack_id(client)
+    free_ids = _seed(pack_id, 2, client.user_id)  # profile undergrad
+    with _db() as db:
+        lesson = ChatSession(user_id=client.user_id, pack_id=pack_id, profile_id="undergrad", title="上课", topic_id="tree-basics")
+        other = ChatSession(user_id=client.user_id, pack_id=pack_id, profile_id="other", title="别的学段")
+        db.add_all([lesson, other])
+        db.flush()
+        db.add(Message(session_id=lesson.id, seq=1, role="assistant", content="开场"))
+        db.add(Message(session_id=other.id, seq=1, role="user", content="问题"))
+        db.commit()
+        lesson_id, other_id = lesson.id, other.id
+
+    def ids(**params):
+        return {it["id"] for it in client.get("/api/sessions", params=params).json()["items"]}
+
+    assert ids() == {*free_ids, lesson_id, other_id}
+    assert ids(kind="free") == {*free_ids, other_id}
+    assert ids(kind="free", profile_id="undergrad") == set(free_ids)
+    assert ids(profile_id="undergrad") == {*free_ids, lesson_id}
+
+
 def test_chat_bumps_session_updated_at(client, fake_llm):
     """聊一轮要把会话顶到列表最前（updated_at = 最近活动时间）。"""
     pid = client.get("/api/pack").json()["default_profile"]

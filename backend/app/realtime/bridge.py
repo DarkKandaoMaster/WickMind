@@ -170,7 +170,7 @@ class TranscriptLog:
                 if e.role == "user":
                     self.user_turns += 1
                     if not s.title:
-                        s.title = text[:40]
+                        s.title = "语音通话"  # 转写不给学生看（和实际说的有出入），标题不取转写原文
                 else:
                     self.assistant_turns += 1
             s.updated_at = _now()
