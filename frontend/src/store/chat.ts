@@ -81,6 +81,8 @@ interface ChatState {
   lesson: LessonState | null;
   /** 正在流式生成的助手消息 id（messages 里最后一条），null 表示空闲 */
   streamingId: string | null;
+  /** 本页面里仍在读取回复流的会话 */
+  readonly busySessions: string[];
   /** 生成器工作中的等待态；null 表示没有。收到 artifact 后 done=true，300 ms 后清除 */
   status: WaitingStatus | null;
   error: string | null;
@@ -93,7 +95,7 @@ interface ChatState {
 
   /** 场景课（游戏版）的会话：不自动开场、演示播完不点评、练习完不自动小结（小灯的话由场景配置的预合成台词说） */
   quiet: boolean;
-  load: (sessionId: string, opts?: { quiet?: boolean }) => Promise<void>;
+  load: (sessionId: string, opts?: { quiet?: boolean; detach?: boolean }) => Promise<void>;
   send: (text: string | null, opts?: SendOptions) => Promise<void>;
   stop: () => void;
   /** 重新拉当前会话的消息（实时通话挂断后：通话转写已经由后端写进会话）；正在流式回答时不动 */
@@ -109,7 +111,9 @@ interface ChatState {
   reportCodeSubmit: (res: JudgeResult) => void;
 }
 
-let abort: AbortController | null = null;
+const streams = new Map<string, AbortController>();
+const detached = new WeakSet<AbortController>();
+const waitingId = (sessionId: string) => `waiting-${sessionId}`;
 let tmpCounter = 0;
 /** 已经（或正在）自动点评过的演示产物 id：同一个产物只点评一次，重播再播完不再点评。
  *  刷新页面后由会话详情的 demo_reviews 补回（后端也按产物判重，重复发起是无操作） */
@@ -203,6 +207,7 @@ export const useChat = create<ChatState>((set, get) => ({
   messages: [],
   lesson: null,
   streamingId: null,
+  busySessions: [],
   status: null,
   error: null,
   artifacts: [],
@@ -214,33 +219,58 @@ export const useChat = create<ChatState>((set, get) => ({
   async load(sessionId, opts) {
     const seq = ++loadSeq;
     const quiet = !!opts?.quiet;
+    const current = get();
+    const switching = current.session?.id !== sessionId;
+    const currentStream = current.session && streams.get(current.session.id);
     // 已加载的会话保留乐观插入的消息，同时让尚未完成的切换失效
-    if (get().session?.id === sessionId) {
-      if (get().quiet !== quiet) set({ quiet });
+    // 切换尚未完成就切回来时，重新加载并恢复后台流的占位
+    if (!switching && (current.streamingId || !currentStream || !detached.has(currentStream))) {
+      if (current.quiet !== quiet) set({ quiet });
       return;
     }
-    // 换会话：先把上一个会话还在跑的流掐掉并清掉它的流式状态，
-    // 否则旧流的 artifact / delta 会写到新会话头上，新会话也会因 streamingId 非空而不开场
-    if (get().session || get().streamingId) {
-      get().stop();
+    if (switching && (current.session || current.streamingId)) {
+      if (opts?.detach && currentStream) detached.add(currentStream);
+      else current.stop();
       set({ streamingId: null, status: null, error: null });
     }
+    const loadingStream = streams.get(sessionId);
     try {
       // 比赛版多课程包：按会话自己的 pack_id 取课程包（store/learning.ts 按 id 缓存）
-      const session = await api.getSession(sessionId);
+      let session = await api.getSession(sessionId);
       if (seq !== loadSeq) return;
       const pack = (await useLearning.getState().getPack(session.pack_id)) ?? (await api.pack(session.pack_id));
       if (seq !== loadSeq) return;
+      // 流可能在详情请求期间结束，第一次取到的消息还没有最终回复
+      if (loadingStream && streams.get(sessionId) !== loadingStream) {
+        session = await api.getSession(sessionId);
+        if (seq !== loadSeq) return;
+      }
       // 旧会话的 profile_id 不在包里时退回默认 profile
       const profile = pack.profiles.find((p) => p.id === session.profile_id) ?? pack.profiles.find((p) => p.id === pack.default_profile) ?? null;
       const artifacts = session.messages.flatMap((m) => m.artifacts ?? []);
+      const stream = streams.get(sessionId);
+      const messageId = stream && !stream.signal.aborted ? waitingId(sessionId) : null;
+      const messages = withSummaryCard(session.messages, session.lesson);
+      const status: WaitingStatus | null = messageId ? {
+        text: "小灯还在整理…",
+        expected: null,
+        stages: [],
+        stageIndex: -1,
+        startedAt: Date.now(),
+        messageId,
+      } : null;
+      const placeholder: Message | null = messageId
+        ? { id: messageId, role: "assistant", content: "", created_at: new Date().toISOString() }
+        : null;
       for (const id of session.demo_reviews ?? []) reviewedDemos.add(id);
       set({
         pack,
         profile,
         session,
         lesson: session.lesson ?? null,
-        messages: withSummaryCard(session.messages, session.lesson),
+        messages: placeholder ? [...messages, placeholder] : messages,
+        streamingId: messageId,
+        status,
         artifacts,
         activeArtifactId: artifacts.at(-1)?.id ?? null,
         progress: {},
@@ -252,7 +282,7 @@ export const useChat = create<ChatState>((set, get) => ({
       if (session.topic_id) useSessions.getState().touch(toSummary(session));
       // 空会话：首页带过来的首条消息优先（消费掉 pending），否则让智能体主动开场。
       // pending 必须是给这个会话的，不然是上一次没用掉的残留，丢弃
-      if (session.messages.length === 0 && !quiet) {
+      if (session.messages.length === 0 && !quiet && !messageId) {
         const p = useSessions.getState().pending;
         const mine = p?.sessionId === sessionId ? p : null;
         if (p) useSessions.getState().setPending(null);
@@ -280,7 +310,7 @@ export const useChat = create<ChatState>((set, get) => ({
 
   async send(text, opts) {
     const { session, streamingId } = get();
-    if (!session || streamingId) return;
+    if (!session || streamingId || streams.has(session.id)) return;
     useSpeech.getState().stop();
 
     const now = new Date().toISOString();
@@ -290,13 +320,18 @@ export const useChat = create<ChatState>((set, get) => ({
     }
     const assistantId = `tmp-a-${++tmpCounter}`;
     pending.push({ id: assistantId, role: "assistant", content: "", created_at: now });
-    set((s) => ({ messages: [...s.messages, ...pending], streamingId: assistantId, error: null, status: null }));
-
     // 学生右侧此刻正在看的产物（发出这句话时的快照）
     const workspace = workspaceContext(get(), opts?.workspaceExtra);
 
     const ctl = new AbortController();
-    abort = ctl;
+    streams.set(session.id, ctl);
+    set((s) => ({
+      messages: [...s.messages, ...pending],
+      streamingId: assistantId,
+      busySessions: [...streams.keys()],
+      error: null,
+      status: null,
+    }));
     /** 这轮流还属于当前会话吗？切走了就不能再往 store 里写 */
     const mine = () => get().session?.id === session.id;
     const patchAssistant = (fn: (m: Message) => Message) =>
@@ -304,8 +339,9 @@ export const useChat = create<ChatState>((set, get) => ({
 
     try {
       for await (const ev of streamChat(session.id, text, ctl.signal, { voice: opts?.voice, intent: opts?.intent, workspace })) {
-        // 用户已经切到别的会话：停掉这轮，别把产物 / 文字写到新会话上
-        if (!mine()) {
+        // 后台流继续读到底，切回来也等落库后统一加载
+        if (detached.has(ctl)) continue;
+        if (!mine() || streams.get(session.id) !== ctl) {
           ctl.abort();
           break;
         }
@@ -384,31 +420,51 @@ export const useChat = create<ChatState>((set, get) => ({
         }
       }
     } catch (e) {
-      if ((e as Error).name !== "AbortError" && mine()) set({ error: (e as Error).message });
+      if ((e as Error).name !== "AbortError" && !detached.has(ctl) && mine() && streams.get(session.id) === ctl) {
+        set({ error: (e as Error).message });
+      }
     } finally {
-      if (abort === ctl) abort = null;
-      // 清理也要按会话守卫：切走之后这些状态已经属于新会话，别顺手清掉
-      set((s) =>
-        s.session?.id === session.id && s.streamingId === assistantId
-          ? // 失败 / 超时的等待卡留着（上面有"再试一次"），下次发送时清
-            { streamingId: null, status: s.status?.failed ? s.status : null }
-          : {},
-      );
+      if (streams.get(session.id) === ctl) {
+        streams.delete(session.id);
+        const busySessions = [...streams.keys()];
+        if (mine() && detached.has(ctl)) {
+          set((s) => ({
+            busySessions,
+            messages: s.messages.filter((m) => m.id !== waitingId(session.id) && m.id !== assistantId),
+            streamingId: null,
+            status: null,
+          }));
+          void get().reload().catch(() => {
+            if (mine() && !get().streamingId) set({ error: "没取到最新回复，等一下再试" });
+          });
+        } else {
+          set((s) => ({
+            busySessions,
+            // 失败的等待卡留着，下次发送时清
+            ...(mine() && s.streamingId === assistantId
+              ? { streamingId: null, status: s.status?.failed ? s.status : null }
+              : {}),
+          }));
+        }
+      }
     }
   },
 
   stop() {
-    abort?.abort();
+    const session = get().session;
+    if (session) streams.get(session.id)?.abort();
   },
 
   reset() {
-    abort?.abort();
+    for (const ctl of streams.values()) ctl.abort();
+    streams.clear();
     ++loadSeq;
     set({
       session: null,
       messages: [],
       lesson: null,
       streamingId: null,
+      busySessions: [],
       status: null,
       error: null,
       artifacts: [],

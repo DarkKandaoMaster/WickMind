@@ -42,9 +42,9 @@ import "./ask-screen.css";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** 把 sid 这个会话加载进 chat store（quiet）。成功返回 true */
-async function ensureChatSession(sid: string): Promise<boolean> {
+async function ensureChatSession(sid: string, detach = false): Promise<boolean> {
   try {
-    await useChat.getState().load(sid, { quiet: true });
+    await useChat.getState().load(sid, { quiet: true, detach });
   } catch {
     return false;
   }
@@ -52,11 +52,11 @@ async function ensureChatSession(sid: string): Promise<boolean> {
 }
 
 /** 等小灯答完当前这句（最多 maxMs），然后替学生发出 text；没发出去返回 false */
-async function sendWhenIdle(sid: string, text: string, maxMs = 20_000): Promise<boolean> {
-  const t0 = Date.now();
-  while (useChat.getState().streamingId && Date.now() - t0 < maxMs) await sleep(250);
+async function sendWhenIdle(sid: string, text: string, isCurrent: () => boolean): Promise<boolean> {
+  const until = Date.now() + 20_000;
+  while (isCurrent() && useChat.getState().streamingId && Date.now() < until) await sleep(250);
   const chat = useChat.getState();
-  if (chat.session?.id !== sid || chat.streamingId) return false;
+  if (!isCurrent() || chat.session?.id !== sid || chat.streamingId) return false;
   void chat.send(text);
   return true;
 }
@@ -73,7 +73,7 @@ export interface AskController {
   /** 打开界面；带 text = 替学生发出这句话 */
   ask: (text?: string) => void;
   close: () => void;
-  /** 切到另一个自由会话（只在来源是函数时有效；小灯正在回答时不切） */
+  /** 切到另一个自由会话（只在来源是函数时有效） */
   switchTo: (sid: string) => void;
   /** 新开一个自由会话并切过去（同上） */
   startNew: () => void;
@@ -110,7 +110,9 @@ export function useAskLamp(source: string | null | (() => Promise<string | null>
         const ready = await ensureChatSession(sid);
         if (my !== seq.current) return;
         if (!ready) return fail("小灯没连上，等一下再试");
-        if (t && !(await sendWhenIdle(sid, t)) && my === seq.current) setDraft({ text: t, n: Date.now() });
+        if (t && !(await sendWhenIdle(sid, t, () => my === seq.current)) && my === seq.current) {
+          setDraft({ text: t, n: Date.now() });
+        }
       })();
     },
     [source],
@@ -124,24 +126,24 @@ export function useAskLamp(source: string | null | (() => Promise<string | null>
   const lazy = typeof source === "function";
   const switchTo = useCallback(
     (sid: string) => {
-      if (!lazy || useChat.getState().streamingId) return;
+      if (!lazy) return;
       const my = ++seq.current;
       useSpeech.getState().stop();
       setError(null);
       setFreeCallSession(sid);
       setLazyId(sid);
       void (async () => {
-        if (!(await ensureChatSession(sid)) && my === seq.current) setError("小灯没连上，等一下再试");
+        if (!(await ensureChatSession(sid, true)) && my === seq.current) setError("小灯没连上，等一下再试");
       })();
     },
     [lazy],
   );
   const startNew = useCallback(() => {
-    if (!lazy || useChat.getState().streamingId) return;
+    if (!lazy) return;
     const my = ++seq.current;
     // 当前会话还是空的：不再多建一个，焦点放进输入框就行
     const chat = useChat.getState();
-    if (lazyId && chat.session?.id === lazyId && chat.messages.length === 0) {
+    if (lazyId && chat.session?.id === lazyId && chat.messages.length === 0 && !chat.busySessions.includes(lazyId)) {
       setFocusTick((n) => n + 1);
       return;
     }
@@ -154,7 +156,7 @@ export function useAskLamp(source: string | null | (() => Promise<string | null>
       setFreeCallSession(sid);
       setLazyId(sid);
       setFocusTick((n) => n + 1);
-      if (!(await ensureChatSession(sid)) && my === seq.current) setError("小灯没连上，等一下再试");
+      if (!(await ensureChatSession(sid, true)) && my === seq.current) setError("小灯没连上，等一下再试");
     })();
   }, [lazy, lazyId]);
 
@@ -199,8 +201,7 @@ export function AskScreen({ ctl, teen, title = "问小灯", tag, suggestions, em
   const ready = !!sessionId && session?.id === sessionId;
   const messages = useChat((s) => (ready ? s.messages : EMPTY));
   const streamingId = useChat((s) => (ready ? s.streamingId : null));
-  // 任何会话正在回答（切会话 / 新对话要等它答完）
-  const anyStreaming = useChat((s) => !!s.streamingId);
+  const busySessions = useChat((s) => s.busySessions);
   const status = useChat((s) => (ready ? s.status : null));
   const chatError = useChat((s) => (ready ? s.error : null));
   const artifacts = useChat((s) => (ready ? s.artifacts : EMPTY_ART));
@@ -278,11 +279,13 @@ export function AskScreen({ ctl, teen, title = "问小灯", tag, suggestions, em
     stop();
     const t0 = Date.now();
     const tick = () => {
-      if (!useChat.getState().streamingId || Date.now() - t0 > 1500) void useChat.getState().send(lastUser);
+      const chat = useChat.getState();
+      if (chat.session?.id !== sessionId) return;
+      if (!chat.streamingId || Date.now() - t0 > 1500) void chat.send(lastUser);
       else setTimeout(tick, 30);
     };
     setTimeout(tick, 30);
-  }, [lastUser, stop]);
+  }, [lastUser, sessionId, stop]);
 
   // ---------------- 滚到底
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -301,7 +304,6 @@ export function AskScreen({ ctl, teen, title = "问小灯", tag, suggestions, em
   const moodText = streamingId ? (teen ? "正在思考…" : "小灯正在想…") : speaking ? (teen ? "正在朗读" : "小灯在读给你听") : teen ? "有问题直接问" : "有不懂的，随便问我！";
   const busyErr = ctl.error ?? (chatError ? "出错了，再试一次吧" : null);
   const items = foldRealtime(messages);
-  const switchLocked = anyStreaming;
 
   return (
     <>
@@ -329,9 +331,8 @@ export function AskScreen({ ctl, teen, title = "问小灯", tag, suggestions, em
                     closeHistory();
                     ctl.startNew();
                   }}
-                  disabled={switchLocked}
                   aria-label="新对话"
-                  title={switchLocked ? "小灯回答完再开新对话" : "新对话"}
+                  title="新对话"
                 >
                   <PlusIcon />
                   <span>新对话</span>
@@ -420,7 +421,7 @@ export function AskScreen({ ctl, teen, title = "问小灯", tag, suggestions, em
                 items={hist.items}
                 error={hist.error}
                 current={sessionId}
-                locked={switchLocked}
+                busySessions={busySessions}
                 onPick={(sid) => {
                   closeHistory();
                   ctl.switchTo(sid);
@@ -647,17 +648,24 @@ function HistoryLayer({
   items,
   error,
   current,
-  locked,
+  busySessions,
   onPick,
   onClose,
 }: {
   items: SessionSummary[] | null;
   error: string | null;
   current: string | null;
-  locked: boolean;
+  busySessions: string[];
   onPick: (sid: string) => void;
   onClose: () => void;
 }) {
+  const missing = items
+    ? busySessions.filter((id) => id !== current && !items.some((s) => s.id === id))
+    : [];
+  const rows = [
+    ...missing.map((id) => ({ id, title: "生成中的对话", updated_at: "" })),
+    ...(items ?? []),
+  ];
   return (
     <div className="g-ak-hist" role="region" aria-label="历史对话">
       <div className="g-ak-hist-head">
@@ -673,20 +681,20 @@ function HistoryLayer({
           </div>
         ) : error ? (
           <p className="g-ak-hist-empty">{error}</p>
-        ) : items.length === 0 ? (
+        ) : rows.length === 0 ? (
           <p className="g-ak-hist-empty">还没有聊过的对话。</p>
         ) : (
-          items.map((s) => (
+          rows.map((s) => (
             <button
               key={s.id}
               type="button"
               className={cn("g-ak-hist-item", s.id === current && "on")}
-              disabled={locked && s.id !== current}
               aria-current={s.id === current ? "true" : undefined}
               onClick={() => onPick(s.id)}
             >
               <span className="t">{s.title?.trim() || "新对话"}</span>
-              <span className="d">{shortTime(s.updated_at)}</span>
+              {busySessions.includes(s.id) && <span className="g-ak-hist-busy">生成中</span>}
+              {s.updated_at && <span className="d">{shortTime(s.updated_at)}</span>}
             </button>
           ))
         )}
