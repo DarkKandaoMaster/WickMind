@@ -567,11 +567,16 @@ class CallBridge:
                 await run_in_threadpool(self._record_interest, res.top_topic)
             except Exception:  # noqa: BLE001
                 log.warning("记兴趣失败", exc_info=True)
-        return {"type": "function_call_output", "call_id": call_id, "output": res.output}
+        output = res.output
+        # 检索命中的知识点有现成演示、这通电话里还没放过：直接放出来（模型常常只查课本不调 show_demo）
+        if res.demo_topic and res.demo_topic not in self.demo_cache:
+            art = await self._show_demo(res.demo_topic)
+            if art is not None:
+                output += "\n\n" + rtprompt.demo_output(art)
+        return {"type": "function_call_output", "call_id": call_id, "output": output}
 
-    async def _run_demo(self, call_id: str, args: dict) -> dict:
-        """show_demo：取课程包现成演示 → 发 artifact 给前端 → 记进待落库；没有 / 失败就让小灯用语言讲，不影响通话。"""
-        topic_id = str(args.get("topic_id") or "").strip()
+    async def _show_demo(self, topic_id: str) -> dict | None:
+        """取（或复用）课程包现成演示 → 发 artifact 给前端 → 记进待落库；没有 / 失败返回 None，不影响通话。"""
         art = self.demo_cache.get(topic_id)
         if art is None:
             try:
@@ -581,13 +586,19 @@ class CallBridge:
                 art = None
             if art is None:
                 log.warning("通话里没有可放的演示：%r", topic_id)
-                return {"type": "function_call_output", "call_id": call_id, "output": rtprompt.DEMO_MISSING}
+                return None
             self.demo_cache[topic_id] = art
         await self.emit({"type": "artifact", "artifact": public_artifact(art)})
         if art.get("id") not in self.recorded_artifacts:
             self.recorded_artifacts.add(art.get("id"))
             self.pending_artifacts.append(art)
-        return {"type": "function_call_output", "call_id": call_id, "output": rtprompt.demo_output(art)}
+        return art
+
+    async def _run_demo(self, call_id: str, args: dict) -> dict:
+        """show_demo：放现成演示；没有 / 失败就让小灯用语言讲。"""
+        art = await self._show_demo(str(args.get("topic_id") or "").strip())
+        output = rtprompt.demo_output(art) if art is not None else rtprompt.DEMO_MISSING
+        return {"type": "function_call_output", "call_id": call_id, "output": output}
 
     def _record_interest(self, topic_id: str) -> None:
         from ..learner import service as learner

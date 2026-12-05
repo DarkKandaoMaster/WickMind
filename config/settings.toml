@@ -49,7 +49,7 @@ teen = "你是中学生的学习伙伴“小灯”。用自然、清晰、友好
 [realtime]                    # 和小灯实时语音通话：浏览器 ↔ 后端 WebSocket ↔ OpenAI Realtime（wss）。只对 profile.modalities 含 voice 的学段开放
 # 依据 2026-11-28 官方文档（developers.openai.com/api/docs/guides/realtime*、reference/resources/realtime/*）。字段说明见 backend/app/config.py RealtimeConfig
 enabled = true
-model = "gpt-realtime-2.1-mini"   # 蒸馏版推理模型，文档定位"更快、更便宜的实时语音"，支持函数调用；音频价约为 gpt-realtime-2.1 的 1/3
+model = "gpt-realtime-2.1"   # 12-06 从 mini 换成完整版：mini 实测把"冒泡排序"听成 Popcat / loop up，答非所问。原 mini 的说明： 蒸馏版推理模型，文档定位"更快、更便宜的实时语音"，支持函数调用；音频价约为 gpt-realtime-2.1 的 1/3
 url = ""                      # 空 = 由 OPENAI_BASE_URL 推出 wss://api.openai.com/v1/realtime
 proxy = ""                    # 空 = 读环境变量 HTTPS_PROXY / ALL_PROXY（遵守 NO_PROXY）；"none" = 直连；或写 "http://127.0.0.1:7890"
 connect_timeout_s = 20
@@ -60,7 +60,7 @@ max_output_tokens = 4096      # 音频 token 也算在内（约 20 个 / 秒）�
 transcription_model = "gpt-4o-transcribe"   # 学生说的话转成文字（字幕 + 落库）；gpt-live-transcribe 不支持 VAD，不能用在对话会话里
 transcription_language = "zh"
 transcription_prompt = "对话里的学习助手名叫“小灯”。"   # gpt-4o-transcribe 的提示：11-28 实测不给会把“小灯”听成“小登”
-noise_reduction = "near_field"   # near_field：手机 / 耳麦；far_field：笔记本外放、会场
+noise_reduction = "far_field"   # near_field：手机 / 耳麦；far_field：笔记本外放、会场
 turn_detection = "semantic_vad"  # semantic_vad：按话说没说完断句（孩子停顿多）；server_vad：按静音时长
 vad_eagerness = "auto"        # semantic_vad：low / medium(auto) / high
 vad_threshold = 0.5           # 以下三项只对 server_vad 生效

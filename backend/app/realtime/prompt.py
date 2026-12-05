@@ -235,6 +235,7 @@ class SearchResult:
     output: str                    # 给模型的 function_call_output
     citations: list[dict]          # 给前端 / 落库的出处（与文字问答同结构）
     top_topic: str | None          # 命中的第一个本学段知识点（记兴趣用）
+    demo_topic: str | None = None  # 第一条命中（分数够高）所在的知识点有现成演示：检索完顺手把演示放出来，不指望模型再调一次 show_demo
 
 
 async def run_search(ctx: CallContext, query: str) -> SearchResult:
@@ -255,6 +256,11 @@ async def run_search(ctx: CallContext, query: str) -> SearchResult:
             hits = []
     citations = [retriever.to_citation(h) for h in hits]
     top_topic = next((h.chunk.topic_id for h in hits if pack.has_topic(profile.id, h.chunk.topic_id)), None)
+    demo_topic = None
+    if hits:
+        first = hits[0]
+        if first.score >= get_settings().rag.cite_min_score and first.chunk.topic_id in {t.id for t in demo_topics(pack, profile)}:
+            demo_topic = first.chunk.topic_id
     tb_text = ""
     loc = orchestrator.session_lesson(pack, ctx.session_like(), top_topic)
     if loc is not None and (hits or ctx.is_lesson):
@@ -267,7 +273,7 @@ async def run_search(ctx: CallContext, query: str) -> SearchResult:
         output = "课程资料里没有查到直接相关的内容。用你自己的知识简短回答，不要说成是课本上写的。"
         if tb_text:
             output += "\n\n" + tb_text
-        return SearchResult(output, citations, top_topic)
+        return SearchResult(output, citations, top_topic, demo_topic)
     refs = retriever.format_references(hits)
     if len(refs) > REFERENCES_LIMIT:
         refs = refs[:REFERENCES_LIMIT] + "…"
@@ -276,4 +282,4 @@ async def run_search(ctx: CallContext, query: str) -> SearchResult:
     )
     if tb_text:
         output += "\n\n" + tb_text
-    return SearchResult(output, citations, top_topic)
+    return SearchResult(output, citations, top_topic, demo_topic)
