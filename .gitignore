@@ -35,3 +35,9 @@ packs/*/materials/**/*.docx
 packs/*/materials/**/*.pptx
 packs/*/videos/*.mp4
 提交材料/PPT/答辩后通话/
+
+# macOS 目录元数据
+.DS_Store
+
+# 他队彩排录音与转写（第三方材料，只作参考）
+提交材料/PPT/参考-他人彩排/
