@@ -1,8 +1,8 @@
 "use client";
 
 // 和小灯实时语音通话：问小灯面板（aside / sheet / page）头部的"通话"按钮 + 盖在面板上的通话层。
-// 通话层：小灯（听 listening / 想 thinking / 说 speaking 张嘴）+ 状态一行 + 实时字幕（双方转写，小灯的话下面挂出处）
-// + 时长 + 静音 / 打断 / 挂断。挂断后后端已把转写写进本会话，这里 reload 一下文字对话就接上了。
+// 通话层：小灯（听 listening / 想 thinking / 说 speaking 张嘴）+ 状态一行 + 小灯最近一句话的教材出处
+// + 时长 + 静音 / 打断 / 挂断。不显示实时字幕（12-05 拍板：转写和实际说的话有出入）。挂断后后端已把转写写进本会话，这里 reload 一下文字对话就接上了。
 // 通话逻辑在 lib/realtime.ts（RealtimeCall）；实例在点击时创建（iOS 只认手势里建的 AudioContext），由面板持有。
 
 import { useEffect, useRef, useState } from "react";
@@ -76,14 +76,7 @@ export function CallOverlay({ call, onClose, compact }: { call: RealtimeCall; on
   const snap = useSnapshot(call);
   const live = snap.phase !== "ended" && snap.phase !== "error";
   const now = useNow(live && !!snap.startedAt);
-  const listRef = useRef<HTMLDivElement>(null);
   const closing = useRef(false);
-
-  // 字幕滚到底
-  useEffect(() => {
-    const el = listRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [snap.lines]);
 
   // 结束：把通话转写拉进文字对话；正常挂断稍等一下自动收起，出错留着让学生看原因
   useEffect(() => {
@@ -107,6 +100,8 @@ export function CallOverlay({ call, onClose, compact }: { call: RealtimeCall; on
           : meta.label;
   const elapsed = snap.startedAt ? Math.max(0, (now - snap.startedAt) / 1000) : 0;
   const left = snap.maxSeconds ? snap.maxSeconds - elapsed : Infinity;
+  // 不显示双方转写（转写和实际说的 / 听到的会有出入）；只挂小灯最近一句话的教材出处
+  const cited = snap.lines.findLast((l) => l.role !== "user" && !!l.citations?.length)?.citations;
 
   return (
     <div
@@ -124,32 +119,16 @@ export function CallOverlay({ call, onClose, compact }: { call: RealtimeCall; on
         )}
       </div>
 
-      <div className={cn("flex shrink-0 flex-col items-center gap-2", compact ? "pb-2 pt-3" : "pb-3 pt-6")}>
-        <Mascot size={compact ? 56 : 88} state={meta.mascot} decorative={false} />
-        <p className={cn("m-0 px-4 text-center text-[13px]", snap.phase === "error" ? "text-bad" : "text-ink-2")} aria-live="polite">
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-4 py-4">
+        <Mascot size={compact ? 84 : 132} state={meta.mascot} decorative={false} />
+        <p className={cn("m-0 text-center text-[14px]", snap.phase === "error" ? "text-bad" : "text-ink-2")} aria-live="polite">
           {label}
         </p>
         {snap.notice && live && <p className="m-0 rounded-full bg-amber-soft px-3 py-0.5 text-[12px] text-ink">{snap.notice}</p>}
-      </div>
-
-      <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 pb-3 text-[14px] leading-[1.7]" aria-live="polite">
-        {snap.lines.length === 0 && live && (
-          <p className="m-0 mt-2 text-center text-[12px] text-ink-2">说话就行，不用按按钮；双方说的话会显示在这里。</p>
-        )}
-        {snap.lines.map((l) =>
-          l.role === "user" ? (
-            <div key={l.id} className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-[10px_10px_2px_10px] bg-chip px-3 py-2">
-              {l.text || <span className="text-ink-2">…</span>}
-            </div>
-          ) : (
-            <div key={l.id} className="flex max-w-[95%] flex-col gap-1">
-              <div className="whitespace-pre-wrap break-words">
-                {l.text || <span className="text-ink-2">…</span>}
-                {l.interrupted && <span className="text-ink-2">……</span>}
-              </div>
-              {!!l.citations?.length && <Citations citations={l.citations} />}
-            </div>
-          ),
+        {!!cited?.length && (
+          <div className="max-w-full">
+            <Citations citations={cited} collapsible={false} />
+          </div>
         )}
       </div>
 
