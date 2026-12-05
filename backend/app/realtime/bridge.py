@@ -58,6 +58,7 @@ SAMPLE_RATE = 24000
 MAX_AUDIO_FRAME = 256 * 1024       # 单个浏览器音频帧上限（字节），约 5 s
 HEAD_STUCK_SECONDS = 12            # 队头转写卡住多久后放弃等待
 CONFIGURE_TIMEOUT = 15             # 等 session.updated
+DEMO_DEDUP_SECONDS = 30            # 同一知识点的演示这么久内已经放过，show_demo 不再重放
 # 这些上游错误是正常竞态（学生插话时回答已经结束 / 工具结果回来时学生已经开始新一轮），不打扰前端
 BENIGN_ERRORS = {
     "response_cancel_not_active",
@@ -198,7 +199,12 @@ class TranscriptLog:
 
 
 # ---------------------------------------------------------------- 会话配置
-def transcription_config(cfg: RealtimeConfig) -> dict | None:
+# 能收 prompt 的转写模型才拼术语（gpt-transcribe / gpt-live-transcribe / gpt-realtime-whisper 不收或不建议）
+PROMPT_TRANSCRIBE_MODELS = ("gpt-4o-transcribe", "gpt-4o-mini-transcribe", "whisper-1")
+
+
+def transcription_config(cfg: RealtimeConfig, terms: str = "") -> dict | None:
+    """terms：课程术语（知识点标题，顿号分隔），追加在配置的转写提示后面。"""
     model = (cfg.transcription_model or "").strip()
     if not model:
         return None
@@ -210,8 +216,11 @@ def transcription_config(cfg: RealtimeConfig) -> dict | None:
             out["languages"] = [lang]
         else:
             out["language"] = lang
-    if cfg.transcription_prompt and model not in ("gpt-realtime-whisper",):
-        out["prompt"] = cfg.transcription_prompt
+    prompt = cfg.transcription_prompt or ""
+    if terms and model in PROMPT_TRANSCRIBE_MODELS:
+        prompt += f"课程里常说到的词：{terms}。"
+    if prompt and model not in ("gpt-realtime-whisper",):
+        out["prompt"] = prompt
     return out
 
 
@@ -231,7 +240,7 @@ def session_update(cfg: RealtimeConfig, ctx: rtprompt.CallContext) -> dict:
     pcm = {"type": "audio/pcm", "rate": SAMPLE_RATE}
     audio_in: dict[str, Any] = {
         "format": pcm,
-        "transcription": transcription_config(cfg),
+        "transcription": transcription_config(cfg, rtprompt.term_titles(ctx.pack, ctx.profile)),
         "turn_detection": turn_detection_config(cfg),
         "noise_reduction": {"type": cfg.noise_reduction} if cfg.noise_reduction else None,
     }
@@ -269,6 +278,7 @@ class CallBridge:
         self.pending_artifacts: list[dict] = []               # 放过、还没挂到小灯回答上的演示（完整产物）
         self.demo_cache: dict[str, dict] = {}                 # topic_id → 本通话里已生成的演示（重复调用直接复用）
         self.recorded_artifacts: set[str] = set()             # 已记进待落库的演示产物 id（重复放不重复落库）
+        self.demo_emitted_at: dict[str, float] = {}           # topic_id → 最近一次发给前端的时刻（monotonic），show_demo 去重用
         self.tool_tasks: dict[str, list[asyncio.Task]] = {}   # response_id → 检索任务
         self.assistant_items: set[str] = set()
         self._send_lock = asyncio.Lock()
@@ -575,8 +585,10 @@ class CallBridge:
                 output += "\n\n" + rtprompt.demo_output(art)
         return {"type": "function_call_output", "call_id": call_id, "output": output}
 
-    async def _show_demo(self, topic_id: str) -> dict | None:
-        """取（或复用）课程包现成演示 → 发 artifact 给前端 → 记进待落库；没有 / 失败返回 None，不影响通话。"""
+    async def _show_demo(self, topic_id: str, *, skip_recent: bool = False) -> dict | None:
+        """取（或复用）课程包现成演示 → 发 artifact 给前端 → 记进待落库；没有 / 失败返回 None，不影响通话。
+        skip_recent：同一知识点的演示 DEMO_DEDUP_SECONDS 内已经发过就不再发（检索刚自动放过、模型又调 show_demo 时
+        前端不重放），照常返回产物；超过这个时间再调（学生要"再放一遍"）才重发。"""
         art = self.demo_cache.get(topic_id)
         if art is None:
             try:
@@ -588,6 +600,12 @@ class CallBridge:
                 log.warning("通话里没有可放的演示：%r", topic_id)
                 return None
             self.demo_cache[topic_id] = art
+        now = time.monotonic()
+        last = self.demo_emitted_at.get(topic_id)
+        if skip_recent and last is not None and now - last < DEMO_DEDUP_SECONDS:
+            log.info("演示 %s %.0f 秒前刚放过，不重放", topic_id, now - last)
+            return art
+        self.demo_emitted_at[topic_id] = now
         await self.emit({"type": "artifact", "artifact": public_artifact(art)})
         if art.get("id") not in self.recorded_artifacts:
             self.recorded_artifacts.add(art.get("id"))
@@ -596,7 +614,7 @@ class CallBridge:
 
     async def _run_demo(self, call_id: str, args: dict) -> dict:
         """show_demo：放现成演示；没有 / 失败就让小灯用语言讲。"""
-        art = await self._show_demo(str(args.get("topic_id") or "").strip())
+        art = await self._show_demo(str(args.get("topic_id") or "").strip(), skip_recent=True)
         output = rtprompt.demo_output(art) if art is not None else rtprompt.DEMO_MISSING
         return {"type": "function_call_output", "call_id": call_id, "output": output}
 

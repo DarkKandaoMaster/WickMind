@@ -50,6 +50,7 @@ class CallContext:
     lesson_id: str | None
     instructions: str = ""
     history: list[dict] = field(default_factory=list)
+    delegate_instructions: str = ""   # GPT-Live：委托后端的指令（instructions 存语音模型的短指令）
 
     @property
     def is_lesson(self) -> bool:
@@ -60,13 +61,96 @@ class CallContext:
         return SimpleNamespace(topic_id=self.topic_id, textbook_id=self.textbook_id, lesson_id=self.lesson_id)
 
 
+TERMS_CHARS = 1500           # 术语提示（知识点"标题：摘要"）的总长上限
+TRANSCRIBE_TERMS_CHARS = 200 # 拼进 Realtime 转写提示的标题总长上限（whisper 系提示上限 224 token，按 1 字≈1 token 留余量）
+
+
+def _strip_paren(s: str) -> str:
+    for l, r in (("（", "）"), ("(", ")")):
+        i = s.find(l)
+        if i > 0 and s.endswith(r):
+            s = s[:i]
+    return s.strip()
+
+
+def term_lines(pack: Pack, profile: Profile, limit: int = TERMS_CHARS) -> str:
+    """通话里的术语提示：本学段可见知识点每个一行"标题：摘要"（附上演示标题），全部来自课程包；超长截断。"""
+    lines: list[str] = []
+    total = 0
+    for _ch, t in pack.topics_for(profile.id):
+        demos = [d.title for d in pack.demos_for(t, profile.id) if d.title]
+        line = t.title + (f"：{t.summary.strip()}" if (t.summary or "").strip() else "")
+        if demos:
+            line += "（演示：" + "、".join(demos) + "）"
+        if total + len(line) + 1 > limit:
+            break
+        lines.append(line)
+        total += len(line) + 1
+    return "\n".join(lines)
+
+
+def term_titles(pack: Pack, profile: Profile, limit: int = TRANSCRIBE_TERMS_CHARS) -> str:
+    """拼进转写提示的词：知识点标题与演示标题（去掉括号注释），顿号分隔，去重，超长截断。"""
+    words: list[str] = []
+    for _ch, t in pack.topics_for(profile.id):
+        for w in [t.title, *(d.title for d in pack.demos_for(t, profile.id) if d.title)]:
+            w = _strip_paren(w or "")
+            if w and w not in words:
+                words.append(w)
+    out = ""
+    for w in words:
+        nxt = f"{out}、{w}" if out else w
+        if len(nxt) > limit:
+            break
+        out = nxt
+    return out
+
+
 def voice_chars(profile: Profile) -> int:
     ratio = get_settings().realtime.answer_chars_ratio
     return max(40, int(profile.max_answer_chars * ratio))
 
 
 def build_instructions(db: Session, pack: Pack, profile: Profile, session: ChatSession) -> str:
-    """通话的 session.instructions。"""
+    """通话的 session.instructions（Realtime）。"""
+    text, voice_style = _course_prompt(db, pack, profile, session)
+    text += "\n\n" + prompts.build(
+        "realtime",
+        {"profile": profile, "voice_chars": voice_chars(profile), "has_search": True, "search_tool": SEARCH_TOOL,
+         "has_demo": bool(demo_topics(pack, profile)), "demo_tool": DEMO_TOOL, "voice_style": voice_style,
+         "terms": term_lines(pack, profile)},
+    )
+    return text
+
+
+def build_live_instructions(db: Session, pack: Pack, profile: Profile, session: ChatSession) -> tuple[str, str]:
+    """GPT-Live 的两份指令（按官方迁移指南拆开）：
+    - 语音模型（session.instructions）：短——人设、学段口吻、口语规则、何时委托后端、演示时的说法；
+    - 委托后端（delegation.responses.instructions）：文字问答那套课程提示词（课程包 prompts、persona / depth、知识点清单、
+      学习记录、上课位置、教材位置）+ 怎么用两个工具、给语音模型返回什么。"""
+    course, voice_style = _course_prompt(db, pack, profile, session)
+    has_demo = bool(demo_topics(pack, profile))
+    lesson_title = ""
+    if session.topic_id:
+        t = pack.topic(session.topic_id)
+        lesson_title = t.title if t is not None else ""
+    loc = orchestrator.session_lesson(pack, session)
+    textbook = ""
+    if loc is not None:
+        tb, _unit, lesson_ = loc
+        textbook = tb.label() + (f" {lesson_.number} {lesson_.title}" if lesson_ is not None else "")
+    vars_ = {
+        "pack": pack, "profile": profile, "voice_chars": voice_chars(profile), "search_tool": SEARCH_TOOL,
+        "has_demo": has_demo, "demo_tool": DEMO_TOOL, "voice_style": voice_style, "lesson_title": lesson_title,
+        "textbook": textbook, "terms": term_lines(pack, profile),
+    }
+    live = prompts.build("realtime_live", vars_)
+    delegate = course + "\n\n" + prompts.build("realtime_live_delegate", vars_)
+    return live, delegate
+
+
+def _course_prompt(db: Session, pack: Pack, profile: Profile, session: ChatSession) -> tuple[str, str]:
+    """文字问答那套课程提示词（+ 教材位置）与课程包的"声音与语气"小节。"""
     try:
         summary = learner.summary(db, pack, profile.id, user_id=session.user_id) if session.user_id else ""
     except Exception as e:  # noqa: BLE001
@@ -85,12 +169,7 @@ def build_instructions(db: Session, pack: Pack, profile: Profile, session: ChatS
     # 声音与语气：课程包 prompts/voice_notes.md（`## <学段>` 分学段），没有就不写
     voice_style = pack.generator_notes("voice", profile.id)
     voice_style = "\n".join(l for l in voice_style.splitlines() if not l.startswith("# ")).strip()
-    text += "\n\n" + prompts.build(
-        "realtime",
-        {"profile": profile, "voice_chars": voice_chars(profile), "has_search": True, "search_tool": SEARCH_TOOL,
-         "has_demo": bool(demo_topics(pack, profile)), "demo_tool": DEMO_TOOL, "voice_style": voice_style},
-    )
-    return text
+    return text, voice_style
 
 
 def history_items(session: ChatSession, turns: int) -> list[dict]:

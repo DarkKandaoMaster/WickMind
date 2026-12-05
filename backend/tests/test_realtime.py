@@ -301,6 +301,9 @@ def test_lesson_instructions_voice_mode(anon_client):
     assert "要用工具" not in text  # 不走"当前步骤要调用工作区工具"那段
     assert "本课在教材的位置" in text
     assert f"不超过 {rtprompt.voice_chars(pack.profile('k1'))} 字" in text
+    # 术语提示：本学段知识点"标题：摘要"，来自课程包
+    terms = rtprompt.term_lines(pack, pack.profile("k1"))
+    assert terms and "常说到的词" in text and terms in text
     # 声音与语气来自课程包 prompts/voice_notes.md，只留本学段小节
     assert "声音与语气" in text and "声音明亮温暖" in text and "像幼儿园老师一样活泼" in text
     assert "沉稳一些" not in text
@@ -322,7 +325,11 @@ def test_session_update_fields():
     cfg2 = RealtimeConfig(noise_reduction="", turn_detection="semantic_vad")
     sess2 = bridge.session_update(cfg2, ctx)["session"]
     assert sess2["audio"]["input"]["noise_reduction"] is None
-    assert sess2["audio"]["input"]["transcription"] == {"model": "gpt-4o-transcribe", "language": "zh"}
+    # gpt-4o-transcribe：转写提示里追加课程术语（知识点 / 演示标题，来自课程包）
+    tr = sess2["audio"]["input"]["transcription"]
+    assert tr["model"] == "gpt-4o-transcribe" and tr["language"] == "zh"
+    assert tr["prompt"].startswith("课程里常说到的词：") and "排序" in tr["prompt"]
+    assert len(tr["prompt"]) <= rtprompt.TRANSCRIBE_TERMS_CHARS + 20
     assert sess2["audio"]["input"]["turn_detection"]["eagerness"] == "auto"
 
 
@@ -406,9 +413,16 @@ def test_demo_instructions_mention_tool(anon_client):
     assert "show_demo" in text and "你看屏幕上" in text
 
 
-def test_show_demo_emits_artifact_and_saves(anon_client, fake_up):
+def test_show_demo_emits_artifact_and_saves(anon_client, fake_up, monkeypatch):
+    import time as _time
+    from types import SimpleNamespace
+
+    from app.realtime import bridge
+
+    offset = [0.0]
+    monkeypatch.setattr(bridge, "time", SimpleNamespace(monotonic=lambda: _time.monotonic() + offset[0]))
     sid = _primary(anon_client, "rt_demo")
-    fake_up.replies = ["你好呀，我是小灯。", "你看屏幕上，相邻两个数在比大小。", "再看一遍。"]
+    fake_up.replies = ["你好呀，我是小灯。", "你看屏幕上，相邻两个数在比大小。", "好的。", "再看一遍。"]
     with anon_client.websocket_connect(f"/api/realtime/ws?session_id={sid}") as ws:
         _recv_until(ws, "response_done")
         _demo_call(fake_up, "rd", "d1", "sorting")
@@ -417,8 +431,13 @@ def test_show_demo_emits_artifact_and_saves(anon_client, fake_up):
         assert art["title"] == "冒泡排序动画" and art["kind"] == "html" and art["html"]
         assert art["meta"]["modality"] == "animation" and art["meta"]["call"] is True
         _recv_until(ws, "assistant_transcript")
-        # 同一知识点再放：重发同一个产物，不重复落库
+        # 30 秒内同一知识点再调 show_demo：不重放（前端不再收到 artifact），工具结果照常
         _demo_call(fake_up, "rd2", "d2", "sorting")
+        _, seen = _recv_until(ws, "assistant_transcript")
+        assert all(e["type"] != "artifact" for e in seen)
+        # 超过 30 秒再调（学生要"再放一遍"）：重发同一个产物，不重复落库
+        offset[0] = bridge.DEMO_DEDUP_SECONDS + 1
+        _demo_call(fake_up, "rd3", "d3", "sorting")
         again, _ = _recv_until(ws, "artifact")
         assert again["artifact"]["id"] == art["id"]
         _recv_until(ws, "assistant_transcript")
@@ -426,7 +445,8 @@ def test_show_demo_emits_artifact_and_saves(anon_client, fake_up):
         _recv_until(ws, "ended")
 
     outs = _outputs(fake_up)
-    assert "演示《冒泡排序动画》已经在学生屏幕上自动播放" in outs["d1"] and "d2" in outs
+    assert "演示《冒泡排序动画》已经在学生屏幕上自动播放" in outs["d1"]
+    assert outs["d2"] == outs["d1"] and "d3" in outs   # 不重放时工具结果照常
     msgs = _db_messages(sid)
     with_art = [m for m in msgs if m.artifacts]
     assert len(with_art) == 1

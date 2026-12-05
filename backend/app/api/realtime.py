@@ -1,7 +1,8 @@
 """实时语音通话接口。
 
 GET  /api/realtime/status                 通话是否开放、时长上限（要登录）
-WS   /api/realtime/ws?session_id=…        通话（协议见 realtime/bridge.py 顶部）
+WS   /api/realtime/ws?session_id=…        通话（协议见 realtime/bridge.py 顶部；settings.realtime.api = "live" 时上游换 GPT-Live，
+                                          见 realtime/live.py，对浏览器的协议不变）
 
 WebSocket 不走全局依赖 enforce_login（它按 HTTP 请求写的），这里自己按 Cookie wm_session 取账号：
 未登录 / 会话不是本人的 / 学段 profile 不含 voice / 功能关闭 / 同时通话太多 → 先 accept 再发
@@ -23,6 +24,7 @@ from ..db import base as dbbase
 from ..db.models import ChatSession, User
 from ..packs.loader import get_pack
 from ..realtime import bridge as rtbridge
+from ..realtime import live as rtlive
 from ..realtime import prompt as rtprompt
 from ..realtime import upstream as rtupstream
 
@@ -33,6 +35,11 @@ router = APIRouter(prefix="/api/realtime", tags=["realtime"])
 # 进程内通话登记：每个账号同时只能有一通，全站不超过 max_concurrent
 _ACTIVE: dict[str, int] = {}
 _ACTIVE_LOCK = asyncio.Lock()
+
+
+def is_live(cfg) -> bool:
+    """settings.realtime.api == "live"：上游用 GPT-Live（realtime/live.py），否则 OpenAI Realtime（realtime/bridge.py）。"""
+    return (cfg.api or "").strip().lower() == "live"
 
 
 @dataclass
@@ -69,7 +76,10 @@ def _prepare(token: str | None, session_id: str) -> rtprompt.CallContext:
             user_id=user.id, session_id=s.id, pack=pack, profile=profile, topic_id=s.topic_id,
             textbook_id=s.textbook_id, lesson_id=s.lesson_id,
         )
-        ctx.instructions = rtprompt.build_instructions(db, pack, profile, s)
+        if is_live(cfg):
+            ctx.instructions, ctx.delegate_instructions = rtprompt.build_live_instructions(db, pack, profile, s)
+        else:
+            ctx.instructions = rtprompt.build_instructions(db, pack, profile, s)
         ctx.history = rtprompt.history_items(s, cfg.history_turns)
         return ctx
 
@@ -120,14 +130,19 @@ async def realtime_ws(ws: WebSocket, session_id: str = Query("")):
     reason = "server_error"
     try:
         try:
-            up = await rtupstream.connect(model=cfg.model, user_id=ctx.user_id)
-            bridge = rtbridge.CallBridge(ws, up, ctx, cfg)
+            if is_live(cfg):
+                up = await rtupstream.connect_live(user_id=ctx.user_id)
+                bridge = rtlive.LiveBridge(ws, up, ctx, cfg)
+            else:
+                up = await rtupstream.connect(model=cfg.model, user_id=ctx.user_id)
+                bridge = rtbridge.CallBridge(ws, up, ctx, cfg)
             await bridge.configure()
         except rtupstream.UpstreamError as e:
             await _refuse(ws, e.code, str(e), 4502)
             bridge = None
             return
-        log.info("通话开始：user=%s session=%s profile=%s", ctx.user_id, ctx.session_id, ctx.profile.id)
+        log.info("通话开始：user=%s session=%s profile=%s 上游=%s", ctx.user_id, ctx.session_id, ctx.profile.id,
+                 "live" if is_live(cfg) else "realtime")
         reason = await bridge.run()
     except Exception:  # noqa: BLE001
         log.exception("通话出错")
@@ -136,6 +151,8 @@ async def realtime_ws(ws: WebSocket, session_id: str = Query("")):
         if bridge is not None:
             await bridge.finish(reason)
             log.info("通话结束：user=%s 原因=%s 落库 %d 条", ctx.user_id, reason, bridge.log.saved)
+            if isinstance(bridge, rtlive.LiveBridge) and reason != "upstream_closed":
+                await bridge.close_upstream()
         if up is not None:
             await up.close()
         await _unregister(ctx.user_id)

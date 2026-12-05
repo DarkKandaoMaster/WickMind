@@ -133,6 +133,22 @@ class RealtimeConfig(BaseModel):
     max_concurrent: int = 20          # 全站同时通话数上限（防费用失控）
     answer_chars_ratio: float = 0.3   # 通话里每次开口的字数上限 = profile.max_answer_chars × 该系数
 
+    # ---- 上游选择（12-06）：realtime = 上面这套 OpenAI Realtime（/v1/realtime）；live = GPT-Live（/v1/live/sessions，
+    # backend/app/realtime/live.py）。环境变量 WICKMIND_REALTIME_API 非空时覆盖本项（另起端口测试用）。
+    # GPT-Live 依据（2026-12-06 官方文档）：guides/live、voice-websockets?api=live、live-conversations、live-delegation、
+    # live-migration、live-prompting、reference/resources/live/primary-websocket、models/gpt-live-1.1。
+    # Live 下只用到上面的 enabled / proxy / connect_timeout_s / voice（live_voice 空时）/ greet / history_turns /
+    # max_call_seconds / idle_timeout_seconds / max_concurrent / answer_chars_ratio；转写、VAD、降噪、speed、
+    # reasoning_effort、max_output_tokens 在 Live 里没有对应设置（由模型自己管）。
+    api: str = "realtime"
+    live_model: str = "gpt-live-1.1"
+    live_url: str = ""                # 空 = 由 OPENAI_BASE_URL 推出 wss://…/v1/live/sessions
+    live_voice: str = ""              # 空 = 用 voice；开场后不能换
+    # 委托后端（Responses delegation）：Live 模型决定"要查课本 / 要放演示"时交给它，它调 search_course / show_demo
+    live_delegate_model: str = ""     # 空 = 用 [models] chat
+    live_delegate_reasoning: str = "low"   # none / minimal / low / medium / high / xhigh（以模型支持为准）；空 = 不传
+    live_delegate_service_tier: str = ""   # 空 = 不传；可填 auto / default / flex / priority
+
 
 class CoderunConfig(BaseModel):
     """C / C++ / Python 运行器（backend/app/coderun/）。机器差异（gcc_dir / python_exe）写在 config/settings.local.toml。"""
@@ -212,5 +228,8 @@ def get_settings() -> Settings:
     settings.database_url = os.environ.get("DATABASE_URL", "")
     settings.openai_api_key = os.environ.get("OPENAI_API_KEY", "")
     settings.openai_base_url = os.environ.get("OPENAI_BASE_URL") or None
+    rt_api = (os.environ.get("WICKMIND_REALTIME_API") or "").strip()
+    if rt_api:
+        settings.realtime.api = rt_api
     DATA_DIR.mkdir(exist_ok=True)
     return settings

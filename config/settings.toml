@@ -72,6 +72,16 @@ max_call_seconds = 600        # 单次通话上限（秒）
 idle_timeout_seconds = 90     # 双方都不说话这么久自动挂断
 max_concurrent = 20           # 全站同时通话数上限
 answer_chars_ratio = 0.3      # 通话里每次开口字数上限 = profile.max_answer_chars × 该系数（K12：60 / 120 / 210 / 360 字；0.5 实测一段话 40 s 太长）
+# ---- 上游二选一（12-06 加）：realtime = 上面的 OpenAI Realtime；live = GPT-Live（/v1/live/sessions，backend/app/realtime/live.py）
+# 环境变量 WICKMIND_REALTIME_API=live 可临时覆盖（另起端口测）。Live 不用上面的 model / transcription_* / noise_reduction /
+# turn_detection / vad_* / speed / reasoning_effort / max_output_tokens（Live 没有这些设置）
+api = "realtime"              # "realtime" | "live"
+live_model = "gpt-live-1.1"   # 全双工语音模型；按会话时长计费（文档：active $0.05 / 分钟），委托后端另按 token 计
+live_url = ""                 # 空 = 由 OPENAI_BASE_URL 推出 wss://api.openai.com/v1/live/sessions
+live_voice = ""               # 空 = 用上面的 voice（marin）
+live_delegate_model = ""      # 委托后端（Responses）模型：查课本 / 放演示的工具由它调；空 = 用 [models] chat
+live_delegate_reasoning = "none"  # 委托后端的 reasoning.effort；空 = 不传。12-06 直连实测（gpt-6-luna）：none 比 low 从问完到开口快约 1.5 s（6.9 → 5.4 s）
+live_delegate_service_tier = ""   # 空 = 不传；priority = 快速档（要项目有权限）
 
 [coderun]                     # C / C++ 运行器（方案 §6）。机器差异（gcc_dir）写在 config/settings.local.toml
 gcc_dir = ""                  # 空 = 用 PATH 上的 gcc / g++；本机 / 服务器在 settings.local.toml 里指向 w64devkit 的 bin

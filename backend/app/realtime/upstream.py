@@ -5,6 +5,8 @@
   GA 接口不要再带 `OpenAI-Beta: realtime=v1`；可选 `OpenAI-Safety-Identifier`（≤128 字符的稳定匿名用户标识）。
   https://developers.openai.com/api/docs/guides/realtime-websocket
 - 所有消息都是 JSON 文本帧（音频放在 base64 字段里）。
+- GPT-Live（settings.realtime.api = "live"）：wss://api.openai.com/v1/live/sessions（无查询参数，模型在 session.start 里给），
+  同样 `Authorization: Bearer`；见 connect_live() 与 live.py。
 
 出网代理：服务器上后端进程环境里有 HTTPS_PROXY（http://127.0.0.1:7890）与 NO_PROXY；本机 Mac 靠 Clash TUN 直连即可。
 websockets（≥15）原生支持 HTTP CONNECT 代理（`connect(proxy=…)`）。这里不用它的 proxy=True 自动模式：
@@ -176,9 +178,6 @@ class WebsocketsUpstream:
 
 async def connect(*, model: str, user_id: str) -> Upstream:
     """按 settings.realtime 连 OpenAI Realtime。失败抛 UpstreamError（文案可给前端）。"""
-    from websockets.asyncio.client import connect as ws_connect
-    from websockets.exceptions import InvalidStatus
-
     from ..config import get_settings
 
     settings = get_settings()
@@ -186,18 +185,51 @@ async def connect(*, model: str, user_id: str) -> Upstream:
     if not settings.openai_api_key:
         raise UpstreamError("服务器没有配置 OpenAI 密钥", code="not_configured")
     url = realtime_url(model, cfg.url, settings.openai_base_url)
-    proxy = resolve_proxy(url, cfg.proxy)
     headers = {
         "Authorization": f"Bearer {settings.openai_api_key}",
         "OpenAI-Safety-Identifier": safety_identifier(user_id),
     }
-    log.info("连接 Realtime：%s（代理：%s）", url.split("?")[0], _redact(proxy))
+    return await _open(url, headers, "Realtime", cfg.proxy, cfg.connect_timeout_s)
+
+
+def live_url(url: str = "", base_url: str | None = None) -> str:
+    """GPT-Live 的 WebSocket 地址：配置的 live_url 优先；否则由 OpenAI HTTP base 推出 wss://…/live/sessions（无查询参数）。"""
+    if (url or "").strip():
+        return url.strip()
+    http = (base_url or DEFAULT_HTTP_BASE).rstrip("/")
+    if http.startswith("https://"):
+        return "wss://" + http[len("https://") :] + "/live/sessions"
+    if http.startswith("http://"):
+        return "ws://" + http[len("http://") :] + "/live/sessions"
+    return http + "/live/sessions"
+
+
+async def connect_live(*, user_id: str) -> Upstream:
+    """按 settings.realtime 连 GPT-Live（模型在 session.start 里给，不在 URL 上）。失败抛 UpstreamError。
+    安全标识走 session.start 的 safety_identifier 字段（见 live.py），这里只带鉴权头。"""
+    from ..config import get_settings
+
+    settings = get_settings()
+    cfg = settings.realtime
+    if not settings.openai_api_key:
+        raise UpstreamError("服务器没有配置 OpenAI 密钥", code="not_configured")
+    url = live_url(cfg.live_url, settings.openai_base_url)
+    headers = {"Authorization": f"Bearer {settings.openai_api_key}"}
+    return await _open(url, headers, "GPT-Live", cfg.proxy, cfg.connect_timeout_s)
+
+
+async def _open(url: str, headers: dict, label: str, proxy_conf: str, timeout: float) -> Upstream:
+    from websockets.asyncio.client import connect as ws_connect
+    from websockets.exceptions import InvalidStatus
+
+    proxy = resolve_proxy(url, proxy_conf)
+    log.info("连接 %s：%s（代理：%s）", label, url.split("?")[0], _redact(proxy))
     try:
         conn = await ws_connect(
             url,
             additional_headers=headers,
             proxy=proxy,
-            open_timeout=cfg.connect_timeout_s,
+            open_timeout=timeout,
             max_size=16 * 1024 * 1024,   # 单条事件（音频增量）上限
             ping_interval=20,
             ping_timeout=20,
@@ -206,7 +238,8 @@ async def connect(*, model: str, user_id: str) -> Upstream:
         )
     except InvalidStatus as e:
         status = getattr(e.response, "status_code", None)
-        log.warning("Realtime 握手被拒：HTTP %s", status)
+        body = getattr(e.response, "body", b"") or b""
+        log.warning("%s 握手被拒：HTTP %s %.300s", label, status, body.decode("utf-8", "replace") if isinstance(body, bytes) else body)
         if status in (401, 403):
             raise UpstreamError("实时语音服务鉴权失败（密钥或模型权限）", code="upstream_auth") from e
         if status == 429:
@@ -215,6 +248,6 @@ async def connect(*, model: str, user_id: str) -> Upstream:
     except TimeoutError as e:
         raise UpstreamError("连接实时语音服务超时（检查服务器网络 / 代理）", code="upstream_timeout") from e
     except Exception as e:  # noqa: BLE001 —— DNS / 代理 / TLS 等
-        log.warning("Realtime 连接失败：%s: %s", type(e).__name__, e)
+        log.warning("%s 连接失败：%s: %s", label, type(e).__name__, e)
         raise UpstreamError(f"连不上实时语音服务（{type(e).__name__}）") from e
     return WebsocketsUpstream(conn)
