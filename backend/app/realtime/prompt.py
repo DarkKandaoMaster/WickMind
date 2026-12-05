@@ -176,7 +176,12 @@ def history_items(session: ChatSession, turns: int) -> list[dict]:
     """最近 turns 轮文字对话 → conversation.item.create 的 item（user = input_text，assistant = output_text）。"""
     if turns <= 0:
         return []
-    msgs = [m for m in session.messages if m.content not in HIDDEN_MARKERS and m.role in ("user", "assistant")]
+    # 以前通话的转写不带进来：学生那侧是另一个模型转写的、常常是错的（"冒泡排序"记成"火炮盘势"），
+    # 带进上下文会让模型下一通电话照着错的去听（12-06 实测同一句话在有脏历史的会话里连续听错）
+    msgs = [
+        m for m in session.messages
+        if m.content not in HIDDEN_MARKERS and m.role in ("user", "assistant") and getattr(m, "source", None) != "realtime"
+    ]
     out = []
     for m in msgs[-(turns * 2) :]:
         text = (m.content or "").strip()

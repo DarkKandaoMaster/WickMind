@@ -106,7 +106,7 @@ export function CallOverlay({ call, onClose, compact }: { call: RealtimeCall; on
   const elapsed = snap.startedAt ? Math.max(0, (now - snap.startedAt) / 1000) : 0;
   const left = snap.maxSeconds ? snap.maxSeconds - elapsed : Infinity;
   // 不显示双方转写（转写和实际说的 / 听到的会有出入）；只挂小灯最近一句话的教材出处
-  const cited = snap.lines.findLast((l) => l.role !== "user" && !!l.citations?.length)?.citations;
+  const cited = snap.lines.findLast((l) => l.role === "assistant")?.citations;
   const demo = snap.artifact;
 
   return (

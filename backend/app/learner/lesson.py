@@ -3,7 +3,7 @@
 一节课 = 一个绑定知识点的会话（chat_sessions.topic_id）。进度不单独存表，全部由
 会话里的消息 / 产物 / 学习事件推算（lesson_state 是唯一事实来源）：
   explain                         会话里已有非空的 assistant 消息，或有本节知识点的 notes_done（游戏版场景课看完讲义卡片）
-  animation                       会话里出现过演示 / 动画产物，或有本节知识点的 demo_done（算法演示播到最后一步）/
+  animation                       会话里出现过课内演示 / 动画产物（排除通话演示），或有本节知识点的 demo_done（算法演示播到最后一步）/
                                   animation_finished（预制动画、模型写的动画播完）事件，两者等同
   codelab                         该会话有本节知识点的 code_result 事件（编译通过的提交）
   game                            该会话有本节知识点的 quiz_result 事件
@@ -163,7 +163,13 @@ def step_done(session: ChatSession, events: list[LearnerEvent]) -> dict[str, boo
     """kind → 这一类步骤在本会话里是否已完成。"""
     msgs = _visible(session)
     kinds = {e.kind for e in events}
-    modalities = {artifact_modality(a) for m in msgs for a in (m.artifacts or [])}
+    modalities = set()
+    for m in msgs:
+        for a in m.artifacts or []:
+            modality = artifact_modality(a)
+            if modality == "animation" and (a.get("meta") or {}).get("call"):
+                continue
+            modalities.add(modality)
     return {
         "explain": any(m.role == "assistant" and m.content.strip() for m in msgs) or "notes_done" in kinds,
         # 算法演示播完发 demo_done；预制动画 / 模型写的动画播完发 animation_finished，两者等同

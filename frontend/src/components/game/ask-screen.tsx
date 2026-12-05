@@ -41,20 +41,13 @@ import "./ask-screen.css";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** 把 sid 这个会话加载进 chat store（quiet）；别处正在加载同一个会话时等它加载完。成功返回 true */
+/** 把 sid 这个会话加载进 chat store（quiet）。成功返回 true */
 async function ensureChatSession(sid: string): Promise<boolean> {
-  const chat = useChat.getState();
-  if (chat.session?.id === sid) {
-    if (!chat.quiet) await chat.load(sid, { quiet: true });
-    return true;
-  }
   try {
-    await chat.load(sid, { quiet: true });
+    await useChat.getState().load(sid, { quiet: true });
   } catch {
-    /* 下面按结果判断 */
+    return false;
   }
-  const t0 = Date.now();
-  while (useChat.getState().session?.id !== sid && Date.now() - t0 < 10_000) await sleep(150);
   return useChat.getState().session?.id === sid;
 }
 
@@ -114,9 +107,10 @@ export function useAskLamp(source: string | null | (() => Promise<string | null>
         };
         if (!sid) return fail("小灯还没准备好，等一下再试");
         if (typeof source === "function") setLazyId(sid);
-        if (!(await ensureChatSession(sid))) return fail("小灯没连上，等一下再试");
-        if (!t || my !== seq.current) return;
-        if (!(await sendWhenIdle(sid, t))) setDraft({ text: t, n: Date.now() });
+        const ready = await ensureChatSession(sid);
+        if (my !== seq.current) return;
+        if (!ready) return fail("小灯没连上，等一下再试");
+        if (t && !(await sendWhenIdle(sid, t)) && my === seq.current) setDraft({ text: t, n: Date.now() });
       })();
     },
     [source],
@@ -144,19 +138,20 @@ export function useAskLamp(source: string | null | (() => Promise<string | null>
   );
   const startNew = useCallback(() => {
     if (!lazy || useChat.getState().streamingId) return;
+    const my = ++seq.current;
     // 当前会话还是空的：不再多建一个，焦点放进输入框就行
     const chat = useChat.getState();
     if (lazyId && chat.session?.id === lazyId && chat.messages.length === 0) {
       setFocusTick((n) => n + 1);
       return;
     }
-    const my = ++seq.current;
     useSpeech.getState().stop();
     setError(null);
     void (async () => {
       const sid = await newFreeCallSession();
       if (my !== seq.current) return;
       if (!sid) return setError("小灯还没准备好，等一下再试");
+      setFreeCallSession(sid);
       setLazyId(sid);
       setFocusTick((n) => n + 1);
       if (!(await ensureChatSession(sid)) && my === seq.current) setError("小灯没连上，等一下再试");
@@ -428,7 +423,7 @@ export function AskScreen({ ctl, teen, title = "问小灯", tag, suggestions, em
                 locked={switchLocked}
                 onPick={(sid) => {
                   closeHistory();
-                  if (sid !== sessionId) ctl.switchTo(sid);
+                  ctl.switchTo(sid);
                 }}
                 onClose={closeHistory}
               />

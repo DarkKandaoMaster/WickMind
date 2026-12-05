@@ -55,12 +55,23 @@ export function setFreeCallSession(id: string) {
   if (uid) writeStored(key, id);
 }
 
-/** 新建一个自由会话并设为当前；失败返回 null */
+/** 仅清除失效的自由会话，保留之后已切换到的会话 */
+export function clearFreeCallSession(id: string) {
+  if (freeSession?.id !== id) return;
+  const { key } = freeSession;
+  freeSession = null;
+  try {
+    if (readStored(key) === id) window.localStorage.removeItem(storeKey(key));
+  } catch {
+    /* 本机存储不可用 */
+  }
+}
+
+/** 新建一个自由会话；失败返回 null */
 export async function newFreeCallSession(): Promise<string | null> {
   const { packId, profileId, textbookId } = freeScope();
   try {
     const s = await api.createSession({ pack_id: packId, profile_id: profileId, textbook_id: textbookId });
-    setFreeCallSession(s.id);
     return s.id;
   } catch {
     return null;
@@ -78,7 +89,6 @@ export async function freeCallSession(): Promise<string | null> {
       try {
         const s = await api.getSession(stored);
         if (!s.topic_id && s.pack_id === packId && s.profile_id === profileId) {
-          if (freeScope().key === key) freeSession = { key, id: stored };
           return stored;
         }
       } catch {
@@ -89,7 +99,9 @@ export async function freeCallSession(): Promise<string | null> {
   })();
   freePending = { key, p };
   try {
-    return await p;
+    const id = await p;
+    if (id && freePending?.p === p && freeScope().key === key) setFreeCallSession(id);
+    return id;
   } finally {
     if (freePending?.p === p) freePending = null;
   }
@@ -99,24 +111,32 @@ export function useLampCall(sessionId: string | null | (() => Promise<string | n
   const blocked = useCallBlocked();
   const [call, setCall] = useState<RealtimeCall | null>(null);
   const callRef = useRef<RealtimeCall | null>(null);
-  useEffect(() => {
-    callRef.current = call;
-  }, [call]);
+  const dialing = useRef<symbol | null>(null);
   // 离开页面挂断
-  useEffect(() => () => callRef.current?.hangup(), []);
+  useEffect(() => () => {
+    dialing.current = null;
+    callRef.current?.hangup();
+  }, []);
 
   const start = useCallback(async (): Promise<string | null> => {
     if (blocked) return blocked;
-    if (callRef.current) return null;
-    stopVoice();
-    useSpeech.getState().stop();
-    const sid = typeof sessionId === "function" ? await sessionId() : sessionId;
-    if (!sid) return "小灯还没准备好，等一下再试";
-    const c = new RealtimeCall(sid);
-    callRef.current = c;
-    setCall(c);
-    void c.start();
-    return null;
+    if (callRef.current || dialing.current) return null;
+    const attempt = Symbol();
+    dialing.current = attempt;
+    try {
+      stopVoice();
+      useSpeech.getState().stop();
+      const sid = typeof sessionId === "function" ? await sessionId() : sessionId;
+      if (dialing.current !== attempt) return null;
+      if (!sid) return "小灯还没准备好，等一下再试";
+      const c = new RealtimeCall(sid, clearFreeCallSession);
+      callRef.current = c;
+      setCall(c);
+      void c.start();
+      return null;
+    } finally {
+      if (dialing.current === attempt) dialing.current = null;
+    }
   }, [blocked, sessionId]);
 
   const close = useCallback(() => {

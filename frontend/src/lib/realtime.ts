@@ -138,7 +138,7 @@ export class RealtimeCall {
     artifactKey: 0,
   };
 
-  constructor(private sessionId: string) {}
+  constructor(private sessionId: string, private onSessionMissing?: (id: string) => void) {}
 
   subscribe(fn: Listener): () => void {
     this.listeners.add(fn);
@@ -436,8 +436,11 @@ export class RealtimeCall {
         this.set({ notice: String(ev.text ?? "") });
         break;
       case "error":
-        if (ev.fatal) this.set({ phase: "error", error: String(ev.message ?? "出错了") });
-        else this.set({ notice: String(ev.message ?? "") });
+        if (ev.fatal) {
+          // 后端在课程包加载失败时也用 not_found / 4404，需区分具体原因
+          if (ev.code === "not_found" && ev.message === "会话不存在") this.onSessionMissing?.(this.sessionId);
+          this.set({ phase: "error", error: String(ev.message ?? "出错了") });
+        } else this.set({ notice: String(ev.message ?? "") });
         break;
       case "ended":
         this.set({

@@ -114,8 +114,7 @@ let tmpCounter = 0;
 /** 已经（或正在）自动点评过的演示产物 id：同一个产物只点评一次，重播再播完不再点评。
  *  刷新页面后由会话详情的 demo_reviews 补回（后端也按产物判重，重复发起是无操作） */
 const reviewedDemos = new Set<string>();
-/** 正在 load 的会话 id：effect 被 StrictMode 调两次时，第二次不能把刚发出的消息覆盖掉 */
-let loadingId: string | null = null;
+let loadSeq = 0;
 
 /** 把后端 status 事件折叠进等待态：首个事件开始计时；阶段事件只更新阶段；空串 = 收起（成功时 300 ms 后） */
 function nextStatus(prev: WaitingStatus | null, ev: StatusEvent, messageId: string): WaitingStatus | null {
@@ -213,9 +212,10 @@ export const useChat = create<ChatState>((set, get) => ({
   quiet: false,
 
   async load(sessionId, opts) {
+    const seq = ++loadSeq;
     const quiet = !!opts?.quiet;
-    // 已经加载过 / 正在加载同一个会话就别重来（重来会把乐观插入的消息冲掉）
-    if (loadingId === sessionId || get().session?.id === sessionId) {
+    // 已加载的会话保留乐观插入的消息，同时让尚未完成的切换失效
+    if (get().session?.id === sessionId) {
       if (get().quiet !== quiet) set({ quiet });
       return;
     }
@@ -225,11 +225,12 @@ export const useChat = create<ChatState>((set, get) => ({
       get().stop();
       set({ streamingId: null, status: null, error: null });
     }
-    loadingId = sessionId;
     try {
       // 比赛版多课程包：按会话自己的 pack_id 取课程包（store/learning.ts 按 id 缓存）
       const session = await api.getSession(sessionId);
+      if (seq !== loadSeq) return;
       const pack = (await useLearning.getState().getPack(session.pack_id)) ?? (await api.pack(session.pack_id));
+      if (seq !== loadSeq) return;
       // 旧会话的 profile_id 不在包里时退回默认 profile
       const profile = pack.profiles.find((p) => p.id === session.profile_id) ?? pack.profiles.find((p) => p.id === pack.default_profile) ?? null;
       const artifacts = session.messages.flatMap((m) => m.artifacts ?? []);
@@ -257,8 +258,8 @@ export const useChat = create<ChatState>((set, get) => ({
         if (p) useSessions.getState().setPending(null);
         await get().send(mine ? mine.text : null, mine?.voice ? { voice: true } : undefined);
       }
-    } finally {
-      if (loadingId === sessionId) loadingId = null;
+    } catch (e) {
+      if (seq === loadSeq) throw e;
     }
   },
 
@@ -402,7 +403,7 @@ export const useChat = create<ChatState>((set, get) => ({
 
   reset() {
     abort?.abort();
-    loadingId = null;
+    ++loadSeq;
     set({
       session: null,
       messages: [],

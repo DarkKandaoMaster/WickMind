@@ -17,7 +17,8 @@ from app.agent.generators.codelab import CodelabGenerator
 from app.agent.generators.quiz import QuizGenerator, render_html
 from app.agent.generators.stage_demo import StageDemoGenerator
 from app.db import base as dbbase
-from app.db.models import SUMMARY_MARKER, LearnerEvent, Message
+from app.db.models import SUMMARY_MARKER, ChatSession, LearnerEvent, Message
+from app.learner.lesson import step_done
 from app.packs.loader import get_active_pack
 
 PID = "undergrad"
@@ -154,6 +155,16 @@ def test_lesson_session_idempotent(client, fake_llm):
 
 
 # ---------------------------------------------------------------- 上课流程
+def test_call_animation_does_not_complete_lesson_step():
+    session = ChatSession(messages=[
+        Message(role="assistant", content="看一下演示", source="realtime",
+                artifacts=[{"meta": {"modality": "animation", "call": True}}]),
+    ])
+    assert step_done(session, [])["animation"] is False
+    for kind in ("demo_done", "animation_finished"):
+        assert step_done(session, [LearnerEvent(kind=kind)])["animation"] is True
+
+
 def test_lesson_flow(client, lesson_llm, rag_calls):
     s = client.post("/api/sessions", json={"profile_id": PID, "topic_id": LESSON_TOPIC}).json()
     sid = s["id"]
