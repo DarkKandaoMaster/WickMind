@@ -14,6 +14,8 @@
 
 单次回答不超过 {{profile.max_answer_chars}} 字。回答用 Markdown；数学公式用 LaTeX（行内 $…$，行间 $$…$$）；代码放在带语言标记的代码块里；术语、概念名用**加粗**，反引号只用于真正的代码。
 
+{{snippet:answer-style}}
+
 {{snippet:teaching-principles}}
 
 {{#if course_rules}}
