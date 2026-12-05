@@ -8,7 +8,7 @@
 // 打断：上游 VAD 报 speech_started（学生开口）→ 立刻停掉本地所有排队的音频 + 告诉后端
 //       {type: "interrupt", item_id, audio_end_ms}，后端发 response.cancel / conversation.item.truncate（文档的打断流程）。
 // 演示：小灯调 show_demo 时后端发 artifact {artifact}（课程包现成演示），快照的 artifact 换成它（新的替换旧的），
-//       artifactKey 每次 +1（同一个演示再放一次也从头播）；学生点"收起演示" → dismissArtifact()。
+//       artifactKey 每次 +1（同一个演示再放一次也从头播）；学生点"收起演示" → dismissArtifact()（只是藏起来），"展开演示" → restoreArtifact()。
 
 import type { Artifact, Citation } from "@/lib/api";
 
@@ -38,6 +38,8 @@ export interface CallSnapshot {
   saved: number;
   /** 小灯在通话里放的演示（当前显示的那个）；null = 没有 / 已收起 */
   artifact: Artifact | null;
+  /** 学生点了"收起演示"：演示还留着，可以再展开（新演示来了自动展开） */
+  artifactHidden: boolean;
   /** 每收到一次 artifact 事件 +1：渲染时当 key，同一个演示再放也重新从头播 */
   artifactKey: number;
 }
@@ -135,6 +137,7 @@ export class RealtimeCall {
     endMessage: null,
     saved: 0,
     artifact: null,
+    artifactHidden: false,
     artifactKey: 0,
   };
 
@@ -243,8 +246,13 @@ export class RealtimeCall {
   }
 
   /** 收起通话里的演示（只是不显示，通话照常） */
+  /** 展开刚才收起的演示（重新从头播） */
+  restoreArtifact() {
+    if (this.snap.artifact && this.snap.artifactHidden) this.set({ artifactHidden: false });
+  }
+
   dismissArtifact() {
-    if (this.snap.artifact) this.set({ artifact: null });
+    if (this.snap.artifact && !this.snap.artifactHidden) this.set({ artifactHidden: true });
   }
 
   /** 学生点"打断"：停掉本地播放并让后端取消 / 截断当前回答 */
@@ -428,7 +436,7 @@ export class RealtimeCall {
       case "artifact": {
         const a = ev.artifact as Artifact | undefined;
         if (a && typeof a === "object" && typeof a.id === "string" && a.kind === "html" && a.html) {
-          this.set({ artifact: a, artifactKey: this.snap.artifactKey + 1 });
+          this.set({ artifact: a, artifactHidden: false, artifactKey: this.snap.artifactKey + 1 });
         }
         break;
       }

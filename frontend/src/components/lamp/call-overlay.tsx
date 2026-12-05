@@ -9,7 +9,7 @@
 // voice={false}：WIDGET_VISIBILITY 的 narration.voice 为假，播放器不请求朗读（小灯自己在说话），字幕照常、按读时自己推进。
 
 import { useEffect, useRef, useState } from "react";
-import { Hand, Mic, MicOff, Phone, PhoneOff, X } from "lucide-react";
+import { Hand, Mic, MicOff, Phone, PhoneOff, Play, X } from "lucide-react";
 import { Mascot, type MascotState } from "@/components/mascot";
 import { Citations } from "@/components/chat/citations";
 import { ArtifactFrame } from "@/components/workspace/artifact-frame";
@@ -107,7 +107,8 @@ export function CallOverlay({ call, onClose, compact }: { call: RealtimeCall; on
   const left = snap.maxSeconds ? snap.maxSeconds - elapsed : Infinity;
   // 不显示双方转写（转写和实际说的 / 听到的会有出入）；只挂小灯最近一句话的教材出处
   const cited = snap.lines.findLast((l) => l.role === "assistant")?.citations;
-  const demo = snap.artifact;
+  const demo = snap.artifactHidden ? null : snap.artifact;
+  const hiddenDemo = snap.artifactHidden ? snap.artifact : null;
 
   return (
     <div
@@ -170,6 +171,12 @@ export function CallOverlay({ call, onClose, compact }: { call: RealtimeCall; on
             {label}
           </p>
           {snap.notice && live && <p className="m-0 rounded-full bg-amber-soft px-3 py-0.5 text-[12px] text-ink">{snap.notice}</p>}
+          {hiddenDemo && (
+            <button type="button" onClick={() => call.restoreArtifact()} className="btn btn-sm max-w-full gap-1.5">
+              <Play className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">展开演示{hiddenDemo.title ? `：${hiddenDemo.title}` : ""}</span>
+            </button>
+          )}
           {!!cited?.length && (
             <div className="max-w-full">
               <Citations citations={cited} collapsible={false} />

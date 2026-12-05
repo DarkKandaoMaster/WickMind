@@ -154,7 +154,8 @@ export function CallSheet({ call, onClose }: { call: RealtimeCall | null; onClos
 }
 
 function CallSheetBody({ call, onClose }: { call: RealtimeCall; onClose: () => void }) {
-  const hasDemo = !!useCallSnapshot(call).artifact;
+  const snap = useCallSnapshot(call);
+  const hasDemo = !!snap.artifact && !snap.artifactHidden;
   return (
     <div className="g-mask" onClick={(e) => e.target === e.currentTarget && call.hangup()}>
       <div className={cn("g-call", hasDemo && "with-demo")}>
