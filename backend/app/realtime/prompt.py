@@ -233,11 +233,16 @@ def demo_tool_spec(ctx: CallContext) -> dict | None:
     if not topics:
         return None
     ids = [t.id for t in topics]
-    listing = "；".join(f"{t.id}：{t.title}" for t in topics)
+    # 带上演示自己的标题：只给知识点标题时，模型会把"二分查找"对到"搜索与启发式搜索"（查找 / 搜索混淆）
+    def _line(t: Topic) -> str:
+        demo = (orchestrator.default_demo(ctx.pack, t.id, ctx.profile.id) or {}).get("title")
+        return f"{t.id}：{t.title}" + (f"（演示内容：{demo}）" if demo and demo != t.title else "")
+
+    listing = "；".join(_line(t) for t in topics)
     desc = (
         "在学生屏幕上放这门课现成的演示动画。讲到下面这些知识点的过程、步骤、原理时调用，"
-        "学生屏幕上会立刻放出对应的演示动画，你再照着画面讲。只能从下面的知识点里选（id：标题）："
-        f"{listing}。别的知识点没有演示，不要调用。"
+        "学生屏幕上会立刻放出对应的演示动画，你再照着画面讲。只能从下面的知识点里选（id：知识点标题（演示内容））："
+        f"{listing}。按演示内容选最贴合学生要看的那一个；别的知识点没有演示，不要调用。"
     )
     if ctx.is_lesson and ctx.topic_id in ids:
         desc += f"本节课的知识点是 {ctx.topic_id}。"
